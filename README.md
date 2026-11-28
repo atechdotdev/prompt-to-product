@@ -523,6 +523,13 @@ program in **Agent Settings** (for the official installer:
 **The chat says you are not signed in.** Run `claude auth login` in a terminal,
 then press **Retry** in the chat.
 
+**The chat shows CHECK UNFINISHED.** The computer was too busy (other
+programs, or several builds at once) for the agent's design check to finish
+in the 9 minutes it can wait. This is no fault in the design: the agent runs
+the check again without changing anything. Builds only get slower on a busy
+computer; they never fail because of it. If it keeps happening, close other
+heavy programs while the agent works.
+
 **The 3D view is empty on first start.** Use **Atech → Open Sample Crane** to
 load the bundled example.
 

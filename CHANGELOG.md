@@ -7,6 +7,48 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### A busy computer no longer fails a build (R1310-R1360)
+
+"Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six
+times, and each time it was killed at its 210 s hard stop with no result.
+`model.py` itself had built in 30-45 s each time; what ran out was the
+checker's own work after it, on a computer at load 27. The message said
+"make the build lighter", so the agent removed its own level-5 features.
+Now a time limit stops only a runaway (a script or operation that never
+ends), never a slow computer
+([`docs/BUSY_COMPUTER.md`](docs/BUSY_COMPUTER.md)).
+
+- **Own time.** Every time limit and budget counts the time the build
+  had the processor (`agent_kit/atech_clock.py`, read from the kernel's
+  per-thread record on Linux), not the time it waited for other programs:
+  model.py's limit (180 s in quality mode, 60 s in fast mode), the
+  analysis budgets, the fillets, and the OCCT hang guard. A busy computer
+  now judges and builds the same parts as an idle one.
+- **Only model.py has a limit.** The checker's own work after it is never
+  cut short by that limit.
+- **CHECK UNFINISHED.** `./check` answers within 9 minutes of being asked
+  (the agent's shell gives a command 10). When the computer is too busy to
+  finish by then, its last line is `CHECK UNFINISHED: the computer is busy
+  - <where it was>`, exit code 4. That is never a CHECK FAIL, and never
+  "make the build lighter". The agent is told to run it again unchanged,
+  and the agent's shell now always allows a command 10 minutes.
+- **Studio's own build** is stopped only when it hangs: model.py past its
+  own limit, no sign of life for 10 minutes, or 30 minutes in all. It is no
+  longer stopped at the limit plus 5 s of wall clock for the whole job.
+  Live previews run at a lower priority than your other programs and the
+  agent's check.
+- **Security (R1325).** `./check` read two files back from the folder the
+  sandboxed build can write, and used them in shell arithmetic outside
+  the sandbox. A `model.py` could plant `a[$(command)]` there and have the
+  command run with your rights. Those files now live outside the sandbox's
+  reach, and only digits are read from them.
+
+MEASURED (the RC car's level-5 `model.py`, the real `./check` under
+bubblewrap, a busy loop twice over on every core, load 55-60 on 24 cores):
+before, `CHECK FAIL: no result (it ran past the hard wall-clock stop of
+210 s)` with "Make the build lighter"; after, `CHECK PASS` in 441 s with
+0 problems (model.py: 72 s of wall clock, 33 s of its own time).
+
 ### Ribbon cables no longer run through parts unseen (R1300)
 
 A ribbon bent across its width (in the direction of its 14 mm side)

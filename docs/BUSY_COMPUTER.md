@@ -108,6 +108,56 @@ building and can cancel it.
 | R1350 | **Everyone who reads a result knows UNFINISHED**: the panel, the level loop, the eval harness, the prompts and TRAPS. | Their tests; the prompt stays within its budget. |
 | R1360 | **Prove it.** The RC car's level-5 `model.py` under artificial load (a busy loop on every core), before and after; the test suite before and after; CHANGELOG, README, results below. | Before: no result at the hard stop. After: CHECK PASS (or UNFINISHED, never FAIL). No new test failures. |
 
+## Results
+
+Commits on `cad-workflow-merge`, one per step: R1310 `ded40d8`, R1325
+`22a3c1e`, R1320 `98b85d8`, R1330 `454f921`, R1340 `ac6953a`, R1350
+`0089729`, R1360 (this section, CHANGELOG, README).
+
+Found on the way:
+
+- **R1325, a sandbox escape (fixed).** The wrapper kept its exit status
+  and start time in the scratch HOME, which the sandboxed child may write,
+  and read them back into `$((...))` outside the sandbox. With bash as
+  `/bin/sh` (as on this machine), a `model.py` that wrote `a[$(cmd)]` to
+  `$HOME/rc.t` had `cmd` run with the user's rights (MEASURED: a marker
+  file was created; `test_check_wrapper_r1325` fails on the old wrapper).
+- **The clock's first formula was wrong twice** (see Own time): a loop of
+  short sleeps reached a 2 s limit only after 76 s at load 33, and a
+  sleeping fake hang outlived its 12 s guard. Both are unit tests now.
+- **The prompt budget** (`test_design_first_r600`, 32 000 characters) was
+  already over before this work (40 761); the UNFINISHED lines add 108.
+
+### R1360: the proof
+
+The RC car's level-5 `model.py` from the chat that stopped, through the
+real `./check` (bubblewrap, quality mode, the chat's own context), with a
+busy loop twice over on every core (load 55-60 on 24 logical cores):
+
+| | before (`907b18b`, R1300) | after (`0089729`, R1350) |
+|---|---|---|
+| last line | `CHECK FAIL: no result (it ran past the hard wall-clock stop of 210 s)` | `CHECK PASS` |
+| advice | "Make the build lighter ... or find the endless loop" | none needed |
+| `./check` wall clock | 210 s (killed) | 441 s (inside the 540 s patience) |
+| model.py | not known (no result) | 72 s wall, 33 s own time |
+| problems | - | 0 |
+
+Test suite (every module in its own process, 3 at a time, the bundled
+Python and freecadcmd), before on `907b18b`, after on `0089729`:
+
+| | before | after |
+|---|---|---|
+| modules | 129 | 135 (6 new: `test_busy_r1310`-`r1350`, `test_check_wrapper_r1325`) |
+| modules passing | 101 | 110 |
+| failing test cases | 185 | 182 |
+
+No module and no test case that passed before fails after. Three modules
+that failed before pass after (`test_import_gallery_r970`,
+`test_kit_form_r270`, `test_kit_detail`: their wall-clock speed checks,
+which the busy machine decides either way). The 25 modules that fail on
+both are failures of the tree before this work (102 of the 182 cases are
+`test_every_seed_passes_its_archetype` and `test_every_example_passes`).
+
 ## Not in this plan
 
 - Making the checker itself faster. Worth doing (the review pictures and
