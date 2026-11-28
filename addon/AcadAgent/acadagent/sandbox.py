@@ -78,6 +78,15 @@ DEFAULT_TIMEOUT = 60.0          # fast mode (R230)
 #: (fillets on every visible edge, grilles, wheels with treads) is far
 #: heavier than a 30-line draft; r1 #16/#17 proposed 180 s.
 QUALITY_TIMEOUT = 180.0
+#: R1330 (docs/BUSY_COMPUTER.md): the agent's command line gives one shell
+#: command at most 600 s, so ./check answers within CHECK_PATIENCE_S of
+#: being asked (the lock wait included): CHECK UNFINISHED and exit code
+#: CHECK_UNFINISHED_EXIT when the computer is too busy to finish by then.
+#: The hard stop, for a check that cannot even say that (a long OCCT call
+#: holding the GIL), is CHECK_HARD_AFTER_S later.
+CHECK_PATIENCE_S = 540
+CHECK_HARD_AFTER_S = 45
+CHECK_UNFINISHED_EXIT = 4
 
 
 def default_timeout():
@@ -702,7 +711,8 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
     return """#!/bin/sh
 # Prompt2Product self-check - written by Prompt2Product, rewritten every turn.
 # Builds model.py headless in a sandbox, prints what it measured, writes
-# check.png. The last line is CHECK PASS or CHECK FAIL: <reasons>.
+# check.png. The last line is CHECK PASS, CHECK FAIL: <reasons>, or CHECK
+# UNFINISHED: <why> when the computer was too busy to finish (run it again).
 cd %(ws)s || exit 3
 h=$(mktemp -d "${TMPDIR:-/tmp}/atech-check-home-XXXXXX") || exit 3
 h=$(cd "$h" && pwd -P) || exit 3
@@ -712,18 +722,38 @@ h=$(cd "$h" && pwd -P) || exit 3
 # systems). What is read back is digits or nothing.
 m=$(mktemp -d "${TMPDIR:-/tmp}/atech-check-meta-XXXXXX") || exit 3
 trap 'rm -rf "$h" "$m"' EXIT INT TERM
-lock=""
-if command -v flock >/dev/null 2>&1; then lock="flock -w %(wait)d .check.lock"
-elif command -v lockf >/dev/null 2>&1; then lock="lockf -t %(wait)d .check.lock"; fi
-stop=""
-if command -v timeout >/dev/null 2>&1; then stop="timeout -k 5 %(hard)d"
-elif command -v perl >/dev/null 2>&1; then
-  stop="perl -e alarm(shift);exec(@ARGV)||exit(127) %(hard)d"; fi
+# R1330: the agent waits at most %(patience)d s from now (lock wait
+# included): at the patience check.py ends with CHECK UNFINISHED (exit 4);
+# the hard stop is %(hard_after)d s later, for a check that cannot even say so.
+# A broker that queued the request passes when it was asked.
 t_ask=$(date +%%s)
+case ${ATECH_CHECK_ASKED:-} in
+  ''|*[!0-9]*) ;;
+  *) if [ "$ATECH_CHECK_ASKED" -le "$t_ask" ] && \
+        [ "$ATECH_CHECK_ASKED" -ge $((t_ask - %(patience)d)) ]; then
+       t_ask=$ATECH_CHECK_ASKED; fi ;;
+esac
+hard_at=$((t_ask + %(patience)d + %(hard_after)d))
+left=$((t_ask + %(patience)d - $(date +%%s)))
+[ "$left" -gt 1 ] || left=1
+lock=""
+if command -v flock >/dev/null 2>&1; then lock="flock -w $left .check.lock"
+elif command -v lockf >/dev/null 2>&1; then lock="lockf -t $left .check.lock"; fi
+stop=-
+if command -v timeout >/dev/null 2>&1; then stop=$(command -v timeout)
+elif command -v perl >/dev/null 2>&1; then stop=$(command -v perl); fi
 env -i HOME="$h" TMPDIR="$h" XDG_CONFIG_HOME="$h/.config" \
     XDG_DATA_HOME="$h/.local/share" XDG_CACHE_HOME="$h/.cache" \
     MPLCONFIGDIR="$h/.mpl"%(fc_home)s %(env)s \
-    $lock /bin/sh -c 'date +%%s >"$0.t"; "$@"; echo $? >"$0"' "$m/rc" $stop %(cmd)s >"$h/out" 2>&1
+    ATECH_CHECK_ASKED="$t_ask" ATECH_CHECK_PATIENCE=%(patience)d ATECH_CHECK_BEAT="$h/beat" \
+    $lock /bin/sh -c 'now=$(date +%%s); echo "$now" >"$0.t"
+s=$(($1 - now)); [ "$s" -gt 20 ] || s=20; k=$2; shift 2
+case $k in
+  */timeout) "$k" -k 5 "$s" "$@" ;;
+  */perl) "$k" -e "alarm(shift);exec(@ARGV)||exit(127)" "$s" "$@" ;;
+  *) "$@" ;;
+esac
+echo $? >"$0"' "$m/rc" "$hard_at" "$stop" %(cmd)s >"$h/out" 2>&1
 rc=$?
 t_end=$(date +%%s)
 # R250: the child's own status (lockf turns a signal into 70)
@@ -734,26 +764,38 @@ if [ -s "$m/rc.t" ]; then t_got=$(cat "$m/rc.t"); else t_got=$t_end; fi
 case $t_got in ''|*[!0-9]*) t_got=$t_end ;; esac
 echo "ATECH_CHECK_TIMING lock_wait_s=$((t_got - t_ask)) run_s=$((t_end - t_got))"
 cat "$h/out"
-# R250: a child killed by a signal or the hard stop prints nothing - say so
-if ! grep -Eq '^CHECK (PASS|FAIL)' "$h/out"; then
+# R250: a child killed by a signal or the hard stop prints nothing - say so.
+# R1330: the check's last sign of life (check.py's heartbeat: the child
+# wrote it, so it is printed, never read as shell).
+if ! grep -Eq '^CHECK (PASS|FAIL|UNFINISHED)' "$h/out"; then
+  beat=$(head -n 1 "$h/beat.txt" 2>/dev/null | cut -c1-400 | tr -d '\\000-\\037')
+  waited=$((t_end - t_ask))
+  again="This is not a fault in model.py: run ./check again (nothing needs to change)."
+  if [ ! -s "$m/rc.t" ]; then
+    echo "CHECK UNFINISHED: the computer is busy - another ./check held .check.lock for all of the $waited s this one could wait, so it never started. $again"
+    exit %(unfinished)d
+  fi
   case $rc in
-    124|142) why="it ran past the hard wall-clock stop of %(hard)d s" ;;
-    137) why="it was killed (SIGKILL: the hard stop, or out of memory)" ;;
-    152) why="it used more CPU time than its limit (SIGXCPU)" ;;
+    124|142|137)
+      if [ "$rc" -ne 137 ] || [ "$t_end" -ge $((hard_at - 2)) ]; then
+        echo "CHECK UNFINISHED: the computer is busy - the check did not answer within $waited s and was stopped (its last sign of life: ${beat:-none}). $again If it stops at the same place again while the computer is idle, that step never ends."
+        exit %(unfinished)d
+      fi
+      why="it was killed (SIGKILL: out of memory?)" ;;
+    152) why="model.py used more processor time than its limit (SIGXCPU: an endless loop, or an operation that never ends, spinning every core)" ;;
     139|138) why="it crashed inside FreeCAD (a geometry operation on a broken shape)" ;;
     134) why="it aborted inside FreeCAD" ;;
-    75|1) why="the build process exited with code $rc (another ./check may hold the lock)" ;;
     *) why="the build process exited with code $rc" ;;
   esac
-  echo "ERROR: model.py produced no result: $why. Make the build lighter (build it in steps, ./check after each) or find the endless loop."
+  [ -n "$beat" ] && why="$why; it was at: $beat"
+  echo "ERROR: the check produced no result: $why."
   echo "CHECK FAIL: no result ($why)"
   [ "$rc" -eq 0 ] && rc=1
 fi
 exit $rc
-""" % {"ws": shlex.quote(ws), "hard": int(timeout) + 30, "env": env_s,
-       "cmd": cmd, "fc_home": fc_home,
-       # R230: a second ./check waits out a whole first one (120 s at 60).
-       "wait": max(120, int(timeout) + 60)}
+""" % {"ws": shlex.quote(ws), "env": env_s, "cmd": cmd, "fc_home": fc_home,
+       "patience": CHECK_PATIENCE_S, "hard_after": CHECK_HARD_AFTER_S,
+       "unfinished": CHECK_UNFINISHED_EXIT}
 
 
 def run(workspace, script="model.py", timeout=None, **kw):

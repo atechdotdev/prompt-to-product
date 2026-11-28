@@ -256,6 +256,13 @@ def _emit(payload, code):
     payload["unfinished"] (a sentence) makes the last line CHECK UNFINISHED:
     not a verdict on model.py - the check ran out of the agent's patience."""
     _EMIT_LOCK.acquire()
+    if payload.get("unfinished") is None:
+        _STAGE["stage"] = "done"
+    try:
+        if _BEAT[0] is not None:
+            _BEAT[0].write()                            # the last beat
+    except Exception:                                   # noqa: BLE001
+        pass
     out = os.environ.get("ATECH_CHECK_OUT")
     line = json.dumps(payload, default=str)
     if out:
@@ -299,6 +306,157 @@ def _source_context(code, line, around=2):
     lo, hi = max(1, line - around), min(len(lines), line + around)
     return "\n".join("%s%4d | %s" % (">" if n == line else " ", n, lines[n - 1])
                      for n in range(lo, hi + 1))
+
+
+# ------------------------------------------------------- busy computer
+# R1330 (docs/BUSY_COMPUTER.md): where the check is, written for whoever
+# waits for it, and the agent's patience. ./check passes
+#   ATECH_CHECK_BEAT      a file: one JSON line, rewritten every BEAT_EVERY_S
+#                         (Studio's Job.poll reads it), and <file>.txt, one
+#                         sentence (the ./check wrapper prints it when the
+#                         check never answered);
+#   ATECH_CHECK_ASKED     when ./check was asked (epoch s), and
+#   ATECH_CHECK_PATIENCE  how long the agent can wait from then (s): when it
+#                         runs out, the check ends with CHECK UNFINISHED and
+#                         UNFINISHED_EXIT - never a verdict on model.py.
+BEAT_EVERY_S = 2.0
+_STAGE = {"stage": "starting", "model_done": False, "model_own0": None,
+          "model_own_s": None, "model_limit_s": None}
+
+
+def _at(stage):
+    """R1330: the stage the check is in (for the heartbeat and UNFINISHED).
+    ATECH_R1330_SLOW_STAGE=<stage> (tests only; ./check's env -i never
+    passes it) makes that stage take a minute, as a starved computer would."""
+    _STAGE["stage"] = stage
+    if os.environ.get("ATECH_R1330_SLOW_STAGE") == stage:
+        for _i in range(600):
+            time.sleep(0.1)
+
+
+def _model_own():
+    """Seconds of own time model.py has had (so far, or in all)."""
+    if _STAGE["model_own_s"] is not None:
+        return _STAGE["model_own_s"]
+    if _STAGE["model_own0"] is None:
+        return 0.0
+    import atech_clock
+    return atech_clock.now() - _STAGE["model_own0"]
+
+
+def _beat_text(waited=None):
+    """One sentence: where the check is, for a person or the agent."""
+    st = _STAGE
+    if st["stage"] == "done":
+        return "the check has finished"
+    if not st["model_done"]:
+        if st["model_own0"] is None:
+            where = "it had not started model.py yet"
+        else:
+            where = ("model.py was still running: %d s of its own time so far "
+                     "(its limit is %g s)" % (_model_own(), st["model_limit_s"] or 0))
+    else:
+        where = ("model.py had built in %d s of its own time; the check was at "
+                 "\"%s\"" % (_model_own(), st["stage"]))
+    if waited is not None:
+        where = "after %d s, %s" % (waited, where)
+    return where
+
+
+def unfinished_text(waited):
+    """R1330: the CHECK UNFINISHED sentence - the computer was too busy for
+    the check to finish while the agent could wait. Never "too heavy"."""
+    return ("the computer is busy - %s. This is not a fault in model.py: "
+            "run ./check again (nothing needs to change)." % _beat_text(waited))
+
+
+def _patience():
+    """(asked epoch s, patience s) from ./check, or None (Studio: no limit)."""
+    try:
+        p = float(os.environ.get("ATECH_CHECK_PATIENCE") or 0)
+        asked = float(os.environ.get("ATECH_CHECK_ASKED") or 0)
+    except ValueError:
+        return None
+    if p <= 0:
+        return None
+    now = time.time()
+    if not now - p <= asked <= now:
+        asked = now                                     # absent or nonsense
+    return asked, p
+
+
+def _unfinished_payload(res, waited):
+    """A safe copy for the patience thread (the main thread is still
+    filling `res`): the few keys a reader needs."""
+    out = {"ok": False, "error": None, "error_lines": [], "problems": [],
+           "warnings": [], "objects": [], "timed_out": False}
+    for k in ("script", "run_seconds", "headless_patched"):
+        try:
+            if k in res:
+                out[k] = res[k]
+        except Exception:                               # noqa: BLE001
+            pass
+    out.update(unfinished=unfinished_text(waited), stage=_STAGE["stage"],
+               model_done=_STAGE["model_done"],
+               run_own_seconds=round(_model_own(), 2), waited_seconds=int(waited))
+    return out
+
+
+class _Beat(object):
+    """R1330: the heartbeat thread - writes where the check is every
+    BEAT_EVERY_S, and ends the check as UNFINISHED when the agent's
+    patience runs out. A long OCCT call that holds the GIL delays both;
+    the ./check wrapper's hard stop covers that (it prints the last beat)."""
+
+    def __init__(self, res, path=None, patience=None):
+        self.res, self.path, self.patience = res, path, patience
+        self.t0 = time.time()
+        t = threading.Thread(target=self._loop, name="atech-beat")
+        t.daemon = True
+        t.start()
+
+    def write(self):
+        if not self.path:
+            return
+        import atech_clock
+        waited = time.time() - (self.patience[0] if self.patience else self.t0)
+        rec = {"t": round(time.time(), 2), "stage": _STAGE["stage"],
+               "model_done": _STAGE["model_done"],
+               "model_own_s": round(_model_own(), 2),
+               "model_limit_s": _STAGE["model_limit_s"],
+               "own_s": round(atech_clock.now(), 2), "pid": os.getpid()}
+        for path, text in ((self.path, json.dumps(rec)),
+                           (self.path + ".txt", _beat_text(waited))):
+            try:
+                tmp = path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as fh:
+                    fh.write(text + "\n")
+                os.replace(tmp, path)
+            except OSError:
+                pass
+
+    def _loop(self):
+        while True:
+            try:
+                self.write()
+                if self.patience:
+                    waited = time.time() - self.patience[0]
+                    if waited >= self.patience[1]:
+                        _emit(_unfinished_payload(self.res, waited), UNFINISHED_EXIT)
+            except Exception:                           # noqa: BLE001
+                pass
+            time.sleep(BEAT_EVERY_S)
+
+
+_BEAT = [None]
+
+
+def _start_beat(res):
+    path = os.environ.get("ATECH_CHECK_BEAT") or None
+    patience = _patience()
+    if path or patience:
+        _BEAT[0] = _Beat(res, path, patience)
+    return _BEAT[0]
 
 
 # ------------------------------------------------------------------ timeout
@@ -1108,6 +1266,7 @@ def main():
            "objects": [], "warnings": [], "problems": [], "notes": [], "png": None,
            "headless_patched": False, "stdout": ""}
     _fit_user(res, ws)                                  # R1240
+    _start_beat(res)                                    # R1330
     try:
         # utf-8-sig: an editor's byte-order mark is not a syntax error
         # (MEASURED dogfood D45: a BOM at line 1 cost a check round).
@@ -1150,6 +1309,9 @@ def main():
     # model.py can neither edit intent.json first nor delete the record
     intent_before = atech_geom.intent_record(ws, record=True)
     turn_before = atech_geom._read_regular(os.path.join(ws, atech_geom.TURN))
+    import atech_clock
+    _STAGE.update(model_own0=atech_clock.now(), model_limit_s=timeout)
+    _at("model.py")
     doc, err, out, env, seeded, view = _run(App, tree, script, timeout, res, context)
     if err and _gui_failure(err, script, code):
         res["headless_first_error"] = err[-1500:]
@@ -1158,6 +1320,11 @@ def main():
         res["headless_patched"] = True
         res["headless_rerun"] = True
     res["run_seconds"] = round(time.time() - t_run, 2)
+    # R1330: model.py's own time (what its limit counts), and it is done
+    _STAGE["model_own_s"] = _model_own()
+    _STAGE["model_done"] = True
+    res["run_own_seconds"] = round(_STAGE["model_own_s"], 2)
+    _at("reading what model.py built")
     # R135: whatever model.py did - even when it then raised - the record
     # it deleted or rewrote is put back now, before anything can emit
     touched = atech_geom.intent_guard(ws, intent_before)
@@ -1176,6 +1343,7 @@ def main():
         res["timed_out"] = "ScriptTimeout" in err
         _explain_error(res, code)
         if png:
+            _at("review pictures")
             # R230: what model.py built before it raised is still drawn,
             # under a PARTIAL BUILD banner
             last = [ln for ln in err.strip().splitlines() if ln.strip()] or ["error"]
@@ -1311,6 +1479,7 @@ def main():
             "seated or cabled with ap.cable to where they belong"
             % ("only the usbc" if mods else "no module"))
     t_g = time.time()
+    _at("overlaps")
     hits, note = atech_geom.overlaps(items, res["intended_overlaps"], cap=OVERLAP_CAP)
     if note:
         res["warnings"].append(note)
@@ -1343,6 +1512,7 @@ def main():
     # R250: the overlap hits are contacts floating() need not measure again;
     # the bodies never reported are not measured as candidates either
     t_f = time.time()
+    _at("floating parts")
     res["floating"] = [f for f in atech_geom.floating(
         items + users, cap=OVERLAP_CAP, skip=ulabels,
         contacts=[(h["a"], h["b"]) for h in hits + uhits])
@@ -1352,6 +1522,7 @@ def main():
     # many bodies - OVERLAP_CAP is measured with these
     res["overlap_seconds"] = round(time.time() - t_g, 3)
     res["overlap_bodies"] = len(items)
+    _at("intent and layout")
     _intent(res, ws, ends)
     _layout(res, doc, ends, items)
     _desk(res, ends, items, ws)
@@ -1359,23 +1530,31 @@ def main():
     _face_open(res, ends, items, ws)
     _containers(res, ends, items, ws)
     _lids(res, ends, ws)
+    _at("holders and motion")
     _holds(res, ends, ws)
     _motion(res, ends, ws)
     _mates(res, ends, ws)
     _joints(res, ends, ws)
+    _at("gears")
     _gears(res, doc, ends)                              # R740
     _channels(res, ends, ws)
+    _at("fastening")
     _fasteners(res, ends, ws)                           # R270
     _retention(res, ends, items)                        # R270
     _archetype(res, ends, items, ws)                    # R440
     _fastening(res, ends, code, ws)                     # R441
     _holders(res, ends, items)                          # R442
     res["geometry_seconds"] = round(time.time() - t_g, 3)
+    _at("walls")
     _walls(res, ends, ws)
+    _at("printability")
     _printability(res, ends)                            # R1250
+    _at("shaft fits")
     _shaft_fits(res, doc, ends)                         # R1260
     _measure_marks(res, code)                           # R1295
+    _at("ports and cables")
     _atech_port_check(doc, res)
+    _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
     try:
@@ -1397,7 +1576,9 @@ def main():
                                  round(bb.ZLength, 3)]
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("whole bbox: %s" % exc)
+    _at("scorecard")
     _scorecard(res, doc, seeded, view, ends, code)      # R270
+    _at("review pictures")
     res["ok"] = True
     # R230: the review sheet is drawn on EVERY check - a failed one too,
     # with the problems as notes and the guilty parts outlined in red.

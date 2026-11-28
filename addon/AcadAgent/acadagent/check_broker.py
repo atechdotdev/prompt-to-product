@@ -107,11 +107,12 @@ exit "$rc"
 """ % {"d": shlex.quote(d), "alive": ALIVE, "wait": int(wait_s)}
 
 
-def client_wait(timeout):
-    """Seconds a client waits: the real script's lock wait and hard stop
-    (sandbox.wrapper_script) plus a margin."""
-    t = int(float(timeout))
-    return max(120, t + 60) + (t + 30) + 60
+def client_wait(timeout=None):
+    """Seconds a client waits: the real script's patience and hard stop
+    (sandbox.wrapper_script, R1330: both count from the request, the lock
+    wait included, whatever the model's `timeout`) plus a margin."""
+    from . import sandbox
+    return sandbox.CHECK_PATIENCE_S + sandbox.CHECK_HARD_AFTER_S + 60
 
 
 def _open_dir(ws):
@@ -262,7 +263,7 @@ class Broker(object):
                    b"folder yet (it is written when a reply starts).\n")
             rc = 1
         else:
-            out, rc = self._run(text)
+            out, rc = self._run(text, asked=rid.split("-", 1)[0])
         if self._stop.is_set():
             return                  # the client gives up on the marker
         try:
@@ -272,13 +273,18 @@ class Broker(object):
         except OSError as exc:
             _log("could not answer %s: %r" % (rid, exc))
 
-    def _run(self, text):
-        """Run the real ./check text; (output bytes, exit status)."""
+    def _run(self, text, asked=None):
+        """Run the real ./check text; (output bytes, exit status). `asked`:
+        when the client asked (epoch s, the request id's digits) - the
+        patience counts from then (R1330; the wrapper checks the value)."""
+        env = self.env
+        if asked and asked.isdigit():
+            env = dict(os.environ if env is None else env, ATECH_CHECK_ASKED=asked)
         with tempfile.TemporaryFile() as fh:
             try:
                 self._proc = subprocess.Popen(
                     ["/bin/sh", "-c", text, "check"], cwd=self.ws,
-                    env=self.env, stdin=subprocess.DEVNULL, stdout=fh,
+                    env=env, stdin=subprocess.DEVNULL, stdout=fh,
                     stderr=subprocess.STDOUT, start_new_session=True)
             except OSError as exc:
                 return (("CHECK FAIL: Prompt2Product could not run the "

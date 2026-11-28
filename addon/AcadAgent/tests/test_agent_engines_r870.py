@@ -39,7 +39,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from PySide6 import QtCore  # noqa: E402
 
 from acadagent import (agent_cli, check_broker, claude_cli,  # noqa: E402
-                       codex_cli, cursor_cli, engine, settings)
+                       codex_cli, cursor_cli, engine, sandbox, settings)
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 
@@ -190,9 +190,10 @@ class TestCheckBroker(_Tmp):
         self.assertIn("stopped the check", out)
 
     def test_client_wait_covers_the_real_scripts_stops(self):
-        # wrapper_script: lock wait max(120, t + 60), hard stop t + 30.
+        # R1330: wrapper_script's patience and hard stop, both counted from
+        # the request (the lock wait included)
         self.assertGreater(check_broker.client_wait(180),
-                           max(120, 180 + 60) + 180 + 30)
+                           sandbox.CHECK_PATIENCE_S + sandbox.CHECK_HARD_AFTER_S)
 
 
 # -------------------------------------------------------------- fake CLIs

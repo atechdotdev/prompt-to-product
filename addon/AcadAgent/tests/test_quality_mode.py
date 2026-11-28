@@ -413,8 +413,11 @@ class TestModeSettings(_Mode):
             text = sandbox.wrapper_script(ws, freecadcmd="/fc/bin/freecadcmd",
                                           mode="none")
             self.assertIn("ATECH_CHECK_TIMEOUT=180.0", text)
-            self.assertIn(" 210", text)                    # hard stop +30 s
-            self.assertIn("flock -w 240 .check.lock", text)
+            # R1330: the patience and the hard stop no longer follow the
+            # model's limit: both count from when ./check was asked
+            self.assertIn("ATECH_CHECK_PATIENCE=540", text)
+            self.assertIn("flock -w $left .check.lock", text)
+            self.assertNotIn("flock -w 240", text)
             job = sandbox.Job(ws, freecadcmd="/fc/bin/freecadcmd", mode="none")
             self.assertEqual(job.timeout, 180.0)
             self.assertEqual(sandbox.Job(ws, timeout=7, mode="none").timeout, 7.0)
@@ -422,7 +425,7 @@ class TestModeSettings(_Mode):
             text = sandbox.wrapper_script(ws, freecadcmd="/fc/bin/freecadcmd",
                                           mode="none")
             self.assertIn("ATECH_CHECK_TIMEOUT=60.0", text)
-            self.assertIn("flock -w 120 .check.lock", text)
+            self.assertIn("ATECH_CHECK_PATIENCE=540", text)
         finally:
             shutil.rmtree(ws, ignore_errors=True)
 

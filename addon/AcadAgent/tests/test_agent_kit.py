@@ -2861,12 +2861,12 @@ class R250Unit(unittest.TestCase):
     def test_R250_wrapper_explains_a_killed_child(self):
         rc, out = self._wrapper('echo building; kill -XCPU $$')
         self.assertIn("building", out)
-        self.assertIn("ERROR: model.py produced no result", out)
+        self.assertIn("ERROR: the check produced no result", out)       # R1330
         self.assertIn("SIGXCPU", out)
         self.assertEqual(out.strip().splitlines()[-1][:10], "CHECK FAIL")
         self.assertNotEqual(rc, 0)
         rc, out = self._wrapper('exit 0')            # silent and "fine": still an error
-        self.assertIn("ERROR: model.py produced no result", out)
+        self.assertIn("ERROR: the check produced no result", out)
         self.assertNotEqual(rc, 0)
 
     def test_R250_wrapper_silent_on_a_result(self):
