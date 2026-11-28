@@ -474,12 +474,25 @@ class Result(object):
             self.isolation)
 
 
+#: R1340 (docs/BUSY_COMPUTER.md): Studio's build is stopped only for a hang -
+#: model.py over its own-time limit by this much (check.py stops it at the
+#: limit; this is the backstop), no heartbeat for BEAT_LOST_S, or JOB_MAX_S
+#: in all. A busy computer makes a build slow, never "too heavy".
+MODEL_OVER_S = 20.0
+BEAT_LOST_S = 600.0
+JOB_MAX_S = 1800.0
+#: R1340: a live-preview build runs this much nicer than the person's
+#: other programs and the agent's own ./check
+PREVIEW_NICE = 10
+
+
 class Job(object):
-    """One child build. start() returns at once; poll() never blocks."""
+    """One child build. start() returns at once; poll() never blocks.
+    nice: added to the child's niceness (R1340: PREVIEW_NICE for previews)."""
 
     def __init__(self, workspace, script="model.py", timeout=None,
                  freecadcmd=None, extra_path=(), mode=None, render=False,
-                 context=None):
+                 context=None, nice=0):
         self.workspace = os.path.realpath(workspace)
         self.script = os.path.join(self.workspace, script)
         self.timeout = float(timeout or default_timeout())   # R230
@@ -489,11 +502,13 @@ class Job(object):
         self.render = render
         self.context = context
         self.out_dir = os.path.join(self.workspace, OUT_SUBDIR)
+        self.nice = int(nice or 0)
         self.proc = None
         self.result = None
         self._t0 = None
         self._home = None
         self._log = None
+        self._beat = None           # (raw text, monotonic s it last changed)
 
     def start(self):
         if self.fc is None:
@@ -530,6 +545,8 @@ class Job(object):
                                 if self.render else ""),
             "ATECH_CHECK_TIMEOUT": str(self.timeout),
             "ATECH_CHECK_PATH": os.pathsep.join(self.extra_path),
+            # R1340: check.py's heartbeat (stage, model.py's own time)
+            "ATECH_CHECK_BEAT": os.path.join(self._home, "beat"),
         }
         t0 = turn_t0()                     # R270: the turn clock, when in a turn
         if t0:
@@ -541,6 +558,9 @@ class Job(object):
         if self.context:
             env["ATECH_CHECK_CONTEXT"] = self.context
         argv = _argv(self.mode, self.fc, self.workspace, self._home, self.extra_path)
+        nice = shutil.which("nice") if self.nice > 0 else None
+        if nice:
+            argv = [nice, "-n", str(self.nice)] + argv          # R1340
         self._log = open(os.path.join(self._home, "child.log"), "w+b")
         # time.monotonic, not time.time: the timeout bounds the build's own
         # run, and time the machine spends asleep must not count (macOS:
@@ -549,6 +569,7 @@ class Job(object):
         # started with the lid closed (pmset: 45 s dark wakes between
         # minutes of sleep) was killed as "did not finish in 180 s".
         self._t0 = time.monotonic()
+        self._beat = ("", self._t0)
         try:
             self.proc = subprocess.Popen(
                 argv, cwd=self.workspace, env=env, stdin=subprocess.DEVNULL,
@@ -562,19 +583,61 @@ class Job(object):
     def elapsed(self):
         return 0.0 if self._t0 is None else time.monotonic() - self._t0
 
+    def heartbeat(self):
+        """check.py's last heartbeat ({"stage", "model_done", "model_own_s",
+        ...}), or None. The child wrote it: parsed as JSON only, size-capped."""
+        try:
+            with open(os.path.join(self._home or "", "beat"), "rb") as fh:
+                raw = fh.read(4096).decode("utf-8", "replace")
+        except OSError:
+            return None
+        now = time.monotonic()
+        if self._beat is None or raw != self._beat[0]:
+            self._beat = (raw, now)
+        try:
+            rec = json.loads(raw)
+        except ValueError:
+            return None
+        return rec if isinstance(rec, dict) else None
+
+    def stuck(self):
+        """R1340: why the child should be stopped now, or None. Only a hang:
+        model.py past its own-time limit (check.py stops it there itself),
+        no heartbeat for BEAT_LOST_S, or JOB_MAX_S in all - all on the
+        monotonic clock, which stops while the machine sleeps."""
+        rec = self.heartbeat() or {}
+        own = rec.get("model_own_s")
+        if (not rec.get("model_done") and isinstance(own, (int, float))
+                and own > self.timeout + MODEL_OVER_S):
+            return ("model.py ran longer than %g s of its own time (the time it "
+                    "had the processor) and did not stop; the build process was "
+                    "stopped. Look for an endless loop, or an operation that "
+                    "never ends." % self.timeout)
+        where = rec.get("stage")
+        where = (" (it was at \"%s\")" % str(where)[:80]) if where else ""
+        quiet = time.monotonic() - self._beat[1] if self._beat else self.elapsed()
+        if quiet > BEAT_LOST_S:
+            return ("the build gave no sign of life for %d s%s and was stopped: "
+                    "an operation that never ends, or a computer too busy to "
+                    "run it. Build again." % (quiet, where))
+        if self.elapsed() > JOB_MAX_S:
+            return ("the build ran for %d minutes%s and was stopped. Build "
+                    "again when the computer is less busy." % (JOB_MAX_S / 60, where))
+        return None
+
     def poll(self):
-        """The Result when finished, else None. Kills the child at timeout."""
+        """The Result when finished, else None. R1340: stops the child only
+        when stuck() says it hangs - never because the computer is busy."""
         if self.result is not None:
             return self.result
         if self.proc is None:
             raise RuntimeError("sandbox.Job.poll() before start()")
         if self.proc.poll() is None:
-            if self.elapsed() > self.timeout + 5:     # check.py stops itself at
-                self._kill()                         # `timeout`; this is the backstop
+            why = self.stuck()
+            if why:
+                self._kill()
                 self._finish(Result(
-                    False, "model.py did not finish in %g s; the build process "
-                    "was stopped. Look for an endless loop or a very heavy "
-                    "operation." % self.timeout, timed_out=True,
+                    False, why, timed_out=True,
                     seconds=round(self.elapsed(), 2), isolation=self.mode))
             return self.result
         self._finish(self._collect())

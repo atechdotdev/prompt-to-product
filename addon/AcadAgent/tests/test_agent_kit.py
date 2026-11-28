@@ -2280,7 +2280,9 @@ class Sandbox(unittest.TestCase):
             TIMINGS["hang: worst caller tick gap (s)"] = round(worst, 3)
             self.assertFalse(r.ok)
             self.assertTrue(r.timed_out, r.error)
-            self.assertLess(r.seconds, 3 + 5 + 3)
+            # R1340: check.py's watchdog stops it at timeout + 10 s of own
+            # time; the parent kills only a child past that (MODEL_OVER_S)
+            self.assertLess(r.seconds, 3 + sandbox.MODEL_OVER_S + 10)
             self.assertLess(worst, 0.25, "caller loop blocked %.3fs" % worst)
             time.sleep(0.3)
             with self.assertRaises(ProcessLookupError):

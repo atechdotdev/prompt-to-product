@@ -4249,9 +4249,12 @@ class _Build(object):
                                        owned_modules(self.doc, self.store))
         extra = [KIT_DIR] + _child_path() + ([ctx_dir] if ctx_dir else [])
         try:
+            # R1340: a live preview yields to the person's programs and to
+            # the agent's own ./check (docs/BUSY_COMPUTER.md)
             job = sandbox.Job(self.ws, SCRIPT,
                               timeout=timeout or sandbox.default_timeout(),
-                              extra_path=extra, context=ctx).start()
+                              extra_path=extra, context=ctx,
+                              nice=sandbox.PREVIEW_NICE if self.preview else 0).start()
         except Exception as exc:                       # noqa: BLE001
             job = None
             self.sandbox_error = "could not prepare the build: %s" % exc
