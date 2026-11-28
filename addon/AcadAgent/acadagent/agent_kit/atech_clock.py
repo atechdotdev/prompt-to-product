@@ -9,18 +9,25 @@ limit and budget of the build and of ./check therefore reads this clock.
     now()      seconds of own time since this process started
     rate()     own time per wall second over the last reading (1 = idle)
 
-Own time grows with the wall clock, slowed by the share of the time this
-process's runnable threads waited for a processor:
+Own time grows with the wall clock, slowed only where the process wanted
+a processor and waited for one:
 
 - Linux: the kernel keeps, per thread, the time it ran and the time it
   waited in the run queue (/proc/self/task/*/schedstat, nanoseconds).
-  Between two readings own time grows by wall x run / (run + wait),
-  summed over the threads.
-- nothing runnable in between (asleep, blocked, waiting for a child), and
-  on systems without that record (macOS): wall x cores / load average, at
-  most 1. A script that sleeps still reaches its limit (at the computer's
-  pace), and a parent waiting for a forked OCCT child counts about what the
-  child got.
+  Between two readings, `busy` is the share of the interval the busiest
+  thread was runnable (ran or waited), `share` = run / (run + wait) summed
+  over the threads, and own time grows by
+      wall x (busy x share + (1 - busy)).
+  One starved thread: wall - its wait. Eight threads each running half the
+  time: half the wall. Asleep or blocked (1 - busy): the full wall time -
+  a sleep is not slowed by a busy computer, so a script that sleeps reaches
+  its limit on time. MEASURED: run x share over the whole wall made a loop
+  of 10 ms sleeps take 76 s to reach a 2 s limit at load 33.
+- while the process waits for a child it follow()s (atech_form's forked
+  OCCT call), its idle part grows at the child's rate instead, so a
+  starved child does not use up its parent's budget.
+- systems without that record (macOS): wall x cores / load average, at
+  most 1.
 
 Read at most every READ_EVERY_S; in between, now() moves on at the last
 rate, so it is cheap enough for a loop. A thread that ends between two
@@ -60,18 +67,40 @@ def _schedstat(pid="self"):
     return out or None
 
 
-def share_from_threads(before, after):
-    """The share of the interval the process could use: run / (run + wait)
-    over the threads present in both readings and the ones that started in
-    between (counted from zero). None when no thread was runnable."""
-    run = wait = 0
+def share_from_threads(before, after, dt=None):
+    """Own seconds per wall second over an interval of `dt` s between two
+    readings: busy x share + (1 - busy) (see the module text). Threads
+    that started in between count from zero. Without `dt`: run / (run +
+    wait), or None when no thread was runnable."""
+    run = wait = busiest = 0
     for tid, (r1, w1) in after.items():
         r0, w0 = before.get(tid, (0, 0))
-        run += max(0, r1 - r0)
-        wait += max(0, w1 - w0)
+        r, w = max(0, r1 - r0), max(0, w1 - w0)
+        run += r
+        wait += w
+        busiest = max(busiest, r + w)
+    if dt is None:
+        return None if run + wait <= 0 else run / float(run + wait)
     if run + wait <= 0:
-        return None
-    return run / float(run + wait)
+        return 1.0
+    busy = min(1.0, busiest / (dt * 1e9))
+    return busy * run / float(run + wait) + (1.0 - busy)
+
+
+def _idle(before, after, dt):
+    """(the share of the interval no thread was runnable, the rate of the
+    runnable part) - for a parent whose idle part follows a child."""
+    run = wait = busiest = 0
+    for tid, (r1, w1) in after.items():
+        r0, w0 = before.get(tid, (0, 0))
+        r, w = max(0, r1 - r0), max(0, w1 - w0)
+        run += r
+        wait += w
+        busiest = max(busiest, r + w)
+    if run + wait <= 0:
+        return 1.0, 1.0
+    busy = min(1.0, busiest / (dt * 1e9))
+    return 1.0 - busy, run / float(run + wait)
 
 
 def share_from_load(load=None, cores=None):
@@ -92,6 +121,7 @@ class Clock(object):
 
     def __init__(self, pid="self"):
         self.pid = pid
+        self._follow = None     # (pid, its threads at the last reading)
         self._lock = threading.Lock()
         self._wall = None       # time.monotonic() of the last reading
         self._own = 0.0         # own seconds at that reading
@@ -108,11 +138,18 @@ class Clock(object):
         if dt <= 0:
             return
         threads = _schedstat(self.pid)
-        share = None
         if threads is not None:
-            share = share_from_threads(self._threads, threads)
+            idle, share = _idle(self._threads, threads, dt)
             self._threads = threads
-        if share is None:
+            idle_rate = 1.0             # asleep: a sleep is not slowed by load
+            if self._follow is not None:
+                fpid, before = self._follow
+                after = _schedstat(fpid)
+                if after is not None:
+                    idle_rate = share_from_threads(before, after, dt)
+                    self._follow = (fpid, after)
+            share = (1.0 - idle) * share + idle * idle_rate
+        else:
             share = share_from_load()
         self._own += dt * share
         self._rate = share
@@ -131,6 +168,18 @@ class Clock(object):
         with self._lock:
             return self._rate
 
+    def follow(self, pid):
+        """While this process waits for `pid` (a forked child), its idle
+        time counts at the child's share."""
+        with self._lock:
+            self._read(time.monotonic())
+            self._follow = (pid, _schedstat(pid) or {})
+
+    def unfollow(self):
+        with self._lock:
+            self._read(time.monotonic())
+            self._follow = None
+
 
 _SELF = Clock()
 
@@ -144,6 +193,16 @@ def rate():
     """Own seconds per wall second over the last reading (1.0 = the
     process had the processor whenever it wanted it)."""
     return _SELF.rate()
+
+
+def follow(pid):
+    """This process waits for `pid` now: its idle time counts at the
+    child's share until unfollow()."""
+    _SELF.follow(pid)
+
+
+def unfollow():
+    _SELF.unfollow()
 
 
 def Child(pid):

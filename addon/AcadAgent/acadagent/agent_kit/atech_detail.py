@@ -247,13 +247,25 @@ def _grew(b0, b1):
             or b1.ZMax > b0.ZMax + tol)
 
 
+def _own_now():
+    """R1320: soften's budget is own time (atech_clock: the time this
+    process had the processor), so the same script rounds the same edges on
+    a busy computer (docs/BUSY_COMPUTER.md). The wall clock where the kit
+    is not on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        return time.time()
+    return atech_clock.now()
+
+
 def _try_fillet(cur, es, rr):
     what = "fillet r=%g on %d edges" % (rr, len(es))
-    t = time.time()
+    t = _own_now()
     try:
         return _try_fillet_timed(cur, es, rr, what)
     finally:
-        _SLOWEST[0] = max(_SLOWEST[0], time.time() - t)
+        _SLOWEST[0] = max(_SLOWEST[0], _own_now() - t)
 
 
 def _try_fillet_timed(cur, es, rr, what):
@@ -362,6 +374,7 @@ def soften(shape, r, edges=None, min_r=0.3, ladder=(1, 0.6, 0.35), budget_s=8):
         body = cad.soften(cut, 1, cad.new_edges(cut, body))
     """
     t0 = time.time()
+    own0 = _own_now()                                   # R1320: the budget
     cad = _c()
     r, edges = cad._edge_args("soften", r, edges)
     min_r = _num(min_r, "soften: min_r", 0.0)
@@ -400,7 +413,7 @@ def soften(shape, r, edges=None, min_r=0.3, ladder=(1, 0.6, 0.35), budget_s=8):
 
     def out_of_time():
         # the next attempt may take as long as the slowest one so far
-        return time.time() - t0 + _SLOWEST[0] > budget_s
+        return _own_now() - own0 + _SLOWEST[0] > budget_s
     for rr in radii:
         res, last = _try_fillet(shape, cand, rr)
         if res is not None:

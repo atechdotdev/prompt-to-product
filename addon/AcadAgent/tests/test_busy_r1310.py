@@ -85,15 +85,40 @@ class ClockUnit(unittest.TestCase):
         self.assertAlmostEqual(c.now(), 5.0, places=3)
         self.assertAlmostEqual(c.rate(), 0.5, places=3)
 
-    def test_sleeping_counts_the_computers_pace(self):
-        # nothing runnable: a sleeping script still reaches its limit, at
-        # the load average's pace
+    def test_sleeping_counts_the_full_wall_time(self):
+        # nothing runnable: a sleep is not slowed by a busy computer, so a
+        # sleeping script reaches its limit on time
         c = self.clock()
-        self.fake.t += 10
-        self.assertAlmostEqual(c.now(), 10.0, places=3)
         self.load_share = 0.5
         self.fake.t += 10
-        self.assertAlmostEqual(c.now(), 15.0, places=3)
+        self.assertAlmostEqual(c.now(), 10.0, places=3)
+
+    def test_mostly_asleep_counts_only_its_waits(self):
+        # a loop of short sleeps on a busy computer: awake 10 % of the time,
+        # and then mostly queued - own time loses only the queueing
+        c = self.clock()
+        self.fake.t += 10
+        self.fake.set(1, 0.1, 0.9)
+        self.assertAlmostEqual(c.now(), 9.1, places=3)
+
+    def test_waiting_for_a_followed_child_counts_its_share(self):
+        # atech_form's forked OCCT call: the parent waits (nothing runnable),
+        # the child is starved to a quarter - the parent's budget follows it
+        c = self.clock()
+        kid = os.path.join(self.fake.root, "777", "task", "777")
+        os.makedirs(kid)
+
+        def kid_at(run_s, wait_s):
+            with open(os.path.join(kid, "schedstat"), "w") as fh:
+                fh.write("%d %d 1\n" % (int(run_s * 1e9), int(wait_s * 1e9)))
+        kid_at(0, 0)
+        c.follow(777)
+        self.fake.t += 8
+        kid_at(2, 6)
+        self.assertAlmostEqual(c.now(), 2.0, places=3)
+        c.unfollow()
+        self.fake.t += 4                        # asleep again, not following
+        self.assertAlmostEqual(c.now(), 6.0, places=3)
 
     def test_a_thread_that_ends_is_not_negative(self):
         c = self.clock()

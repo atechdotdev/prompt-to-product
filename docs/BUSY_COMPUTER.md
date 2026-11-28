@@ -56,18 +56,33 @@ the process started.
 
 - **Linux.** The kernel keeps, for every thread, the time it ran and the
   time it waited in the run queue (`/proc/self/task/*/schedstat`). Between
-  two readings, own time grows by the wall time multiplied by
-  run / (run + wait), summed over the process's threads. A process with
-  nothing runnable (sleeping, blocked) counts the full wall time, so a
-  script that sleeps still reaches its limit.
+  two readings: `busy` is the share of the interval the busiest thread was
+  runnable, `share` = run / (run + wait) over all threads, and own time
+  grows by wall × (busy × share + (1 − busy)). One starved thread loses
+  exactly its wait; eight threads that each ran half the time get half the
+  wall; time asleep or blocked counts in full, because a sleep is not
+  slowed by a busy computer and a script that sleeps must still reach its
+  limit on time.
+- **Waiting for a forked child** (atech_form runs makeFillet in a child, to
+  kill an OCCT hang): the parent `follow()`s the child, so its idle time
+  grows at the child's rate. A starved fillet uses up neither its own guard
+  nor its parent's budget.
 - **macOS and others.** No such record per thread: the wall time is
   multiplied by cores / load average (at most 1).
 - Read at most every 0.1 s; in between, `now()` moves on at the last
   rate. Threads that end between readings drop out.
 
+MEASURED while building it: scaling the whole wall time by run / (run +
+wait), the first version, made a loop of 10 ms sleeps take 76 s to reach a
+2 s limit at load 33 (each wake-up queued); and counting a sleep at
+cores / load let a sleeping fake hang outlast its 12 s guard. Both are
+unit tests now.
+
 What it does not see: two threads sharing one physical core (hyperthreads)
-both count as running. The 180 s budget against ~40 s of real work leaves
-room for that.
+both count as running. MEASURED (24 logical cores, one spinning thread
+beside 48 busy loops): the loop made 51 % of its idle progress, own time
+said 71 %. The 180 s budget against ~40 s of real work leaves room for
+that.
 
 ## The agent's patience
 

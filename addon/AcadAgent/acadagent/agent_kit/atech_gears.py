@@ -30,6 +30,11 @@ Never raises for a part it cannot read: that part is just not a gear.
 import math
 import time
 
+try:
+    from atech_clock import now as _own_now     # R1320: the budget is own time
+except ImportError:                             # pragma: no cover
+    _own_now = time.time
+
 GEAR_MIN_TEETH = 6
 GEAR_MIN_FACES = 12          # curved faces along one axis before a part is looked at
 CENTRE_LO, CENTRE_HI = -0.02, 0.15     # centre distance error, in modules
@@ -382,7 +387,7 @@ def _pair(parts, ga, gb, clipped, budget):
     if share < MIN_WIDTH_SHARE * narrow:
         bad.append("gear: %s and %s overlap over only %.2f mm of their %.2f mm teeth "
                    "along the axis - line their faces up" % (la, lb, max(0.0, share), narrow))
-    if bad or time.time() > budget:
+    if bad or _own_now() > budget:
         row["turns"] = None
         return row, bad
     sa, sb = clipped(ga), clipped(gb)
@@ -392,7 +397,7 @@ def _pair(parts, ga, gb, clipped, budget):
         return row, bad
     pitch_b = 360.0 / gb["z"]
     for k in range(1, PHASES):
-        if time.time() > budget:
+        if _own_now() > budget:
             break
         ph = k * pitch_b / PHASES
         if _sweep(sa, ga, sb, gb, ph) is None:
@@ -413,7 +418,7 @@ def gear_probe(parts, budget_s=BUDGET_S):
     """See the module docstring. parts: [{"label", "shape", "atech"?}];
     Atech modules (atech=True) are shafts and neighbours, never gears."""
     t0 = time.time()
-    budget = t0 + budget_s
+    budget = _own_now() + budget_s
     gears = find_gears(parts)
     rows, bad, notes = [], [], []
     if not gears:

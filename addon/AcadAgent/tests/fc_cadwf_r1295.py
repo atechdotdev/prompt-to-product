@@ -55,7 +55,7 @@ def t_a_small_base_on_a_many_faced_part():
     n = len(solid.Faces)
     check("the sewn ball has many planar faces", n > 500, "%d" % n)
     t0 = time.time()
-    row = atech_print.shape_report(solid, "Ball", deadline=time.time() + 6.0)
+    row = atech_print.shape_report(solid, "Ball", deadline=atech_print._own_now() + 6.0)
     took = time.time() - t0
     check("judged within the budget", "skipped" not in row and took < 6.0,
           "%.2f s %r" % (took, row.get("skipped")))
@@ -70,7 +70,7 @@ def t_a_small_base_on_a_many_faced_part():
 
 def t_the_base_to_the_side_is_turned_down():
     solid, _ball = sewn_ball(turn=(1, 0, 0))
-    row = atech_print.shape_report(solid, "Ball", deadline=time.time() + 6.0)
+    row = atech_print.shape_report(solid, "Ball", deadline=atech_print._own_now() + 6.0)
     check("base to the side: turned 90 degrees onto it, as Export does",
           "skipped" not in row and abs((row.get("turned_deg") or 0) - 90.0) < 0.5,
           repr((row.get("turned_deg"), row.get("skipped"))))
@@ -85,7 +85,7 @@ def t_the_base_to_the_side_is_turned_down():
 
 def t_past_the_deadline_it_is_skipped():
     solid, _ball = sewn_ball()
-    row = atech_print.shape_report(solid, "Ball", deadline=time.time() - 1.0)
+    row = atech_print.shape_report(solid, "Ball", deadline=atech_print._own_now() - 1.0)
     check("a deadline already past: not judged", row.get("skipped") == "time budget", repr(row))
     keep = atech_print.MAX_BREP_FACES
     atech_print.MAX_BREP_FACES = 100

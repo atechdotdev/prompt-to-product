@@ -107,6 +107,20 @@ and works under plain Python (for the code rewrite).
 import ast
 import hashlib
 
+
+def _own_now():
+    """R1320: time budgets count own time - the time this process had the
+    processor (atech_clock) - so a busy computer judges the same parts as
+    an idle one (docs/BUSY_COMPUTER.md). The wall clock where the kit is
+    not on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        import time
+        return time.time()
+    return atech_clock.now()
+
+
 MIN_OVERLAP_MM3 = 0.01      # below this, "overlap" is contact noise (PRD S18)
 FRAGMENT_RATIO = 0.10       # smallest disjoint solid < 10 % of the largest
 FLOAT_GAP_MM = 0.5          # farther than this from every other body
@@ -1490,8 +1504,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
     overlap stage's hits): never measured again. `skip` - labels never
     reported (they still count as neighbours). `budget` - seconds; a body
     not settled by then is not reported (see FLOAT_BUDGET_S)."""
-    import time
-    t0 = time.time()
+    t0 = _own_now()
     items = [it for it in items[:cap] if it.get("shape") is not None]
     if len(items) < 2:
         return []
@@ -1515,7 +1528,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
         key = (min(i, j), max(i, j))
         if key in known:
             return known[key]
-        if time.time() - t0 > budget:
+        if _own_now() - t0 > budget:
             return "late"
         try:
             r = _float_distance(items[key[0]]["shape"], items[key[1]]["shape"], gap)
@@ -1559,7 +1572,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
         best, exact = None, True
         for j, d, trimmed in far:
             if trimmed:
-                if time.time() - t0 > budget:
+                if _own_now() - t0 > budget:
                     d, exact = gap, False       # certainly farther than gap
                 else:
                     try:
@@ -4532,11 +4545,12 @@ def thin_walls(parts, budget_s=WALL_BUDGET_S, samples=WALL_SAMPLES,
     import time
     import numpy as np
     t0 = time.time()
+    own0 = _own_now()
     rng = np.random.default_rng(seed)
     per = max(50, int(samples / max(1, len(parts))))
     rows, total, complete = [], 0, True
     for p in parts:
-        if time.time() - t0 > budget_s:
+        if _own_now() - own0 > budget_s:
             complete = False
             break
         if per_part_seed:
@@ -4580,7 +4594,7 @@ def thin_walls(parts, budget_s=WALL_BUDGET_S, samples=WALL_SAMPLES,
         done = 0
         side = []
         for gi in order:
-            if time.time() - t0 > budget_s:
+            if _own_now() - own0 > budget_s:
                 complete = False
                 cut_short = True
                 break
@@ -5028,7 +5042,7 @@ def _hold_part(shape, size, enters, t_end):
         seen.add(dims)
         order = ([enters] if enters else []) + [d for d in HOLD_DIRS if d != enters]
         for dname in order:
-            if time.time() > t_end:
+            if _own_now() > t_end:
                 return {"ways": ways, "blocked": blocked, "h": h, "timed_out": True,
                         "lo": lo, "T": T, "occ": occ.shape}
             k, sign = "XYZ".index(dname[1]), (1 if dname[0] == "+" else -1)
@@ -5086,13 +5100,13 @@ def hold_probe(parts, intent, budget_s=HOLD_BUDGET_S):
         return None, [], [], []
     size, enters = got
     t0 = time.time()
-    t_end = t0 + budget_s
+    t_end = _own_now() + budget_s                       # R1320: own time
     order = sorted(parts, key=lambda p: -_box_volume(p["shape"]))[:HOLD_PARTS]
     obj = " x ".join("%g" % x for x in size)
     row = {"size_mm": size, "enters": enters, "parts": []}
     results = []
     for p in order:
-        if time.time() > t_end:
+        if _own_now() > t_end:
             row["parts"].append({"label": p["label"], "skipped": "time cap"})
             continue
         try:
@@ -5388,7 +5402,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
     if not motions:
         return None, [], [], []
     t0 = time.time()
-    t_end = t0 + budget_s
+    t_end = _own_now() + budget_s                       # R1320: own time
     singles, pairs = _norm_intended(intended)
     by = {}
     for p in parts:
@@ -5424,7 +5438,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
         angles = _angles(a, b)
         hit, done = None, 0
         for deg in angles:
-            if time.time() > t_end:
+            if _own_now() > t_end:
                 break
             got = _hit(p["shape"], others, deg, m["point"], m["dir"], boxes)
             done += 1
@@ -5447,7 +5461,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
         # the other way round: a reversed axis direction, or a hinge that
         # only fails one way
         rev = None
-        if deg != a and time.time() < t_end:
+        if deg != a and _own_now() < t_end:
             back = _hit(p["shape"], others, a - (deg - a), m["point"], m["dir"], boxes)
             rev = back is None
             row["reverse_clear_at"] = [round(a - (deg - a), 3) + 0.0, rev]

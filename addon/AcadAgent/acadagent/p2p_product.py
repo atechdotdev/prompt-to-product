@@ -55,11 +55,12 @@ def part_rows(doc, bom):
     """bom["printed"] rows with each part's laid-out size and surface, from
     the document: [{"label", "count", "size_mm", "volume_cm3", "area_mm2",
     "colour", "bed"}]."""
-    import time
     out = []
     # R1295: the bed measurement has ./check's time budget for all parts
-    # together; a part past it is "not measured (time budget)" in the paper
-    deadline = time.time() + BED_BUDGET_S
+    # together; a part past it is "not measured (time budget)" in the paper.
+    # R1320: own time (atech_clock), as atech_print's deadline is
+    own = kit("atech_clock").now
+    deadline = own() + BED_BUDGET_S
     for r in (bom or {}).get("printed") or []:
         o = None
         try:
@@ -76,7 +77,7 @@ def part_rows(doc, bom):
             area = float(o.Shape.Area)
             try:
                 # R1270: how it lies on the bed (./check's own measurement)
-                if time.time() > deadline:
+                if own() > deadline:
                     bed = {"label": r["part"], "skipped": "time budget", "flags": []}
                 else:
                     bed = kit("atech_print").shape_report(o.Shape, r["part"],
