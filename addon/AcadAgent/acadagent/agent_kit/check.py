@@ -235,6 +235,7 @@ import os
 import re
 import signal
 import sys
+import threading
 import time
 import traceback
 
@@ -243,9 +244,18 @@ MARK = "ATECH_CHECK="
 _GUI_TOKENS = ("ViewObject", "FreeCADGui", "Gui.", "Gui)", "SendMsgToActiveView")
 
 
+_EMIT_LOCK = threading.Lock()
+UNFINISHED_EXIT = 4     # R1330: the computer was too busy to finish in time
+
+
 def _emit(payload, code):
     """Print the one result line and leave. freecadcmd exits 0 even when a
-    script raised, and sys.exit() loses stdout under FreeCAD, hence os._exit."""
+    script raised, and sys.exit() loses stdout under FreeCAD, hence os._exit.
+    R1330: the watchdog and the patience timer emit from their own threads;
+    the first to get here speaks, the other waits for the exit.
+    payload["unfinished"] (a sentence) makes the last line CHECK UNFINISHED:
+    not a verdict on model.py - the check ran out of the agent's patience."""
+    _EMIT_LOCK.acquire()
     out = os.environ.get("ATECH_CHECK_OUT")
     line = json.dumps(payload, default=str)
     if out:
@@ -260,7 +270,10 @@ def _emit(payload, code):
     stream = sys.__stdout__ or sys.stdout
     stream.write("\n" + MARK + line + "\n")
     reasons = _fail_reasons(payload)
-    stream.write(("CHECK FAIL: %s" % "; ".join(reasons)) if reasons else "CHECK PASS")
+    if payload.get("unfinished"):
+        stream.write("CHECK UNFINISHED: %s" % payload["unfinished"])
+    else:
+        stream.write(("CHECK FAIL: %s" % "; ".join(reasons)) if reasons else "CHECK PASS")
     stream.write("\n")
     stream.flush()
     sys.stderr.flush()
@@ -308,11 +321,37 @@ def cpu_limit(seconds):
     return float(seconds) * max(CPU_CORES_MIN, os.cpu_count() or 1) + CPU_SLACK_S
 
 
+OWN_TIME_NOTE = ("of its own time (the time it waited while other programs "
+                 "had the processor does not count)")
+
+
+class _Watchdog(object):
+    """R1310: layer 2 on own time - a thread that wakes when the budget
+    could be spent, reads the own clock, and either bites or sleeps on."""
+
+    def __init__(self, used, limit, bite):
+        import threading
+        self._stop = threading.Event()
+        self._used, self._limit, self._bite = used, limit, bite
+        self._t = threading.Thread(target=self._watch, name="atech-watchdog")
+        self._t.daemon = True
+        self._t.start()
+
+    def _watch(self):
+        while not self._stop.wait(max(0.5, self._limit - self._used())):
+            if self._used() >= self._limit:
+                self._bite()
+                return
+
+    def cancel(self):
+        self._stop.set()
+
+
 def _arm_timeout(seconds, res=None):
     """Three layers, each catching what the one before cannot:
       1. SIGALRM raises ScriptTimeout in model.py (gives a line number);
-      2. a wall-clock watchdog thread emits a timed-out result and exits
-         `seconds + 10` later, for a script that swallows even that (e.g.
+      2. a watchdog thread emits a timed-out result and exits `seconds + 10`
+         later, for a script that swallows even that (e.g.
          `except BaseException`) or blocks in a sleep - no CPU is used there,
          so the CPU limit would never fire;
       3. RLIMIT_CPU kills the process inside a long OCCT call, where neither
@@ -322,30 +361,43 @@ def _arm_timeout(seconds, res=None):
     R250: the limit is CPU-seconds summed over every thread, and OCCT runs
     its booleans and fillets on ~8 cores: `seconds + 15` killed a detailed
     car (27.7 s wall, ~200 CPU-s) with NO output, well inside its wall-clock
-    budget. The wall clock is the real bound (layers 1-2 here, the ./check
-    wrapper's `timeout` and Studio's backstop - both print an ERROR line
-    when they or a signal end the child, sandbox.death_text); layer 3 only
-    has to stop a runaway that spins every core, so it is cpu_limit()."""
+    budget. Layer 3 only has to stop a runaway that spins every core, so it
+    is cpu_limit().
+    R1310: layers 1-2 count OWN time (atech_clock: the time model.py had the
+    processor), not the wall clock. When the alarm rings and the computer
+    was busy, the budget is not spent: the alarm is set again for what is
+    left. A busy computer makes model.py slower, never too heavy
+    (docs/BUSY_COMPUTER.md)."""
+    import atech_clock
+    start = atech_clock.now()
+
+    def own_used():
+        return atech_clock.now() - start
+
     def on_alarm(signum, frame):
-        raise ScriptTimeout("model.py ran longer than %g s and was stopped" % seconds)
+        left = seconds - own_used()
+        if left > 0.5:
+            try:
+                signal.setitimer(signal.ITIMER_REAL, left)
+                return
+            except (ValueError, OSError):
+                pass
+        raise ScriptTimeout("model.py ran longer than %g s %s and was stopped"
+                            % (seconds, OWN_TIME_NOTE))
     try:
         signal.signal(signal.SIGALRM, on_alarm)
         signal.setitimer(signal.ITIMER_REAL, seconds)
     except (ValueError, AttributeError, OSError):
         pass
     try:
-        import threading
-
         def bite():
             payload = dict(res or {})
             payload.update(ok=False, timed_out=True, error=(
-                "model.py ran longer than %g s, ignored the stop and was "
-                "killed (an endless loop that catches every exception?)" % seconds))
+                "model.py ran longer than %g s %s, ignored the stop and was "
+                "killed (an endless loop that catches every exception?)"
+                % (seconds, OWN_TIME_NOTE)))
             _emit(payload, 1)
-        t = threading.Timer(seconds + 10.0, bite)
-        t.daemon = True
-        t.start()
-        _WATCHDOG[0] = t
+        _WATCHDOG[0] = _Watchdog(own_used, seconds + 10.0, bite)
     except Exception:                                   # noqa: BLE001
         pass
     try:
