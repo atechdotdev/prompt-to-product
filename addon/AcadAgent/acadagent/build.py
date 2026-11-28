@@ -903,7 +903,8 @@ To look a helper up, use the Read tool on atech_cad.py in the workspace
 SELF-CHECK: ./check
 Run it with Bash in the workspace: it builds model.py headless, prints what
 it measured, ends with CHECK PASS or CHECK FAIL: <reasons>, and writes
-check.png. The first CHECK PASS ends the work{pass_scope}: Read check.png once and,
+check.png (CHECK UNFINISHED: the computer was busy - run it again, change
+nothing; give the Bash call timeout 600000). The first CHECK PASS ends the work{pass_scope}: Read check.png once and,
 if it shows what was asked, give your final reply - no cosmetic edits
 after a pass.{stop_on_pass}{final_check}
 If running it is not allowed, skip it: Prompt2Product measures the build anyway.
@@ -1544,7 +1545,8 @@ besides ./check are not allowed (use Read and Grep).
 SELF-CHECK: run exactly `./check` with Bash in the workspace, alone - never
 piped or chained (no |, ;, &&, 2>&1). It builds model.py headless (up to {timeout}
 s), prints what it measured, ends with CHECK PASS or CHECK FAIL: <reasons>, and writes
-{pic}. Never read check.py or atech_geom.py: ./check's output says what fails
+{pic} (CHECK UNFINISHED: the computer was busy - run it again, change nothing;
+give the Bash call timeout 600000). Never read check.py or atech_geom.py: ./check's output says what fails
 and how to fix it. A CHECK PASS is the floor, not the goal. If running it is
 not allowed, skip it.
 

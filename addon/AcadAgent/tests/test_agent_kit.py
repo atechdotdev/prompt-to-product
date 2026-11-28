@@ -2840,7 +2840,9 @@ class R250Unit(unittest.TestCase):
     def test_R250_death_text(self):
         self.assertIn("SIGXCPU", sandbox.death_text(-24, 60))
         self.assertIn("SIGXCPU", sandbox.death_text(152, shell=True))
-        self.assertIn("wall-clock", sandbox.death_text(124, shell=True))
+        self.assertIn("hard stop", sandbox.death_text(124, shell=True))      # R1350
+        self.assertNotIn("lighter", sandbox.death_text(-9, 180))
+        self.assertIn("of its own time", sandbox.death_text(-24, 180))
         self.assertIn("SIGKILL", sandbox.death_text(-9))
         self.assertIn("code 3", sandbox.death_text(3))
 

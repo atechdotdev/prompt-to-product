@@ -518,7 +518,11 @@ print("FC_BUILD_DONE=1")
                          {"check_timings": [{"lock_wait_s": 5, "run_s": 20}]}],
                "builds": [{"fc_lock_wait_s": 1.0}], "previews": [{"fc_lock_wait_s": 2.5}]}
         self.assertEqual(R.lock_waits(res), {"check_lock_wait_s": 8, "check_run_s": 60,
-                                             "checks_timed": 2, "fc_lock_wait_s": 3.5})
+                                             "checks_timed": 2, "checks_unfinished": 0,
+                                             "fc_lock_wait_s": 3.5})
+        res["turns"][0]["check_timings"].append({"lock_wait_s": 1, "run_s": 539,
+                                                 "unfinished": True})       # R1350
+        self.assertEqual(R.lock_waits(res)["checks_unfinished"], 1)
         self.assertEqual(R.lock_waits({"turns": [{}]})["check_lock_wait_s"], None)
 
 

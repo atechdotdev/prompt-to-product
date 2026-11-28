@@ -958,11 +958,15 @@ def claude_turn(argv, ws, stdin_text=None):
                     if isinstance(b, dict) and b.get("type") == "tool_result":
                         tl.append([now(), "tool_result", b.get("tool_use_id")])
                         if b.get("tool_use_id") in check_ids:
-                            ct = check_timing(tool_result_text(b.get("content")))
+                            out_text = tool_result_text(b.get("content"))
+                            ct = check_timing(out_text)
                             rec["check_timings"].append({
                                 "at_s": now(),
                                 "lock_wait_s": ct[0] if ct else None,
-                                "run_s": ct[1] if ct else None})
+                                "run_s": ct[1] if ct else None,
+                                # R1350: the computer was too busy to finish
+                                # (docs/BUSY_COMPUTER.md) - not a verdict
+                                "unfinished": "\nCHECK UNFINISHED" in "\n" + (out_text or "")})
                         rec["log"].append("<- [%s]%s %s" % (
                             b.get("tool_use_id") or "?",
                             " ERROR" if b.get("is_error") else "",
@@ -1179,6 +1183,8 @@ def lock_waits(res):
     return {"check_lock_wait_s": sum(lw) if lw else None,
             "check_run_s": sum(rs) if rs else None,
             "checks_timed": len(lw),
+            # R1350: ./check runs the computer was too busy to finish
+            "checks_unfinished": sum(1 for c in cts if c.get("unfinished")),
             "fc_lock_wait_s": round(sum(fc), 2) if fc else None}
 
 

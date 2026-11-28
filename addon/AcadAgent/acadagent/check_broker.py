@@ -74,8 +74,8 @@ def client_script(ws, wait_s):
     return """#!/bin/sh
 # Prompt2Product self-check - written by Prompt2Product, rewritten every turn.
 # Asks Prompt2Product to build model.py headless in its sandbox; prints what it
-# measured and writes check.png. The last line is CHECK PASS or
-# CHECK FAIL: <reasons>.
+# measured and writes check.png. The last line is CHECK PASS, CHECK FAIL:
+# <reasons>, or CHECK UNFINISHED: <why> (the computer was busy: run it again).
 d=%(d)s
 if [ ! -f "$d/%(alive)s" ]; then
   echo "CHECK FAIL: Prompt2Product is not taking checks for this chat right now (no reply is running)."
@@ -94,8 +94,8 @@ while [ ! -f "$d/done-$id" ]; do
   fi
   n=$((n + 1))
   if [ "$n" -gt %(wait)d ]; then
-    echo "CHECK FAIL: no answer from Prompt2Product after %(wait)d s."
-    exit 1
+    echo "CHECK UNFINISHED: the computer is busy - no answer from Prompt2Product after %(wait)d s. This is not a fault in model.py: run ./check again (nothing needs to change)."
+    exit 4
   fi
   sleep 1
 done

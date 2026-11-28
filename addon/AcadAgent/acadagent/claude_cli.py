@@ -548,6 +548,11 @@ def turn_env(env=None, t0=None):
     return env
 
 
+#: R1350: one shell command of the agent may take this long (./check's
+#: patience + hard stop fit inside it)
+BASH_TIMEOUT_MS = 600000
+
+
 def _child_env():
     env = dict(os.environ)
     # FreeCAD's AppImage sets PYTHONHOME/PYTHONPATH for its own bundled
@@ -555,6 +560,18 @@ def _child_env():
     # import the wrong stdlib. Strip them for the child only.
     for k in ("PYTHONHOME", "PYTHONPATH", "LD_LIBRARY_PATH"):
         env.pop(k, None)
+    # R1350: the CLI's Bash tool stops a command after 2 minutes unless the
+    # agent asks for more (at most 10). ./check answers within its patience
+    # (sandbox.CHECK_PATIENCE_S, the lock wait included), so its call may
+    # take all 10 minutes, asked for or not (docs/BUSY_COMPUTER.md). A
+    # longer setting of the person's own is kept.
+    for k in ("BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"):
+        try:
+            have = int(env.get(k) or 0)
+        except ValueError:
+            have = 0
+        if have < BASH_TIMEOUT_MS:
+            env[k] = str(BASH_TIMEOUT_MS)
     # macOS: FreeCAD puts the bundle's bin/ (its python, pip) and Mod/
     # folders in front of PATH; the CLI and its tools must not use them.
     from . import strip_bundle_paths

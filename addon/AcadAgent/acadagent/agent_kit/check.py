@@ -151,7 +151,9 @@ quote these, never an estimate.
 
 Human-readable OBJECT / MARGIN / OPEN / CONTAINER / WALL / HOLDS / NOTE /
 PROBLEM / FLOATING / WARNING lines come first, then the ATECH_CHECK= line, and the LAST line is exactly
-`CHECK PASS` or `CHECK FAIL: <reasons>`.
+`CHECK PASS` or `CHECK FAIL: <reasons>` - or, R1330, `CHECK UNFINISHED: <why>`
+(exit 4) when ./check's patience ran out first: the computer was busy, which
+is no verdict on model.py (docs/BUSY_COMPUTER.md).
 
 model.py may set  INTENDED_OVERLAPS = ["Label", ("A", "B"), ...]  to declare
 bodies that are meant to intersect (a peg in a hole modelled line-on-line):

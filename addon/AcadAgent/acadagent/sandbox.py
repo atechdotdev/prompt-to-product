@@ -412,9 +412,9 @@ def _quality_mode():
 _SIGNAL_WHY = {
     24: "it used more CPU time than its limit (SIGXCPU - RLIMIT_CPU, "
         "check.py cpu_limit)",
-    9: "it was killed (SIGKILL: the hard wall-clock stop, or the system "
+    9: "it was killed (SIGKILL: the build was stopped, or the system "
        "ran out of memory)",
-    14: "it ran past the hard wall-clock stop (SIGALRM)",
+    14: "it ran past its hard stop (SIGALRM)",
     15: "it was stopped (SIGTERM)",
     11: "it crashed inside FreeCAD (SIGSEGV - often a geometry operation "
         "on a broken shape)",
@@ -444,10 +444,13 @@ def death_text(returncode, timeout=None, shell=False):
         return ("the build process exited with code %s without a result "
                 "(FreeCAD failed to start, or model.py ended the process)" % rc)
     why = _SIGNAL_WHY.get(sig, "it was killed by signal %d" % sig)
-    lim = (" The time limit is %g s of wall clock." % timeout) if timeout else ""
-    return ("the build process ended with no result: %s.%s A build that heavy "
-            "(many fillets, booleans on detailed solids) must be made lighter - "
-            "build it in steps and run ./check after each." % (why, lim))
+    # R1350: the limit is model.py's own time, and a death is not a
+    # verdict on how heavy the build is (docs/BUSY_COMPUTER.md)
+    lim = ((" model.py's time limit is %g s of its own time." % timeout)
+           if timeout else "")
+    return ("the build process ended with no result: %s.%s If it happens "
+            "again, build it in steps and run ./check after each to find the "
+            "step that does it." % (why, lim))
 
 
 # -------------------------------------------------------------------- job
