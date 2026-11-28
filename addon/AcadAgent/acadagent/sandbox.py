@@ -706,7 +706,12 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
 cd %(ws)s || exit 3
 h=$(mktemp -d "${TMPDIR:-/tmp}/atech-check-home-XXXXXX") || exit 3
 h=$(cd "$h" && pwd -P) || exit 3
-trap 'rm -rf "$h"' EXIT INT TERM
+# R1325: the exit status and the start time go in a folder of our own, never
+# in $h - the sandboxed child can write $h, and a planted "a[$(cmd)]" read
+# into $((...)) runs cmd here, outside the sandbox (bash is /bin/sh on many
+# systems). What is read back is digits or nothing.
+m=$(mktemp -d "${TMPDIR:-/tmp}/atech-check-meta-XXXXXX") || exit 3
+trap 'rm -rf "$h" "$m"' EXIT INT TERM
 lock=""
 if command -v flock >/dev/null 2>&1; then lock="flock -w %(wait)d .check.lock"
 elif command -v lockf >/dev/null 2>&1; then lock="lockf -t %(wait)d .check.lock"; fi
@@ -718,13 +723,15 @@ t_ask=$(date +%%s)
 env -i HOME="$h" TMPDIR="$h" XDG_CONFIG_HOME="$h/.config" \
     XDG_DATA_HOME="$h/.local/share" XDG_CACHE_HOME="$h/.cache" \
     MPLCONFIGDIR="$h/.mpl"%(fc_home)s %(env)s \
-    $lock /bin/sh -c 'date +%%s >"$0.t"; "$@"; echo $? >"$0"' "$h/rc" $stop %(cmd)s >"$h/out" 2>&1
+    $lock /bin/sh -c 'date +%%s >"$0.t"; "$@"; echo $? >"$0"' "$m/rc" $stop %(cmd)s >"$h/out" 2>&1
 rc=$?
 t_end=$(date +%%s)
 # R250: the child's own status (lockf turns a signal into 70)
-[ -s "$h/rc" ] && rc=$(cat "$h/rc")
+[ -s "$m/rc" ] && rc=$(cat "$m/rc")
+case $rc in ''|*[!0-9]*) rc=1 ;; esac
 # R270: seconds spent waiting for .check.lock vs building (contention)
-if [ -s "$h/rc.t" ]; then t_got=$(cat "$h/rc.t"); else t_got=$t_end; fi
+if [ -s "$m/rc.t" ]; then t_got=$(cat "$m/rc.t"); else t_got=$t_end; fi
+case $t_got in ''|*[!0-9]*) t_got=$t_end ;; esac
 echo "ATECH_CHECK_TIMING lock_wait_s=$((t_got - t_ask)) run_s=$((t_end - t_got))"
 cat "$h/out"
 # R250: a child killed by a signal or the hard stop prints nothing - say so
