@@ -74,7 +74,7 @@ def DimensionsDialog(parent=None, panel_fn=_panel):
     d.status.setWordWrap(True)
     lay.addWidget(d.status)
     row = QtWidgets.QHBoxLayout()
-    d.btn_script = QtWidgets.QPushButton("Open the script...", d)
+    d.btn_script = QtWidgets.QPushButton("Open the script\u2026", d)
     d.btn_script.setToolTip("Open model.py in your text editor for any other "
                             "change; save it, then press Rebuild here")
     d.btn_script.setAutoDefault(False)

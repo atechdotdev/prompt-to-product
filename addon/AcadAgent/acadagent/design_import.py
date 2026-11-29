@@ -562,8 +562,8 @@ def add_dropped(paths):
             try:
                 from . import shell
                 shell._notify("Could not add the file",
-                              "%s could not be added. The details are in the "
-                              "Report view." % os.path.basename(p), exc)
+                              "%s could not be added." % os.path.basename(p),
+                              exc)
             except Exception:                          # noqa: BLE001
                 pass
     _show(made)

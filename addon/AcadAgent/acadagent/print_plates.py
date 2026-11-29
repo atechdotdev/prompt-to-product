@@ -1083,7 +1083,7 @@ def PrintDialog(parent=None, doc_fn=None, selection_fn=None, app_fn=bambu_studio
         d.btn_bambu, d.bambu_text = card(
             "Print on Bambu Lab",
             "Install Bambu Studio (bambulab.com/download), open it once and pick your "
-            "printer: Prompt To Product then makes the plates and slices them for you.",
+            "printer: Prompt2Product then makes the plates and slices them for you.",
             "Get Bambu Studio")
     d.atech = QtWidgets.QCheckBox("Include the Atech board, modules and cables "
                                   "(CC BY-NC models)", d)

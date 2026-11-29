@@ -139,7 +139,9 @@ class Case(tcr.PanelBase):
             if c.isHidden():
                 continue
             name = c.findChild(QtWidgets.QLabel, "ToolName").text()
-            if title is None or name == title:
+            # R1572: a done build card's title says "Built N parts"; its
+            # spec keeps the name it was made with.
+            if title is None or title in (name, c.spec[0]):
                 out.append(c)
         return out
 
@@ -362,7 +364,8 @@ class TestBuildCards(Case):
         self.patch(build, "start", _now(_ok_result(vol=2000.0)))
         self.p._run_build(["model.py"], preview=True)
         self.assertEqual(len(self.cards("Building the model")), 1)
-        self.assertIn("2 000.0", cards[0].body.text())
+        # R1572: the volume moved from the line to the body's tooltip
+        self.assertIn("2 000.0", cards[0].body.toolTip())
 
     def test_r75_failed_build_demotes_the_reply(self):
         st = self.turn_state()

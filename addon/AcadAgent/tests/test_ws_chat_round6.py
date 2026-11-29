@@ -515,7 +515,7 @@ class TestS49PreviewIntent(twp.Round3):
         card = self.p._build_card
         self.assertEqual(card.status.text(), "preview: in progress")
         self.assertEqual(card.status.objectName(), "StatusIdle")
-        self.assertIn("not at the intent.json targets yet", card.body.text())
+        self.assertIn("not at the target sizes yet", card.body.text())
         self.assertEqual(self.p.stats["previews_failed"], failed0)
         self.assertEqual(self.p._preview_error, "")
 

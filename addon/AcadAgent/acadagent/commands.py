@@ -1,10 +1,23 @@
 """commands — FreeCAD command registration."""
 import FreeCADGui
 
+#: The view bar's own name for "ask about this view" (shell.ASK_TEXT), used
+#: when the shell cannot be imported.
+ASK_FALLBACK = "Add screenshot to context"
+
+
+def _ask_text():
+    """The Atech menu says what the view bar says (R1571, UI spec W5)."""
+    try:
+        from . import shell
+        return shell.ASK_TEXT
+    except Exception:                                  # noqa: BLE001
+        return ASK_FALLBACK
+
 
 class ShowPanel:
     def GetResources(self):
-        return {"MenuText": "Show Chat",
+        return {"MenuText": "Show chat",
                 "ToolTip": "Open the chat"}
 
     def Activated(self):
@@ -17,8 +30,8 @@ class ShowPanel:
 
 class Settings:
     def GetResources(self):
-        return {"MenuText": "Agent Settings",
-                "ToolTip": "Choose the agent and its model"}
+        return {"MenuText": "Settings\u2026",
+                "ToolTip": "Choose the AI engine and its model, and more"}
 
     def Activated(self):
         from . import settings, shell
@@ -41,7 +54,7 @@ class CaptureView:
     """
 
     def GetResources(self):
-        return {"MenuText": "Send Viewport to Agent",
+        return {"MenuText": "Add view",
                 "ToolTip": "Capture the 3D view and add it to the chat"}
 
     def Activated(self):
@@ -68,7 +81,7 @@ class OpenReferenceModel:
     """
 
     def GetResources(self):
-        return {"MenuText": "Open Sample Crane",
+        return {"MenuText": "Open the sample crane",
                 "ToolTip": "Load a sample crane assembly"}
 
     def Activated(self):
@@ -97,7 +110,7 @@ class SpinView:
     """Start/stop continuous rotation of the 3D view."""
 
     def GetResources(self):
-        return {"MenuText": "Spin View",
+        return {"MenuText": "Spin the view",
                 "ToolTip": "Rotate the model continuously (click again to stop)"}
 
     def Activated(self):
@@ -119,7 +132,7 @@ class FitView:
     """Frame everything in the view."""
 
     def GetResources(self):
-        return {"MenuText": "Fit and Frame",
+        return {"MenuText": "Fit the view",
                 "ToolTip": "Fit all geometry and return to the isometric view"}
 
     def Activated(self):
@@ -139,7 +152,7 @@ class Credits:
     """
 
     def GetResources(self):
-        return {"MenuText": "Credits && Open-Source Licences",
+        return {"MenuText": "Credits and open-source licences",
                 "ToolTip": "Prompt2Product, powered by FreeCAD: the open-source "
                            "projects it is built on and their licences"}
 
@@ -175,7 +188,7 @@ class OpenTerminal:
     """
 
     def GetResources(self):
-        return {"MenuText": "Open Terminal",
+        return {"MenuText": "Open terminal",
                 "ToolTip": "Open a terminal"}
 
     def Activated(self):
@@ -195,7 +208,7 @@ class AskClaudeAboutView:
     """
 
     def GetResources(self):
-        return {"MenuText": "Ask About This View",
+        return {"MenuText": _ask_text(),
                 "ToolTip": "Capture the 3D view and ask the agent about "
                            "what it shows"}
 

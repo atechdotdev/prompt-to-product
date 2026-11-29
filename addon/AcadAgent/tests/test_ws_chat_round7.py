@@ -307,7 +307,7 @@ class TestS51UndeclaredCaps(twp.Round3):
         body = self.p._build_card.body.text()
         self.assertEqual(self.p._build_card.status.text(),
                          "preview: in progress")
-        self.assertIn("intent.json targets", body)
+        self.assertIn("target sizes", body)
         self.assertIn("fitted after", body)
 
     def test_s51_a_real_problem_beside_it_is_red(self):

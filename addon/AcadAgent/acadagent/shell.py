@@ -753,7 +753,7 @@ def open_default(title):
         path = default_projects.new_from_default(title)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not start from the example",
-                "The details are in the Report view.", exc)
+                "Something went wrong while copying it.", exc)
         return None
     if path is None:
         _notify("Example not available",
@@ -1047,7 +1047,7 @@ class ProjectCard(QtWidgets.QFrame):
             if key == "-":
                 m.addSeparator()
                 continue
-            a = m.addAction(text)
+            a = m.addAction(navbar.reveal_label() if key == "reveal" else text)
             a.setObjectName("home_" + key)
             a.triggered.connect(
                 lambda _=False, k=key: _safe(
@@ -1066,6 +1066,8 @@ class ProjectCard(QtWidgets.QFrame):
 
 
 #: (key, menu text) of a Home project card's menu (R385); "-" a line.
+#: The "reveal" text is the macOS one; the menu shows this platform's
+#: (navbar.reveal_label, R1571).
 HOME_CARD_ACTIONS = (("open", "Open"), ("-", ""), ("rename", "Rename\u2026"),
                      ("duplicate", "Duplicate"),
                      ("reveal", "Show in Finder"), ("-", ""),
@@ -3774,13 +3776,18 @@ def keep_workspaces():
         return ()
 
 
-def _open_settings():
+def _open_settings(page=None):
+    """The Settings dialog; `page` (C7): the page to open on (an index, a
+    page objectName or a slot name), passed to settings.open_dialog."""
     from . import settings
+    if isinstance(page, bool):
+        page = None             # a button's clicked(checked), not a page
     try:
-        settings.open_dialog(chat_panel(), keep_workspaces=keep_workspaces())
+        settings.open_dialog(chat_panel(), keep_workspaces=keep_workspaces(),
+                             page=page)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not open settings",
-                "The details are in the Report view.", exc)
+                "Something went wrong while opening it.", exc)
 
 
 def _new_project():
@@ -4345,8 +4352,8 @@ def focus_view():
 #: it). M and Shift+S do not fire while typing: a text field takes them.
 SHORTCUTS = (
     ("focus_chat", "Ctrl+L", "Type in the chat", "Atech"),
-    ("tab_cad", "Ctrl+1", "3D CAD tab", "Atech"),
-    ("tab_modules", "Ctrl+2", "Atech modules tab", "Atech"),
+    ("tab_cad", "Ctrl+1", "Chat", "Atech"),
+    ("tab_modules", "Ctrl+2", "Modules", "Atech"),
     ("parts", "Ctrl+P", "Show or hide the Parts panel", "Atech"),
     ("measure", "M", "Measure", "Atech"),
     ("section", "Shift+S", "Section view", "Atech"),
@@ -4366,6 +4373,8 @@ SHORTCUTS = (
     ("home", "Ctrl+0", "Home: all your projects (Esc goes back)", "Atech"),
     ("ask", "Ctrl+Shift+A", "Add screenshot to context", "Atech"),
     ("full", "Ctrl+Shift+F", "Full-screen 3D (hide the sidebar)", "Atech"),
+    # R1580 (H7): the command palette
+    ("palette", "Ctrl+K", "Find a command", "Atech"),
     ("sheet", "Ctrl+/", "Show these shortcuts", "Atech"),
 )
 #: FreeCAD's own, listed on the sheet (they keep working: the menus are
@@ -4424,7 +4433,13 @@ def _shortcut_fn(sid):
         "shape": _open_shape_editor,
         "part": _open_part_editor,
         "home": toggle_home,
+        "palette": _open_palette,                       # R1580 (H7)
     }[sid]
+
+
+def _open_palette():
+    from . import command_palette
+    return command_palette.open_palette(_mw_or_none())
 
 
 def _visibility_key(name):
@@ -4601,21 +4616,38 @@ def _mw_or_none():
 
 
 def _sheet_section(lay, title):
-    lbl = QtWidgets.QLabel(title.upper())
-    lbl.setObjectName("SheetSection")
+    """A section heading of a sheet, in sentence case (R1571, UI spec H.1
+    S15: no upper-case labels); the "section" text role draws it."""
+    lbl = QtWidgets.QLabel(title)
+    lbl.setObjectName("SheetHeading")
+    lbl.setProperty("textRole", "section")
     lay.addWidget(lbl)
+    return lbl
 
 
 def _sheet_rows(lay, rows, caps=True):
     g = QtWidgets.QGridLayout()
     g.setHorizontalSpacing(16)
     g.setVerticalSpacing(6)
+    # R1572 (S14): the text wraps and the key column keeps its width, so
+    # the sheet never needs a horizontal scroll bar.
+    g.setColumnStretch(0, 1)
+    g.setColumnStretch(1, 0)
     for i, (key, text) in enumerate(rows):
         k = QtWidgets.QLabel(key)
         k.setObjectName("KeyCap" if caps else "SheetSub")
         k.setAlignment(QtCore.Qt.AlignCenter)
+        k.setSizePolicy(QtWidgets.QSizePolicy.Fixed,
+                        QtWidgets.QSizePolicy.Preferred)
+        if not caps:
+            k.setWordWrap(True)
+            k.setMaximumWidth(180)
         d = QtWidgets.QLabel(text)
         d.setObjectName("SheetText")
+        d.setWordWrap(True)
+        d.setMinimumWidth(40)
+        d.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                        QtWidgets.QSizePolicy.Preferred)
         d.setAccessibleName("%s: %s" % (text, key))
         g.addWidget(d, i, 0)
         g.addWidget(k, i, 1, QtCore.Qt.AlignRight)
@@ -4642,6 +4674,8 @@ def open_shortcut_sheet(parent=None):
     scroll = QtWidgets.QScrollArea()
     scroll.setWidgetResizable(True)
     scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+    scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)  # S14
+    dlg.scroll = scroll
     inner = QtWidgets.QWidget()
     inner.setObjectName("SheetInner")
     il = QtWidgets.QVBoxLayout(inner)
@@ -4786,28 +4820,74 @@ def open_appearance(parent=None):
     return dlg
 
 
+#: The gear menu's own entries, in order: (key, label, run). The gear menu
+#: (settings_menu) and the command palette (command_palette) both use this
+#: list, so the two cannot drift apart. "Appearance and navigation…"
+#: opens Settings on its Appearance page (one home for the app's look).
+#: The labels say "and", not "&": a QMenu label would eat the "&" as a
+#: mnemonic (UI spec H.1 S1).
+SETTINGS_ITEMS = (
+    ("settings", "Settings…", lambda: _open_settings()),
+    ("appearance", "Appearance and navigation…",
+     lambda: _open_settings(page="SettingsPageAppearance")),
+    ("shortcuts", "Keyboard shortcuts", lambda: open_shortcut_sheet()),
+    ("guide", "Getting started…", lambda: _open_guide()),    # R1010
+    ("terminal", "Open terminal", lambda: _open_terminal()),     # R1020
+    ("credits", "Credits and open-source licences",
+     lambda: _open_credits()),
+)
+#: The SETTINGS_ITEMS key the menu.settings slot actions follow (H6).
+SETTINGS_SLOT_AFTER = "guide"
+
+
+def settings_slot_actions():
+    """[(label, run)] of the menu.settings slot (ui_slots, INT-C1): run()
+    calls the registered callback with the main window (H6)."""
+    try:
+        from . import ui_slots
+        acts = ui_slots.actions("menu.settings")
+    except Exception as exc:                           # noqa: BLE001
+        _log("menu.settings: %r" % (exc,))
+        return []
+    return [(label, (lambda cb=cb: cb(_mw_or_none()))) for label, cb in acts]
+
+
+def settings_entries():
+    """[(label, run)] of the gear menu as the command palette lists it:
+    SETTINGS_ITEMS with the menu.settings slot actions in their place."""
+    out = []
+    for key, label, run in SETTINGS_ITEMS:
+        out.append((label, run))
+        if key == SETTINGS_SLOT_AFTER:
+            out.extend(settings_slot_actions())
+    return out
+
+
 def settings_menu(parent=None):
-    """The gear's menu (sidebar head and top bar): agent settings,
-    appearance and navigation, the shortcut sheet, switching workbench
-    (on macOS the top bar's Workbench button is not drawn) and credits."""
+    """The gear's menu (sidebar head and top bar): Settings, appearance and
+    navigation, the shortcut sheet, getting started, the menu.settings slot
+    actions, the terminal, switching workbench (on macOS the top bar's
+    Workbench button is not drawn) and credits."""
     menu = QtWidgets.QMenu(parent)
     menu.setAccessibleName("Settings")
 
     def fill():
         menu.clear()
-        menu.addAction("Agent settings\u2026", lambda: _open_settings())
-        menu.addAction("Appearance & navigation\u2026",
-                       lambda: open_appearance())
-        a = menu.addAction("Keyboard shortcuts", lambda: open_shortcut_sheet())
-        a.setShortcut(QtGui.QKeySequence("Ctrl+/"))
-        a.setShortcutVisibleInContextMenu(True)
-        menu.addAction("Getting started…", lambda: _open_guide())   # R1010
-        menu.addSeparator()
-        menu.addAction("Open terminal", lambda: _open_terminal())   # R1020
-        wb = menu.addMenu("Switch workbench")
-        wb.aboutToShow.connect(lambda m=wb: _fill_workbench_menu(m))
-        menu.addAction("Credits & open-source licences",
-                       lambda: _open_credits())
+        for key, label, run in SETTINGS_ITEMS:
+            if key == "terminal":
+                menu.addSeparator()
+            if key == "credits":
+                wb = menu.addMenu("Switch workbench")
+                wb.aboutToShow.connect(lambda m=wb: _fill_workbench_menu(m))
+            a = menu.addAction(label, lambda *_a, r=run: _safe(r))
+            if key == "shortcuts":
+                a.setShortcut(QtGui.QKeySequence("Ctrl+/"))
+                a.setShortcutVisibleInContextMenu(True)
+            if key == SETTINGS_SLOT_AFTER:
+                # H6: what other parts register (PACKAGING's "Set up
+                # Prompt2Product…"), right after Getting started.
+                for slabel, srun in settings_slot_actions():
+                    menu.addAction(slabel, lambda *_a, r=srun: _safe(r))
     menu.aboutToShow.connect(fill)
     fill()
     return menu
@@ -5371,7 +5451,7 @@ def _build_topbar(mw):
     # R810: the top bar's logo goes Home too (Linux draws it here)
     for w in (mark, word):
         w.setCursor(QtCore.Qt.PointingHandCursor)
-        w.setToolTip("Home: all your projects (Ctrl+0)")
+        w.setToolTip("Home: all your projects (%s)" % key_text("Ctrl+0"))
         w._home_click = _ClickFilter(go_home, w)
         w.installEventFilter(w._home_click)
     powered = FreeCadBadge(16)

@@ -284,7 +284,9 @@ def activate_document(name):
 
 
 # ------------------------------------------------- this project (R367)
-#: (key, text) of the current project's actions, in menu order.
+#: (key, text) of the current project's actions, in menu order. The
+#: "reveal" text is the macOS one; project_actions() gives this platform's
+#: (reveal_label).
 PROJECT_ACTIONS = (
     ("save", "Save"),
     ("rename", "Rename…"),
@@ -295,13 +297,33 @@ PROJECT_ACTIONS = (
 )
 
 
+def reveal_label(platform=None):
+    """R1571 (UI spec H.1 S2): what "show the file in the file manager" is
+    called here: Finder on macOS, Explorer on Windows, Files elsewhere."""
+    import sys
+    plat = platform or sys.platform
+    if plat == "darwin":
+        return "Show in Finder"
+    if plat.startswith("win"):
+        return "Show in Explorer"
+    return "Show in Files"
+
+
+def key_text(key):
+    """A key sequence as this platform writes it (⌘S on macOS, Ctrl+S
+    elsewhere): shell.key_text's rule, here so navbar does not import the
+    shell (the shell imports navbar)."""
+    return QtGui.QKeySequence(key).toString(QtGui.QKeySequence.NativeText) or key
+
+
 def project_actions(has_doc, has_file):
     """The "This project" section as data: [(key, text, enabled)]. Save
     works on any open project (one without a file asks for a name); the
     others need the project's file."""
     if not has_doc:
         return []
-    return [(key, text, key == "save" or bool(has_file))
+    return [(key, reveal_label() if key == "reveal" else text,
+             key == "save" or bool(has_file))
             for key, text in PROJECT_ACTIONS]
 
 
@@ -496,7 +518,7 @@ class ProjectPicker(QtWidgets.QToolButton):
                                     getattr(doc, "FileName", "")))
         if acts:
             self._menu.addSeparator()
-            h = self._menu.addAction("THIS PROJECT")
+            h = self._menu.addAction("This project")
             h.setEnabled(False)
             for key, text, on in acts:
                 a = self._menu.addAction(text)
@@ -657,7 +679,7 @@ class SaveButton(QtWidgets.QToolButton):
         need = doc is not None and (not getattr(doc, "FileName", "")
                                     or projects_store.is_modified(doc))
         self.setEnabled(bool(need))
-        self.setToolTip("Save the project (⌘S)" if need else
+        self.setToolTip("Save the project (%s)" % key_text("Ctrl+S") if need else
                         "All changes are saved")
 
     def _save(self):

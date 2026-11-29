@@ -158,8 +158,8 @@ class TestR300Chrome(Case):
         self.assertIs(body.hub.parentWidget(), body.brand)
         texts = [a.text() for a in body.btn_settings.menu().actions()]
         self.assertIn("Open terminal", texts)
-        self.assertIn("Agent settings…", texts)
-        self.assertIn("Appearance & navigation…", texts)
+        self.assertIn("Settings…", texts)
+        self.assertIn("Appearance and navigation…", texts)
         self.assertIn("Keyboard shortcuts", texts)
         self.assertIn("Switch workbench", texts)
 

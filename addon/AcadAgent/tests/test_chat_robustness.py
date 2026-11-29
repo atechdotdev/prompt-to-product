@@ -374,7 +374,7 @@ class TestFindClaude(unittest.TestCase):
         self.assertIsNone(claude_cli.find_claude())
         ok, why = engine.available(engine.CLAUDE)
         self.assertFalse(ok)
-        self.assertIn("Agent Settings", why)
+        self.assertIn("in Settings", why)
 
     def test_login_shell_probe_runs_once_and_needs_a_real_file(self):
         if shutil.which("claude"):
@@ -623,12 +623,16 @@ class TestPanelTurns(PanelBase):
             QtWidgets.QLabel, "NoticeTitle").text() == "Sign in to Claude Code"][0]
         self.assertEqual([b.text() for b in n.buttons],
                          ["Open terminal", "Retry"])
-        # Onboarding: the exact sign-in command, as text the user can select.
-        body = n.findChild(QtWidgets.QLabel, "NoticeBody")
-        self.assertIn(claude_cli.LOGIN_COMMAND, body.text())
-        self.assertIn("/login", body.text())
-        self.assertTrue(body.textInteractionFlags()
+        # Onboarding: the exact sign-in command, as text the user can select
+        # (R1570: in the notice's code row; the older CLI's /login in its
+        # Details).
+        hint = getattr(claude_cli, "login_command_hint", None)
+        want = hint() if hint else claude_cli.LOGIN_COMMAND
+        self.assertIsNotNone(n.code_label)
+        self.assertEqual(n.code_label.text(), want)
+        self.assertTrue(n.code_label.textInteractionFlags()
                         & QtCore.Qt.TextSelectableByMouse)
+        self.assertIn("/login", n.detail.text())
 
     def test_onboarding_not_found_notice_has_command_and_link(self):
         """A fresh machine without Claude Code: the notice gives the exact
@@ -640,13 +644,15 @@ class TestPanelTurns(PanelBase):
             n = self.p._offline_notice()
         finally:
             engine.current = old
-        self.assertEqual(n.spec[0], "Claude Code not found")
-        body = n.findChild(QtWidgets.QLabel, "NoticeBody")
-        self.assertIn("\n    %s\n" % claude_cli.INSTALL_COMMAND, body.text())
-        self.assertIn(claude_cli.INSTALL_URL, body.text())
-        self.assertTrue(body.textInteractionFlags()
+        self.assertEqual(n.spec[0], "Claude Code is not installed")
+        # R1570: the command in the code row, the guide as a link.
+        self.assertIsNotNone(n.code_label)
+        self.assertEqual(n.code_label.text(), claude_cli.INSTALL_COMMAND)
+        self.assertTrue(n.code_label.textInteractionFlags()
                         & QtCore.Qt.TextSelectableByMouse)
-        self.assertEqual([b.text() for b in n.buttons][:1], ["Retry"])
+        self.assertIn('href="%s"' % claude_cli.INSTALL_URL,
+                      n.links_label.text())
+        self.assertEqual([b.text() for b in n.buttons][:1], ["Check again"])
 
     def test_r21_offline_turn(self):
         os.environ["FAKE_MODE"] = "offline"

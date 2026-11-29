@@ -428,8 +428,10 @@ class TestR385HomeCardMenu(Case):
     def test_menu_entries(self):
         m = self.card().menu()
         texts = [a.text() for a in m.actions() if not a.isSeparator()]
+        # R1571: the file manager's own name on this platform
+        from acadagent import navbar
         self.assertEqual(texts, ["Open", "Rename…", "Duplicate",
-                                 "Show in Finder", "Move to Trash…"])
+                                 navbar.reveal_label(), "Move to Trash…"])
 
     def test_actions_call_the_store_with_the_path(self):
         s = self.shell

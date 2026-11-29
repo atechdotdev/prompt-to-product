@@ -560,7 +560,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
             sent(res, send(**req))
             return res
         d.send.setEnabled(False)
-        d.status.setText("Sending %d print%s to Atech..." % (
+        d.status.setText("Sending %d print%s to Atech\u2026" % (
             len(res["files"]), "" if len(res["files"]) == 1 else "s"))
         import threading
 
