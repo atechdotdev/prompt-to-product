@@ -3731,6 +3731,9 @@ class AgentPanel(QtWidgets.QWidget):
         if shown == key and had:
             return False                # this session's chat wins
         if shown in (None, key):
+            # R1411: the chat is this key BEFORE its entries come back, so a
+            # restored look-check card binds to this chat, not panel._cur
+            self._shown_key = key
             self._restore(kept)
             # A script review posted while reading stays the last word.
             n = getattr(state, "review_notice", None)
@@ -4250,6 +4253,9 @@ class AgentPanel(QtWidgets.QWidget):
                 brief_doc = self._state_doc(state)
             self._cur = state
             self._shown_key = state.key     # R138
+            if not fix and not view and getattr(state, "look_gate_redo", 0) \
+                    and not build.is_level_turn(text):
+                state.look_gate_redo = 0    # R1411: the person took over the ladder
             self._before = build.snapshot(state.ws)
             # Live preview: build model.py the moment the agent writes it,
             # not when the whole turn ends. _applied is the snapshot of what

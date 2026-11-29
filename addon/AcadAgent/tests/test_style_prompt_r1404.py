@@ -404,6 +404,7 @@ class LevelWording(unittest.TestCase):
 
     def test_every_old_string_is_in_todays_text(self):
         where = {S.EDIT_L1[0]: (None, "toy_car.py"),
+                 S.EDIT_L1_COLOUR[0]: (None, "toy_car.py"),     # STYLE-6
                  S.EDIT_L3_RADIUS_OLD: (None,),
                  S.EDIT_L3_SEEDED[0]: ("toy_car.py",),
                  S.EDIT_L3_GATE[0]: (None, "toy_car.py")}
@@ -479,7 +480,8 @@ class LevelWording(unittest.TestCase):
             t = lv.level_text(1, seed=seed, style=self.style("bubbly"))
             self.assertIn(S.EDIT_L1[1], t)
             self.assertNotIn(S.EDIT_L1[0], t)
-            self.assertEqual(len(lv.level_text(1, seed=seed)) - len(t), 20)
+            # EDIT_L1 is 20 shorter; STYLE-6's EDIT_L1_COLOUR 21 longer
+            self.assertEqual(len(lv.level_text(1, seed=seed)) - len(t), 20 - 21)
 
 
 class Advance(_Prompts):

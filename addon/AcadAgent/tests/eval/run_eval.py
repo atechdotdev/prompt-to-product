@@ -487,16 +487,68 @@ def _is_model_write(name, inp):
     return name in ("Write", "Edit", "MultiEdit") and os.path.basename(fp) == "model.py"
 
 
-def production_argv(root, seed=None, request=None):
+def _style_mod():
+    """R1409: agent_kit/atech_style (pure python) of the live addon."""
+    kit = os.path.join(ADDON, "acadagent", "agent_kit")
+    if kit not in sys.path:
+        sys.path.append(kit)
+    import atech_style
+    return atech_style
+
+
+def item_style(value):
+    """R1409: an item's "style" as the style.json dict the harness saves
+    (set_by "eval"): None for none; a preset id; or a dict whose "preset"
+    (if any) gives the defaults its other keys change. A bad value raises,
+    before any agent turn."""
+    if value is None:
+        return None
+    st = _style_mod()
+    if isinstance(value, str):
+        base = st.from_preset(value)
+        if base is None:
+            raise ValueError("unknown style preset %r" % value)
+        d = dict(base)
+    elif isinstance(value, dict):
+        pid = value.get("preset")
+        base = st.from_preset(pid, value.get("palette_index", 0)) if pid else None
+        if pid and base is None:
+            raise ValueError("unknown style preset %r" % pid)
+        d = dict(base or {"v": st.VERSION, "preset": "custom"})
+        for k, v in value.items():
+            if k == "palette_index":
+                continue
+            if k == "personal" and isinstance(v, dict):
+                d["personal"] = dict(d.get("personal") or {}, **v)
+            else:
+                d[k] = v
+    else:
+        raise ValueError("style must be a preset id or an object, not %r" % (value,))
+    d["set_by"] = "eval"
+    out = st.to_file(d)
+    if out is None:
+        raise ValueError("style %r does not normalize" % (value,))
+    return out
+
+
+def production_argv(root, seed=None, request=None, style=None, levels=True):
     """A chat workspace made by production's build.new_workspace() under
     `root`, and the claude command templates production builds for it
     (fc_build.py mode "argv"). `request` is the user's request text, given
     to _turn_args with the document as production does (R111); the argv
-    still carries MSG_PH. Returns the payload: workspace, first, resume,
+    still carries MSG_PH. R1409: `style` (a style.json dict, item_style) is
+    saved into the workspace and `levels=False` switches the design ladder
+    off (ATECH_PROMPT_OFF) BEFORE _turn_args computes the system prompt.
+    Returns the payload: workspace, first, resume,
     stdin_first, stdin_resume, source, document_brief, private_dirs,
     workspace_files."""
-    payload, crash = fc_job({"mode": "argv", "workspace_root": root, "message": MSG_PH,
-                             "session": SID_PH, "seed": seed, "request": request})
+    job = {"mode": "argv", "workspace_root": root, "message": MSG_PH,
+           "session": SID_PH, "seed": seed, "request": request}
+    if style is not None:
+        job["style"] = style
+    if not levels:
+        job["prompt_off"] = "levels"
+    payload, crash = fc_job(job)
     if payload is None:
         raise RuntimeError("could not compute the production claude argv: %s" % crash)
     for key in ("first", "resume"):
@@ -1368,16 +1420,26 @@ def level_walls_text(res):
                      for l, w in zip(res.get("levels") or [], walls))
 
 
-def run_prompt(item, out_root, render=True):
+def run_prompt(item, out_root, render=True, max_level=None):
     pid = item["id"]
     root = tempfile.mkdtemp(prefix="atech-eval-%s-" % pid)
     seed = _seed_path(item)
-    prod = production_argv(root, seed, item["prompt"])
+    # R1409: an item's style and "levels": false reach the workspace before
+    # the system prompt is computed (only passed when the item sets them)
+    extra = {}
+    if item.get("style") is not None:
+        extra["style"] = item_style(item["style"])
+    if item.get("levels") is False:
+        extra["levels"] = False
+    prod = production_argv(root, seed, item["prompt"], **extra)
     ws = prod["workspace"]
     brief = prod["document_brief"]
     sp_first = system_prompt_of(prod["first"])
     dest = os.path.join(out_root, pid)
     os.makedirs(dest, exist_ok=True)
+    style_src = os.path.join(ws, "style.json")
+    if os.path.isfile(style_src) and not os.path.islink(style_src):
+        shutil.copyfile(style_src, os.path.join(dest, "style.json"))   # R1409
     script = os.path.join(ws, "model.py")
     t_start = time.time()
     res = {"id": pid, "prompt": item["prompt"], "workspace": ws, "turns": [],
@@ -1390,6 +1452,14 @@ def run_prompt(item, out_root, render=True):
            "seed": item.get("seed"), "atech": is_atech_item(item),
            "system_prompt_chars": len(sp_first) if sp_first is not None else None,
            "atech_reference": "ATECH_ASSEMBLY.md" in (prod.get("workspace_files") or [])}
+    if extra:
+        res["style"] = (extra.get("style") or {}).get("preset") or \
+            ("custom" if extra.get("style") else None)
+        res["levels_off"] = extra.get("levels") is False
+    if max_level is not None:
+        res["max_level"] = max_level
+    if prod.get("acadagent_file"):
+        res["acadagent_file"] = prod["acadagent_file"]   # which addon built the prompt
     # R270: the A/B effort override (ATECH_EVAL_EFFORT), on every turn's argv
     override = eval_effort()
     if override:
@@ -1418,6 +1488,13 @@ def run_prompt(item, out_root, render=True):
                 res["budget_stop"] = True
                 log("[%s] item budget %d s spent; no level %d" % (pid, ITEM_BUDGET_S, cur + 1))
             return None, None
+        if max_level is not None:
+            cur = ladder_level(ws)
+            if cur is not None and cur >= max_level:
+                # R1409 (--max-level): the item ends on this passing level
+                res["max_level_stop"] = cur
+                log("[%s] --max-level %d reached; no level %d" % (pid, max_level, cur + 1))
+                return None, None
         return next_level_message(ws)
 
     def level_passed(lvl):
@@ -2320,7 +2397,30 @@ def load_expectations():
         with open(path, encoding="utf-8") as fh:
             for it in json.load(fh)["prompts"]:
                 out[it["id"]] = it
+    if os.path.isfile(STYLE_ITEMS):                     # R1409
+        for it in load_style_items(STYLE_ITEMS):
+            out.setdefault(it["id"], it)
     return out
+
+
+#: R1409: the style items (--style-file's default set, also read by --rescore)
+STYLE_ITEMS = os.path.join(HERE, "style_items.json")
+
+
+def load_style_items(path):
+    """R1409: the items of a --style-file: a JSON list of prompt items, or
+    an object holding one under "prompts". Each needs "id" and "prompt";
+    "style" (a preset id or an object) and "levels": false are optional."""
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    items = data.get("prompts") if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        raise ValueError("%s: not a list of items" % path)
+    for it in items:
+        if not (isinstance(it, dict) and isinstance(it.get("id"), str)
+                and isinstance(it.get("prompt"), str)):
+            raise ValueError("%s: every item needs an id and a prompt: %r" % (path, it))
+    return items
 
 
 def rescore_result(r, run_dir, items, build_fn=None, addon=None):
@@ -2345,6 +2445,9 @@ def rescore_result(r, run_dir, items, build_fn=None, addon=None):
             intent = os.path.join(os.path.dirname(src), "intent.json")
             if os.path.isfile(intent):              # the run's FINAL intent.json
                 shutil.copy(intent, os.path.join(ws, "intent.json"))
+            style = os.path.join(os.path.dirname(src), "style.json")
+            if os.path.isfile(style) and not os.path.islink(style):
+                shutil.copy(style, os.path.join(ws, "style.json"))   # R1409
             job = {"mode": "build", "workspace": ws,
                    "expect": expect if expect is not None else item.get("expect"),
                    "prompt": prompt or r.get("prompt"),
@@ -2462,6 +2565,12 @@ def main():
     ap.add_argument("--set", default="core", choices=sorted(PROMPT_SETS),
                     help="prompt set: core (the comparable 12), extra or showcase")
     ap.add_argument("--only", default="")
+    ap.add_argument("--style-file", default=None,
+                    help="R1409: a JSON list of items (id, prompt, style, levels) "
+                         "used instead of --set (tests/eval/style_items.json)")
+    ap.add_argument("--max-level", type=int, default=None,
+                    help="R1409: end every item once this design level built "
+                         "(default: no limit)")
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--max-parallel", type=int, default=MAX_PARALLEL,
                     help="R270: cap on prompts run at once (default %d); they share "
@@ -2486,13 +2595,26 @@ def main():
         effort = eval_effort()                         # R270: fail before any turn
     except ValueError as exc:
         sys.exit(str(exc))
-    with open(os.path.join(HERE, PROMPT_SETS[args.set]), encoding="utf-8") as fh:
-        items = json.load(fh)["prompts"]
-    if args.set != "core":
-        args.tag = "%s_%s" % (args.tag, args.set)
+    if args.max_level is not None and args.max_level < 1:
+        sys.exit("--max-level must be 1 or more")
+    if args.style_file:
+        try:
+            items = load_style_items(args.style_file)       # R1409
+            for it in items:
+                item_style(it.get("style"))                 # a bad style fails now
+        except (OSError, ValueError) as exc:
+            sys.exit("--style-file: %s" % exc)
+    else:
+        with open(os.path.join(HERE, PROMPT_SETS[args.set]), encoding="utf-8") as fh:
+            items = json.load(fh)["prompts"]
+        if args.set != "core":
+            args.tag = "%s_%s" % (args.tag, args.set)
     if args.only:
         want = set(args.only.split(","))
         items = [i for i in items if i["id"] in want]
+        missing = sorted(want - {i["id"] for i in items})
+        if missing and args.style_file:
+            sys.exit("--only: no item %s" % ", ".join(missing))
     n = args.n or _next_n(args.tag)
     name = "%s_%d" % (args.tag, n)
     out_root = os.path.join(OUT_DIR, name)
@@ -2522,7 +2644,8 @@ def main():
         " ".join(flags_of(first)).replace(prod["workspace"], "<ws>")))
     results = {}
     with cf.ThreadPoolExecutor(max_workers=jobs) as ex:
-        futs = {ex.submit(run_prompt, it, out_root, not args.no_render): it for it in items}
+        futs = {ex.submit(run_prompt, it, out_root, not args.no_render,
+                          max_level=args.max_level): it for it in items}
         for f in cf.as_completed(futs):
             it = futs[f]
             try:
@@ -2538,7 +2661,8 @@ def main():
     ordered = [results[i["id"]] for i in items]
     model = next((t.get("model") for r in ordered for t in r["turns"] if t.get("model")), None)
     meta = {"date": time.strftime("%Y-%m-%d %H:%M"), "model": model, "cli": cli,
-            "prompt_set": args.set, "addon": addon,
+            "prompt_set": os.path.basename(args.style_file) if args.style_file else args.set,
+            "max_level": args.max_level, "addon": addon,
             "jobs": jobs, "effort_override": effort,               # R270
             "argv_source": sorted({r.get("argv_source") for r in ordered if r.get("argv_source")})}
     with open(os.path.join(OUT_DIR, "%s.json" % name), "w", encoding="utf-8") as fh:

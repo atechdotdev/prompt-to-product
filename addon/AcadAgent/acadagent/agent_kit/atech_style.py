@@ -256,6 +256,11 @@ EDIT_L1 = ("its character in three words; two or three real\n"
            "  products it must stand next to on a shop shelf",
            "its character in the STYLE words; two or three real\n"
            "  products in that style")
+#: STYLE-6: round 1 of the real-agent runs kept the seed's COLOURS dict at
+#: level 1 (no S.color in model.py); the volume model wears the palette now.
+#: +21 characters: the worst preset had 22 left under the 32,000 budget.
+EDIT_L1_COLOUR = ("- Squint test: look at the front",
+                  "- S.color(role) on every part. Squint test: the front")
 EDIT_L3_RADIUS_OLD = (
     "- RADIUS HIERARCHY: large radii on the main masses, one smaller consistent family\n"
     "  on the secondary forms, no sharp visible edge. Fillet the main forms now,\n"
@@ -948,7 +953,7 @@ def level_edits(d):
         s = _usable(d)
         if s is None:
             return {}
-        out = {1: (EDIT_L1,)}
+        out = {1: (EDIT_L1, EDIT_L1_COLOUR)}
         if not is_soft(s):
             radius = EDIT_L3_RADIUS_FACET if s["edges"] == "facet" \
                 else EDIT_L3_RADIUS_HARD

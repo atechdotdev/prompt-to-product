@@ -41,6 +41,29 @@ nothing of this was tried on macOS; the toy car example does not build at
 this commit (the port rules), so the drive check was proven on its rear
 axle built alone.
 
+### Style: tested with the real agent, and a user guide (STYLE-6, R1409, R1411)
+
+- **Style test runs.** The test harness can now run an item with a style
+  (a look, or a look with your own text and symbol), with design levels
+  off, and stop after a given design level (`--style-file`,
+  `--max-level`). `tests/eval/style_compare.py` checks each result again
+  and says PASS, FAIL or CANNOT DETERMINE for: colours on the palette (by
+  area), edges, your text on the front, use of the style's colours in the
+  code, and a free colour change with no agent turn. Results:
+  [`docs/STYLE_EVAL.md`](docs/STYLE_EVAL.md). The workshop wall hook
+  passed every measure; the cars could not be measured, because the
+  seeded toy car fails `./check` (USB-C on port 7) and each agent spent
+  its level 1 turn on the hardware.
+- **Level 1 in a styled chat** now asks for `S.color(role)` on every part.
+- **User guide.** [`docs/STYLE.md`](docs/STYLE.md): where to pick a style,
+  the eight looks, the style sheet, what a change costs, the look check.
+- **Fixed.** A style change in the look check while the app is busy is
+  not saved, and the look check stays paused until you choose. Your own message resets the look check's
+  redo count. A reopened chat keeps its place. The brief's colour line
+  follows a free colour change. Mood pictures you did not use are removed
+  from the temporary folder. The style chips on Home and the style bar
+  above the chat box keep their size.
+
 ### A busy computer no longer fails a build (R1310-R1360)
 
 "Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six

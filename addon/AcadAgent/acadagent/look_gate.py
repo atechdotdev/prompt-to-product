@@ -75,6 +75,7 @@ HOLD_TYPING = "Paused while you type"
 REDO_LIMIT = "You changed it three times. Go on from here."
 NO_SHEET = "The style sheet is not available here."
 SAVE_FAILED = "The style could not be saved."
+NOT_CHANGED = "The style was not changed. Try again in a moment."
 WORDS_HINT = "What should change? For example: rounder corners"
 BTN_GO = "Go on"
 BTN_STYLE = "Change the style"
@@ -591,11 +592,22 @@ class LookGateCard(QtWidgets.QFrame):
                 kind = how if how in ("palette", "clear", "form") else "same"
         why = self._check()
         if why is not None and why[0] == "end":
+            _drop_staging(new)
             self._end(why[1])
             return
         was = getattr(self, "_sheet_was", "showing")
         if kind not in ("palette", "clear", "form"):
+            _drop_staging(new)
             self._back(was)
+            return
+        if why is not None:
+            # R1411: a hold (another chat or a turn runs): style.json is not
+            # touched while busy and no rebuild starts. The card PAUSES and
+            # says so: counting down again would send level 2 in the old
+            # style the person just turned down
+            _drop_staging(new)
+            self.pause()
+            self._say(NOT_CHANGED)
             return
         if not self._save_style(new):
             # PAUSED, so the line stays and nothing goes on by itself
@@ -603,9 +615,6 @@ class LookGateCard(QtWidgets.QFrame):
             self._say(SAVE_FAILED)
             return
         if kind == "form":
-            if why is not None:          # a hold: the redo waits for a click
-                self._back(was)
-                return
             self._redo("form", REDO_FORM % (_label(old), _label(new)))
             return
         # palette / clear: free, no agent turn, no message
@@ -620,17 +629,29 @@ class LookGateCard(QtWidgets.QFrame):
         """Write (or clear) style.json, then keep it in the level-1
         checkpoint so a later level's rollback keeps the person's style
         (WAVE1-NOTES STYLE-1 gap)."""
+        ui = _style_ui()
         try:
             s = _atech_style()
-            ok = s.clear(self.ws) if new is None else bool(s.save(self.ws, new))
+            if new is None:
+                ok = s.clear(self.ws)
+            else:
+                # R1411: mood pictures picked in the sheet wait in a scratch
+                # folder; they go into the chat folder with the style
+                bring = getattr(ui, "_bring_files", None)
+                if callable(bring):
+                    bring(self.ws, new)
+                clean = getattr(ui, "_clean", None)
+                ok = bool(s.save(self.ws, clean(new) if callable(clean) else new))
         except Exception as exc:                       # noqa: BLE001
             _log("style not saved: %r" % (exc,))
+            ok = False
+        _drop_staging(new)
+        if not ok:
             return False
-        if ok:
-            try:
-                _panel_mod().save_level_checkpoint(self.ws, LEVEL)
-            except Exception as exc:                   # noqa: BLE001
-                _log("level checkpoint: %r" % (exc,))
+        try:
+            _panel_mod().save_level_checkpoint(self.ws, LEVEL)
+        except Exception as exc:                       # noqa: BLE001
+            _log("level checkpoint: %r" % (exc,))
         return ok
 
     # ---- the transcript
@@ -645,6 +666,18 @@ def _label(d):
         return _atech_style().summary(d) or AGENT_CHOICE
     except Exception:                                  # noqa: BLE001
         return AGENT_CHOICE
+
+
+def _drop_staging(d):
+    """R1411: the scratch folder of a picked style that will not be used
+    (style_ui._drop_staging removes only a folder it made)."""
+    ui = _style_ui()
+    drop = getattr(ui, "_drop_staging", None)
+    if callable(drop) and isinstance(d, dict):
+        try:
+            drop(d)
+        except Exception as exc:                       # noqa: BLE001
+            _log("staging: %r" % (exc,))
 
 
 def _reset_redo(state):

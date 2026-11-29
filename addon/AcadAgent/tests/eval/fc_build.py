@@ -2200,11 +2200,22 @@ def mode_argv(job):
         ws = build.new_workspace()
     else:
         ws = job["workspace"]
+    # R1409: the item's style is in the workspace, and "levels" is switched
+    # off, before _turn_args computes the system prompt (as the style sheet
+    # saves style.json before a turn in Studio)
+    if job.get("style"):
+        build._kit_on_path()
+        import atech_style
+        if atech_style.save(ws, job["style"]) is None:
+            raise RuntimeError("atech_style.save refused the item's style")
+    if job.get("prompt_off"):
+        off = [p for p in (os.environ.get("ATECH_PROMPT_OFF") or "").split(",") if p.strip()]
+        os.environ["ATECH_PROMPT_OFF"] = ",".join(off + [job["prompt_off"]])
     doc = App.newDocument("Unnamed")
     if job.get("seed"):
         _run_seed(doc, job["seed"])
     out = {"workspace": ws, "document_brief": build.document_brief(doc),
-           "private_dirs": []}
+           "private_dirs": [], "acadagent_file": build.__file__}
     turn = _panel_turn_args(ws, text=job.get("request"), doc=doc)
     out["workspace_files"] = sorted(os.listdir(ws))
     params = inspect.signature(claude_cli.ClaudeRun.__init__).parameters

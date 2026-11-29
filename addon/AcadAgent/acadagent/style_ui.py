@@ -438,15 +438,19 @@ def set_style(panel, d, how):
     (restyle_turn); "same" does nothing. Before the chat's first build the
     style is only saved. Refused (False) while the agent works."""
     if how == "same":
+        _drop_staging(d)
         return True
     if _is_busy(panel):
         _hint(panel, TEXT["busy"])
+        _drop_staging(d)        # R1411: a refused pick keeps no scratch folder
         return False
     state = _chat_state(panel)
     if state is None or not getattr(state, "ws", None):
+        _drop_staging(d)
         return False
     old = _S().load(state.ws)
     if not _write_style(panel, state, d):
+        _drop_staging(d)
         return False
     if not os.path.isfile(os.path.join(state.ws, SCRIPT)):
         _hint(panel, TEXT["saved_first"])
@@ -510,6 +514,7 @@ def apply_style_colours(panel, d, then=None):
         # the caller saved style.json itself (the look gate may): the
         # ladder's checkpoints still get it
         keep_style_in_ladder(panel, ws)
+    refresh_brief(ws)
     if not os.path.isfile(os.path.join(ws, build.SCRIPT)):
         _hint(panel, TEXT["saved_first"])
         return False
@@ -546,6 +551,30 @@ def apply_style_colours(panel, d, then=None):
     return True
 
 
+def refresh_brief(ws):
+    """R1411: the brief's character row (palette, words, owner's text)
+    follows style.json after a style change that has no user turn (a free
+    recolour, a look-check palette change), so ./check's BRIEF line and the
+    product pack judge the new colours. Only an existing brief changes, and
+    only when its character differs. Returns the brief written, or None."""
+    try:
+        from . import p2p_ws
+        B = p2p_ws.kit("p2p_brief")
+        old = B.load(ws) if ws else None
+        if old is None:
+            return None
+        if B.character(ws) == (old.get("character") or B.character(None)):
+            return None
+        nb = B.update(old, "", ws=ws)
+        if not nb.get("changes"):
+            return None
+        p2p_ws.write(ws, nb, B)
+        return nb
+    except Exception as exc:                           # noqa: BLE001
+        _log("brief not refreshed: %r" % (exc,))
+        return None
+
+
 def restyle_turn(panel, old, new):
     """INT-C3: one visible user turn that changes the style's form. A user
     turn ends a running design ladder (build.start_levels), so a finished
@@ -575,7 +604,11 @@ def home_choice():
 
 
 def set_home_choice(choice):
+    old = _HOME["choice"]
     _HOME["choice"] = choice
+    if isinstance(old, dict) and old is not choice and old.get(STAGED) and (
+            not isinstance(choice, dict) or choice.get(STAGED) != old.get(STAGED)):
+        _drop_staging(old)      # R1411: a pick replaced before use keeps no scratch folder
 
 
 def take_home_choice():
@@ -623,6 +656,9 @@ def on_project_started(panel, choice, doc=None):
             _drop_staging(d)
     except Exception as exc:                           # noqa: BLE001
         _log("project style: %r" % (exc,))
+    finally:
+        if isinstance(choice, dict):
+            _drop_staging(choice)   # R1411: used or not, the scratch folder goes
     return None
 
 
@@ -995,6 +1031,12 @@ class StyleChips(QtWidgets.QWidget):
         self.setObjectName("HomeStyleChips")
         self.home = home
         self.setStyleSheet(_qss())
+        # R1411: the chips wrap to the slot's width and are as tall as
+        # their rows, never stretched taller by the Home column
+        sp = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Expanding,
+                                   QtWidgets.QSizePolicy.Maximum)
+        sp.setHeightForWidth(True)
+        self.setSizePolicy(sp)
         self._flow = _Flow(self, 6)
         self._group = QtWidgets.QButtonGroup(self)
         self._group.setExclusive(True)
@@ -1132,6 +1174,8 @@ class StyleBar(QtWidgets.QFrame):
         self.setObjectName("ComposerStyleBar")
         self.panel = panel
         self.setStyleSheet(_qss())
+        # R1411: one line the composer's width, its own height only
+        self.setSizePolicy(QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Fixed)
         lay = QtWidgets.QHBoxLayout(self)
         lay.setContentsMargins(4, 0, 4, 0)
         lay.setSpacing(8)
