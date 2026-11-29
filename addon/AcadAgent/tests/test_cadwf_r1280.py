@@ -26,7 +26,9 @@ TRAPS = os.path.join(KIT, "examples", "TRAPS.md")
 def _section():
     with open(TRAPS, encoding="utf-8") as fh:
         text = fh.read()
-    m = re.search(r"\n## From parts that were designed and printed \(R1280\).*", text, re.S)
+    # R1535: the section ends at the next "## " heading (R1500 follows it)
+    m = re.search(r"\n## From parts that were designed and printed \(R1280\).*?(?=\n## |\Z)",
+                  text, re.S)
     return m.group(0) if m else ""
 
 
