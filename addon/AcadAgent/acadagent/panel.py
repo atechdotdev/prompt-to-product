@@ -5725,14 +5725,31 @@ class AgentPanel(QtWidgets.QWidget):
             lvl = self._ladder_level(self._cur.ws)
             if lvl is not None:
                 save_level_checkpoint(self._cur.ws, lvl)
-            nxt = getattr(build, "next_level", None)
-            msg = nxt(self._cur.ws) if callable(nxt) else None
-            if msg:
-                self._send_level(msg)
-            else:
-                # R1005: the design is done (the last level, or a clean
-                # build): hand over to Make it
-                self._offer_make_it(finished_levels=lvl is not None)
+            if lvl == 1:
+                # R1408: the look check holds level 2 until the person
+                # says go on (or its countdown ends); it never advances
+                # the ladder itself. No module, no gate.
+                try:
+                    from . import look_gate
+                except Exception as exc:               # noqa: BLE001
+                    _log("look gate not loaded: %r" % (exc,))
+                    look_gate = None
+                if look_gate is not None and look_gate.enabled(self) and \
+                        look_gate.show(self, self._cur) is not None:
+                    return
+            self._advance_level(lvl)
+
+    def _advance_level(self, lvl):
+        """R400: the ladder goes on after a clean level `lvl` (None: no
+        ladder): the next level's message, or Make it when it is done."""
+        nxt = getattr(build, "next_level", None)
+        msg = nxt(self._cur.ws) if callable(nxt) else None
+        if msg:
+            self._send_level(msg)
+        else:
+            # R1005: the design is done (the last level, or a clean
+            # build): hand over to Make it
+            self._offer_make_it(finished_levels=lvl is not None)
 
     #: R1005: the hand-over card after a clean build.
     MAKE_IT_TITLE = "Ready to make it"
