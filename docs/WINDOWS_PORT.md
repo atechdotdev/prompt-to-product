@@ -115,5 +115,18 @@ scripts without isolation.
 
 ## 7. Measurement
 
-Filled in by the optional `windows-latest` CI job when it exists. Nothing has
-been measured on Windows yet.
+The CI job `windows-measure` (in `.github/workflows/ci.yml`) runs on
+`windows-latest` with Python 3.11 and PySide6-Essentials 6.8.3:
+
+```
+cd addon\AcadAgent\tests
+python -m unittest -v test_claude_cli test_engine test_windows_phase1_r1467
+```
+
+It is for measuring only: it never fails the run (`continue-on-error`), and
+it keeps its output as the artifact `windows-measure-log`.
+
+The job was added in round R1489 and has not run yet: CI runs after a push,
+and this round made none. So nothing has been measured on Windows. After its
+first run, write here the date, the commit, how many tests ran, which ones
+failed and why, and which of the problems in sections 2 and 3 it confirmed.

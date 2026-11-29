@@ -6073,12 +6073,33 @@ def _install_chrome(mw, dock, body):
 
 
 def _first_run_guide(mw):
+    """R1480: the setup check decides first (SPEC-packaging 7.1): it opens
+    "Set up Prompt2Product" when a required step is missing, and only when
+    setup is not needed does the getting started tour get its turn."""
     try:
         from . import onboarding
-        return onboarding.maybe_show_first_run(mw)
+        if _quiet_start():
+            # a test or the eval harness: neither window opens, so the
+            # start-up check (it starts processes) is not run either, and
+            # setup_chips is not imported (its import registers the setup
+            # actions in the chat notices and menus, INT-C1)
+            return onboarding.maybe_show_first_run(mw)
+        from . import setup_chips
+        return setup_chips.start(
+            mw, on_setup_not_needed=lambda: onboarding.maybe_show_first_run(mw))
     except Exception as exc:                           # noqa: BLE001
         _log("getting started: %r" % (exc,))
         return None
+
+
+def _quiet_start(env=None):
+    """R1480: Qt's offscreen platform (a test, the eval harness) without
+    ATECH_SETUP=1 or ATECH_ONBOARDING=1."""
+    env = os.environ if env is None else env
+    if not (env.get("QT_QPA_PLATFORM") or "").startswith("offscreen"):
+        return False
+    return all((env.get(k) or "").strip() != "1"
+               for k in ("ATECH_SETUP", "ATECH_ONBOARDING"))
 
 
 def _hook_docs():
@@ -6187,6 +6208,15 @@ def _on_quit():
         terminal_dock.shutdown()
     except Exception as exc:                           # noqa: BLE001
         _log("terminal shutdown: %r" % (exc,))
+    try:                                                # R1480
+        # waits only while a check or update request still runs (the
+        # request gives up after updates.TIMEOUT_S): a QThread destroyed
+        # while it runs aborts the process. Never imported just for this.
+        setup_chips = sys.modules.get(__package__ + ".setup_chips")
+        if setup_chips is not None and not setup_chips.shutdown():
+            _log("setup workers still running at quit")
+    except Exception as exc:                           # noqa: BLE001
+        _log("setup shutdown: %r" % (exc,))
     join_workers(3000)
     _closing_now()                                      # R516
     if _S:

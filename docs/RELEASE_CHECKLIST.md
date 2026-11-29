@@ -109,4 +109,36 @@ Both need a Mac to test.
 These were written on Linux and never run on a Mac. For each one: build on a
 Mac, run it once, tick it.
 
-<!-- One line per item, added from the other work packages' hand-overs. -->
+- [ ] **The setup check from a terminal** (packaging). Run
+  `/Applications/Prompt2Product.app/Contents/Resources/bin/prompt2product-doctor`
+  and the same with `--json`. It must find the bundle's python (`python3`,
+  then `python`), print the setup check and exit 0 or 1. Then
+  `codesign --verify --deep --strict /Applications/Prompt2Product.app` must
+  still pass. Check the last line `install.sh` prints on macOS: it names the
+  same path.
+- [ ] **Opening a terminal from the app** (packaging). In the setup window,
+  "Open a terminal" on the sign-in page opens Terminal.app with the command
+  (a `.command` file, no Automation permission asked). Only the file's
+  content was tested on Linux.
+- [ ] **The setup window on a new user account** (packaging). "Install it for
+  me" installs Claude Code inside the window, the sign-in finishes in the
+  window, and afterwards the chat shows no "not installed" or "sign in"
+  notice. The install was measured only in a Linux container.
+- [ ] **manifold3d** (Gustav, mesh tools). The extras need to be signed before
+  the outer sign, and notarization tested with them. Until then they are not
+  bundled on macOS.
+- [ ] **Strength tools** (Gustav). verify_tree's two rows `strength tools: ccx`
+  and `strength tools: gmsh`: say whether both are in the bundle and whether
+  Fem imports without a window. Until checked, verify_tree shows them as
+  absent on macOS.
+- [ ] **Fonts** (UI). Open Settings and the Home page. The log has no
+  "Inter styles missing" line, and headings are semibold, not regular (the
+  font grouping under CoreText, build_macos.sh's font step).
+- [ ] **Style fonts** (Style). verify_tree prints `style fonts  8 of 8 found`.
+  The style font keys are not verified on macOS.
+- [ ] **Finder and the key names** (UI). The menus say "Show in Finder", and
+  shortcuts show the ⌘ key. Both were checked only with the platform faked
+  on Linux.
+- [ ] **The sidebar on macOS** (UI). The sidebar's head with the macOS window
+  chrome: the brand row is not squeezed at 300, 340 and 380 px. Checked only
+  offscreen with Linux fonts.

@@ -2075,6 +2075,48 @@ class _QuitGuard(QtCore.QObject):
         return False
 
 
+class _ActivateWatch(QtCore.QObject):
+    """R1480: tells the panel when its main window is activated. Watches
+    the panel for Show and ParentChange to find its current top-level
+    window, and that window for WindowActivate."""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self._panel = panel
+        self._window = None
+        panel.installEventFilter(self)
+        self.attach()
+
+    def attach(self):
+        try:
+            win = self._panel.window()
+        except RuntimeError:
+            return None
+        if win is self._window:
+            return win
+        if self._window is not None:
+            try:
+                self._window.removeEventFilter(self)
+            except RuntimeError:
+                pass
+        self._window = win
+        if win is not None and win is not self._panel:
+            win.installEventFilter(self)
+        return win
+
+    def eventFilter(self, obj, ev):                    # noqa: N802
+        t = ev.type()
+        if obj is self._panel and t in (QtCore.QEvent.Show,
+                                        QtCore.QEvent.ParentChange):
+            self.attach()
+        if t == QtCore.QEvent.WindowActivate and obj is self._window:
+            try:
+                self._panel._on_window_activate()
+            except Exception as exc:                   # noqa: BLE001
+                _log("window activate: %r" % (exc,))
+        return False
+
+
 class AgentPanel(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -2134,6 +2176,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._build()
         self.restyle()
         self._probe_backend()
+        self._connect_setup_events()        # R1480
         # The context line MEASURES the document; poll it rather than trust a
         # signal we might miss (documents open from menus, macros, the RPC).
         self._doc_timer = QtCore.QTimer(self)
@@ -2927,6 +2970,92 @@ class AgentPanel(QtWidgets.QWidget):
 
     # Kept for callers outside this file (backend.py).
     _on_retry = _probe_backend_again
+
+    # ------------------------------ re-probe after setup (R1480, INT-C11)
+    #: at most one re-probe per this many seconds after a setup change
+    SETUP_REPROBE_S = 2.0
+    #: at most one re-probe per this many seconds on a window activation
+    ACTIVATE_REPROBE_S = 5.0
+
+    def _connect_setup_events(self):
+        """The chat never keeps saying "not installed" or "not signed in"
+        after the person fixed it: re-check the engine when the setup
+        window reports a change (setup_ui.EVENTS.changed), and when the
+        window comes back to the front while the missing or sign-in notice
+        shows (back from a terminal or the browser). A no-op when setup_ui
+        cannot be imported, and offscreen unless ATECH_UI_PROVIDERS=1 (as
+        for every ui_slots provider). True when connected."""
+        self._setup_probe_at = None
+        self._setup_probe_timer = None
+        self._setup_batch = False
+        self._activate_probe_at = None
+        self._activate_watch = _ActivateWatch(self)
+        try:
+            from . import ui_slots
+            if not ui_slots.providers_enabled():
+                # offscreen tests: importing setup_ui would register the
+                # setup actions (INT-C1: none there unless asked for)
+                return False
+            from . import setup_ui
+            setup_ui.EVENTS.changed.connect(self._on_setup_changed)
+        except Exception as exc:                       # noqa: BLE001
+            _log("setup events: %r" % (exc,))
+            return False
+        return True
+
+    @QtCore.Slot(str)
+    def _on_setup_changed(self, _cid=""):
+        """setup_ui.EVENTS.changed: re-check the engine, at most once per
+        2 s. The changes of one setup check arrive together (setup_ui
+        emits them one after the other before the event loop runs again):
+        the probe the first one starts runs after all of them, so it
+        covers them. A change later in the 2 s gap (signed in a moment
+        after the install) gets one more probe at the end of the gap,
+        never a second one sooner."""
+        if self._setup_batch:
+            return                      # the same check's changes
+        now = time.monotonic()
+        last = self._setup_probe_at
+        if last is not None and now - last < self.SETUP_REPROBE_S:
+            if self._setup_probe_timer is None:
+                t = QtCore.QTimer(self)
+                t.setSingleShot(True)
+                t.timeout.connect(self._setup_reprobe)
+                t.start(int((self.SETUP_REPROBE_S - (now - last)) * 1000) + 1)
+                self._setup_probe_timer = t
+            return
+        self._setup_reprobe()
+
+    def _setup_reprobe(self):
+        t, self._setup_probe_timer = self._setup_probe_timer, None
+        if t is not None:
+            t.deleteLater()
+        self._setup_probe_at = time.monotonic()
+        # the rest of this check's changes come before the event loop runs
+        self._setup_batch = True
+        QtCore.QTimer.singleShot(0, self._setup_batch_over)
+        if self._busy:
+            return                      # the turn in flight says what is wrong
+        self._probe_backend_again()
+
+    def _setup_batch_over(self):
+        self._setup_batch = False
+
+    def _engine_notice_shows(self):
+        """The missing or sign-in notice is on screen."""
+        return (self._offline is not None and engine.is_cli()
+                and self._unavailable_kind in ("missing", "auth"))
+
+    def _on_window_activate(self):
+        if self._busy or not self._engine_notice_shows():
+            return False
+        now = time.monotonic()
+        last = self._activate_probe_at
+        if last is not None and now - last < self.ACTIVATE_REPROBE_S:
+            return False
+        self._activate_probe_at = now
+        self._probe_backend_again()
+        return True
 
     def _open_macos_terminal(self, exe, args=()):
         """macOS: run `exe` (with `args`) in Terminal.app (ext_terminal: a

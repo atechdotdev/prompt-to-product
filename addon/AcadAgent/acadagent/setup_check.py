@@ -174,7 +174,7 @@ def _engine_check(name, deep, cid="engine", home=None):
     if not exe:
         if configured:
             return _check(cid, MISSING, tilde(
-                "There is no program at the path set in Agent Settings: "
+                "There is no program at the path set in Settings: "
                 "%s." % configured, home))
         if not deep:
             return _check(cid, UNKNOWN, NOT_YET)

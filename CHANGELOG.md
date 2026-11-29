@@ -64,6 +64,48 @@ axle built alone.
   from the temporary folder. The style chips on Home and the style bar
   above the chat box keep their size.
 
+### Setting up, checking and updating the app (R1450-R1489)
+
+A new user had to read the README to learn that the chat needs Claude Code,
+how to install it and how to sign in. Now the app does it with them.
+
+- **Set up Prompt2Product.** When the AI engine is missing or you are not
+  signed in, a window opens at the first start and walks you through it:
+  the AI engine (with "Install it for me"), the sign-in (in the window; you
+  paste the code from the browser), the design sandbox, your style and the
+  update check. It shows every command before it runs, never runs `sudo`,
+  and nothing is installed until you click. Once you finish it, it never
+  opens by itself again; open it from the gear menu or Settings. The tour
+  opens only when setup is not needed.
+- **The chat notices.** "Install Claude Code" and "Sign in here" in the
+  chat's notices open that step. After you fix something, in the window or
+  in a terminal, the chat checks again by itself: when setup reports a
+  change, and when you come back to the app (at most once per 5 s).
+- **Check your setup from a terminal.** `prompt2product --doctor` (and
+  `--json`) prints what the app needs and the command that fixes what is
+  missing, and exits 0, 1 or 2. On macOS it is
+  `Prompt2Product.app/Contents/Resources/bin/prompt2product-doctor`.
+- **The applications menu (Linux).** A downloaded AppImage offers to add
+  itself to the applications menu, and to replace an older version there.
+- **Update check, off until you say yes.** Once a day the app asks GitHub
+  for a small file that names the newest version. Nothing about you or your
+  designs is sent, and it never downloads or installs anything by itself.
+- **One repository name and the real version** in the installer, the
+  README, the app and the release files; `latest.json` is published with
+  each release; `docs/RELEASE_CHECKLIST.md` lists the release steps;
+  `site/download/` is a tested reference download page for the website (not
+  live this round).
+- **Windows, phase 1.** Stopping a turn no longer needs `os.killpg`, and
+  `freecadcmd` is found by its Windows names. There is no Windows build;
+  `docs/WINDOWS_PORT.md` says what stops one.
+
+MEASURED (offscreen, the built tree's python, the fake claude and
+installer): `test_fresh_user_r1481` goes from the doctor exiting 1 through
+install, sign-in, sandbox, style, updates and Done to the doctor exiting 0
+with no notice left in the chat; skipping the sign-in leaves the doctor at
+1. The installer ran once for real in an Ubuntu 24.04 container (exit 0,
+14.2 s). Not tried: a real sign-in, a real desktop menu, macOS and Windows.
+
 ### A busy computer no longer fails a build (R1310-R1360)
 
 "Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six

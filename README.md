@@ -201,6 +201,13 @@ checksum matches**. It needs no `sudo` and installs only for you:
 Then it checks for Claude Code (below) and tells you the next step. It does
 not install Claude Code unless you say yes (or pass `--with-claude`).
 
+The first time the app starts and something it needs is missing, the
+**Set up Prompt2Product** window opens. It walks you through the AI engine,
+the sign-in, the design sandbox, your style and the update check. It shows
+every command before anything runs, and nothing is installed until you
+click. You can open it again at any time: the gear menu has
+**Set up Prompt2Product…**, and so does **Settings → AI engine**.
+
 Prefer to read it first? Download
 [`install.sh`](install.sh), read it, and run `bash install.sh`. Options:
 `--version X.Y.Z`, `--file <download>` (installs a file you downloaded, which
@@ -271,6 +278,23 @@ projects (24 of them: a toy car, a desk robot, a 4WD rover, a video doorbell,
 a mini arcade and more) in your projects folder. They are all on **Home** (the Atech logo,
 or Ctrl+0).
 
+### Check your setup
+
+The same check runs from a terminal, without opening the app. It prints one
+line for each thing the app needs, and the command that fixes what is
+missing:
+
+```bash
+prompt2product --doctor
+```
+
+(For an AppImage you downloaded by hand: `./Prompt2Product-*-x86_64.AppImage --doctor`.
+On macOS:
+`/Applications/Prompt2Product.app/Contents/Resources/bin/prompt2product-doctor`.)
+It exits with 0 when everything the app needs is there, 1 when something is
+missing, and 2 when something could not be checked. Add `--json` for the
+same report as JSON. It only reads: it changes nothing and sends nothing.
+
 ## Set up Claude Code (once)
 
 ### 1. Install it
@@ -307,27 +331,32 @@ claude auth status
 Prompt2Product uses this same sign-in. It never asks for your password or an
 API key.
 
+You can also do both steps in the app, in **Set up Prompt2Product**.
 If you skip either step, the chat tells you what is missing and shows the
-same commands, as text you can copy, with a **Retry** button.
+same commands, as text you can copy, with a **Retry** button. When you fix
+it in a terminal or in the setup window, the chat notices by itself once
+you come back to the app.
 
 ### 3. Build something
 
-Type a request in the chat and press Enter. Before your first message is
-sent, the app shows what leaves your computer (below) and asks you to
-continue.
+On **Home**, type what you want to make and press **Start**. Or type a
+request in the chat and press Enter. Before your first message is sent, the
+app shows what leaves your computer (below) and asks you to continue. When
+a design is done, **Make it** (the product window) walks you through the
+rest.
 
 ## Use Codex or Cursor instead (optional)
 
 The chat can run on **Codex** (OpenAI's `codex` CLI) or the **Cursor CLI**
 (`cursor-agent`) instead of Claude Code. Install and sign in to the one you
-want, then pick it in **Agent Settings → Agent engine**:
+want, then pick it in **Settings → AI engine**:
 
 | engine | install | sign in |
 |---|---|---|
 | Codex | `npm install -g @openai/codex` (or `brew install --cask codex`) | `codex login` |
 | Cursor CLI (preview) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
 
-Agent Settings also has a path field for each (for an install the app
+Settings also has a path field for each (for an install the app
 cannot find) and a model field per engine. **Effort** applies to Claude
 Code and Codex; the **budget per reply** only to Claude Code (Codex and
 Cursor have no spending limit of their own).
@@ -397,6 +426,10 @@ chat message:
   (`./check`) prints, measurements included. The agent is started with that
   folder as its only working folder.
 
+The style you pick, the text you ask for on the front, and any mood
+pictures you add are sent to the AI engine with your request, like the rest
+of the chat.
+
 Claude Code also includes what it adds to any session, such as the chat
 folder's path and the name of your operating system. What Anthropic does with
 all of this is set by the terms of your Claude account.
@@ -406,6 +439,14 @@ Cursor instead, through your account there, and the agent may also read (and
 so send) files outside the chat's folder; see
 [Use Codex or Cursor instead](#use-codex-or-cursor-instead-optional). Their
 own conversation history is kept under `~/.codex/` or `~/.cursor/`.
+
+**Update check (off until you say yes).** If you say yes in the setup
+assistant, on the Home page or in Settings, the app asks github.com once a
+day for a small file that names the newest version (`latest.json` on the
+project's release page). The request carries the app's version in its
+User-Agent, and GitHub sees your IP address, as with any download. Nothing
+about you or your designs is sent. The app never downloads or installs an
+update by itself: **Download** opens the file in your browser.
 
 **Stored on your computer** (Linux paths; on macOS,
 `~/.local/share/Prompt2Product/` is `~/Library/Application Support/Prompt2Product/`,
@@ -417,14 +458,15 @@ own conversation history is kept under `~/.codex/` or `~/.cursor/`.
 | one folder per chat (design script, pictures) | `~/.local/share/Prompt2Product/v1-1/agent/` |
 | the list of agent builds you accepted, and which chat belongs to which document | `~/.local/share/Prompt2Product/v1-1/AcadAgent/`, `.../agent/sessions.json` |
 | the design script of every document the agent built into | inside that `.FCStd` file, wherever you save it |
-| Agent Settings (engine, model, budget, `claude` path) | `~/.config/acadagent/settings.json` |
+| Settings (engine, model, budget, `claude` path, the update check) | `~/.config/acadagent/settings.json` |
+| your style default and the looks you used last | `~/.config/acadagent/taste.json` |
 | app preferences (theme, layout) | `~/.config/Prompt2Product/` and `~/.config/Atech/` |
 | your fit test results, per printer and filament | `~/Documents/Atech Products/fit_user.json` (a copy goes into each chat folder, so the agent's check can read it) |
 | cache | `~/.cache/Prompt2Product/` |
 | Claude Code's own conversation history | `~/.claude/` (managed by Claude Code) |
 
-Chat folders are kept until you delete them: **Agent Settings → Clear old chat
-workspaces**. To reset Prompt2Product completely, close it and delete the
+Chat folders are kept until you delete them: **Settings → Projects and
+chats → Delete old chat folders**. To reset Prompt2Product completely, close it and delete the
 folders above.
 
 Your normal FreeCAD installation, its settings and its addons are not
@@ -520,11 +562,34 @@ needs FUSE to start directly. Install FUSE 3 (Debian and Ubuntu:
 terminal. If it works there but not in the app, the app does not see the same
 `PATH` (a shell function or alias does not count; on macOS, an app started
 from the Dock never reads your shell's `PATH`). Set the full path to the
-program in **Agent Settings** (for the official installer:
+program in **Settings → AI engine** (for the official installer:
 `~/.local/bin/claude`).
 
 **The chat says you are not signed in.** Run `claude auth login` in a terminal,
-then press **Retry** in the chat.
+then press **Retry** in the chat. Or use **Sign in here** in the chat's notice,
+which signs you in inside the app.
+
+**Something else is missing.** Run `prompt2product --doctor` (see
+[Check your setup](#check-your-setup)). It names what is missing and the
+command that fixes it. **Set up Prompt2Product…** in the gear menu does the
+same steps in a window.
+
+### Bubblewrap is installed, but does not work
+
+On Linux the design sandbox is bubblewrap (`bwrap`). Some systems block the
+kind of sandbox it makes. A security rule (AppArmor, on Ubuntu for example)
+can forbid it, or the kernel can have the feature it needs (unprivileged user
+namespaces) switched off. Then the setup check says "Bubblewrap is installed,
+but the system blocked it", followed by bubblewrap's own message, for
+example `bwrap: setting up uid map: Permission denied`.
+
+The app still works: design scripts then run without the sandbox, and the
+app tells you once what a script can still reach. To let bubblewrap work,
+ask whoever looks after the computer, or look up the message bubblewrap
+printed for your Linux version. The usual fix is an AppArmor profile that
+allows `bwrap` to use user namespaces; turning the protection off for the
+whole system is not needed. Press **Check again** in the setup window
+afterwards.
 
 **The chat shows CHECK UNFINISHED.** The computer was too busy (other
 programs, or several builds at once) for the agent's design check to finish

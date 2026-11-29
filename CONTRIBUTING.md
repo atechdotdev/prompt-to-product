@@ -40,6 +40,20 @@ The module models come from `models/` in this repository. To use another
 copy of the library, pass `--artifacts DIR` or set `ATECH_ARTIFACTS`. DIR can
 be the folder holding `models/` or the `models/` folder itself.
 
+The Linux build also bundles one pinned extra, `manifold3d` (mesh booleans
+for the agent kit). `branding/fetch_extras.py` downloads the wheel named in
+`branding/extras.lock`, refuses any file whose sha256 or size differs, and
+unpacks only its library and licence. Wheels are kept in a cache:
+`$ATECH_EXTRAS_CACHE`, else `dist/extras/cache/` (git ignores it). With a
+filled cache, `--offline` never uses the network. macOS does not bundle it
+yet.
+
+The app's fonts (Inter and Geist Mono, SIL Open Font License) are checked in
+under `addon/AcadAgent/acadagent/fonts/`, with their source and sha256 in
+`fonts/SOURCES.json`. The build downloads no font. To change a font, replace
+the file, update `SOURCES.json`, and run `tests/test_fonts_r1553.py` and
+`branding/tests/test_third_party_fonts_r1553.py`.
+
 ## Running the checks
 
 Plain Python, no FreeCAD needed. This is what CI runs (`.github/workflows/ci.yml`):
@@ -66,6 +80,39 @@ build the tree first (`--tree-only` is enough): they look for
 `dist/build/squashfs-root/usr/bin/freecadcmd`, and some accept another path
 in `ATECH_FREECADCMD`. Set `ATECH_REQUIRE_FREECADCMD=1` to make them fail instead of skip. A skip is
 reported as a skip and never counts as a pass.
+
+The setup window, the doctor and their wiring into the app have their own
+tests. They use a fake `claude`, a fake installer and a fake sign-in
+(`tests/_setup_fixtures.py`), so nothing is installed and no browser opens.
+`ATECH_UI_PROVIDERS=1` makes the parts of the app that add rows to Home,
+Settings and the chat notices register on the offscreen platform too, as
+they do in the app:
+
+```bash
+cd addon/AcadAgent/tests
+QT_QPA_PLATFORM=offscreen ATECH_UI_PROVIDERS=1 python3 -m unittest -v \
+    test_setup_check_r1460 test_doctor_r1461 test_setup_ui_r1470 \
+    test_setup_chips_r1472 test_setup_wiring_r1480 test_fresh_user_r1481
+```
+
+`test_fresh_user_r1481` runs the doctor as a separate process and needs a
+`freecadcmd` (`ATECH_FREECADCMD`, as above).
+
+**The design-system lint is a ratchet.** `tests/test_style_lint_r1552.py`
+counts colour literals, off-scale sizes, duplicate style rules and unknown
+button variants in every UI module. A file's count may only go down. When
+you fix some, the test prints the lower number: lower `BASELINE` to it in
+the same commit. A new file starts at 0.
+
+**Screenshots.** `tools/ui_shots/grab_ui.py OUT_DIR` runs the built app on
+Qt's offscreen platform with a throwaway profile and saves a picture of
+every surface, in light and dark and at each screen size, plus a manifest
+with each widget's size, whether it fits the screen and its text boxes.
+`tools/ui_shots/contrast.py IMG x0 y0 x1 y1` measures the contrast of one
+text box (the manifest has the boxes). Add a window of your own with one file in
+`tools/ui_shots/surfaces/` (see its README). Run it with
+`ATECH_UI_PROVIDERS=1` to see the rows other parts add. It never opens a
+window on your screen.
 
 ### On a Mac
 

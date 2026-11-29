@@ -57,6 +57,11 @@ EXTERNAL_POLL_S = 600
 ACTIVATE_GAP_S = 3.0
 #: Stop: Ctrl-C first, then the session is closed this long after.
 STOP_GRACE_MS = 3000
+#: How long a Copy button says "Copied".
+COPIED_MS = 2000
+#: R1480: what a page says when no terminal program could be opened.
+NO_TERMINAL = ("No terminal program was found. Open a terminal yourself, paste "
+               "the command, and press Enter.")
 URL_RE = re.compile(r"https://[^\s\"'<>]+")
 
 #: The automatic sequence (7.3); "tools" opens only on request.
@@ -75,6 +80,17 @@ DOT_TOKEN = {"pass": "ok", "missing": "fail", "unknown": "warn",
              "skipped": "muted"}
 STATE_WORDS = {PASS: "Ready", MISSING: "Missing", SKIPPED: "Skipped",
                UNKNOWN: "Could not tell"}
+#: R1480: what a status row says, one plain sentence per check and state
+#: (not "Signed in: Missing"). A check not named here uses its noun.
+STATUS_TEXT = {
+    "signin": {PASS: "Signed in.", MISSING: "Not signed in.",
+               SKIPPED: "Sign in after the AI engine is installed.",
+               UNKNOWN: "The app could not tell if you are signed in."},
+}
+STATUS_NOUN = {"engine": "The AI engine", "freecadcmd": "FreeCAD",
+               "sandbox": "The design sandbox", "fuse": "AppImage support",
+               "desktop_entry": "The applications menu entry",
+               "sdk": "The Atech SDK", "serial": "USB board access"}
 STATE_ROLE = {PASS: "ok", MISSING: "fail", UNKNOWN: "warn",
               SKIPPED: "secondary", None: "secondary"}
 
@@ -111,6 +127,20 @@ def _home():
 def _has_downloader():
     """The Claude Code installer is fetched with curl (or wget)."""
     return bool(shutil.which("curl") or shutil.which("wget"))
+
+
+def status_text(c):
+    """The status row's sentence for check `c` (R1480)."""
+    words = STATUS_TEXT.get(c.id)
+    if words and c.state in words:
+        return words[c.state]
+    noun = STATUS_NOUN.get(c.id) or c.title
+    low = noun[0].lower() + noun[1:] if noun.startswith("The ") else noun
+    return {PASS: "%s is ready." % noun,
+            MISSING: "%s is not ready." % noun,
+            SKIPPED: "%s was skipped." % noun,
+            UNKNOWN: "The app could not check %s." % low}.get(
+                c.state, "%s: %s" % (c.title, STATE_WORDS.get(c.state, c.state)))
 
 
 def state_key(state):
@@ -297,6 +327,8 @@ class StatusRow(QtWidgets.QFrame):
         self.set(None, "Checking…")
 
     def set(self, state, text, detail=""):
+        if (detail or "").strip() == (text or "").strip():
+            detail = ""                 # R1480: "Not signed in." once, not twice
         self.state = state
         key = state_key(state)
         self.setProperty("state", key)
@@ -313,8 +345,7 @@ class StatusRow(QtWidgets.QFrame):
         if c is None:
             self.set(None, text or "Checking…")
         else:
-            self.set(c.state, text or "%s: %s" % (c.title, STATE_WORDS.get(c.state, c.state)),
-                     c.detail)
+            self.set(c.state, text or status_text(c), c.detail)
 
 
 class CommandBox(QtWidgets.QFrame):
@@ -343,7 +374,7 @@ class CommandBox(QtWidgets.QFrame):
     def _copy(self):
         setup_chips._copy(self.code.text())
         self.copy.setText("Copied")
-        QtCore.QTimer.singleShot(2000, self._copied)
+        QtCore.QTimer.singleShot(COPIED_MS, self._copied)
 
     def _copied(self):
         if setup_chips._alive(self):
@@ -463,6 +494,11 @@ class EnginePage(SetupPage):
         self.card_state = {}
         current = eng.current()
         self.start_engine = current if current in eng.CLI_ENGINES else eng.CLAUDE
+        # R1480: a developer engine (ATECH_DEV_ENGINES=1) has no card here.
+        # Then no card starts checked, and Next keeps that engine unless
+        # the person picks a card.
+        self.dev_engine = None if current in eng.CLI_ENGINES else current
+        self.user_picked = False
         for name, title, _desc in eng.ENGINES:
             if name not in eng.CLI_ENGINES:
                 continue
@@ -489,12 +525,19 @@ class EnginePage(SetupPage):
                 plans.addStretch(1)
                 col.addLayout(plans)
             self.group.addButton(rb)
-            rb.toggled.connect(lambda on, n=name: on and self.refresh())
+            rb.toggled.connect(lambda on, n=name: on and self._picked(n))
             self.cards[name] = rb
             self.card_state[name] = st
             self.add(box)
-            if name == self.start_engine:
+            if name == self.start_engine and self.dev_engine is None:
                 rb.setChecked(True)
+        self.dev_note = self.add(label("", "secondary", "SuDevEngine", self.body))
+        if self.dev_engine is not None:
+            title = dict((e[0], e[1]) for e in eng.ENGINES).get(self.dev_engine,
+                                                                 self.dev_engine)
+            self.dev_note.setText("You use the developer engine %s. Pick an engine "
+                                  "here only if you want to change it." % title)
+        self.dev_note.setVisible(self.dev_engine is not None)
         self.status = self.add(StatusRow(self.body))
         self.curl_status = self.add(StatusRow(self.body))
         self.curl_status.setObjectName("SuCurl")
@@ -523,6 +566,12 @@ class EnginePage(SetupPage):
     def install_text():
         return ("Install it for me" if INSTALL_MODE == "embedded"
                 else "Install in a terminal window")
+
+    def _picked(self, name):
+        if hasattr(self, "dev_note"):           # not while the page is built
+            self.user_picked = True
+            self.dev_note.hide()
+        self.refresh()
 
     def chosen(self):
         for name, rb in self.cards.items():
@@ -615,6 +664,8 @@ class EnginePage(SetupPage):
 
     def on_next(self):
         from . import engine as eng
+        if self.dev_engine is not None and not self.user_picked:
+            return True                 # R1480: keep the developer engine
         name = self.chosen()
         if name != eng.current():
             eng.select(name)
@@ -735,6 +786,7 @@ class SigninPage(SetupPage):
         self.term = self.add(TermPane(self.body))
         self.url = ""
         self._buf = ""
+        self.no_terminal = ""
         self.finish()
 
     def _engine(self):
@@ -772,6 +824,9 @@ class SigninPage(SetupPage):
                         "The chat tells you if it is a problem.")
             elif self.dlg.last_after == ("signin",) and c.state == MISSING:
                 self.status.set(MISSING, "Not signed in yet. Try again.", c.detail)
+            if terminal and self.no_terminal:
+                hint = self.no_terminal
+                terminal = False
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
         self.btn_signin.setVisible(sign_in and not busy)
@@ -831,10 +886,21 @@ class SigninPage(SetupPage):
         if not exe:
             return
         cmd = [exe] if name == eng.CLAUDE else [exe] + list(eng.cli(name).login_args(exe))
+        ok = False
         try:
-            ext_terminal.open_external(cmd)
+            ok = ext_terminal.open_external(cmd)
         except Exception as exc:                       # noqa: BLE001
             _log("open terminal: %r" % (exc,))
+        if not ok:
+            # R1480: say so, and what to type, instead of doing nothing
+            shown = " ".join([os.path.basename(exe)] + cmd[1:])
+            self.no_terminal = ("No terminal program was found. Open a terminal "
+                                "yourself and run %s." % shown)
+            if name == eng.CLAUDE:
+                self.no_terminal += " Then type /login."
+            self.refresh()
+            return
+        self.no_terminal = ""
         self.dlg.start_external_poll()
 
     def after_job(self, kind, code):
@@ -856,6 +922,7 @@ class SandboxPage(SetupPage):
                                         "secondary", self.open_terminal)
         self.btn_recheck = self.add_button(box, "Check again", "SuRecheck", "secondary",
                                        lambda: self.dlg.recheck())
+        self.no_terminal = False
         self.finish()
 
     def refresh(self):
@@ -864,7 +931,9 @@ class SandboxPage(SetupPage):
         missing = c is not None and c.state == MISSING
         blocked = missing and not c.fix_command and "blocked" in c.detail
         self.cmd.set_command(c.fix_command if missing else "")
-        if missing and c.fix_command:
+        if missing and c.fix_command and self.no_terminal:
+            hint = NO_TERMINAL + " It asks for your password there. Then press Check again."
+        elif missing and c.fix_command:
             hint = ("Run it in a terminal. It asks for your password there. Then press "
                     "Check again.")
         elif missing and not blocked and sys.platform.startswith("linux"):
@@ -875,7 +944,7 @@ class SandboxPage(SetupPage):
         self.hint.setText(hint)
         self.hint.setVisible(bool(hint))
         self.btn_why.setVisible(blocked and bool(c.fix_url))
-        self.btn_terminal.setVisible(missing and bool(c.fix_command))
+        self.btn_terminal.setVisible(missing and bool(c.fix_command) and not self.no_terminal)
         self.btn_recheck.setVisible(c is None or c.state != PASS)
 
     def why(self):
@@ -885,10 +954,14 @@ class SandboxPage(SetupPage):
 
     def open_terminal(self):
         from . import ext_terminal
+        ok = False
         try:
-            ext_terminal.open_external(None)
+            ok = ext_terminal.open_external(None)
         except Exception as exc:                       # noqa: BLE001
             _log("open terminal: %r" % (exc,))
+        # R1480: no terminal program: say so (the command stays to copy)
+        self.no_terminal = not ok
+        self.refresh()
 
 
 class StylePage(SetupPage):
@@ -989,6 +1062,12 @@ class DonePage(SetupPage):
         setup_chips._copy(setup_check.report_text(checks))
         self.btn_report.setEnabled(True)
         self.btn_report.setText("Copied")
+        QtCore.QTimer.singleShot(COPIED_MS, self._copied)
+
+    def _copied(self):
+        """R1480: the button says Copy setup report again after a moment."""
+        if setup_chips._alive(self) and self._worker is None:
+            self.btn_report.setText("Copy setup report")
 
     def tour(self):
         from . import onboarding

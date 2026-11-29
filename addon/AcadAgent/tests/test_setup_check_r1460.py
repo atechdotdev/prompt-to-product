@@ -176,7 +176,7 @@ class SetupCheckCases(_SetupIsolated):
         self.configure(claude_path=os.path.join(self.home, "nope", "claude"))
         eng = _by_id(sc.run_checks(["engine"], engine="claude"))["engine"]
         self.assertEqual(eng.state, sc.MISSING)
-        self.assertIn("path set in Agent Settings: ~/nope/claude.", eng.detail)
+        self.assertIn("path set in Settings: ~/nope/claude.", eng.detail)
         self.assertEqual(eng.fix_command, "")
 
     # 6 ----------------------------------------------------------------

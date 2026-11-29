@@ -372,7 +372,7 @@ class HomeChips(QtWidgets.QWidget):
     """The quiet chips above the Home title (#SuHomeChips): finish setup,
     the applications menu, a new version, and the update question. At
     most MAX_CHIPS show, in CHIP_ORDER priority. Only the chip, secondary
-    and quiet button variants: "Make it" stays the one primary on Home."""
+    and quiet button variants: "Start" stays the one primary on Home."""
 
     def __init__(self, parent=None, home=None):
         super().__init__(parent)

@@ -83,7 +83,7 @@ def open_dialog(parent=None):
     path, text = read_credits()
 
     dlg = QtWidgets.QDialog(parent)
-    dlg.setWindowTitle("Credits & open-source licences")
+    dlg.setWindowTitle("Credits and open-source licences")
     style.fit_to_screen(dlg, 820, 640)          # R1541
     try:
         dlg.setStyleSheet(style.qss(_QSS))
