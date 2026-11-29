@@ -1030,7 +1030,7 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     from PySide6 import QtCore, QtWidgets
     from . import design_import as di
     from . import export_tools as et
-    from . import makerworld, print_plates
+    from . import makerworld, print_plates, style
     doc_fn = doc_fn or et._active_doc
     opener = opener or makerworld._open_url
     maker = maker or make_share
@@ -1055,6 +1055,7 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     d.title.setAccessibleName("Title")
     form.addRow("Title", d.title)
     d.text = QtWidgets.QPlainTextEdit(d)
+    d.text.setProperty("prose", "true")                    # R1575: the UI face
     d.text.setPlaceholderText("What it is and what it does (optional)")
     d.text.setAccessibleName("Description")
     d.text.setFixedHeight(80)
@@ -1085,8 +1086,8 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     lay.addWidget(d.status)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    d.btn_make = QtWidgets.QPushButton("Make the share pack", d)
-    d.btn_make.setObjectName("ToolPrimary")
+    d.btn_make = style.button("Make the share pack", "primary", parent=d,
+                              name="ToolPrimary")                # R1575
     d.btn_make.setDefault(True)
     row.addWidget(d.btn_make)
     lay.addLayout(row)
@@ -1094,11 +1095,11 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     # where it goes (after the pack is made)
     d.targets = QtWidgets.QFrame(d)
     d.targets.setObjectName("ToolCard")
+    d.targets.setProperty("card", "true")                   # R1575
     tv = QtWidgets.QVBoxLayout(d.targets)
     tv.setContentsMargins(14, 12, 14, 12)
-    head = QtWidgets.QLabel("SEND IT", d.targets)
-    head.setObjectName("ToolMuted")
-    head.setStyleSheet("font-weight: 600;")
+    head = QtWidgets.QLabel("Send it", d.targets)
+    head.setProperty("textRole", "section")
     tv.addWidget(head)
     d.buttons = {}
     for key, label, tip in (
@@ -1111,8 +1112,7 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
             ("makerworld", "Upload to MakerWorld", "Shows the files, copies the description "
                                                    "and opens MakerWorld's upload page"),
             ("folder", "Show folder", "Everything, in Finder")):
-        b = QtWidgets.QPushButton(label, d.targets)
-        b.setToolTip(tip)
+        b = style.button(label, "secondary", parent=d.targets, tip=tip)
         b.setAccessibleName(label)
         b.setAutoDefault(False)
         d.buttons[key] = b

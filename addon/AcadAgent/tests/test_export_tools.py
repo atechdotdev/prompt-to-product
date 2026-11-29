@@ -439,12 +439,12 @@ class Widgets(unittest.TestCase):
         self.assertFalse(any(b.icon().isNull() for b in btns.values()))
         acts = et.menu_actions(None, lambda: self.doc, lambda: [])
         self.assertEqual([a.text() for a in acts],
-                         ["Colour", "Print...", "Export for print...", "Exploded view (E)",
-                          "Bill of materials...", "Get it made by Atech...", "Post to atech.dev...",
+                         ["Colour", "Print…", "Export for print…", "Exploded view (E)",
+                          "Bill of materials…", "Get it made by Atech…", "Post to atech.dev…",
                           "Save share image",
                           "Save review sheet",
-                          "Make assembly video", "Simulate", "Wiring diagram...",
-                          "Electrical suite...", "Make it..."])
+                          "Make assembly video", "Simulate", "Wiring diagram…",
+                          "Electrical suite…", "Make it…"])
         self.assertIsNotNone(acts[0].menu())
 
 

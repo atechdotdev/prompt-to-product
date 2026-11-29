@@ -642,7 +642,7 @@ style.PATHS.setdefault("save", SAVE_PATH)
 
 SAVE_QSS = """
 #SaveBtn {{
-    background: {track}; border: 1px solid {line}; border-radius: 18px;
+    background: {track}; border: 1px solid {line}; border-radius: {r_pill_lg}px;
 }}
 #SaveBtn:hover {{ background: {hover}; }}
 #SaveBtn:disabled {{ background: transparent; }}

@@ -49,21 +49,21 @@ def _fit():
 EXPLODE_QSS = """
 #XSeg {{ background: {sunken}; border: 1px solid {line}; border-radius: 10px; }}
 #XSegBtn {{
-    background: transparent; color: {muted}; border: none; border-radius: 8px;
+    background: transparent; color: {text_2}; border: none; border-radius: 8px;
     min-height: 26px; max-height: 26px; padding: 0 8px;
     font-family: {UI}; font-size: 12px; font-weight: 500;
 }}
 #XSegBtn:hover {{ color: {text}; }}
 #XSegBtn:checked {{ background: {panel}; color: {text}; border: 1px solid {line}; font-weight: 600; }}
-#XLabel {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
+#XLabel {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 #XValue {{ color: {text}; font-family: {MONO}; font-size: 11px; }}
-#XStep {{ background: {sunken}; border: 1px solid {line}; border-radius: 12px; }}
+#XStep {{ background: {sunken}; border: 1px solid {line}; border-radius: {r_xl}px; }}
 #XPart {{ color: {text}; font-family: {UI}; font-size: 13px; font-weight: 600; }}
-#XInfo {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
+#XInfo {{ color: {text_2}; font-family: {UI}; font-size: 11px; }}
 #XArrow {{
-    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: 14px;
+    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: {r_pill_sm}px;
     min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px;
-    font-size: 16px; padding: 0 0 2px 0;
+    font-size: {fs_lead}px; padding: 0 0 2px 0;
 }}
 #XArrow:hover {{ background: {hover}; }}
 #XArrow:disabled {{ color: {dim}; }}

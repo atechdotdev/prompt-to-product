@@ -194,9 +194,9 @@ PAGE_QSS = """
 #ModulesPage QLabel {{ font-family: {UI}; }}
 #MTitle {{ color: {text}; font-size: 13px; font-weight: 600; }}
 #MMeta {{ color: {text_2}; font-size: 11px; }}
-#MSection {{ color: {text_2}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
+#MSection {{ color: {text_2}; font-size: {fs_small}px; font-weight: {fw_semibold}; }}
 #MPortTitle {{ color: {text}; font-size: 15px; font-weight: 600; }}
-#MPortSub {{ color: {muted}; font-size: 12px; }}
+#MPortSub {{ color: {text_2}; font-size: 12px; }}
 #MModule {{
     background: {panel}; color: {text}; border: 1px solid {line};
     border-radius: 10px; padding: 8px 10px; text-align: left;
@@ -209,30 +209,12 @@ PAGE_QSS = """
     padding: 6px 8px; text-align: left; font-family: {UI}; font-size: 12px;
 }}
 #MRow:hover {{ background: {hover}; }}
-#MPrimary {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 13px;
-    padding: 0 14px; min-height: 26px; max-height: 26px; font-weight: 600;
-    font-family: {UI}; font-size: 12px;
-}}
-#MPrimary:hover {{ background: {btn_bg_hover}; }}
-#MGhost {{
-    background: {panel}; color: {text}; border: 1px solid {line};
-    border-radius: 13px; padding: 0 12px; min-height: 26px; max-height: 26px;
-    font-family: {UI}; font-size: 12px;
-}}
-#MGhost:hover {{ background: {hover}; }}
-#MGhost:disabled {{ color: {dim}; }}
 #MVerdictPass {{ color: {ok}; font-size: 11px; font-weight: 600; }}
 #MVerdictFail {{ color: {fail}; font-size: 11px; font-weight: 600; }}
 #MVerdictUnknown {{ color: {warn}; font-size: 11px; font-weight: 600; }}
 #MError {{ color: {fail}; font-size: 12px; }}
-#MNotice {{ color: {muted}; font-size: 12px; }}
+#MNotice {{ color: {text_2}; font-size: 12px; }}
 #MWarn {{ color: {warn}; font-size: 12px; font-weight: 600; }}
-#MLink {{
-    background: transparent; color: {accent}; border: none; padding: 0 4px;
-    font-family: {UI}; font-size: 12px; font-weight: 600;
-}}
-#MLink:hover {{ text-decoration: underline; }}
 #MScroll, #MScroll > QWidget > QWidget {{ background: {panel}; border: none; }}
 """
 
@@ -1190,7 +1172,9 @@ class ModulesPage(QtWidgets.QWidget):
         lay.setContentsMargins(16, 6, 16, 16)
         lay.setSpacing(8)
 
-        head = QtWidgets.QHBoxLayout()
+        # R1575 (S12): the title on its own line, the pills under it in a
+        # row that wraps (at 300 px "Check all" was cut to "Check al").
+        from .shell import FlowRow
         col = QtWidgets.QVBoxLayout()
         col.setSpacing(1)
         self.title = QtWidgets.QLabel("Atech board")
@@ -1198,9 +1182,11 @@ class ModulesPage(QtWidgets.QWidget):
         self.meta = QtWidgets.QLabel("")
         self.meta.setObjectName("MMeta")
         self.meta.setTextFormat(QtCore.Qt.PlainText)
+        self.meta.setWordWrap(True)
         col.addWidget(self.title)
         col.addWidget(self.meta)
-        head.addLayout(col, 1)
+        lay.addLayout(col)
+        head = FlowRow(spacing=6)
         self.btn_check = QtWidgets.QPushButton("Check all")
         self.btn_check.setObjectName("MGhost")
         self.btn_check.setCursor(QtCore.Qt.PointingHandCursor)
@@ -1243,9 +1229,8 @@ class ModulesPage(QtWidgets.QWidget):
 
         # R1002/R1004: the electrical engineer suite and Make it (from the
         # design to the product in hand), one row under the header
-        suite = QtWidgets.QHBoxLayout()
+        suite = FlowRow(spacing=6)
         suite.setContentsMargins(0, 0, 0, 2)
-        suite.setSpacing(6)
         self.btn_electrical = QtWidgets.QPushButton("Electrical suite")
         self.btn_electrical.setObjectName("MGhost")
         self.btn_electrical.setCursor(QtCore.Qt.PointingHandCursor)
@@ -1301,7 +1286,7 @@ class ModulesPage(QtWidgets.QWidget):
         self.map_stack.addWidget(self.map)
         lay.addWidget(self.map_stack)
 
-        self.on_label = QtWidgets.QLabel("ON THE BOARD")
+        self.on_label = QtWidgets.QLabel("On the board")
         self.on_label.setObjectName("MSection")
         # Hidden until a module is on the board (_sync_list): shown by
         # default it held a row above "Pick a port" on the empty board
@@ -1316,7 +1301,7 @@ class ModulesPage(QtWidgets.QWidget):
         # "Check all" results: every module on the board, each under its own
         # name and ports, in their own section - never under the selected
         # port's heading, which is about one port only (R160).
-        self.all_label = QtWidgets.QLabel("CHECK ALL")
+        self.all_label = QtWidgets.QLabel("Check all")
         self.all_label.setObjectName("MSection")
         self.all_label.hide()
         lay.addWidget(self.all_label)
@@ -1440,7 +1425,7 @@ class ModulesPage(QtWidgets.QWidget):
         lay.addWidget(self.move_row)
         self._moving = None             # (doc Uid, object Name) being moved
 
-        self.list_label = QtWidgets.QLabel("ADD A MODULE")
+        self.list_label = QtWidgets.QLabel("Add a module")
         self.list_label.setObjectName("MSection")
         self.list_label.hide()
         lay.addWidget(self.list_label)
@@ -1462,7 +1447,7 @@ class ModulesPage(QtWidgets.QWidget):
         # R305: library parts with no pin header (the knob) or no port at
         # all (N20 wheel, NEMA 17 stepper): placed by hand beside the board.
         lay.addSpacing(6)
-        self.free_label = QtWidgets.QLabel("PARTS WITHOUT A PORT")
+        self.free_label = QtWidgets.QLabel("Parts without a port")
         self.free_label.setObjectName("MSection")
         self.free_label.hide()
         lay.addWidget(self.free_label)
@@ -1553,6 +1538,8 @@ class ModulesPage(QtWidgets.QWidget):
                 lambda _=None, w=self._watch: _remove_observer(w))
         except Exception as exc:                       # noqa: BLE001
             _log("document observer: %r" % (exc,))
+        from . import measure
+        measure.pill_variants(self)                     # R1575: the components
 
     def showEvent(self, ev):                           # noqa: N802
         # Measuring the board (GLB + STL) costs ~0.75 s; pay it only when
@@ -1752,6 +1739,8 @@ class ModulesPage(QtWidgets.QWidget):
         if on and self.wiring_panel is None:
             from . import wiring_view
             self.wiring_panel = wiring_view.WiringPanel()
+            from . import measure
+            measure.pill_variants(self.wiring_panel)    # R1575
             self.map_stack.addWidget(self.wiring_panel)
         cur = self.wiring_panel if on else self.map
         # the hidden page must not set the stack's height
@@ -2464,6 +2453,7 @@ class ModulesPage(QtWidgets.QWidget):
             lab.setTextFormat(QtCore.Qt.PlainText)
             rm = QtWidgets.QPushButton("Remove")
             rm.setObjectName("MLink")
+            style.set_variant(rm, "quiet", "sm")             # R1575
             rm.setCursor(QtCore.Qt.PointingHandCursor)
             rm.setAccessibleName("Remove %s" % shown)
             rm.clicked.connect(lambda _=False, k=o.Name: self._remove_free(k))
@@ -2736,7 +2726,10 @@ class ModulesPage(QtWidgets.QWidget):
             return
         target = self.verdicts if only else self.all_verdicts
         target.setText("<br>".join(rows) if only else "".join(rows))
-        target.setStyleSheet("color:%s; font-size:12px;" % t["muted"])
+        # R1575: readable secondary text (text_2), not an inline muted sheet
+        target.setProperty("textRole", "secondary")
+        target.style().unpolish(target)
+        target.style().polish(target)
         target.show()
         self.all_label.setVisible(not only)
         self._verdict_uid = _doc_uid(doc)
@@ -2909,6 +2902,8 @@ class ModulesPage(QtWidgets.QWidget):
 
     def restyle(self):
         self.setStyleSheet(style.qss(PAGE_QSS, components=True))
+        from . import measure
+        measure.pill_variants(self)                     # R1575
         self._rerender_check()
         # the cable icon is drawn in the theme's colour: draw the rows again
         self._list_key = None

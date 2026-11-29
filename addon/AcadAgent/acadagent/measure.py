@@ -917,36 +917,43 @@ def cut_solid(shape, axis, offset, flip=False):
 
 
 # ===================================================================== ui
+#: R1575 (UI spec B.5 step 9): the components the shared button names of the
+#: Modules page and of these cards draw. pill_variants() gives every button
+#: under a root its variant (the cards' sheets append the components), so
+#: the Measure, Section, Simulate and Exploded view cards and the Wiring view
+#: share one look and no template restates it.
+PILL_VARIANTS = {"MPrimary": ("primary", "sm"), "MGhost": ("secondary", "sm"),
+                 "MLink": ("quiet", "sm"), "MChip": ("chip", "sm")}
+
+
+def pill_variants(root):
+    """Set the variant of every button under `root` (and root itself) whose
+    objectName is in PILL_VARIANTS and that has no variant yet. Returns how
+    many it set."""
+    QtCore, _QtGui, QtWidgets = _qt()
+    st = _style()
+    n = 0
+    found = list(root.findChildren(QtWidgets.QAbstractButton))
+    if isinstance(root, QtWidgets.QAbstractButton):
+        found.append(root)
+    for b in found:
+        look = PILL_VARIANTS.get(b.objectName())
+        if look and not b.property("variant"):
+            st.set_variant(b, *look)
+            b.setCursor(QtCore.Qt.PointingHandCursor)
+            n += 1
+    return n
+
+
 MEASURE_QSS = """
-#MeasureCard {{ background: {panel}; border: 1px solid {line}; border-radius: 16px; }}
-#MTitle {{ color: {text}; font-family: {UI}; font-size: 13px; font-weight: 600; }}
-#MHint {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#MSub {{ color: {muted}; font-family: {UI}; font-size: 11px; font-weight: 600; }}
-#MChip {{
-    background: transparent; border: 1px solid {line}; border-radius: 13px;
-    padding: 0 10px; min-height: 26px; max-height: 26px;
-    color: {muted}; font-family: {UI}; font-size: 12px; font-weight: 500;
-}}
-#MChip:hover {{ background: {hover}; color: {text}; }}
-#MChip:checked {{ background: {btn_bg}; color: {btn_text}; border-color: {btn_bg}; }}
-#MValue {{ color: {text}; font-family: {MONO}; font-size: 20px; font-weight: 600; }}
-#MDetail {{ color: {muted}; font-family: {MONO}; font-size: 11px; }}
-#MError {{ color: {fail}; font-family: {UI}; font-size: 12px; }}
-#MPrimary {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 14px;
-    padding: 0 14px; min-height: 28px; max-height: 28px;
-    font-family: {UI}; font-size: 12px; font-weight: 600;
-}}
-#MPrimary:hover {{ background: {btn_bg_hover}; }}
-#MPrimary:disabled {{ background: {line}; color: {dim}; }}
-#MGhost {{
-    background: transparent; color: {text}; border: 1px solid {line}; border-radius: 14px;
-    padding: 0 12px; min-height: 28px; max-height: 28px;
-    font-family: {UI}; font-size: 12px; font-weight: 500;
-}}
-#MGhost:hover {{ background: {hover}; }}
-#MGhost:disabled {{ color: {dim}; }}
-#MClose {{ background: transparent; border: none; border-radius: 12px;
+#MeasureCard {{ background: {panel}; border: 1px solid {line}; border-radius: {r_xl}px; }}
+#MCardTitle {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; font-weight: {fw_semibold}; }}
+#MHint {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+#MSub {{ color: {text_2}; font-family: {UI}; font-size: {fs_caption}px; font-weight: {fw_semibold}; }}
+#MValue {{ color: {text}; font-family: {MONO}; font-size: {fs_title}px; font-weight: {fw_semibold}; }}
+#MDetail {{ color: {text_2}; font-family: {MONO}; font-size: {fs_caption}px; }}
+#MCardError {{ color: {fail}; font-family: {UI}; font-size: {fs_small}px; }}
+#MClose {{ background: transparent; border: none; border-radius: {r_pill_sm}px;
     min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; }}
 #MClose:hover {{ background: {hover}; }}
 QComboBox#MCombo {{
@@ -1139,7 +1146,7 @@ def _make_card_class():
             self.lay.setSpacing(8)
             head = QtWidgets.QHBoxLayout()
             self.title = QtWidgets.QLabel(title)
-            self.title.setObjectName("MTitle")
+            self.title.setObjectName("MCardTitle")
             head.addWidget(self.title)
             head.addStretch(1)
             self.btn_close = QtWidgets.QPushButton()
@@ -1186,7 +1193,8 @@ def _make_card_class():
 
         def restyle(self):
             st = _style()
-            self.setStyleSheet(st.qss(MEASURE_QSS))
+            pill_variants(self)                         # R1575
+            self.setStyleSheet(st.qss(MEASURE_QSS, components=True))
             self.btn_close.setIcon(st.icon("x", st.tokens()["muted"], 14))
 
         def open_card(self):
@@ -1227,12 +1235,14 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
             self.gui = gui
             self.marks = _Marks()
             self._obs = None
-            grid = QtWidgets.QGridLayout()
-            grid.setSpacing(6)
+            # R1575: the kinds are chips (style.button "chip") in a row
+            # that wraps: four to a grid row cut "Distance" and "Overlaps"
+            from .shell import FlowRow
+            grid = FlowRow(spacing=6)
             self.chips = {}
             self.group = QtWidgets.QButtonGroup(self)
             self.group.setExclusive(True)
-            for i, (kind, label, hint, _n) in enumerate(KINDS):
+            for kind, label, hint, _n in KINDS:
                 b = QtWidgets.QPushButton(label)
                 b.setObjectName("MChip")
                 b.setCheckable(True)
@@ -1242,7 +1252,7 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
                 b.clicked.connect(lambda _=False, k=kind: self.set_mode(k))
                 self.group.addButton(b)
                 self.chips[kind] = b
-                grid.addWidget(b, i // 4, i % 4)
+                grid.addWidget(b)
             self.lay.addLayout(grid)
             self.hint = QtWidgets.QLabel()
             self.hint.setObjectName("MHint")
@@ -1276,7 +1286,7 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
             self.detail.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
             self.lay.addWidget(self.detail)
             self.error = QtWidgets.QLabel("")
-            self.error.setObjectName("MError")
+            self.error.setObjectName("MCardError")
             self.error.setWordWrap(True)
             self.error.setVisible(False)
             self.lay.addWidget(self.error)
@@ -1303,7 +1313,7 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
             brow.addStretch(1)
             brow.addWidget(self.btn_clear)
             self.lay.addLayout(brow)
-            self.kept_label = QtWidgets.QLabel("KEPT IN THIS PROJECT")
+            self.kept_label = QtWidgets.QLabel("Kept in this project")
             self.kept_label.setObjectName("MSub")
             self.lay.addWidget(self.kept_label)
             self.kept = QtWidgets.QListWidget()
@@ -1387,8 +1397,6 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
             self.show_result()
 
         def show_result(self):
-            st = _style()
-            t = st.tokens()
             res, err = self.session.result, self.session.error
             if err:
                 self.value.setText("–")
@@ -1409,6 +1417,7 @@ def MeasurePanel(parent=None, session=None, gui=True):     # noqa: N802
                                 or (res.get("kind") == "fit"
                                     and describe(res)[0].startswith("Sticks"))))
             self.value.setProperty("thin", thin)
+            t = _style().tokens()
             self.value.setStyleSheet("color: %s;" % t["fail"] if (thin or bad) else "")
             self.btn_keep.setEnabled(res is not None)
             if self.gui and res is not None:

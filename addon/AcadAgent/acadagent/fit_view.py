@@ -98,9 +98,11 @@ class FitDialog(QtWidgets.QDialog):
         v = QtWidgets.QVBoxLayout(self)
         intro = QtWidgets.QLabel(INTRO)
         intro.setWordWrap(True)
+        intro.setProperty("textRole", "body")
         v.addWidget(intro)
         self.btn_make = QtWidgets.QPushButton("Make the fit test")
         self.btn_make.setObjectName("fitMake")
+        style.set_variant(self.btn_make, "secondary")            # R1575
         self.btn_make.setToolTip("Opens a new project with five pucks and a gauge plate: "
                                  "print it, then come back here")
         self.btn_make.clicked.connect(self._make)
@@ -171,17 +173,20 @@ class FitDialog(QtWidgets.QDialog):
 
         self.now = QtWidgets.QLabel()
         self.now.setObjectName("fitNow")
+        self.now.setProperty("textRole", "body")
         self.now.setWordWrap(True)
         self.now.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         v.addWidget(self.now, 1)
         self.error = QtWidgets.QLabel()
         self.error.setObjectName("fitError")
+        self.error.setProperty("textRole", "secondary")    # errors and "Forgotten: ..."
         self.error.setWordWrap(True)
         v.addWidget(self.error)
 
         row = QtWidgets.QHBoxLayout()
         self.btn_forget = QtWidgets.QPushButton("Forget this printer's results")
         self.btn_forget.setObjectName("fitForget")
+        style.set_variant(self.btn_forget, "quiet")
         self.btn_forget.clicked.connect(self.forget)
         row.addWidget(self.btn_forget)
         row.addStretch(1)
@@ -189,8 +194,16 @@ class FitDialog(QtWidgets.QDialog):
                                         | QtWidgets.QDialogButtonBox.Close)
         bb.accepted.connect(self.save)
         bb.rejected.connect(self.close)
+        style.set_variant(bb.button(QtWidgets.QDialogButtonBox.Save), "primary")
+        style.set_variant(bb.button(QtWidgets.QDialogButtonBox.Close), "secondary")
         row.addWidget(bb)
         v.addLayout(row)
+        # R1575: the tool dialogs' look plus the components (it had none)
+        try:
+            from . import export_tools
+            self.setStyleSheet(export_tools._qss(export_tools.DIALOG_QSS, components=True))
+        except Exception as exc:                          # noqa: BLE001
+            _log("fit test style: %r" % (exc,))
         self.printer.editingFinished.connect(self._show)
         self.material.currentTextChanged.connect(lambda _t: self._show())
         self._show()

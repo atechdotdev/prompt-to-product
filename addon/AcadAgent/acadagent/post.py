@@ -121,7 +121,8 @@ def PostDialog(parent=None, doc_fn=export_tools._active_doc, acct=None, opener=N
     """The Post to atech.dev window. share_fn(doc) -> a fresh share image
     path (export_tools.share_now), video_fn(label) -> the latest assembly
     video; publisher(**kw) -> publish()."""
-    from PySide6 import QtCore, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
+    from . import style
 
     acct = acct or account.get()
     opener = opener or shop.open_url
@@ -148,6 +149,11 @@ def PostDialog(parent=None, doc_fn=export_tools._active_doc, acct=None, opener=N
     for text, value in CATEGORIES:
         d.category.addItem(text, value)
     d.text = QtWidgets.QPlainTextEdit(d)
+    # R1575 (S17): the app sheet sets every text box in the mono face (it
+    # holds measurements); a description is prose, so it and its
+    # placeholder use the UI face (the "prose" rule in DIALOG_QSS).
+    d.text.setProperty("prose", "true")
+    d.text.document().setDefaultFont(QtGui.QFont(style._pick(style.UI_FAMILIES).strip("'")))
     d.text.setPlaceholderText("What it is, what it does, how you built it.")
     d.text.setAccessibleName("Description")
     d.text.setFixedHeight(110)
@@ -164,9 +170,9 @@ def PostDialog(parent=None, doc_fn=export_tools._active_doc, acct=None, opener=N
     d.made_with.setAccessibleName("Link Prompt2Product on the post")
     lay.addWidget(d.made_with)
 
-    sec = QtWidgets.QLabel("PICTURES AND VIDEO", d)
-    sec.setObjectName("ToolMuted")
-    sec.setStyleSheet("font-weight: 600; margin-top: 8px;")
+    lay.addSpacing(8)
+    sec = QtWidgets.QLabel("Pictures and video", d)
+    sec.setProperty("textRole", "section")                 # R1575
     lay.addWidget(sec)
     d.media = QtWidgets.QListWidget(d)
     d.media.setAccessibleName("Pictures and video to post")
@@ -188,7 +194,7 @@ def PostDialog(parent=None, doc_fn=export_tools._active_doc, acct=None, opener=N
 
     d.add_media = add_media
     row = QtWidgets.QHBoxLayout()
-    d.add = QtWidgets.QPushButton("Add pictures or video…", d)
+    d.add = style.button("Add pictures or video…", "secondary", parent=d)
     row.addWidget(d.add)
     row.addStretch(1)
     lay.addLayout(row)
@@ -203,9 +209,8 @@ def PostDialog(parent=None, doc_fn=export_tools._active_doc, acct=None, opener=N
     lay.addWidget(d.status)
     buttons = QtWidgets.QHBoxLayout()
     buttons.addStretch(1)
-    d.sign_in = QtWidgets.QPushButton("Sign in to post", d)
-    d.post = QtWidgets.QPushButton("Post", d)
-    d.post.setObjectName("ToolPrimary")
+    d.sign_in = style.button("Sign in to post", "secondary", parent=d)
+    d.post = style.button("Post", "primary", parent=d, name="ToolPrimary")
     d.post.setDefault(True)
     buttons.addWidget(d.sign_in)
     buttons.addWidget(d.post)

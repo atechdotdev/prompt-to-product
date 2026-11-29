@@ -305,43 +305,27 @@ class Scanner:
 BASELINE = {
     'L1': {
         'account.py': 8,
-        'electrical_suite.py': 3,
-        'export_tools.py': 2,
         'measure.py': 1,
         'modules_page.py': 9,
         'navbar.py': 1,
         'panel.py': 5,
         'product.py': 6,
-        'product_view.py': 1,
         'share.py': 13,
         'shell.py': 3,
         'wiring_view.py': 1,
     },
     'L2': {
         'account.py': 3,
-        'electrical_suite.py': 8,
-        'examples_gallery.py': 3,
-        'explode_card.py': 2,
-        'export_tools.py': 2,
-        'measure.py': 5,
-        'modules_page.py': 3,
-        'onboarding.py': 3,
-        'p2p_view.py': 2,
+        'measure.py': 2,
         'panel.py': 9,
         'product.py': 4,
-        'product_view.py': 7,
         'share.py': 2,
         'shell.py': 14,
     },
     'L3': {
-        'export_tools.py': 1,
-        'measure.py': 4,
-        'modules_page.py': 4,
         'shell.py': 12,
-        'visibility.py': 1,
     },
     'L4': {
-        'export_tools.py': 1,
     },
     'L5': {
     },
@@ -399,6 +383,26 @@ class LintRatchet(unittest.TestCase):
         self.assertFalse([f for f in files if f.startswith("agent_kit/")])
         self.assertFalse(os.path.exists(os.path.join(PKG, "theme.py")),
                          "theme.py is deleted (R1550)")
+
+    # R1575 (lead): the files wave 1 added are in the scan, at count 0
+    NEW_FILES = ("distro.py", "doctor.py", "drawing.py", "ext_terminal.py",
+                 "integrate.py", "proc_util.py", "setup_check.py", "ui_screen.py",
+                 "ui_slots.py", "updates.py")
+
+    def new_file_problems(self, files, counts):
+        out = ["%s not scanned" % f for f in self.NEW_FILES if f not in files]
+        out += ["%s %s=%d" % (f, c, n) for c in counts for f, n in counts[c].items()
+                if f in self.NEW_FILES and n]
+        return out
+
+    def test_new_wave1_files_are_scanned_at_zero(self):
+        files = set(scan_files())
+        self.assertEqual(self.new_file_problems(files, Scanner().counts()), [])
+
+    def test_sabotage_a_scope_without_drawing_is_caught(self):
+        files = set(scan_files()) - {"drawing.py"}
+        self.assertEqual(self.new_file_problems(files, {"L1": {"ui_slots.py": 1}}),
+                         ["drawing.py not scanned", "ui_slots.py L1=1"])
 
     def test_baseline_files_exist(self):
         files = set(scan_files())

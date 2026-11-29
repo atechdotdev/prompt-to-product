@@ -67,6 +67,20 @@ class Tour(unittest.TestCase):
         self.assertFalse(self.ob.should_show_first_run({}, {"ATECH_ONBOARDING": "0"}))
         self.assertTrue(self.ob.should_show_first_run(
             {self.ob.SEEN_KEY: 99}, {"ATECH_ONBOARDING": "1"}))
+        # R1575 (S18): the harness's "offscreen:configfile=..." is offscreen
+        self.assertFalse(self.ob.should_show_first_run(
+            {}, {"QT_QPA_PLATFORM": "offscreen:configfile=/x/screen.json"}))
+        self.assertTrue(self.ob.should_show_first_run({}, {"QT_QPA_PLATFORM": "xcb"}))
+
+    # R1575 (S15): the kickers are sentence case, not letter-spaced capitals
+    def test_kickers_are_sentence_case(self):
+        kick = [s["kicker"] for s in self.ob.steps()]
+        self.assertEqual(kick, ["Start here", "Part 1 of 3", "Part 2 of 3", "Part 3 of 3",
+                                "Last step"])
+        for k in kick:
+            self.assertNotEqual(k, k.upper(), k)
+            self.assertEqual(k[0], k[0].upper(), k)
+        self.assertNotIn("letter-spacing", self.ob.QSS)
 
     def test_sabotage_seen_flag_ignored(self):
         with mock.patch.object(self.ob, "seen", return_value=False):

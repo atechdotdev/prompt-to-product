@@ -43,29 +43,33 @@ QSS = """
 #ElNav::item:selected {{ background: {hover}; color: {text}; font-weight: 600; }}
 #ElNav::item:hover {{ background: {hover}; }}
 #ElHead {{ background: {panel}; border-bottom: 1px solid {line}; }}
-#ElTitle {{ color: {text}; font-family: {UI}; font-size: 18px; font-weight: 700; }}
-#ElSub {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#ElPill {{ border-radius: 11px; padding: 3px 10px; font-family: {UI}; font-size: 12px;
-    font-weight: 600; color: #ffffff; }}
+#ElTitle {{ color: {text}; font-family: {UI}; font-size: {fs_title}px; font-weight: {fw_bold}; }}
+#ElSub {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+#ElPill {{ border-radius: {r_pill_sm}px; padding: 0 10px; font-family: {UI};
+    font-size: {fs_small}px; font-weight: {fw_semibold}; min-height: {h_sm_in}px;
+    max-height: {h_sm_in}px; color: {panel}; background: {line_strong};
+    border: 1px solid {line_strong}; }}
+#ElPill[level="error"] {{ background: {fail}; border-color: {fail}; }}
+#ElPill[level="warning"] {{ background: {warn}; border-color: {warn}; }}
+#ElPill[level="ok"] {{ background: {ok}; border-color: {ok}; }}
+#ElPill[level="empty"] {{ color: {text}; }}
 #ElPage {{ background: {base}; }}
-#ElCard {{ background: {panel}; border: 1px solid {line}; border-radius: 12px; }}
-#ElH {{ color: {muted}; font-family: {UI}; font-size: 11px; font-weight: 700;
-    letter-spacing: 0.5px; }}
-#ElBig {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
-#ElText {{ color: {text}; font-family: {UI}; font-size: 13px; }}
-#ElMuted {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#ElRule {{ background: {panel}; border: 1px solid {line}; border-radius: 10px; }}
-#ElRuleText {{ color: {text}; font-family: {UI}; font-size: 13px; }}
-#ElRuleFix {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#ElCount {{ color: {text}; font-family: {UI}; font-size: 26px; font-weight: 700; }}
-#ElBtn {{ background: {btn_bg}; color: {btn_text}; border: none; border-radius: 9px;
-    padding: 7px 14px; font-family: {UI}; font-size: 13px; font-weight: 600; }}
-#ElBtn:hover {{ background: {btn_bg_hover}; }}
-#ElBtn:disabled {{ background: {line_strong}; color: {muted}; }}
-#ElGhost {{ background: transparent; color: {text}; border: 1px solid {line_strong};
-    border-radius: 9px; padding: 6px 12px; font-family: {UI}; font-size: 13px; }}
-#ElGhost:hover {{ background: {hover}; }}
-#ElGhost:disabled {{ color: {dim}; border-color: {line}; }}
+#ElCard {{ background: {panel}; border: 1px solid {line}; border-radius: {r_xl}px; }}
+#ElH {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; font-weight: {fw_semibold}; }}
+#ElBig {{ color: {text}; font-family: {UI}; font-size: {fs_h2}px; font-weight: {fw_bold}; }}
+#ElText {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; }}
+#ElMuted {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+#ElRule {{ background: {panel}; border: 1px solid {line}; border-radius: {r_lg}px; }}
+#ElRuleBar {{ background: {muted}; border-top-left-radius: {r_lg}px;
+    border-bottom-left-radius: {r_lg}px; }}
+#ElRuleBar[level="error"] {{ background: {fail}; }}
+#ElRuleBar[level="warning"] {{ background: {warn}; }}
+#ElRuleBar[level="ok"] {{ background: {ok}; }}
+#ElRuleText {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; }}
+#ElRuleFix {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+#ElCount {{ color: {text}; font-family: {UI}; font-size: {fs_h2}px; font-weight: {fw_bold}; }}
+#ElCount[level="error"] {{ color: {fail}; }}
+#ElCount[level="warning"] {{ color: {warn}; }}
 #ElConsole {{ background: {sunken}; color: {text}; border: 1px solid {line};
     border-radius: 10px; font-family: {MONO}; font-size: 12px; padding: 8px; }}
 #ElYaml {{ background: {sunken}; color: {text}; border: 1px solid {line};
@@ -73,12 +77,12 @@ QSS = """
 QTableWidget#ElTable {{ background: {panel}; color: {text}; border: 1px solid {line};
     border-radius: 10px; gridline-color: {line}; font-family: {UI}; font-size: 13px;
     selection-background-color: {hover}; selection-color: {text}; }}
-QHeaderView::section {{ background: {panel}; color: {muted}; border: none;
+QHeaderView::section {{ background: {panel}; color: {text_2}; border: none;
     border-bottom: 1px solid {line}; padding: 6px; font-family: {UI}; font-size: 11px;
     font-weight: 700; }}
 QComboBox#ElCombo, QSpinBox#ElSpin {{ background: {input_bg}; color: {text};
-    border: 1px solid {input_border}; border-radius: 8px; padding: 4px 8px;
-    font-family: {UI}; font-size: 13px; min-height: 22px; }}
+    border: 1px solid {input_border}; border-radius: {r_md}px; padding: 0 8px;
+    font-family: {UI}; font-size: {fs_body}px; min-height: {h_md_in}px; }}
 QCheckBox#ElTick {{ color: {text}; font-family: {UI}; font-size: 13px; spacing: 10px; }}
 QScrollArea#ElScroll {{ background: transparent; border: none; }}
 QScrollArea#ElScroll > QWidget > QWidget {{ background: transparent; }}
@@ -118,12 +122,19 @@ def _lab(text="", name="ElText", wrap=True, select=False):
     return lab
 
 
+def _set_level(w, level):
+    """R1575: colour a pill, count or rule bar by its level through the
+    window's sheet (the [level=...] rules), never an inline colour."""
+    w.setProperty("level", level)
+    w.style().unpolish(w)
+    w.style().polish(w)
+
+
 def _btn(text, primary=False, slot=None, tip=""):
-    b = QtWidgets.QPushButton(text)
-    b.setObjectName("ElBtn" if primary else "ElGhost")
-    b.setCursor(QtCore.Qt.PointingHandCursor)
-    if tip:
-        b.setToolTip(tip)
+    """R1575 (UI spec B.5 step 8): ElBtn is a primary pill, ElGhost a
+    secondary one (the objectNames stay; their look rules are gone)."""
+    b = style.button(text, "primary" if primary else "secondary",
+                     name="ElBtn" if primary else "ElGhost", tip=tip or None)
     if slot:
         b.clicked.connect(slot)
     return b
@@ -219,7 +230,7 @@ def export_svg(text, path, title="Electrical"):
         wd = 2400
         h = int(round(wd * size.height() / float(max(size.width(), 1))))
         img = QtGui.QImage(wd, h, QtGui.QImage.Format_ARGB32)
-        img.fill(QtGui.QColor("#ffffff"))
+        img.fill(QtCore.Qt.white)                     # paper, not a theme colour
         p = QtGui.QPainter(img)
         p.setRenderHint(QtGui.QPainter.Antialiasing)
         r.render(p, QtCore.QRectF(0, 0, wd, h))
@@ -368,7 +379,7 @@ class ElectricalSuite(QtWidgets.QDialog):
         return PAGES[self.nav.currentRow()][0]
 
     def restyle(self):
-        self.setStyleSheet(style.qss(QSS))
+        self.setStyleSheet(style.qss(QSS, components=True))     # R1575
         t = style.tokens()
         for i, (_k, _w, ico) in enumerate(PAGES):
             self.nav.item(i).setIcon(_icon(ico, t["muted"], 16))
@@ -376,15 +387,12 @@ class ElectricalSuite(QtWidgets.QDialog):
             self._fill_pill()
 
     def _fill_pill(self):
-        t = style.tokens()
         v = self.r["verdict"]
         words = {"error": "Fix first", "warning": "Warnings", "ok": "Ready to wire",
                  "empty": "No electronics"}[v["level"]]
         self.pill.setText(words)
-        c = t[LEVEL_COLOUR[v["level"]] if v["level"] != "empty" else "dim"]
-        self.pill.setStyleSheet(
-            "QLabel {{ background: {c}; color: #ffffff; border: 1px solid {c}; "
-            "border-radius: 11px; padding: 3px 10px; }}".format(c=c))
+        # R1575: the level's colour comes from the window's sheet
+        _set_level(self.pill, v["level"])
 
     def refresh(self):
         doc = self.doc()
@@ -414,7 +422,6 @@ class ElectricalSuite(QtWidgets.QDialog):
     # -------------------------------------------------------- pages
     def _page_overview(self, lay):
         r = self.r
-        t = style.tokens()
         card, cl = _card()
         big = _lab(r["verdict"]["text"], "ElBig")
         cl.addWidget(big)
@@ -426,7 +433,7 @@ class ElectricalSuite(QtWidgets.QDialog):
             c.setSpacing(0)
             num = _lab(str(n), "ElCount", wrap=False)
             if n and lvl != "note":
-                num.setStyleSheet("color: %s;" % t[LEVEL_COLOUR[lvl]])
+                _set_level(num, lvl)
             c.addWidget(num)
             c.addWidget(_lab(words, "ElMuted", wrap=False))
             counts.addLayout(c)
@@ -442,28 +449,27 @@ class ElectricalSuite(QtWidgets.QDialog):
             cl.addWidget(_lab("Power: " + E().budget_line(r["budget"]), "ElText", select=True))
         lay.addWidget(card)
         if r["rules"]:
-            lay.addWidget(_lab("RULE CHECKS", "ElH"))
+            lay.addWidget(_lab("Rule checks", "ElH"))
             for x in r["rules"]:
                 lay.addWidget(self._rule_card(x))
         if r["unknown"]:
             card, cl = _card()
-            cl.addWidget(_lab("NOT KNOWN YET", "ElH"))
+            cl.addWidget(_lab("Not known yet", "ElH"))
             cl.addWidget(_lab("\n".join("• " + u for u in r["unknown"] + [E().LINE_AB_NOTE]),
                               "ElMuted", select=True))
             cl.addWidget(_lab(W().PINOUT_ASK, "ElMuted", select=True))
             lay.addWidget(card)
 
     def _rule_card(self, x):
-        t = style.tokens()
         f = QtWidgets.QFrame()
         f.setObjectName("ElRule")
         h = QtWidgets.QHBoxLayout(f)
         h.setContentsMargins(0, 0, 12, 0)
         h.setSpacing(12)
         bar = QtWidgets.QFrame()
+        bar.setObjectName("ElRuleBar")
         bar.setFixedWidth(5)
-        bar.setStyleSheet("background: %s; border-top-left-radius: 10px;"
-                          "border-bottom-left-radius: 10px;" % t[LEVEL_COLOUR[x["level"]]])
+        _set_level(bar, x["level"])
         h.addWidget(bar)
         col = QtWidgets.QVBoxLayout()
         col.setContentsMargins(0, 10, 0, 10)
@@ -499,7 +505,9 @@ class ElectricalSuite(QtWidgets.QDialog):
 
     def _page_wiring(self, lay):
         from . import wiring_view
+        from . import measure
         p = wiring_view.WiringPanel()
+        measure.pill_variants(p)        # R1575: its buttons draw the components
         p.set_wiring(self.r["wiring"], self.folder())
         card, cl = _card()
         cl.addWidget(p)
@@ -510,8 +518,8 @@ class ElectricalSuite(QtWidgets.QDialog):
         r = self.r
         tbl = QtWidgets.QTableWidget(len(r["ports"]), 6)
         tbl.setObjectName("ElTable")
-        tbl.setHorizontalHeaderLabels(["PORT", "MODULE", "LINE A", "LINE B",
-                                       "SDK LETS IT DO", "CONNECTION"])
+        tbl.setHorizontalHeaderLabels(["Port", "Module", "Line A", "Line B",
+                                       "SDK lets it do", "Connection"])
         tbl.verticalHeader().setVisible(False)
         tbl.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         tbl.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
@@ -525,8 +533,8 @@ class ElectricalSuite(QtWidgets.QDialog):
                     p["lines"].get("A", ""), p["lines"].get("B", ""), p["can"], p["how"]]
             for j, v in enumerate(vals):
                 it = QtWidgets.QTableWidgetItem(v)
-                if p["state"] != "used":
-                    it.setForeground(QtGui.QColor(t["dim"]))
+                if p["state"] != "used":                   # readable: text_2, not dim
+                    it.setForeground(QtGui.QColor(t["text_2"]))
                 tbl.setItem(i, j, it)
         hh = tbl.horizontalHeader()
         hh.setSectionResizeMode(QtWidgets.QHeaderView.ResizeToContents)
@@ -683,7 +691,7 @@ class ElectricalSuite(QtWidgets.QDialog):
         self.run_status = _lab("", "ElText")
         cl.addWidget(self.run_status)
         lay.addWidget(card)
-        lay.addWidget(_lab("PROJECT.YAML", "ElH"))
+        lay.addWidget(_lab("Project file", "ElH"))
         ed = QtWidgets.QPlainTextEdit(text)
         ed.setObjectName("ElYaml")
         ed.setReadOnly(True)
@@ -691,10 +699,10 @@ class ElectricalSuite(QtWidgets.QDialog):
         lay.addWidget(ed)
         placement = [x for x in r["rules"] if x["id"] == "sdk.placement"]
         if placement:
-            lay.addWidget(_lab("SDK PLACEMENT", "ElH"))
+            lay.addWidget(_lab("SDK placement", "ElH"))
             for x in placement:
                 lay.addWidget(self._rule_card(x))
-        lay.addWidget(_lab("OUTPUT", "ElH"))
+        lay.addWidget(_lab("Output", "ElH"))
         self.console = QtWidgets.QPlainTextEdit()
         self.console.setObjectName("ElConsole")
         self.console.setReadOnly(True)

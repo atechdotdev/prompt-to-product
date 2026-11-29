@@ -3572,15 +3572,59 @@ class Sidebar(QtWidgets.QWidget):
             pass
 
     def set_model_widget(self, w):
-        """Host FreeCAD's tree + property view on the Model page."""
+        """Host FreeCAD's tree + property view on the Model page.
+
+        R1575 (S20): at 720p the tree got about 100 px over an empty
+        property pane. While hosted here the property half is collapsed;
+        the quiet "Properties" button (PartsProps) above the tree shows it
+        again (the tree then keeps two thirds, R195). take_model_widget()
+        hands FreeCAD its own split back."""
         self.model_widget = w
+        btn = getattr(self, "parts_props", None)
+        if btn is None:
+            btn = style.button("Properties", "quiet", "sm", name="PartsProps",
+                               checkable=True,
+                               tip="Show or hide the properties of the selected part")
+            self.parts_props = btn
+            row = QtWidgets.QHBoxLayout()
+            row.setContentsMargins(0, 2, 0, 2)
+            row.addStretch(1)
+            row.addWidget(btn)
+            self._model_lay.insertLayout(0, row)
+
+            class _Follow(QtCore.QObject):
+                """The button shows only while the hosted widget does (the
+                "no document" hint hides it), and only when there is a
+                property pane to show."""
+
+                def eventFilter(self_, obj, ev):       # noqa: N802,N805
+                    if ev.type() in (QtCore.QEvent.Show, QtCore.QEvent.Hide) \
+                            and obj is self.model_widget:
+                        btn.setVisible(not obj.isHidden() and getattr(
+                            self, "_model_split", None) is not None)
+                    return False
+            self._props_follow = _Follow(btn)
+
+            def toggled(on):
+                split = getattr(self, "_model_split", None)
+                if split is None:
+                    return
+                sp = split[0]
+                try:
+                    total = sum(sp.sizes()) or max(sp.height(), 780)
+                    sp.setSizes([total * 2 // 3, total - total * 2 // 3] if on
+                                else [total, 0])
+                except RuntimeError:                   # splitter deleted
+                    pass
+            btn.toggled.connect(toggled)
         self._model_lay.addWidget(w, 1)
+        w.installEventFilter(self._props_follow)
         # QDockWidget.setWidget() hid it on the way out; bring it back.
         w.show()
         # GUI r9_07: FreeCAD splits tree / properties about 50:50, so the
         # 25-part sample crane scrolled after 13 rows above an empty
-        # property editor. Give the tree two thirds while hosted here;
-        # take_model_widget() hands FreeCAD its own split back.
+        # property editor. take_model_widget() hands FreeCAD its own split
+        # back.
         self._model_split = None
         try:
             sp = w.findChild(QtWidgets.QSplitter)
@@ -3588,13 +3632,19 @@ class Sidebar(QtWidgets.QWidget):
                     and sp.count() == 2:
                 old = sp.sizes()
                 total = sum(old) or 780
-                sp.setSizes([total * 2 // 3, total - total * 2 // 3])
                 # At startup the window is not shown yet and the split
                 # reads [0, 0] (measured r9): hand back FreeCAD's even
-                # split then, never the two thirds set here.
-                self._model_split = (sp, old if sum(old) else None)
+                # split then, never the sizes set here.
+                self._model_split = (sp, old if sum(old) else None,
+                                     sp.isCollapsible(1))
+                sp.setCollapsible(1, True)
+                sp.setSizes([total, 0])
         except Exception as exc:                       # noqa: BLE001
             _log("model split: %r" % (exc,))
+        btn.blockSignals(True)
+        btn.setChecked(False)
+        btn.blockSignals(False)
+        btn.setVisible(self._model_split is not None and not w.isHidden())
         self._has_doc = None
         self.sync_model_hint()
 
@@ -3603,9 +3653,13 @@ class Sidebar(QtWidgets.QWidget):
         w, self.model_widget = self.model_widget, None
         split = getattr(self, "_model_split", None)
         self._model_split = None
+        btn = getattr(self, "parts_props", None)
+        if btn is not None:
+            btn.setVisible(False)
         if split is not None:
             try:
-                sp, old = split
+                sp, old, collapsible = split
+                sp.setCollapsible(1, collapsible)
                 if not old:
                     # Hidden now too, sizes [0, 0]: equal weights, which
                     # QSplitter scales to its height once it is shown.
@@ -3615,6 +3669,9 @@ class Sidebar(QtWidgets.QWidget):
             except RuntimeError:                       # splitter deleted
                 pass
         if w is not None:
+            follow = getattr(self, "_props_follow", None)
+            if follow is not None:
+                w.removeEventFilter(follow)
             self._model_lay.removeWidget(w)
             w.show()                   # it may have been hidden behind the hint
         return w

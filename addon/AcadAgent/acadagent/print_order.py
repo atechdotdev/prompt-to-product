@@ -307,9 +307,11 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
     plan = o["plan"]
 
     def section(text):
+        # R1575 (S7): a section label from the components, not an inline sheet
         lab = QtWidgets.QLabel(text, d)
-        lab.setObjectName("ToolMuted")
-        lab.setStyleSheet("font-weight: 600; margin-top: 8px;")
+        lab.setObjectName("OrderSection")
+        lab.setProperty("textRole", "section")
+        lay.addSpacing(8)
         lay.addWidget(lab)
         return lab
 
@@ -322,7 +324,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         lay.addWidget(lab)
         return lab
 
-    section("ATECH HARDWARE")
+    section("Atech hardware")
     hw = hardware_text(o)
     d.hardware = text(hw.replace(", ", "\n").replace(" x ", " \u00d7 ") if hw
                       else "No board or modules in this design.")
@@ -331,7 +333,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         bits += ["%d \u00d7 %s" % (c, n) for n, c in sorted(o["parts"].items())]
         text("Not sold by Atech: %s." % ", ".join(bits), muted=True)
 
-    section("3D PRINTS")
+    section("3D prints")
     rows = plan["parts"]
     where = {}
     for i, pr in enumerate(plan["prints"], 1):
@@ -417,7 +419,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
 
     # Send my prints: who they are from (Atech replies there), the order
     # that paid for the vouchers, and wishes
-    d.send_title = section("SEND YOUR PRINTS")
+    d.send_title = section("Send your prints")
     d.send_box = QtWidgets.QWidget(d)
     form = QtWidgets.QFormLayout(d.send_box)
     form.setContentsMargins(0, 0, 0, 0)

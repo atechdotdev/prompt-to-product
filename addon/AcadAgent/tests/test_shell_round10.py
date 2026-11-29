@@ -6,6 +6,9 @@
           hosted the tree gets two thirds; on hand-back FreeCAD's own split
           is restored, or an even split when the captured one read [0, 0]
           (the window not shown yet at startup, measured r9).
+          R1575 (S20): while hosted the property half starts collapsed
+          (the tree gets it all); the "Properties" button (PartsProps)
+          opens it at the R195 two thirds.
           Sabotage: the pre-fix set_model_widget/take_model_widget (no
           split handling), run against the same widget, fails both checks.
     R196  The sample crane opened as "SampleCrane : 1*". Headless the App
@@ -76,6 +79,13 @@ class TestModelSplit(ShellCase):
         body.show_page(1)                       # the Model tab
         F.pump(50)
         hosted = tree_share(self.sp)
+        props = getattr(body, "parts_props", None)
+        if props is not None:                   # R1575: open the properties
+            props.setChecked(True)
+            F.pump(30)
+            self.opened = tree_share(self.sp)
+            props.setChecked(False)
+            F.pump(30)
         s.uninstall()
         F.pump(50)
         return hosted, tree_share(self.sp)
@@ -88,7 +98,8 @@ class TestModelSplit(ShellCase):
     def test_tree_two_thirds_hosted_and_split_restored(self):
         hosted, back = self.host_and_return()
         self.assertIs(self.md.widget(), self.combo, "not handed back")
-        self.assertAlmostEqual(hosted, 2 / 3.0, delta=0.02)
+        self.assertAlmostEqual(hosted, 1.0, delta=0.02)
+        self.assertAlmostEqual(self.opened, 2 / 3.0, delta=0.02)
         self.assertAlmostEqual(back, tree_share_of(self.before), delta=0.02)
 
     def test_ten_switches_do_not_drift(self):
@@ -96,7 +107,8 @@ class TestModelSplit(ShellCase):
         the hosted two thirds."""
         for _ in range(10):
             hosted, back = self.host_and_return()
-            self.assertAlmostEqual(hosted, 2 / 3.0, delta=0.02)
+            self.assertAlmostEqual(hosted, 1.0, delta=0.02)
+            self.assertAlmostEqual(self.opened, 2 / 3.0, delta=0.02)
             self.assertAlmostEqual(back, 0.5, delta=0.02)
 
     def test_sabotage_old_code_fails_both_checks(self):
@@ -120,7 +132,7 @@ class TestModelSplit(ShellCase):
                 mock.patch.object(Sidebar, "take_model_widget", old_take):
             hosted, _back = self.host_and_return()
         # without the fix the tree keeps half: the hosted check would fail
-        self.assertGreater(abs(hosted - 2 / 3.0), 0.1)
+        self.assertGreater(abs(hosted - 1.0), 0.1)
         # and a hosted-only fix with no hand-back leaves Part at 2/3
         self.shell.install()
         F.pump(50)
@@ -162,6 +174,10 @@ class TestZeroCapture(ShellCase):
         body.show()
         body.show_page(1)
         F.pump(50)
+        # R1575: collapsed first, two thirds once the properties are asked for
+        self.assertAlmostEqual(tree_share(sp), 1.0, delta=0.02)
+        body.parts_props.setChecked(True)
+        F.pump(30)
         self.assertAlmostEqual(tree_share(sp), 2 / 3.0, delta=0.02)
         body.take_model_widget()
         body.close()

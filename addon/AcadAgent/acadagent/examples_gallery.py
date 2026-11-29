@@ -209,23 +209,20 @@ def _qt():
 
 GALLERY_QSS = """
 QDialog#ExamplesGallery {{ background: {base}; }}
-QLabel#GalleryTitle {{ color: {text}; font-size: 22px; font-weight: 600; }}
-QLabel#GalleryCount {{ color: {muted}; font-size: 13px; }}
+QLabel#GalleryTitle {{ color: {text}; font-size: {fs_h2}px; font-weight: {fw_semibold}; }}
+QLabel#GalleryCount {{ color: {text_2}; font-size: {fs_body}px; }}
 QLineEdit#GallerySearch {{ background: {input_bg}; color: {text};
-    border: 1px solid {input_border}; border-radius: 8px; padding: 6px 10px; }}
-QPushButton#GalleryChip {{ background: transparent; color: {muted};
-    border: 1px solid {line}; border-radius: 13px; padding: 4px 12px; }}
-QPushButton#GalleryChip:hover {{ color: {text}; border-color: {line_strong}; }}
-QPushButton#GalleryChip:checked {{ background: {accent}; color: {base};
-    border-color: {accent}; }}
+    border: 1px solid {input_border}; border-radius: {r_md}px; padding: 6px 10px; }}
+QScrollArea#GalleryScroll {{ background: transparent; border: none; }}
+QWidget#GalleryGrid {{ background: transparent; }}
 QFrame#GalleryCard {{ background: {card}; border: 1px solid {line};
-    border-radius: 12px; }}
+    border-radius: {r_xl}px; }}
 QFrame#GalleryCard:hover {{ border-color: {accent}; }}
 QFrame#GalleryCard:focus {{ border-color: {accent}; }}
-QLabel#GalleryCardTitle {{ color: {text}; font-size: 14px; font-weight: 600; }}
-QLabel#GalleryCardLine {{ color: {muted}; font-size: 12px; }}
-QLabel#GalleryCardTag {{ color: {accent}; font-size: 11px; }}
-QLabel#GalleryEmpty {{ color: {muted}; font-size: 13px; }}
+QLabel#GalleryCardTitle {{ color: {text}; font-size: {fs_body}px; font-weight: {fw_semibold}; }}
+QLabel#GalleryCardLine {{ color: {text_2}; font-size: {fs_small}px; }}
+QLabel#GalleryCardTag {{ color: {accent}; font-size: {fs_caption}px; }}
+QLabel#GalleryEmpty {{ color: {text_2}; font-size: {fs_body}px; }}
 """
 
 
@@ -361,11 +358,11 @@ def ExamplesDialog(parent=None, rows=None, on_start=None):   # noqa: N802
             present = [c for c in CATEGORIES if any(matches(r, category=c) for r in self.rows)]
             for cat in [None] + present:
                 # "&" would be read as a shortcut marker
-                b = QtWidgets.QPushButton("All" if cat is None else cat.replace("&", "&&"))
-                b.setObjectName("GalleryChip")
-                b.setCheckable(True)
+                # R1575: a chip (checked = the outlined chip, not accent)
+                b = style.button("All" if cat is None else cat.replace("&", "&&"),
+                                 "chip", name="GalleryChip", checkable=True)
+                b.setAccessibleName("All" if cat is None else cat)
                 b.setChecked(cat is None)
-                b.setCursor(QtCore.Qt.PointingHandCursor)
                 b.category = cat
                 b.clicked.connect(lambda _=False, c=cat: self.set_category(c))
                 b.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
@@ -381,10 +378,15 @@ def ExamplesDialog(parent=None, rows=None, on_start=None):   # noqa: N802
                 row.addStretch(1)
             v.addLayout(chips)
             self.scroll = QtWidgets.QScrollArea()
+            self.scroll.setObjectName("GalleryScroll")
             self.scroll.setWidgetResizable(True)
             self.scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
             self.scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+            # R1575 (S13): the viewport filled itself with the light
+            # palette's base in dark mode; the window's base shows through
+            self.scroll.viewport().setAutoFillBackground(False)
             inner = QtWidgets.QWidget()
+            inner.setObjectName("GalleryGrid")
             self.grid = QtWidgets.QGridLayout(inner)
             self.grid.setSpacing(self.GAP)
             self.grid.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignTop)
@@ -400,7 +402,7 @@ def ExamplesDialog(parent=None, rows=None, on_start=None):   # noqa: N802
                 c.clicked.connect(lambda _=False, row=r: self.choose(row))
                 self.cards.append(c)
             self._cols = None
-            self.setStyleSheet(style.qss(GALLERY_QSS))
+            self.setStyleSheet(style.qss(GALLERY_QSS, components=True))   # R1575
             self.refilter()
 
         def columns(self):

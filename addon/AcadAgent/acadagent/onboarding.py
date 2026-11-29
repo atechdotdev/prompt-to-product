@@ -34,33 +34,33 @@ SDK_URL = "https://github.com/atechdotdev/python-sdk"
 #: (key, kicker, title, line, points). Plain words, no project jargon: this
 #: is the first thing a new user reads.
 STEPS = (
-    ("describe", "START HERE", "Say what you want to make",
+    ("describe", "Start here", "Say what you want to make",
      "Describe a product in your own words: what it does, roughly how big "
      "it is, where it goes. The agent plans the whole thing from that.",
      ("\"A lamp that wakes me up\" is enough to start.",
       "Every answer is measured off the model, so sizes are real.",
       "Change anything later by just asking.")),
-    ("electronics", "PART 1 OF 3", "Here is the electronics",
+    ("electronics", "Part 1 of 3", "Here is the electronics",
      "The Atech board with snap-in modules: buttons, lights, screens, "
      "speakers, sensors, motors. No soldering and no breadboard.",
      ("The agent picks the modules and seats each one on a port.",
       "The Electrical suite shows the schematic, the power budget and "
       "the wiring, and checks every port.",
       "Everything you need is in the Atech shop on atech.dev.")),
-    ("cad", "PART 2 OF 3", "Here is the CAD",
+    ("cad", "Part 2 of 3", "Here is the CAD",
      "The agent designs the case in FreeCAD as real solids, built around "
      "the board, with an opening over every module that needs one.",
      ("Fits, walls and clearances are checked before you see it.",
       "Orbit it, explode it, edit any part by hand or by asking.",
       "Ready for your Bambu printer, or have Atech print it.")),
-    ("firmware", "PART 3 OF 3", "Here is the firmware, handled for you",
+    ("firmware", "Part 3 of 3", "Here is the firmware, handled for you",
      "You do not write firmware. Atech Studio or the Atech SDK (pip "
      "install atech) makes it from your design and puts it on the board.",
      ("The app writes the firmware project from the modules you seated.",
       "Build it, try it without a board, then flash it over USB.",
       "In your browser: Atech Studio. On your computer: pip install "
       "atech.")),
-    ("make", "LAST STEP", "Make it",
+    ("make", "Last step", "Make it",
      "Print the parts, snap in the board and modules, and flash the "
      "firmware. Make it walks you through each step and packs every file "
      "into one folder.",
@@ -131,7 +131,8 @@ def should_show_first_run(cfg=None, env=None):
     force = (env.get("ATECH_ONBOARDING") or "").strip()
     if force == "1":
         return True
-    if force == "0" or env.get("QT_QPA_PLATFORM") == "offscreen":
+    # R1575 (S18): "offscreen:configfile=..." is offscreen too
+    if force == "0" or (env.get("QT_QPA_PLATFORM") or "").startswith("offscreen"):
         return False
     return not seen(cfg)
 
@@ -141,36 +142,25 @@ QSS = """
 #Guide {{ background: {base}; }}
 #GdRail {{ background: {panel}; border-right: 1px solid {line}; }}
 #GdBrand {{ color: {text}; font-family: {UI}; font-size: 15px; font-weight: 700; }}
-#GdRailSub {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
-#GdStep {{ background: transparent; color: {muted}; border: none; border-radius: 10px;
+#GdRailSub {{ color: {text_2}; font-family: {UI}; font-size: 11px; }}
+#GdStep {{ background: transparent; color: {text_2}; border: none; border-radius: 10px;
     padding: 8px 10px; text-align: left; font-family: {UI}; font-size: 13px; }}
 #GdStep:hover {{ background: {hover}; color: {text}; }}
 #GdStep:checked {{ background: {bubble}; color: {text}; font-weight: 700; }}
-#GdKicker {{ color: {accent}; font-family: {UI}; font-size: 12px; font-weight: 700;
-    letter-spacing: 0.5px; }}
-#GdTitle {{ color: {text}; font-family: {UI}; font-size: 30px; font-weight: 700; }}
+#GdKicker {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px;
+    font-weight: {fw_semibold}; }}
+#GdTitle {{ color: {text}; font-family: {UI}; font-size: {fs_h1}px; font-weight: {fw_bold}; }}
 #GdLine {{ color: {text}; font-family: {UI}; font-size: 15px; }}
-#GdPoint {{ color: {muted}; font-family: {UI}; font-size: 13px; }}
+#GdPoint {{ color: {text_2}; font-family: {UI}; font-size: 13px; }}
 #GdCard {{ background: {panel}; border: 1px solid {line}; border-radius: 16px; }}
 #GdCardTitle {{ color: {text}; font-family: {UI}; font-size: 13px; font-weight: 700; }}
-#GdCardSub {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
+#GdCardSub {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 #GdCode {{ background: {sunken}; color: {text}; border: 1px solid {line};
-    border-radius: 8px; padding: 6px 10px; font-family: Menlo, Consolas, monospace;
-    font-size: 13px; }}
-#GdBox {{ background: {sunken}; border: 1px solid {line_strong}; border-radius: 20px; }}
+    border-radius: {r_md}px; padding: 6px 10px; font-family: {MONO};
+    font-size: {fs_body}px; }}
+#GdBox {{ background: {sunken}; border: 1px solid {line_strong}; border-radius: {r_3xl}px; }}
 #GdPrompt {{ background: transparent; color: {text}; border: none; padding: 0 6px;
-    min-height: 38px; font-family: {UI}; font-size: 15px; }}
-#GdBtn {{ background: {btn_bg}; color: {btn_text}; border: none; border-radius: 16px;
-    padding: 0 18px; min-height: 34px; font-family: {UI}; font-size: 13px; font-weight: 600; }}
-#GdBtn:hover {{ background: {btn_bg_hover}; }}
-#GdBtn:disabled {{ background: {line}; color: {dim}; }}
-#GdGhost {{ background: transparent; color: {text}; border: 1px solid {line_strong};
-    border-radius: 16px; padding: 0 14px; min-height: 32px; font-family: {UI};
-    font-size: 13px; }}
-#GdGhost:hover {{ background: {hover}; }}
-#GdLink {{ background: transparent; color: {muted}; border: none; padding: 0 6px;
-    min-height: 30px; font-family: {UI}; font-size: 13px; }}
-#GdLink:hover {{ color: {text}; }}
+    min-height: {h_lg}px; font-family: {UI}; font-size: {fs_lead}px; }}
 #GdFoot {{ border-top: 1px solid {line}; }}
 #GdDots {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 """
@@ -184,10 +174,13 @@ def _lab(text, name, wrap=True):
     return lab
 
 
+#: R1575 (UI spec B.5 step 6): the component each of the tour's button
+#: names draws. The old #GdBtn/#GdGhost/#GdLink look rules are gone.
+VARIANTS = {"GdBtn": "primary", "GdGhost": "secondary", "GdLink": "quiet"}
+
+
 def _btn(text, name="GdGhost", slot=None, acc=None):
-    b = QtWidgets.QPushButton(text)
-    b.setObjectName(name)
-    b.setCursor(QtCore.Qt.PointingHandCursor)
+    b = style.button(text, VARIANTS.get(name, "secondary"), name=name)
     b.setAccessibleName(acc or text)
     if slot is not None:
         b.clicked.connect(slot)
@@ -270,7 +263,7 @@ class GuideDialog(QtWidgets.QDialog):
         right.addWidget(foot)
         root.addLayout(right, 1)
 
-        self.setStyleSheet(style.qss(QSS))
+        self.setStyleSheet(style.qss(QSS, components=True))   # R1575
         self.go(start)
 
     # -- pages

@@ -31,6 +31,7 @@ _HIDDEN = []      # QToolBar objects we hid
 _NAMES = set()    # their objectNames, which is the parameter key
 _ACTIVE = [False]  # hide only while the Atech chrome is installed
 _FILTER = []      # the one live _ToolbarFilter, if any
+_STATUS_HIDDEN = []  # status-bar widgets we hid (R1575: the notification bell)
 
 _PARAM = "User parameter:BaseApp/MainWindow/Toolbars"
 _OWN = "User parameter:BaseApp/Preferences/Mod/AcadAgent"
@@ -149,6 +150,49 @@ def hide_toolbars():
         QtCore.QTimer.singleShot(ms, hide_now)
 
 
+def notification_widgets(mw):
+    """FreeCAD's notification bell in the status bar (R1575, S22): it
+    showed a message count before any project was open.
+
+    MEASURED in the real app (FreeCAD 1.1.3, grab of the status bar's
+    children): the bell is a QPushButton with objectName
+    "notificationArea". Gui::NotificationArea has no Q_OBJECT, so its
+    metaObject().className() reads "QPushButton"; a FreeCAD that adds one
+    reports "Gui::NotificationArea", which is matched too."""
+    out = []
+    try:
+        bars = mw.findChildren(QtWidgets.QStatusBar)
+    except RuntimeError:
+        return out
+    for sb in bars:
+        for w in sb.findChildren(QtWidgets.QWidget):
+            try:
+                cls = w.metaObject().className()
+                if w.objectName() == "notificationArea" \
+                        or cls.split("::")[-1] == "NotificationArea":
+                    out.append(w)
+            except RuntimeError:                       # C++ side deleted
+                pass
+    return out
+
+
+def _hide_status_noise(mw):
+    for w in notification_widgets(mw):
+        if not w.isHidden():          # shown, or shown once the window is
+            w.hide()
+            if w not in _STATUS_HIDDEN:
+                _STATUS_HIDDEN.append(w)
+
+
+def _show_status_noise():
+    for w in list(_STATUS_HIDDEN):
+        try:
+            w.show()
+        except RuntimeError:                           # C++ side deleted
+            pass
+    _STATUS_HIDDEN.clear()
+
+
 def active():
     return _ACTIVE[0]
 
@@ -168,6 +212,7 @@ def hide_now():
                 _HIDDEN.append(bar)
             if bar.objectName():
                 _NAMES.add(bar.objectName())
+    _hide_status_noise(mw)
 
 
 def restore_toolbars():
@@ -183,6 +228,7 @@ def restore_toolbars():
                 bar.removeEventFilter(_FILTER[0])
         except RuntimeError:
             pass
+    _show_status_noise()
     snap = saved_snapshot() or {}
     names = set(_NAMES)
     write_back(clear=True)

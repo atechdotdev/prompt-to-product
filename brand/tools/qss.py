@@ -192,8 +192,10 @@ QToolButton::menu-indicator {{
 QDockWidget::title {{
     background: {panel};
     color: {muted};
-    font-family: {font_display};
-    font-weight: 600;
+    /* R1575: the UI face (one family, as above). The display stack named
+       'Sen', which is not shipped, so the titles fell back to Qt's default. */
+    font-family: '{font_ui}';
+    font-weight: 700;
     letter-spacing: 0.06em;
     padding: 6px 10px;
     border-bottom: 1px solid {line};
@@ -908,6 +910,5 @@ def render(mode):
         overlay_icon=OVERLAY_ICON[mode],
         icons_color=ICONS_COLOR[mode],
         font_ui=tokens.FONT_BODY,
-        font_display=tokens.FONT_STACK_DISPLAY,
         font_mono=tokens.FONT_STACK_MONO,
         **p)

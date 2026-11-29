@@ -61,7 +61,7 @@ BACKEND_STATES = {
     "offline": ("Agent offline", "fail"),
     "idle": ("Agent ready", "ok"),
     "working": ("Working…", "accent"),
-    "checking": ("Checking…", "dim"),
+    "checking": ("Checking…", "text_2"),    # R1575: readable, not dim
 }
 
 # Worker threads are created with parent=None and held here until they have

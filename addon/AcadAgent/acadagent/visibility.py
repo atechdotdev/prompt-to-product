@@ -27,14 +27,15 @@ style.PATHS.setdefault(
     '<path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/>'
     '<path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/>')
 
+# R1575: scoped to the list's own name (no second #AtechTool block), and no
+# button padding rule: an #id button rule outranks the components' variants.
 POPOVER_QSS = """
-#AtechTool QListWidget {{
-    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: 10px;
+QListWidget#VisList {{
+    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: {r_lg}px;
     padding: 4px; outline: none;
 }}
-#AtechTool QListWidget::item {{ padding: 3px 4px; border-radius: 6px; }}
-#AtechTool QListWidget::item:selected {{ background: {hover}; color: {text}; }}
-#AtechTool QPushButton {{ padding: 0 10px; }}
+QListWidget#VisList::item {{ padding: 3px 4px; border-radius: {r_sm}px; }}
+QListWidget#VisList::item:selected {{ background: {hover}; color: {text}; }}
 """
 
 
@@ -123,6 +124,7 @@ def ShowHidePopover(parent=None, doc_fn=_active_doc, select_fn=None):
     lay.addWidget(sub)
 
     d.list = QtWidgets.QListWidget(d)
+    d.list.setObjectName("VisList")
     d.list.setAccessibleName("Parts")
     d.list.setSelectionMode(QtWidgets.QAbstractItemView.ExtendedSelection)
     d.list.setMinimumHeight(120)
@@ -136,10 +138,8 @@ def ShowHidePopover(parent=None, doc_fn=_active_doc, select_fn=None):
                            ("see", "See-through", "Make the picked parts "
                             "see-through, or solid again (T)"),
                            ("all", "Show all", "Show every part again (Shift+H)")):
-        b = QtWidgets.QPushButton(text, d)
-        b.setToolTip(tip)
+        b = style.button(text, "secondary", "sm", parent=d, tip=tip)    # R1575
         b.setAccessibleName(text)
-        b.setCursor(QtCore.Qt.PointingHandCursor)
         b.setAutoDefault(False)
         row.addWidget(b)
         d.buttons[key] = b

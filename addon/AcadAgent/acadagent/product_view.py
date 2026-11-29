@@ -17,7 +17,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import product, sdk_tools, style
 
 TITLE = "%s – make it"
-STATE_COLOUR = {product.DONE: "ok", product.READY: "accent", product.TODO: "dim",
+STATE_COLOUR = {product.DONE: "ok", product.READY: "accent", product.TODO: "text_2",
                 product.WARN: "warn", product.BLOCKED: "fail"}
 ICONS = {"box": "cube", "cpu": "cpu", "code": "terminal", "list": "layers",
          "printer": "upload", "wrench": "settings", "package": "sparkles"}
@@ -26,27 +26,29 @@ QSS = """
 #MakeIt {{ background: {base}; }}
 #MkHead {{ background: {panel}; border-bottom: 1px solid {line}; }}
 #MkTitle {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
-#MkSub {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#MkBar {{ background: {track}; border: none; border-radius: 4px; max-height: 8px;
-    min-height: 8px; }}
-#MkBar::chunk {{ background: {ok}; border-radius: 4px; }}
-#MkStep {{ background: {panel}; border: 1px solid {line}; border-radius: 12px; }}
+#MkSub {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
+#MkBar {{ background: {track}; border: none; border-radius: {r_xs}px; }}
+#MkBar::chunk {{ background: {ok}; border-radius: {r_xs}px; }}
+#MkStep {{ background: {panel}; border: 1px solid {line}; border-radius: {r_xl}px; }}
 #MkStep[current="true"] {{ border: 1px solid {accent}; }}
-#MkNum {{ color: #ffffff; font-family: {UI}; font-size: 12px; font-weight: 700;
-    border-radius: 14px; min-width: 28px; max-width: 28px; min-height: 28px; max-height: 28px; }}
-#MkStepTitle {{ color: {text}; font-family: {UI}; font-size: 14px; font-weight: 700; }}
-#MkLine {{ color: {text}; font-family: {UI}; font-size: 13px; }}
-#MkDetail {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#MkState {{ color: {muted}; font-family: {UI}; font-size: 11px; font-weight: 700;
-    letter-spacing: 0.4px; }}
-#MkBtn {{ background: {btn_bg}; color: {btn_text}; border: none; border-radius: 9px;
-    padding: 7px 14px; font-family: {UI}; font-size: 13px; font-weight: 600; }}
-#MkBtn:hover {{ background: {btn_bg_hover}; }}
-#MkGhost {{ background: transparent; color: {text}; border: 1px solid {line_strong};
-    border-radius: 9px; padding: 6px 12px; font-family: {UI}; font-size: 13px; }}
-#MkGhost:hover {{ background: {hover}; }}
-#MkPic {{ background: {sunken}; border: 1px solid {line}; border-radius: 12px; }}
-#MkNote {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
+#MkNum {{ color: {panel}; background: {text_2}; font-family: {UI}; font-size: {fs_small}px;
+    font-weight: {fw_bold}; border-radius: {r_pill_sm}px; }}
+#MkNum[state="done"] {{ background: {ok}; }}
+#MkNum[state="ready"] {{ background: {accent}; }}
+#MkNum[state="todo"] {{ background: {line_strong}; color: {text}; }}
+#MkNum[state="warn"] {{ background: {warn}; }}
+#MkNum[state="blocked"] {{ background: {fail}; }}
+#MkStepTitle {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; font-weight: {fw_bold}; }}
+#MkLine {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; }}
+#MkDetail {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+#MkState {{ color: {text_2}; font-family: {UI}; font-size: {fs_caption}px;
+    font-weight: {fw_bold}; }}
+#MkState[state="done"] {{ color: {ok}; }}
+#MkState[state="ready"] {{ color: {accent}; }}
+#MkState[state="warn"] {{ color: {warn}; }}
+#MkState[state="blocked"] {{ color: {fail}; }}
+#MkPic {{ background: {sunken}; border: 1px solid {line}; border-radius: {r_xl}px; }}
+#MkNote {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
 QScrollArea#MkScroll {{ background: transparent; border: none; }}
 QScrollArea#MkScroll > QWidget > QWidget {{ background: transparent; }}
 """
@@ -69,9 +71,10 @@ def _lab(text, name, wrap=True):
 
 
 def _btn(text, primary=False, slot=None):
-    b = QtWidgets.QPushButton(text)
-    b.setObjectName("MkBtn" if primary else "MkGhost")
-    b.setCursor(QtCore.Qt.PointingHandCursor)
+    """R1575 (UI spec B.5 step 8): MkBtn is a primary pill, MkGhost a
+    secondary one (the objectNames stay; their look rules are gone)."""
+    b = style.button(text, "primary" if primary else "secondary",
+                     name="MkBtn" if primary else "MkGhost")
     if slot:
         b.clicked.connect(slot)
     return b
@@ -174,23 +177,23 @@ class StepRow(QtWidgets.QFrame):
         self.setObjectName("MkStep")
         self.setProperty("current", "true" if current else "false")
         self.step = s
-        t = style.tokens()
         h = QtWidgets.QHBoxLayout(self)
         h.setContentsMargins(14, 12, 14, 12)
         h.setSpacing(14)
         num = QtWidgets.QLabel("✓" if s["state"] == product.DONE else str(n))
         num.setObjectName("MkNum")
         num.setAlignment(QtCore.Qt.AlignCenter)
-        num.setStyleSheet("QLabel {{ background: {c}; border-radius: 14px; }}".format(
-            c=t[STATE_COLOUR[s["state"]]]))
+        num.setFixedSize(style.CONTROL_H["sm"], style.CONTROL_H["sm"])
+        # R1575: the state colour comes from the window's sheet
+        num.setProperty("state", s["state"])
         h.addWidget(num, 0, QtCore.Qt.AlignTop)
         col = QtWidgets.QVBoxLayout()
         col.setSpacing(3)
         top = QtWidgets.QHBoxLayout()
         top.setSpacing(10)
         top.addWidget(_lab(s["title"], "MkStepTitle", wrap=False))
-        state = _lab(product.STATE_WORDS[s["state"]].upper(), "MkState", wrap=False)
-        state.setStyleSheet("color: %s;" % t[STATE_COLOUR[s["state"]]])
+        state = _lab(product.STATE_WORDS[s["state"]], "MkState", wrap=False)
+        state.setProperty("state", s["state"])
         top.addWidget(state)
         top.addStretch(1)
         col.addLayout(top)
@@ -235,6 +238,7 @@ class MakeIt(QtWidgets.QDialog):
         self.bar = QtWidgets.QProgressBar()
         self.bar.setObjectName("MkBar")
         self.bar.setTextVisible(False)
+        self.bar.setFixedHeight(8)
         col.addWidget(self.title)
         col.addWidget(self.sub)
         col.addSpacing(6)
@@ -261,7 +265,7 @@ class MakeIt(QtWidgets.QDialog):
         self.body.setSpacing(10)
         sc.setWidget(inner)
         root.addWidget(sc, 1)
-        self.setStyleSheet(style.qss(QSS))
+        self.setStyleSheet(style.qss(QSS, components=True))       # R1575
         self.refresh()
 
     def doc(self):
