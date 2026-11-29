@@ -1578,6 +1578,7 @@ def main():
                                  round(bb.ZLength, 3)]
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("whole bbox: %s" % exc)
+    _style_facts(res, doc, view, ends)   # R1403
     _at("scorecard")
     _scorecard(res, doc, seeded, view, ends, code)      # R270
     _at("review pictures")
@@ -1962,6 +1963,120 @@ def _retention(res, ends, items):
     res["board_retention"] = r
     if r.get("retained") is False:
         res.setdefault("problems", []).append(atech_geom.retention_text(board["label"]))
+
+
+#: R1403: style_edges' limits - edges looked at per body, own seconds for
+#: all bodies (over it the key is left out: CANNOT DETERMINE), the shortest
+#: edge counted (mm), the normal turn that is still "round" (degrees)
+STYLE_EDGES_MAX = 400
+STYLE_EDGES_BUDGET_S = 3.0
+STYLE_EDGE_MIN_MM = 2.0
+STYLE_ROUND_DEG = 20.0
+
+
+def _rgb_of(rec):
+    """The recorded colour of a part: ShapeColor, else the first
+    DiffuseColor entry; 0..1 floats, or None."""
+    for key in ("ShapeColor", "DiffuseColor"):
+        v = rec.get(key)
+        if key == "DiffuseColor" and isinstance(v, list) and v and isinstance(v[0], list):
+            v = v[0]
+        if isinstance(v, list) and len(v) >= 3:
+            try:
+                c = [float(x) for x in v[:3]]
+            except (TypeError, ValueError):
+                continue
+            if max(c) > 1.0:
+                c = [x / 255.0 for x in c]
+            return [round(x, 4) for x in c]
+    return None
+
+
+def _edge_counts(shape, deadline, now):
+    """{"round", "sharp"} over the outer edges >= STYLE_EDGE_MIN_MM long: an
+    edge is round when its two faces' normals at its middle differ by at
+    most STYLE_ROUND_DEG (tangent: a fillet's boundary). None past the
+    deadline."""
+    import Part
+    edges = []
+    for so in shape.Solids:
+        edges += [e for e in so.OuterShell.Edges if e.Length >= STYLE_EDGE_MIN_MM]
+    if len(edges) > STYLE_EDGES_MAX:
+        step = len(edges) / float(STYLE_EDGES_MAX)
+        edges = [edges[int(i * step)] for i in range(STYLE_EDGES_MAX)]
+    out = {"round": 0, "sharp": 0}
+    lim = math.cos(math.radians(STYLE_ROUND_DEG))
+    for e in edges:
+        if now() > deadline:
+            return None
+        try:
+            faces = []
+            for f in shape.ancestorsOfType(e, Part.Face):
+                if not any(f.isSame(g) for g in faces):
+                    faces.append(f)
+            if len(faces) < 2:
+                continue                                # a seam
+            p = e.valueAt(0.5 * (e.FirstParameter + e.LastParameter))
+            n = [f.normalAt(*f.Surface.parameter(p)) for f in faces[:2]]
+            out["round" if n[0].dot(n[1]) >= lim else "sharp"] += 1
+        except Exception:                               # noqa: BLE001
+            continue
+    return out
+
+
+def _style_facts(res, doc, view, ends):
+    """R1403 (INT-C6): the measured facts the STYLE note reads - the
+    designed parts' recorded colours, the lettering record, each body's
+    round and sharp outer edges, the style roles model.py asked for.
+    Facts only: never a problem or a warning; a key that cannot be
+    measured is left out (CANNOT DETERMINE)."""
+    parts = [o for o in ends if _designed(o)]
+    try:
+        cols = []
+        for o in parts:
+            rgb = _rgb_of(view.get(o.Name) or {})
+            if rgb is not None:
+                cols.append({"label": o.Label, "rgb": rgb,
+                             "area_mm2": round(float(o.Shape.Area), 1)})
+        res["part_colours"] = cols
+    except Exception:                                   # noqa: BLE001
+        res.pop("part_colours", None)
+    det = sys.modules.get("atech_detail")
+    texts = getattr(det, "_TEXTS", None)
+    if isinstance(texts, list):
+        res["texts"] = [{"text": str(t.get("text", "")), "label": t.get("label"),
+                         "missing": list(t.get("missing") or [])}
+                        for t in texts if isinstance(t, dict)]
+    try:
+        import atech_clock
+        now = atech_clock.now
+    except Exception:                                   # noqa: BLE001
+        now = time.time
+    try:
+        deadline = now() + STYLE_EDGES_BUDGET_S
+        edges = {}
+        for o in parts:
+            got = _edge_counts(o.Shape, deadline, now)
+            if got is None:
+                edges = None
+                break
+            edges[o.Label] = got
+        if edges is not None:
+            res["style_edges"] = edges
+    except Exception:                                   # noqa: BLE001
+        res.pop("style_edges", None)
+    st = sys.modules.get("atech_style")
+    if st is None:
+        try:
+            import atech_style as st
+        except Exception:                               # noqa: BLE001
+            st = None
+    used = getattr(st, "USED", None)
+    if used is not None:
+        try:
+            res["style_used"] = sorted(str(x) for x in used)
+        except Exception:                               # noqa: BLE001
+            pass
 
 
 def _scorecard(res, doc, seeded, view, ends, code):

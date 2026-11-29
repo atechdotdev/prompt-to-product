@@ -1369,11 +1369,8 @@ _FONT_CANDS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                "/usr/share/fonts/TTF/DejaVuSans.ttf")
 
 
-def _font(font):
-    if font:
-        if not os.path.isfile(font):
-            raise CadError("text: font %r not found" % font)
-        return font
+def _default_font():
+    """Today's lettering font: the tree's DejaVuSans, then the system's."""
     cands = list(_FONT_CANDS)
     try:
         cands.insert(0, os.path.join(App.getHomePath(), "fonts", "DejaVuSans.ttf"))
@@ -1383,6 +1380,83 @@ def _font(font):
         if os.path.isfile(c) and os.access(c, os.R_OK):
             return c
     raise CadError("text: no font found - pass font='/path/to/font.ttf'")
+
+
+def _is_font_key(font):
+    """R1403: a style font key ('rounded', 'mono'), not a file path."""
+    return isinstance(font, str) and not any(c in font for c in "/\\") \
+        and not font.lower().endswith((".ttf", ".otf", ".pfb", ".ttc"))
+
+
+def _font(font):
+    if font and _is_font_key(font) and not os.path.isfile(font):
+        # R1403: a style key resolves in this tree at BUILD time (atech_look)
+        path = None
+        try:
+            import atech_look
+            path = atech_look.font_file(font)
+        except Exception:                               # noqa: BLE001
+            path = None
+        if path and os.path.isfile(path):
+            return path
+        print("text: font %r not found, using sans" % font)
+        return _default_font()
+    if font:
+        if not os.path.isfile(font):
+            raise CadError("text: font %r not found" % font)
+        return font
+    return _default_font()
+
+
+#: R1403: every string cad.text / cad.ring_text put on the model this run,
+#: [{"text", "label": None, "missing": [letters the font cannot draw]}];
+#: atech_cad.reset_details() clears it, check.py reports it (res["texts"])
+_TEXTS = []
+_TEXTS_MAX = 200
+_NOTDEF = {}            # (font, size) -> (edge count, bbox w, bbox h) of .notdef
+
+
+def _glyph_sig(ch, fpath, size):
+    wires = [w for c in Part.makeWireString(ch, fpath, size) for w in c]
+    if not wires:
+        return (0, 0.0, 0.0)
+    bb = Part.makeCompound(wires).BoundBox
+    return (sum(len(w.Edges) for w in wires), bb.XLength, bb.YLength)
+
+
+def missing_glyphs(text, fpath, size=10.0):
+    """R1403 (d.4): the letters of `text` the font has no glyph for. A
+    missing letter comes out as the font's .notdef box (MEASURED: in
+    Ubuntu-B U+7F8E, U+E000 and an emoji all give the same 8 edges and
+    bbox), so each letter is compared with U+FFFF (never in a font): the
+    same edge count and bbox (+-0.01 mm) is "missing". A font whose
+    .notdef is empty draws nothing for it: no wires is "missing" too."""
+    key = (fpath, float(size))
+    ref = _NOTDEF.get(key)
+    if ref is None:
+        ref = _NOTDEF[key] = _glyph_sig(u"\uffff", fpath, size)
+    out = []
+    for ch in dict.fromkeys(str(text)):
+        if ch.isspace() or ch in out:
+            continue
+        sig = _glyph_sig(ch, fpath, size)
+        if sig[0] == 0 or (sig[0] == ref[0] and abs(sig[1] - ref[1]) <= 0.01
+                           and abs(sig[2] - ref[2]) <= 0.01):
+            out.append(ch)
+    return out
+
+
+def _record_text(text, fpath, size):
+    """R1403: note a lettering string for ./check (never raises)."""
+    try:
+        missing = missing_glyphs(text, fpath, size)
+    except Exception:                                   # noqa: BLE001
+        missing = []
+    if len(_TEXTS) < _TEXTS_MAX:
+        _TEXTS.append({"text": str(text), "label": None, "missing": missing})
+    if missing:
+        print("text: this font cannot draw %s (they come out as empty boxes)"
+              % " ".join(missing))
 
 
 def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), halign='center', font=None):
@@ -1464,6 +1538,7 @@ def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), 
         tool = prism.cut(down)
         res = cad.cut(shape, tool)
     _valid(res, "text", solids=len(shape.Solids))
+    _record_text(text, fpath, size)                     # R1403
     print("text: %r %s, %g mm high, %d letters' faces, %.2f s"
           % (str(text), mode + "ed", size, len(letters.Faces), time.time() - t0))
     return res
@@ -2108,7 +2183,11 @@ def inlay(shape, outline, depth=None, flange=0.8):
 def foot(d, h, style='dome', at=(0, 0, 0)):
     """A rubber foot d across and h tall, its flat top at `at` pressed to the case bottom, hanging down (-Z); 'dome' has a rounded tread, 'cylinder' a small chamfer.
 
-    A separate body touching the case (colour it cad.color("rubber"))."""
+    A separate body touching the case (colour it cad.color("rubber")).
+    R1403, the style feet (each still hangs from `at`, with a flat tread):
+    'bun' a squashed ball cut flat, 'cone' narrowing to 0.6 d, 'pad' a flat
+    disc with a 0.4 mm chamfer, 'leg' tapering to 0.7 d (tilt it yourself
+    for a splay), 'skid' a 3 d x 0.4 d bar with ramped ends."""
     d = _num(d, "foot: d", 0)
     h = _num(h, "foot: h", 0)
     r = d / 2.0
@@ -2119,8 +2198,34 @@ def foot(d, h, style='dome', at=(0, 0, 0)):
         body = fillet_safe(body, rr, bottom)
     elif style == "cylinder":
         body = _c().chamfer_safe(body, min(0.3 * h, 0.15 * r, 0.6), bottom)
+    elif style == "bun":
+        # a ball of radius r squashed so that it is h tall where its tread is
+        # half its width: x(z) = r sqrt(1 - (z / b)^2) = r / 2 at z = -h
+        b = h / math.sqrt(0.75)
+        n = 12
+        arc = Part.BSplineCurve()
+        arc.interpolate([V((r * math.sqrt(max(0.0, 1.0 - (z / b) ** 2)), 0, z))
+                         for z in (-h * i / float(n) for i in range(n + 1))])
+        e = arc.toShape()
+        prof = Part.Wire([Part.makeLine(V((0, 0, 0)), V((r, 0, 0))), e,
+                          Part.makeLine(e.Vertexes[-1].Point, V((0, 0, -h))),
+                          Part.makeLine(V((0, 0, -h)), V((0, 0, 0)))])
+        body = Part.Face(prof).revolve(V((0, 0, 0)), V((0, 0, 1)), 360)
+    elif style == "cone":
+        body = Part.makeCone(0.3 * d, r, h, V((0, 0, -h)))
+    elif style == "pad":
+        body = _c().chamfer_safe(body, min(0.4, 0.45 * h), bottom)
+    elif style == "leg":
+        body = Part.makeCone(0.35 * d, r, h, V((0, 0, -h)))
+    elif style == "skid":
+        L, w = 3.0 * d, 0.4 * d
+        body = Part.makeBox(L, w, h, V((-L / 2.0, -w / 2.0, -h)))
+        ends = [e for e in body.Edges if e.BoundBox.ZMax < -h + 1e-6
+                and e.BoundBox.XLength < 1e-6]
+        body = _c().chamfer_safe(body, min(0.45 * h, 0.2 * d), ends)
     else:
-        raise CadError("foot: style must be 'dome' or 'cylinder'")
+        raise CadError("foot: style must be 'dome', 'cylinder', 'bun', 'cone', 'pad', "
+                       "'leg' or 'skid'")
     body = _single(body)
     body.translate(V(at))
     _valid(body, "foot", solids=1)

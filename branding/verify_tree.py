@@ -554,6 +554,30 @@ for _p in (DESKTOP_ROOT, DESKTOP_SHARE, METAINFO,
 row("rename", "no previous name", not _stale_names,
     "FAIL (%s)" % ", ".join(sorted(_stale_names)[:3]), key="old-name")
 
+# ------------------------------------------------ style fonts (R1403, advisory)
+# The style font keys (atech_look.FONTS: sans, rounded, mono, ...) resolve
+# to font files inside this tree when a model is built. Advisory only: a
+# key that is missing falls back to sans, so this row never fails the gate
+# (macOS has no build check of its own for these paths).
+_kit = os.path.join(addon, "acadagent", "agent_kit")
+_style_fonts = "CANNOT DETERMINE (no atech_look in the kit)"
+if os.path.isfile(os.path.join(_kit, "atech_look.py")):
+    sys.path.insert(0, _kit)
+    try:
+        import atech_look as _look
+        _keys = sorted(_look.FONTS)
+        _found = [k for k in _keys if _look._font_own(k, home)]
+        _style_fonts = "%d of %d found" % (len(_found), len(_keys))
+        if len(_found) < len(_keys):
+            _style_fonts += " (falls back to sans: %s)" % ", ".join(
+                k for k in _keys if k not in _found)
+    except Exception as _exc:                           # noqa: BLE001
+        _style_fonts = "CANNOT DETERMINE (%s)" % (str(_exc).splitlines() or [""])[0][:60]
+    finally:
+        if _kit in sys.path:
+            sys.path.remove(_kit)
+print("  %-16s %s" % ("style fonts", _style_fonts))
+
 # ------------------------------------------------ personal data (public launch)
 # Nothing Atech adds may carry the builder's identity: a home path, an e-mail.
 # MEASURED 2026-10-04: ATECH_CHANGES.txt shipped "/home/<builder>/..." for the

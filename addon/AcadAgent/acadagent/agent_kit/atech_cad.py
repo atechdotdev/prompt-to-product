@@ -2105,6 +2105,11 @@ def skipped_details():
 def reset_details():
     """Forget the skipped details (./check calls it before each run)."""
     del _SKIPPED[:]
+    # R1403: and the lettering record (res["texts"])
+    import sys
+    texts = getattr(sys.modules.get("atech_detail"), "_TEXTS", None)
+    if isinstance(texts, list):
+        del texts[:]
 
 
 # ------------------------------------------------------------ atech parts
@@ -2153,10 +2158,16 @@ try:
 except ModuleNotFoundError as _exc:
     if _exc.name != "atech_detail":
         raise
+# R1403: the style look helpers (cad.style, skin_pattern, facet, tiers, ...)
+try:
+    from atech_look import *    # noqa: E402,F401,F403
+except ModuleNotFoundError as _exc:
+    if _exc.name != "atech_look":
+        raise
 # cad.__all__ lists them too. A file still half loaded (it imported
 # atech_cad first) has no __all__ yet: it adds its names itself when it
 # finishes (atech_detail._register).
 import sys as _sys  # noqa: E402
-__all__ += [_n for _m in ("atech_form", "atech_detail")
+__all__ += [_n for _m in ("atech_form", "atech_detail", "atech_look")
             for _n in getattr(_sys.modules.get(_m), "__all__", [])
             if _n not in __all__]
