@@ -1568,6 +1568,7 @@ def main():
     _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
+    _vehicle(res, doc, ends, ws)                       # R1510
     try:
         res["check_cache"] = atech_geom.check_cache_stats()   # R270
         hits = atech_geom.save_check_cache()
@@ -2950,6 +2951,74 @@ def _wiring(res):
         res.setdefault("notes", []).extend(w.notes(at))
     except Exception as exc:                            # noqa: BLE001
         res.setdefault("notes", []).append("wiring could not be worked out: %s" % exc)
+
+
+def _vehicle(res, doc, ends, ws):
+    """R1510: a product on driven wheels (a DC motor's shaft in a printed
+    wheel that stands on the ground): its speed, the slopes it tips over
+    on, its climb (atech_mech.vehicle_from). One VEHICLE note (the agent's
+    ./check; Studio shows no notes), res["vehicle"], and
+    .atech_strength/vehicle.json for the pack, written on every build and
+    removed when the build is no vehicle. Never a problem or a warning."""
+    v, t_v = None, time.time()
+    try:
+        motors = _motor_shafts(doc)
+        rows = ((res.get("fits") or {}).get("motors") or []) if motors else []
+        if rows:
+            import atech_geom
+            import atech_mech
+            import p2p_print
+            wheel_parts = {}
+            for r in rows:
+                wheel_parts.setdefault(r["motor"], []).append(r["part"])
+            shapes = {o.Label: o.Shape for o in ends}
+            shapes.update({o.Label: o.Mesh for o in doc.Objects
+                           if o.TypeId == "Mesh::Feature" and getattr(o, "AtechRole", None)})
+            vols = {f.get("label"): f.get("volume_mm3") for f in res.get("objects") or ()}
+            grams = {o.Label: p2p_print.print_grams(
+                (vols.get(o.Label) if vols.get(o.Label) is not None else o.Shape.Volume)
+                / 1000.0, o.Shape.Area) for o in ends if _judged(o)}   # the pack's rule
+
+            def points(s):
+                if not hasattr(s, "tessellate"):
+                    return [(p.x, p.y, p.z) for p in s.Points]
+                try:
+                    return atech_geom._tess(s)[0]          # cached by the other checks
+                except Exception:                       # noqa: BLE001
+                    # R129: a face of hundreds of holes takes seconds: its corners
+                    return [(x.X, x.Y, x.Z) for x in s.Vertexes]
+            v = atech_mech.vehicle_from(shapes, motors, grams, wheel_parts, points=points)
+        if v is not None:
+            res["vehicle"] = v
+            res["vehicle_seconds"] = round(time.time() - t_v, 3)
+            res.setdefault("notes", []).append(atech_mech.vehicle_line(v))
+    except Exception as exc:                            # noqa: BLE001
+        res.setdefault("notes", []).append("VEHICLE: could not be worked out: %s" % exc)
+        v = None
+    try:
+        # never through a link planted in the workspace (build._unlink_link):
+        # the folder must be a real one, the temp file is made O_NOFOLLOW,
+        # and a link at vehicle.json is replaced, not followed
+        d = os.path.join(ws, ".atech_strength")
+        p = os.path.join(d, "vehicle.json")
+        if os.path.islink(d) or (os.path.lexists(d) and not os.path.isdir(d)):
+            return
+        if v is None:
+            if os.path.lexists(p) and not os.path.isdir(p):
+                os.unlink(p)
+            return
+        data = json.dumps({"version": 1, "vehicle": v}, indent=1)
+        os.makedirs(d, exist_ok=True)
+        tmp = p + ".tmp"
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                     | getattr(os, "O_NOFOLLOW", 0), 0o644)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+        os.replace(tmp, p)
+    except Exception:                                   # noqa: BLE001
+        pass                                            # never stops the build
 
 
 def _electrical_line(at, fw=None):
