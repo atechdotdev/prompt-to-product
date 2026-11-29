@@ -106,6 +106,30 @@ with no notice left in the chat; skipping the sign-in leaves the doctor at
 1. The installer ran once for real in an Ubuntu 24.04 container (exit 0,
 14.2 s). Not tried: a real sign-in, a real desktop menu, macOS and Windows.
 
+### The UI is measured, and the last review findings are fixed (R1590, UI-6)
+
+- **UI numbers.** `tools/ui_shots/ui_numbers.py` measures the pictures
+  `grab_ui.py` takes: every window fits the screen, every text measures at
+  least 4.5:1, no button is clipped, the sidebar head is at most 136 px,
+  the view bar keeps its label, the bundled fonts are in use, and no step
+  failed. Each check says PASS, FAIL or CANNOT DETERMINE.
+- **Readable status words.** The chat's "working", "built" and "failed"
+  pills, Home's subtitle and the composer's style bar in dark mode now
+  measure at least 4.5:1.
+- **Nothing squeezed.** The buttons of the engine notices wrap onto a
+  second line; a long project name ends in "…" in the project picker.
+- **Plain words.** Messages say "Press Details to see why" instead of
+  pointing at the Report view; a failed build names "line 7 of the
+  script"; the share and order windows name your file manager on Linux.
+- **The first message from Home arrives.** On a new install, Start on
+  Home showed the data notice in Home's chat, and switching to the new
+  project's chat took the notice and the message away. Now both appear in
+  the project's chat.
+- **Home's style chips** use the whole row; a single button there keeps
+  its own width.
+- [`docs/UI_SYSTEM.md`](docs/UI_SYSTEM.md) explains the scales, the
+  buttons, the text colours, the slots and the lint.
+
 ### A busy computer no longer fails a build (R1310-R1360)
 
 "Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six

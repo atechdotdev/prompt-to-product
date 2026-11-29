@@ -348,8 +348,10 @@ class TestBuildCards(Case):
                                             "defined"), body[:80])
             self.assertLessEqual(len(body), 1700)
         card = panel._card_error(TB_5K)
-        self.assertEqual(card, "model.py line 7: NameError: name 'a' is not "
-                               "defined")
+        # R1590: plain words on the card (no file name), same content
+        self.assertEqual(card, "Line 7 of the script: NameError: name 'a' is "
+                               "not defined")
+        self.assertNotIn("model.py", card)
         self.assertNotIn("/usr/Mod/", card)
 
     def test_r76_five_identical_previews_one_card(self):

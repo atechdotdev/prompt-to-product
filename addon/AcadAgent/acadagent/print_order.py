@@ -521,11 +521,17 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         shown in Finder to drag in."""
         opener(email_url(doc_fn(), o, res["files"]))
         revealer(res["files"][0])
+        try:
+            from .navbar import file_manager
+            fm = file_manager()
+        except Exception:                                 # noqa: BLE001
+            fm = "Files"
         d.status.setText("%sSaved %d file%s in %s. An email to %s is open: drag the file%s "
-                         "from Finder into it and send." % (
+                         "from %s into it and send." % (
                              why, len(res["files"]), "" if len(res["files"]) == 1 else "s",
                              res["dir"].replace(os.path.expanduser("~"), "~"),
-                             shop.VOUCHER_EMAIL, "" if len(res["files"]) == 1 else "s"))
+                             shop.VOUCHER_EMAIL, "" if len(res["files"]) == 1 else "s",
+                             fm))
 
     def sent(res, answer):
         d.send.setEnabled(True)

@@ -375,8 +375,10 @@ class GuideDialog(QtWidgets.QDialog):
         self.prompt.setAccessibleName("Describe what to make")
         self.prompt.returnPressed.connect(self.make_it)
         bl.addWidget(self.prompt, 1)
-        self.btn_go = _btn("Make it", "GdBtn", self.make_it,
-                           "Make it: start a new project from this")
+        # Lead decision (R1590): "Start", as on Home; "Make it" names only
+        # the product window.
+        self.btn_go = _btn("Start", "GdBtn", self.make_it,
+                           "Start a new project from this")
         bl.addWidget(self.btn_go)
         self.prompt.textChanged.connect(
             lambda t: self.btn_go.setEnabled(bool(t.strip())))

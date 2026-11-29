@@ -26,9 +26,9 @@ offscreen menu checks. Every scan has a sabotage fixture it must catch:
   Leading verb: "Make" starts only "Make it" and "Make assembly video";
        "Edit" only "Edit shapes" / "Edit part", never a menu title.
 
-PENDING_UI3 lists what the same wave's UI-3 changes in its own regions
-(Sidebar, ViewBar, HomeView, Welcome and the start-card notices): those are
-skipped here until UI-3 is merged, then the list is emptied.
+PENDING_UI3 listed what wave 2's UI-3 changed in its own regions; R1590
+(UI-6) fixed those strings and the start-card notices, and emptied both
+skip-lists (PENDING_UI3, REPORT_VIEW_LEFT).
 
     cd addon/AcadAgent/tests && QT_QPA_PLATFORM=offscreen \\
       ../../../dist/build/squashfs-root/usr/bin/python \\
@@ -217,20 +217,13 @@ def bad_leading_verb(label, menu_title=False):
     return False
 
 
-#: UI-3 (same wave) rewrites these regions; skipped until it is merged.
-PENDING_UI3 = {
-    "shell.py": ("Sidebar", "ViewBar", "HomeView", "_open_reference",
-                 "_new_document", "_open_file", "_ask_view", "_open_terminal"),
-    "panel.py": ("Welcome",),
-}
-#: shell.py functions whose start-card notices still say "The details are in
-#: the Report view." and that no wave-2 work package owns (listed for the
-#: next one; a new occurrence anywhere else fails).
-REPORT_VIEW_LEFT = {
-    "shell.py": ("_new_project", "start_from_prompt", "open_project_path",
-                 "open_path", "import_files", "import_model", "show_examples",
-                 "open_example", "_watch_example", "_activate_workbench"),
-}
+#: Regions skipped while wave 2's UI-3 rewrote them. R1590: their strings
+#: are fixed, so nothing is skipped any more.
+PENDING_UI3 = {}
+#: shell.py functions whose start-card notices still said "The details are
+#: in the Report view.". R1590: all of them now say "Press Details to see
+#: why." (the notice's Details button), so the list is empty.
+REPORT_VIEW_LEFT = {"shell.py": ()}
 
 SABOTAGE = '''
 from PySide6 import QtGui, QtWidgets
@@ -327,6 +320,9 @@ class TestSourceScans(unittest.TestCase):
                  find(src, says_report_view)}
         stale = [f for f in REPORT_VIEW_LEFT["shell.py"] if f not in where]
         self.assertEqual(stale, [], "remove from REPORT_VIEW_LEFT")
+        # R1590: both skip-lists are empty and stay empty.
+        self.assertEqual(PENDING_UI3, {})
+        self.assertEqual(REPORT_VIEW_LEFT["shell.py"], ())
         print("\n  [R1571] W17 left for later work packages: %d shell "
               "functions" % len(REPORT_VIEW_LEFT["shell.py"]))
 

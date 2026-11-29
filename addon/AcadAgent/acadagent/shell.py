@@ -224,7 +224,7 @@ HOME_QSS = """
 
 /* sections */
 #HomeH2 {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
-#HomeH2Sub {{ color: {muted}; font-family: {UI}; font-size: 13px; }}
+#HomeH2Sub {{ color: {text_2}; font-family: {UI}; font-size: 13px; }}
 #HomeSection {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #HomeNote {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #HomeSearch {{
@@ -1012,7 +1012,7 @@ class ProjectCard(QtWidgets.QFrame):
     def restyle(self):
         pm = self.thumbnail()
         if pm is None:
-            self.thumb.setPixmap(style.icon("cube", style.tokens()["dim"], 26)
+            self.thumb.setPixmap(style.icon("cube", style.tokens()["text_2"], 26)
                                  .pixmap(26, 26))
             return
         dpr = style.pixel_scale()
@@ -1243,6 +1243,29 @@ def _rounded(pm, w, h, radius, dpr):
     return out
 
 
+#: R1590: the View button's icon at a narrow level: grid (16) + gap (2) +
+#: chevron (10), inside the 30 px icon-only square.
+VIEW_CHEVRON_ICON_W = 28
+
+
+def _icon_with_chevron(name, colour, size=16):
+    """`name`'s icon with a small chevron after it, as one QIcon
+    (VIEW_CHEVRON_ICON_W x size)."""
+    dpr = style.pixel_scale()
+    w = VIEW_CHEVRON_ICON_W
+    pm = QtGui.QPixmap(int(w * dpr), int(size * dpr))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(QtCore.Qt.transparent)
+    p = QtGui.QPainter(pm)
+    try:
+        style.icon(name, colour, size).paint(p, QtCore.QRect(0, 0, size, size))
+        style.icon("chevron-down", colour, 10).paint(
+            p, QtCore.QRect(w - 10, (size - 10) // 2, 10, 10))
+    finally:
+        p.end()
+    return QtGui.QIcon(pm)
+
+
 class FlowRow(QtWidgets.QLayout):
     """R980: a row of pills that wraps onto the next line when the page is
     narrow, each pill at its own width (Qt's flow layout example)."""
@@ -1368,7 +1391,7 @@ class PictureCard(QtWidgets.QFrame):
     def restyle(self):
         pm = QtGui.QPixmap(self._picture) if self._picture else QtGui.QPixmap()
         if pm.isNull():
-            self.pic.setPixmap(style.icon(self._icon_name, style.tokens()["dim"], 30)
+            self.pic.setPixmap(style.icon(self._icon_name, style.tokens()["text_2"], 30)
                                .pixmap(30, 30))
             return
         self.pic.setPixmap(_rounded(pm, self.PIC[0], self.PIC[1], 12,
@@ -2202,7 +2225,7 @@ class HomeView(QtWidgets.QWidget):
         if self._search_act is not None:
             self.search.removeAction(self._search_act)
         self._search_act = self.search.addAction(
-            style.icon("search", t["dim"], 14),
+            style.icon("search", t["text_2"], 14),
             QtWidgets.QLineEdit.LeadingPosition)
         for c in (self.cards + self.project_cards + self.gallery_cards
                   + self.how_cards):
@@ -2947,8 +2970,14 @@ class ViewBar(QtWidgets.QFrame):
         narrow = self.level >= 1
         self.btn_views.setText("" if narrow else VIEW_MENU_TEXT)
         self.btn_views.setProperty("iconOnly", "true" if narrow else "false")
-        self.btn_views.setIcon(style.icon("grid" if narrow else "chevron-down",
-                                          t["text_2"], 16 if narrow else 14))
+        if narrow:
+            # R1590 (UI spec F.3): level 1 keeps the chevron after the
+            # grid icon, so it still reads as a menu.
+            self.btn_views.setIcon(_icon_with_chevron("grid", t["text_2"]))
+            self.btn_views.setIconSize(QtCore.QSize(VIEW_CHEVRON_ICON_W, 16))
+        else:
+            self.btn_views.setIcon(style.icon("chevron-down", t["text_2"], 14))
+            self.btn_views.setIconSize(QtCore.QSize(16, 16))
         style.set_variant(self.btn_views)
 
     def set_full(self, on):
@@ -3757,8 +3786,11 @@ def _notify(title, body, exc=None):
     try:
         if _S:
             show_chat()
+        # R1592: the body says "Press Details to see why.", so an
+        # exception with an empty message still gets a Details button.
         p.show_notice(title, body,
-                      detail=("%s" % (exc,)) if exc is not None else None)
+                      detail=(("%s" % (exc,)).strip() or type(exc).__name__)
+                      if exc is not None else None)
     except Exception as exc2:                          # noqa: BLE001
         _log("notice failed: %r" % (exc2,))
 
@@ -3808,7 +3840,7 @@ def _ask_view():
         vision.ask_in_chat(panel=show_chat())
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not ask about this view",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
 
 
 def _open_terminal():
@@ -3817,7 +3849,7 @@ def _open_terminal():
         terminal_dock.ensure_terminal()
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not open a terminal",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
 
 
 def keep_workspaces():
@@ -3859,7 +3891,7 @@ def _new_project():
             return
         except Exception as exc:                       # noqa: BLE001
             _notify("Could not create the project",
-                    "The details are in the Report view.", exc)
+                    "Press Details to see why.", exc)
             return
     _new_document()
 
@@ -3892,7 +3924,7 @@ def start_from_prompt(text):
         doc = projects_store.create_project(_prompt_name(text, folder), folder)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not create the project",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
         return None
     _leave_home()
     try:
@@ -3914,7 +3946,7 @@ def start_from_prompt(text):
                 ask(text)
             except Exception as exc:                   # noqa: BLE001
                 _notify("Could not send it to the agent",
-                        "The details are in the Report view.", exc)
+                        "Press Details to see why.", exc)
     # after the new project is the active one, so the chat follows it
     QtCore.QTimer.singleShot(250, send)
     return doc
@@ -4034,7 +4066,7 @@ def open_project_path(path):
         return True
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not open the project",
-                "%s could not be opened. The details are in the Report view."
+                "%s could not be opened. Press Details to see why."
                 % os.path.basename(path), exc)
         return None
 
@@ -4088,8 +4120,8 @@ def open_path(path):
         return doc.Name
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not import the file",
-                "%s could not be imported. The details are in the Report "
-                "view." % os.path.basename(path), exc)
+                "%s could not be imported. Press Details to see why."
+                % os.path.basename(path), exc)
         return None
 
 
@@ -4172,7 +4204,7 @@ def import_files(paths, title=None):
         return hook(paths, title)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not import the file",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
         return None
 
 
@@ -4186,7 +4218,7 @@ def import_model(parent=None):
             IMPORT_FILTER)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not open the file dialog",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
         return None
     if not paths:
         return None
@@ -4200,7 +4232,7 @@ def show_examples(parent=None):
         return examples_gallery.show_gallery(parent or _mw())
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not show the examples",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
         return None
 
 
@@ -4315,7 +4347,7 @@ def open_example(key):
             return hook(path, title)
         except Exception as exc:                       # noqa: BLE001
             _notify("Could not start from the example",
-                    "The details are in the Report view.", exc)
+                    "Press Details to see why.", exc)
             return None
     try:
         import json
@@ -4341,7 +4373,7 @@ def open_example(key):
                               previous={"uid": build._doc_key(doc)})
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not start from the example",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
         return None
     if pending is None:
         _notify("Could not start from the example",
@@ -4363,7 +4395,7 @@ def _watch_example(pending, title, interval=150):
             timer.stop()
             _EXAMPLE_RUNS.remove(timer)
             _notify("The %s example did not build" % title.lower(),
-                    "The details are in the Report view.", exc)
+                    "Press Details to see why.", exc)
             return
         if res is None:
             return
@@ -4378,8 +4410,8 @@ def _watch_example(pending, title, interval=150):
                 pass
         else:
             _notify("The %s example did not build" % title.lower(),
-                    (getattr(res, "error", "") or "The details are in the "
-                     "Report view.")[:400])
+                    (getattr(res, "error", "") or "It stopped before the "
+                     "model was done.")[:400])
     timer.timeout.connect(tick)
     timer.start()
     return timer
@@ -5473,7 +5505,7 @@ def _activate_workbench(key):
         FreeCADGui.activateWorkbench(key)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not switch workbench",
-                "The details are in the Report view.", exc)
+                "Press Details to see why.", exc)
 
 
 # ----------------------------------------------------------------- top bar

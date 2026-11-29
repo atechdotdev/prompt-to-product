@@ -177,7 +177,7 @@ open with **Section view** (Shift+S).
 
 **Light and dark.**
 
-![The same sailing yacht in the light and dark themes](docs/screenshots/light_dark.png)
+![Home in the light and dark themes](docs/screenshots/light_dark.png)
 
 ---
 

@@ -48,6 +48,8 @@ _CONTAINERS = {s: [] for s in WIDGET_SLOTS}
 _TRIED = set()
 #: the attribute fill() keeps its own widgets in, on the container
 _MINE = "_ui_slot_widgets"
+#: how fill() places a widget in a home.* container (R1590)
+HOME_ALIGN = QtCore.Qt.AlignLeft | QtCore.Qt.AlignVCenter
 
 
 def _log(msg):
@@ -217,7 +219,15 @@ def fill(slot, container):
                 _log("%s/%s factory returned %r, not a QWidget"
                      % (slot, key, type(w).__name__))
                 continue
-            layout.addWidget(w)
+            if slot.startswith("home.") and \
+                    isinstance(w, QtWidgets.QAbstractButton):
+                # R1590: on Home a bare button keeps its own width at the
+                # left instead of filling the row. A row of chips (a
+                # wrapping container) still gets the whole width: aligned,
+                # it would shrink to one chip's width (MEASURED).
+                layout.addWidget(w, 0, HOME_ALIGN)
+            else:
+                layout.addWidget(w)
             w.installEventFilter(watch)
             made.append(w)
         setattr(container, _MINE, made)

@@ -184,6 +184,15 @@ image, that list will show it.
 **Generated files are regenerated, not edited.** Change `brand/tokens.py` or
 the generator in `brand/tools/`, then run `bash brand/build.sh`.
 
+**The UI only gets better.** `addon/AcadAgent/tests/test_style_lint_r1552.py`
+counts colour literals, off-scale sizes and other departures from the design
+system per file. A count may go down, never up: when you fix one, lower its
+`BASELINE` line in the same change. Before and after a change to a window,
+take pictures with `tools/ui_shots/grab_ui.py` and measure them with
+`tools/ui_shots/ui_numbers.py` (fit, contrast, clipped buttons, fonts); see
+[`tools/ui_shots/README.md`](tools/ui_shots/README.md) and
+[`docs/UI_SYSTEM.md`](docs/UI_SYSTEM.md).
+
 **No personal or machine-specific data.** Tracked files must not contain
 absolute home-directory paths, usernames, e-mail addresses, tokens or local
 tool paths. Use paths relative to the repository, or environment variables

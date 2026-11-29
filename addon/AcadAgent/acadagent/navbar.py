@@ -309,6 +309,12 @@ def reveal_label(platform=None):
     return "Show in Files"
 
 
+def file_manager(platform=None):
+    """R1590: the file manager's name in a sentence ("drag it from Files"):
+    Finder on macOS, Explorer on Windows, Files elsewhere."""
+    return reveal_label(platform)[len("Show in "):]
+
+
 def key_text(key):
     """A key sequence as this platform writes it (⌘S on macOS, Ctrl+S
     elsewhere): shell.key_text's rule, here so navbar does not import the
@@ -472,8 +478,55 @@ class ProjectPicker(QtWidgets.QToolButton):
         x = self.width() - 14 - self.iconSize().width() - 8 - d
         return QtCore.QRectF(x, (self.height() - d) / 2.0, d, d)
 
+    #: R1590: the widest the name asks for (a long project name never
+    #: widens the sidebar's picker row; the rest is elided).
+    MAX_HINT_PX = 240
+    ELIDE_SLACK_PX = 4
+
+    def _chrome(self):
+        """(text advance, chrome): QToolButton's hint is the text plus two
+        spaces, the icon, the spacing and the sheet's padding and border;
+        all but the text is the button's chrome."""
+        fm = self.fontMetrics()
+        adv = fm.horizontalAdvance(self.text())
+        hint = QtWidgets.QToolButton.sizeHint(self).width()
+        return adv, hint - adv - 2 * fm.horizontalAdvance(" ")
+
+    def whole_name_width(self):
+        """The narrowest width that draws the whole name. MEASURED:
+        "No project open" (101 px) draws whole in a 150 px picker whose
+        chrome is 52 px, so a few pixels of side bearing are allowed."""
+        adv, chrome = self._chrome()
+        return chrome + adv - self.ELIDE_SLACK_PX
+
+    def sizeHint(self):                                # noqa: N802
+        h = QtWidgets.QToolButton.sizeHint(self).height()
+        return QtCore.QSize(min(self.whole_name_width(), self.MAX_HINT_PX), h)
+
+    def minimumSizeHint(self):                         # noqa: N802
+        return self.sizeHint()
+
+    def shown_text(self):
+        """The name as drawn: cut with an ellipsis to the room the button
+        has (text() keeps the whole name; the tooltip shows it too)."""
+        text = self.text()
+        if self.width() >= self.whole_name_width():
+            return text
+        _adv, chrome = self._chrome()
+        return self.fontMetrics().elidedText(text, QtCore.Qt.ElideRight,
+                                             max(self.width() - chrome, 0))
+
     def paintEvent(self, ev):                          # noqa: N802
-        super().paintEvent(ev)
+        shown = self.shown_text()
+        if shown == self.text():
+            super().paintEvent(ev)
+        else:
+            sp = QtWidgets.QStylePainter(self)
+            opt = QtWidgets.QStyleOptionToolButton()
+            self.initStyleOption(opt)
+            opt.text = shown
+            sp.drawComplexControl(QtWidgets.QStyle.CC_ToolButton, opt)
+            sp.end()
         if not self._modified:
             return
         p = QtGui.QPainter(self)

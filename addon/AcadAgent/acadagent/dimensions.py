@@ -75,8 +75,8 @@ def DimensionsDialog(parent=None, panel_fn=_panel):
     lay.addWidget(d.status)
     row = QtWidgets.QHBoxLayout()
     d.btn_script = QtWidgets.QPushButton("Open the script\u2026", d)
-    d.btn_script.setToolTip("Open model.py in your text editor for any other "
-                            "change; save it, then press Rebuild here")
+    d.btn_script.setToolTip("Open the model's script in your text editor for "
+                            "any other change; save it, then press Rebuild here")
     d.btn_script.setAutoDefault(False)
     row.addWidget(d.btn_script)
     row.addStretch(1)
@@ -146,7 +146,7 @@ def DimensionsDialog(parent=None, panel_fn=_panel):
             desc = QtWidgets.QLabel(p.comment, body)
             desc.setObjectName("ToolMuted")
             desc.setWordWrap(True)
-            desc.setToolTip("model.py line %d" % p.line)
+            desc.setToolTip("Line %d of the script" % p.line)
             if p.is_int:
                 box = QtWidgets.QSpinBox(body)
                 box.setRange(min(-100000, int(p.value)), max(100000, int(p.value)))

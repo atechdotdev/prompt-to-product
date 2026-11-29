@@ -144,13 +144,18 @@ QLabel#ToolBody {{ color: {muted}; font-family: {MONO}; font-size: 11px; }}
 /* R186: an explanation (work in progress, a check that could not confirm)
    is a muted note, not a warning. */
 #ToolInfo {{ color: {muted}; font-size: 12px; }}
+/* R1590: the status words sit on {panel} with a hairline, not on {hover}:
+   accent / ok / fail are readable on panel and card only (style
+   CONTRAST_ROLES); on {hover} they measured 4.47:1 in light. Idle is
+   secondary text (text_2). */
 #StatusRun, #StatusOk, #StatusFail, #StatusIdle {{
     font-size: 10px; font-weight: 600; border-radius: 8px; padding: 2px 8px;
+    background: {panel}; border: 1px solid {line};
 }}
-#StatusRun  {{ color: {accent}; background: {hover}; }}
-#StatusOk   {{ color: {ok}; background: {hover}; }}
-#StatusFail {{ color: {fail}; background: {hover}; }}
-#StatusIdle {{ color: {muted}; background: {hover}; }}
+#StatusRun  {{ color: {accent}; }}
+#StatusOk   {{ color: {ok}; }}
+#StatusFail {{ color: {fail}; }}
+#StatusIdle {{ color: {text_2}; }}
 QLabel#ShotCap {{ color: {text_2}; font-family: {MONO}; font-size: 10px; }}
 
 #Notice {{ background: {card}; border: 1px solid {line}; border-radius: 14px; }}
@@ -255,19 +260,21 @@ _TB = "Traceback (most recent call last):"
 
 
 def _model_line(err):
-    """'model.py line 7' from the innermost frame of the agent's script, or
-    "" when no frame names it. Install paths never leave this function."""
+    """'Line 7 of the script' from the innermost frame of the agent's
+    script (model.py), or "" when no frame names it. Install paths never
+    leave this function. R1590: plain words on the card, no file name; the
+    agent's fix message (_fix_report) keeps the real traceback."""
     import re
     hits = re.findall(r'File "([^"]*)", line (\d+)', err or "")
     for fname, line in reversed(hits):
         base = os.path.basename(fname)
         if base == "model.py" or fname == "<agent>":
-            return "model.py line %s" % line
+            return "Line %s of the script" % line
     return ""
 
 
 def _card_error(err):
-    """The build card's one line (R74): the model.py line + the exception,
+    """The build card's one line (R74): the script's line + the exception,
     nothing else - no runner.py frames, no install paths."""
     where = _model_line(err)
     summary = _error_summary(err)
@@ -841,8 +848,10 @@ class Notice(QtWidgets.QFrame):
         self.buttons = []
         if actions or detail:
             lay.addSpacing(4)
-            row = QtWidgets.QHBoxLayout()
-            row.setSpacing(6)
+            # R1590: the actions wrap. In a 380 px sidebar the not-installed
+            # notice's four buttons were squeezed to 60-70% of their width
+            # (MEASURED in the grab, N3).
+            row = _flow_row(6)
             for i, a in enumerate(actions or ()):
                 label, fn = a[0], a[1]
                 variant = a[2] if len(a) > 2 and a[2] in style.VARIANTS \
@@ -2273,6 +2282,23 @@ class AgentPanel(QtWidgets.QWidget):
             # R205: failed rows carry the failure colour inline.
             if card.body.has_failed_rows():
                 card.body.render()
+        self._restyle_slot()
+
+    def _restyle_slot(self):
+        """R1590: a composer slot widget (STYLE's style bar) carries its own
+        sheet, so it repaints with the panel; in dark mode it kept the light
+        sheet's secondary text (2.96:1, MEASURED in the grab)."""
+        slot = getattr(self, "style_slot", None)
+        if slot is None:
+            return
+        try:
+            from . import ui_slots
+            for w in ui_slots.widgets("composer.style"):
+                fn = getattr(w, "restyle", None)
+                if slot.isAncestorOf(w) and callable(fn):
+                    fn()
+        except Exception as exc:                       # noqa: BLE001
+            _log("composer slot restyle: %r" % (exc,))
 
     # ------------------------------------------------------------- build
     def _build(self):
@@ -3413,9 +3439,13 @@ class AgentPanel(QtWidgets.QWidget):
             return                  # R1561 (H9): started like Home's prompt
 
         if engine.is_cli():
+            # R138; R1590: BEFORE the data notice. Home's Start sends while
+            # the chat still shows Home's transcript; the next document poll
+            # then moved the notice and the text away with it, and the first
+            # message of a new install vanished (MEASURED, UI-6 run 6).
+            self._follow_active_doc()
             if not self._privacy_gate():
                 return              # the notice is up; the text stays put
-            self._follow_active_doc()       # R138
             self._last_text = text
             self.input.clear()
             self.say(text, role="user")

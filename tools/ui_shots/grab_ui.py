@@ -43,9 +43,11 @@ The app is started with ATECH_UI_PROVIDERS=1, so the widgets other parts of
 the app register through acadagent/ui_slots.py are drawn too.
 
 Manifest numbers per run: "fonts" (the UI and mono family style.qss hands
-out), "sidebar_head_height" (where the sidebar's page stack starts) and
-"viewbar_controls" (visible buttons and combo boxes in the view bar). Each
-is null when the app does not have the widget it is read from.
+out), "sidebar_head_height" (where the sidebar's page stack starts),
+"viewbar_controls" (visible buttons and combo boxes in the view bar) and
+"viewbar_ask_text" (the view bar's main action label). Each is null when
+the app does not have the widget it is read from. ui_numbers.py turns the
+manifests into the N1-N7 verdicts.
 
 Known limits (MEASURED 2026-11-29):
   * the 3D view is a QOpenGLWidget; the offscreen platform has no OpenGL
@@ -315,7 +317,8 @@ def inner():
     if SURF_ONLY:
         ONLY.append("surfaces")
     MAN = {"tag": TAG, "screen": [W, H], "grabs": [], "errors": [], "unexpected_modals": [],
-           "fonts": None, "sidebar_head_height": None, "viewbar_controls": None}
+           "fonts": None, "sidebar_head_height": None, "viewbar_controls": None,
+           "viewbar_ask_text": None}
     KEEP = []
 
     # MEASURED 2026-11-29 (gdb): on the offscreen platform FreeCAD 1.1.3
@@ -390,10 +393,13 @@ def inner():
         def sweep():
             if os.environ.get("GRAB_UI_DEBUG") == "1":
                 tops = [(type(t).__name__, t.objectName(), t.windowTitle())
-                        for t in app.topLevelWidgets() if t.isVisible()]
+                        for t in QtWidgets.QApplication.topLevelWidgets() if t.isVisible()]
                 s.log("sweep modal=%r popup=%r tops=%r" % (
-                    app.activeModalWidget(), app.activePopupWidget(), tops[:8]))
-            m = app.activeModalWidget()
+                    QtWidgets.QApplication.activeModalWidget(),
+                    QtWidgets.QApplication.activePopupWidget(), tops[:8]))
+            # static calls: FreeCAD's instance() can come back as a
+            # QGuiApplication wrapper (no widget methods)
+            m = QtWidgets.QApplication.activeModalWidget()
             if m is not None and id(m) not in ours:
                 n = len(MAN["unexpected_modals"])
                 name = "zz_unexpected_modal_%d" % n
@@ -420,6 +426,9 @@ def inner():
                 rec["minimumSizeHint"] = [w.minimumSizeHint().width(),
                                           w.minimumSizeHint().height()]
                 rec["fits_screen"] = w.width() <= W and w.height() <= H
+                # N1 reads windows only: a whole-scroll-content grab
+                # (home_view_fullpage) is taller than the screen on purpose.
+                rec["window"] = bool(w.isWindow())
                 rec["title"] = w.windowTitle() if w.isWindow() else ""
                 rec["texts"] = text_boxes(w)
             except Exception as exc:                   # noqa: BLE001
@@ -450,11 +459,25 @@ def inner():
                     if vis.isEmpty():
                         continue
                     tl = c.mapTo(root, vis.topLeft())
+                    # "box" is the VISIBLE part (a scroll area may cut
+                    # it); "width"/"height" are the widget's own size
+                    # (ui_numbers: N3 compares width with sizeHint_width,
+                    # N2 skips a box mostly scrolled out of view).
                     out.append({"cls": type(c).__name__, "name": c.objectName(),
                                 "text": text[:200],
                                 "box": [tl.x(), tl.y(), vis.width(), vis.height()],
+                                "width": c.width(), "height": c.height(),
+                                "button": isinstance(c, QtWidgets.QAbstractButton),
                                 "enabled": c.isEnabled(),
                                 "sizeHint_width": c.sizeHint().width()})
+                    shown = getattr(c, "shown_text", None)
+                    if callable(shown):
+                        # a widget that elides on purpose (the project
+                        # picker) says what it draws
+                        try:
+                            out[-1]["shown_text"] = shown()[:200]
+                        except Exception:              # noqa: BLE001
+                            pass
             return out
 
         def chrome_numbers():
@@ -484,6 +507,8 @@ def inner():
                             p = p.parentWidget()
                         return False
                     MAN["viewbar_controls"] = len([c for c in ctl if not inner_part(c)])
+                    ask = getattr(vb, "btn_ask", None)
+                    MAN["viewbar_ask_text"] = ask.text() if ask is not None else None
             except Exception:                          # noqa: BLE001
                 pass
 
@@ -553,8 +578,16 @@ def inner():
             def home():
                 sh.show_home(True)
                 pump(800)
-                shot(mw, "home_window")
                 hv = [w for w in s.find(object_name="HomeView") if w.isVisible()]
+                # The sample projects land in the fresh profile's folder
+                # during start-up and Home adds their cards when it next
+                # looks: refresh now and let the layout settle, so no grab
+                # catches the grid half moved (MEASURED: overlapping cards
+                # in one light run).
+                if hv and callable(getattr(hv[0], "refresh", None)):
+                    hv[0].refresh()
+                    pump(800)
+                shot(mw, "home_window")
                 if hv:
                     shot(hv[0], "home_view")
                     sa = hv[0].findChild(QtWidgets.QScrollArea)
@@ -635,12 +668,16 @@ def inner():
                         pump(200)
                     # A finished turn, drawn with the panel's own widgets:
                     # the user's message, the build card with lines in
-                    # _build_lines' format (measured from the open doc),
-                    # the agent's reply and the Make it offer.
+                    # _build_lines' format (R1572 S11: the name cut to fit
+                    # and the size; measured from the open doc), the
+                    # agent's reply and the Make it offer.
                     pan.say("Make the globe a bit bigger and give the column "
                             "a fluted pattern", role="user")
                     pump(100)
                     card = pan._turn_card(False)
+                    line_chars = getattr(P, "BUILD_LINE_CHARS", 36)
+                    name_chars = getattr(P, "BUILD_NAME_CHARS", 18)
+                    elide = getattr(P, "_elide", lambda t, k: t[:k])
                     n = 0
                     for o in doc.Objects:
                         shp = getattr(o, "Shape", None)
@@ -648,19 +685,19 @@ def inner():
                             continue
                         if not getattr(o, "Visibility", True) or o.TypeId.startswith("App::"):
                             continue
-                        lab = (o.Label or "?")[:18]
+                        bb = shp.BoundBox
+                        dims = "%g x %g x %g" % (round(bb.XLength, 1), round(bb.YLength, 1),
+                                                 round(bb.ZLength, 1))
+                        room = line_chars - (len(dims) + 5)
+                        lab = elide(o.Label or "?", max(8, min(name_chars, room)))
                         if getattr(o, "AtechPorts", None):
-                            card.append("%-18s seated on port%s %s" % (
+                            card.append("%s  on port%s %s" % (
                                 lab, "s" if len(o.AtechPorts) > 1 else "",
                                 ", ".join(str(x) for x in sorted(o.AtechPorts))))
                         elif getattr(o, "AtechRole", None) == "board":
-                            card.append("%-18s Atech 14-port board" % lab)
+                            card.append("%s  Atech 14-port board" % lab)
                         else:
-                            bb = shp.BoundBox
-                            vol = "{:,.1f}".format(shp.Volume).replace(",", " ")
-                            card.append("%-18s %10s mm³  %g x %g x %g" % (
-                                lab, vol, round(bb.XLength, 1), round(bb.YLength, 1),
-                                round(bb.ZLength, 1)))
+                            card.append("%s  %s mm" % (lab, dims))
                         n += 1
                         if n >= 8:
                             break
