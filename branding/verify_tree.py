@@ -303,6 +303,31 @@ try:
 except Exception as e:                                   # noqa: BLE001
     row("mcp autostart", "settings", False, "FAIL (%s)" % e, key="mcp-settings")
 
+# ------------------------------------------------ strength tools (R1500)
+# atech_fea's child (agent_kit/atech_fea_child.py) runs CalculiX and gmsh
+# from the image's bin folder. macOS: upstream's bundle may not carry them
+# (not measured); the strength check then says CANNOT DETERMINE by design,
+# so there a missing tool is reported, never a failure.
+import subprocess as _sp
+for _tool, _args, _want in (("ccx", ["-v"], "Version 2."), ("gmsh", ["--version"], "4.")):
+    _tp = os.path.join(home, "bin", _tool)
+    if not os.path.isfile(_tp) and MACOS:
+        print("  %-16s %-22s %s" % ("strength tools", _tool,
+                                    "ABSENT (strength checks will say CANNOT DETERMINE)"))
+        continue
+    _out = ""
+    if os.path.isfile(_tp):
+        try:
+            _r = _sp.run([_tp] + _args, capture_output=True, text=True, timeout=60,
+                         stdin=_sp.DEVNULL)
+            _out = " ".join((_r.stdout + " " + _r.stderr).split())
+        except Exception as e:                           # noqa: BLE001
+            _out = "could not run: %s" % e
+    _ok = (_want in _out) if _tool == "ccx" else _out.startswith(_want)
+    row("strength tools", _tool, _ok,
+        "FAIL (%s)" % (_out[:60] or "missing from bin/"),
+        ok_text="OK (%s)" % _out[:40], key="strength-tools:" + _tool)
+
 # ------------------------------------------------ notices and docs (R01-R06)
 top = os.path.dirname(home)                  # squashfs-root (macOS: Contents)
 doc_dir = os.path.join(home, "share", "doc", DOC_NAME)

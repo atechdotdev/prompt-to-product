@@ -635,6 +635,7 @@ P2P_PAPERS = (
     ("brief.md", "the request read into parts"),
     ("print-plan.md", "which Bambu printer, plates, filament, rough time"),
     ("CHANGELOG.md", "versions and what changed"),
+    ("strength.md", "how strong it is, and how it drives"),
 )
 
 
@@ -877,6 +878,9 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
             if os.path.isfile(src):
                 shutil.copyfile(src, os.path.join(folder, name))
                 files.append((name, what))
+        if os.path.isdir(os.path.join(tmp, "strength")):      # R1500
+            shutil.copytree(os.path.join(tmp, "strength"), os.path.join(folder, "strength"))
+            files.append(("strength/", "pictures of where each part is under the most stress"))
     except Exception as exc:                              # noqa: BLE001
         notes.append("No electrical files: %s" % exc)
     finally:

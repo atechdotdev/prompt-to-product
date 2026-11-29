@@ -839,6 +839,7 @@ def _run(App, code_or_tree, script_path, timeout, res=None, context=None):
     buf = io.StringIO()
     err = None
     _reset_details()                                    # R400
+    _reset_fea()                                        # R1500
     _arm_timeout(timeout, res)
     try:
         with contextlib.redirect_stdout(buf):
@@ -857,6 +858,14 @@ def _reset_details():
     ac = sys.modules.get("atech_cad")
     if ac is not None and hasattr(ac, "reset_details"):
         ac.reset_details()
+
+
+def _reset_fea():
+    """R1500: forget the strength cases an earlier run declared (the
+    headless re-run runs model.py twice in this process)."""
+    m = sys.modules.get("atech_fea")
+    if m is not None and hasattr(m, "reset"):
+        m.reset()
 
 
 def _skipped_warnings(res):
@@ -1616,6 +1625,8 @@ def main():
         except Exception as exc:                        # noqa: BLE001
             res["warnings"].append("render failed: %s" % exc)
         res["render_seconds"] = round(time.time() - t_r, 2)
+    _at("strength")
+    _strength(res, doc, ws)                            # R1500
     res["seconds"] = round(time.time() - t0, 2)
     _say_summary(res)
     _emit(res, 0)
@@ -2653,6 +2664,51 @@ def _measure_marks(res, code):
                 found.append(said)
     if found:
         res["measure"] = found
+
+
+def _strength(res, doc, ws):
+    """R1500: the strength cases model.py declared (atech_fea.case), the
+    last stage: after the port check, the scorecard and the picture.
+    Never a problem or a warning - one NOTE STRENGTH line per case, in
+    the agent's ./check only. res["strength"]: the result dicts.
+
+    Studio's build (ATECH_CHECK_OUT): the cache only, no line, but
+    .atech_strength/strength.json is rewritten so the pack never shows
+    numbers of another shape. A failed check: "not measured: fix the
+    problems first", nothing started, strength.json left as it was.
+    Otherwise run within the agent's patience less atech_fea.RESERVE_S."""
+    try:
+        import atech_fea
+    except ImportError:
+        return
+    try:
+        declared = atech_fea.cases()
+    except Exception:                                   # noqa: BLE001
+        return
+    if not declared:
+        return
+    t0 = time.time()
+    res["strength_started"] = round(t0, 3)
+    try:
+        downs = {r.get("label"): r.get("down") for r in res.get("printability") or []
+                 if isinstance(r, dict) and r.get("down")}
+        if os.environ.get("ATECH_CHECK_OUT"):
+            res["strength"] = atech_fea.run_cases(doc, ws, studio=True, downs=downs)
+            return
+        if res.get("problems"):
+            got = [atech_fea._not_measured(c, "problems") for c in declared]
+        else:
+            pat = _patience()
+            deadline = (pat[0] + pat[1] - atech_fea.RESERVE_S) if pat else None
+            got = atech_fea.run_cases(doc, ws, deadline=deadline, downs=downs)
+        res["strength"] = got
+        for r in got:
+            res["notes"].append(atech_fea.line(r))
+    except Exception as exc:                            # noqa: BLE001
+        res["notes"].append("STRENGTH: CANNOT DETERMINE. The strength check itself "
+                            "failed: %s" % (str(exc).strip()[:200] or type(exc).__name__))
+    finally:
+        res["strength_seconds"] = round(time.time() - t0, 2)
 
 
 def _measure_line(res):
