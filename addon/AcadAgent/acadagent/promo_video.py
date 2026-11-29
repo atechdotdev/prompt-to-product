@@ -301,10 +301,8 @@ class VideoJob(object):
         return "running", self._read("progress.json") or {"stage": "starting"}
 
     def cancel(self):
-        try:
-            os.killpg(self.proc.pid, signal.SIGTERM)
-        except (OSError, ProcessLookupError):
-            pass
+        from .proc_util import signal_group     # R1467: no os.killpg on Windows
+        signal_group(self.proc, signal.SIGTERM)
 
     def cleanup(self):
         shutil.rmtree(self.job, ignore_errors=True)

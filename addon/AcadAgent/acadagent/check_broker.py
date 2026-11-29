@@ -229,11 +229,9 @@ class Broker(object):
         proc = self._proc
         if proc is None or proc.poll() is not None:
             return
+        from .proc_util import signal_group     # R1467: no os.killpg on Windows
         for sig in (15, 9):
-            try:
-                os.killpg(proc.pid, sig)
-            except OSError:
-                pass
+            signal_group(proc, sig)
             try:
                 proc.wait(2.0)
                 return

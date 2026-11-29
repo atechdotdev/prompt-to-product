@@ -157,21 +157,37 @@ _SEATBELT_HEAD = """(version 1)
 
 
 # ------------------------------------------------------------- freecadcmd
+#: R1467: the names freecadcmd has. Windows' FreeCAD ships FreeCADCmd.exe.
+FREECADCMD_NAMES_POSIX = ("freecadcmd",)
+FREECADCMD_NAMES_WINDOWS = ("FreeCADCmd.exe", "freecadcmd.exe", "FreeCADCmd")
+
+
+def freecadcmd_names():
+    """The file names find_freecadcmd tries, for this system."""
+    if sys.platform == "win32":
+        return FREECADCMD_NAMES_WINDOWS
+    return FREECADCMD_NAMES_POSIX
+
+
 def find_freecadcmd():
     """The bundled freecadcmd: $ATECH_FREECADCMD, then next to the running
-    FreeCAD, then the repo's dist build, then PATH. None if none exists."""
+    FreeCAD, then the repo's dist build, then PATH. None if none exists.
+    On Windows the names are FreeCADCmd.exe and its spellings (R1467)."""
+    names = freecadcmd_names()
     cands = [os.environ.get("ATECH_FREECADCMD")]
     try:
         import FreeCAD
-        cands.append(os.path.join(FreeCAD.getHomePath(), "bin", "freecadcmd"))
+        home_bin = os.path.join(FreeCAD.getHomePath(), "bin")
+        cands.extend(os.path.join(home_bin, n) for n in names)
     except Exception:                                   # noqa: BLE001
         pass
     exe_dir = os.path.dirname(os.path.realpath(sys.executable or ""))
-    cands.append(os.path.join(exe_dir, "freecadcmd"))
-    repo = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
-    cands.append(os.path.join(repo, "dist", "build", "squashfs-root", "usr",
-                              "bin", "freecadcmd"))
-    cands.append(shutil.which("freecadcmd"))
+    cands.extend(os.path.join(exe_dir, n) for n in names)
+    if sys.platform != "win32":
+        repo = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+        cands.append(os.path.join(repo, "dist", "build", "squashfs-root", "usr",
+                                  "bin", "freecadcmd"))
+    cands.extend(shutil.which(n) for n in names)
     for c in cands:
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return os.path.realpath(c)

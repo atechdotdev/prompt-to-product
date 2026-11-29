@@ -1195,18 +1195,9 @@ class ClaudeRun(QtCore.QThread):
             return ""
 
     def _signal_group(self, sig):
-        proc = self._proc
-        if proc is None or proc.poll() is not None:
-            return
-        try:
-            os.killpg(proc.pid, sig)     # pid == pgid: start_new_session
-        except (ProcessLookupError, PermissionError):
-            pass
-        except OSError:
-            try:
-                proc.send_signal(sig)
-            except Exception:                          # noqa: BLE001
-                pass
+        # R1467: proc_util works without os.killpg too (Windows).
+        from .proc_util import signal_group
+        signal_group(self._proc, sig)
 
     def _reap(self):
         """No orphan: SIGTERM the group, SIGKILL it if it lingers, wait."""
