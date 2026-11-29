@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "product": "Prompt2Product",
+  "version": "0.1.4",
+  "tag": "v0.1.4",
+  "date": "2026-12-05",
+  "prerelease": false,
+  "repo": "atechdotdev/prompt-to-product",
+  "page_url": "https://github.com/atechdotdev/prompt-to-product/releases/tag/v0.1.4",
+  "notes_url": "https://github.com/atechdotdev/prompt-to-product/blob/v0.1.4/CHANGELOG.md",
+  "install": {
+    "unix": "curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt-to-product/main/install.sh | bash"
+  },
+  "requires": {
+    "macos": "macOS 11 or later",
+    "linux": "Linux on a 64-bit Intel or AMD processor (x86_64), with a desktop",
+    "agent": "Claude Code, with a Claude plan that includes it"
+  },
+  "assets": [
+    {
+      "os": "macos",
+      "arch": "arm64",
+      "kind": "dmg",
+      "label": "Mac with Apple silicon",
+      "name": "Prompt2Product-0.1.4-macOS-arm64.dmg",
+      "url": "https://github.com/atechdotdev/prompt-to-product/releases/download/v0.1.4/Prompt2Product-0.1.4-macOS-arm64.dmg",
+      "size": 816300000,
+      "sha256": "f2d33f5923f75c6b66948da8e2b2b86b02d84d3613f18efa762a65c29a130609",
+      "notarized": true
+    },
+    {
+      "os": "macos",
+      "arch": "x86_64",
+      "kind": "dmg",
+      "label": "Mac with an Intel processor",
+      "name": "Prompt2Product-0.1.4-macOS-x86_64.dmg",
+      "url": "https://github.com/atechdotdev/prompt-to-product/releases/download/v0.1.4/Prompt2Product-0.1.4-macOS-x86_64.dmg",
+      "size": 894500000,
+      "sha256": "d528dba17d49c37e93bca176f8abafab7f9fdcf2c3454648329230c68815d6c9",
+      "notarized": true
+    },
+    {
+      "os": "linux",
+      "arch": "x86_64",
+      "kind": "appimage",
+      "label": "Linux (x86_64)",
+      "name": "Prompt2Product-0.1.4-x86_64.AppImage",
+      "url": "https://github.com/atechdotdev/prompt-to-product/releases/download/v0.1.4/Prompt2Product-0.1.4-x86_64.AppImage",
+      "size": 924400000,
+      "sha256": "e2bce2397cb4dbce813fa1c7c790910063b4d5928b43e6cab6958bf68d8f8e88"
+    }
+  ],
+  "sample": "Stand-in values for the tests and a local preview. The sha256 values belong to no real file."
+}

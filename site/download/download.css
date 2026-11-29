@@ -1,0 +1,147 @@
+/* Prompt2Product download page: layout and components.
+ *
+ * Colours come only from tokens.css, as var(--p2p-*). No literal colour here.
+ * Every rule that paints a surface also names its text colour, so the
+ * contrast test (tests/test_page.py) can pair them.
+ *
+ * Muted text only inside a .card (panel surface). On the page background the
+ * light muted colour is 4.43:1, below WCAG AA 4.5:1. Never --p2p-dim for text.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--p2p-base);
+  color: var(--p2p-text);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+code {
+  font-family: "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+
+a { color: var(--p2p-text); text-underline-offset: 3px; }
+
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--p2p-accent);
+  outline-offset: 2px;
+}
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 16px 48px; }
+
+/* Header and hero sit on the page background: --p2p-text only. */
+header#top { padding: 24px 0 8px; }
+header .brand { color: var(--p2p-text); text-decoration: none; font-size: 18px; }
+header .word { font-weight: 700; }
+header .by { color: var(--p2p-text); font-weight: 400; }
+
+#hero { padding: 32px 0 24px; }
+#hero h1 { margin: 0 0 12px; font-size: 40px; line-height: 1.15; font-weight: 700; }
+#hero .lead { margin: 0 0 8px; font-size: 18px; max-width: 36em; }
+#hero #version { margin: 0; color: var(--p2p-text); font-size: 15px; }
+
+/* Cards: panel surface. */
+.card {
+  background: var(--p2p-panel);
+  color: var(--p2p-text);
+  border: 1px solid var(--p2p-line);
+  border-radius: 16px;
+  padding: 24px;
+  margin: 0 0 16px;
+}
+.card h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+.card p { margin: 0 0 12px; }
+.card p:last-child { margin-bottom: 0; }
+/* No ".card a" colour rule: it would outrank .btn-primary and paint the
+   button's text in --p2p-text on --p2p-btn-bg (the rendered check catches it). */
+
+.card .size, .card .hint, .card .sha-label { color: var(--p2p-muted); }
+.card .hint { font-size: 15px; margin-top: 12px; }
+
+.get-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  text-align: center;
+  line-height: 1.3;
+  border: 0;
+  border-radius: 12px;
+  background: var(--p2p-btn-bg);
+  color: var(--p2p-btn-text);
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  max-width: 100%;
+}
+.btn-primary:hover { background: var(--p2p-btn-bg-hover); color: var(--p2p-btn-text); }
+
+.card .copy {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--p2p-line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--p2p-text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.card .copy:hover { background: var(--p2p-hover); color: var(--p2p-text); }
+
+.sha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 16px 0 0;
+  font-size: 14px;
+}
+.card .sha code, .card .cmd code {
+  background: var(--p2p-sunken);
+  color: var(--p2p-text);
+  border: 1px solid var(--p2p-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  user-select: all;
+}
+.card .sha code { flex: 1 1 20em; min-width: 0; }
+
+.card .alt-line { margin-top: 16px; }
+
+.cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.card .cmd code { flex: 1 1 24em; min-width: 0; padding: 10px 12px; }
+
+#others ul { list-style: none; margin: 0; padding: 0; }
+#others li { padding: 16px 0; border-top: 1px solid var(--p2p-line); }
+#others li:first-child { border-top: 0; padding-top: 0; }
+#others li:last-child { padding-bottom: 0; }
+.row-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.row-label { font-weight: 600; }
+#others .file { display: inline-block; margin-top: 4px; overflow-wrap: anywhere; }
+#others .sha { margin-top: 8px; }
+
+/* Footer sits on the page background: --p2p-text only. */
+footer { padding: 16px 0 0; color: var(--p2p-text); font-size: 15px; }
+footer p { margin: 0 0 8px; }
+footer a { color: var(--p2p-text); margin-right: 20px; }
+
+[hidden] { display: none !important; }
+
+@media (max-width: 480px) {
+  #hero h1 { font-size: 30px; }
+  .card { padding: 20px 16px; }
+  .btn-primary { width: 100%; }
+}

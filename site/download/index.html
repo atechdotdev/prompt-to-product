@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Download Prompt2Product for a Mac or a Linux computer.">
+<meta name="p2p-latest" content="latest.json">
+<title>Download Prompt2Product</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="download.css">
+<script src="download.js" defer></script>
+</head>
+<body>
+<div class="wrap">
+  <header id="top">
+    <a class="brand" href="https://atech.dev"><span class="word">Prompt2Product</span> <span class="by">by Atech</span></a>
+  </header>
+
+  <main>
+    <section id="hero">
+      <h1>Download Prompt2Product</h1>
+      <p class="lead">Describe what you want to make. The app designs it in 3D, ready to build.</p>
+      <p id="version" hidden></p>
+    </section>
+
+    <section id="get" class="card" aria-live="polite">
+      <noscript>
+        <p id="offline">We could not load the newest version just now. The files are on GitHub.</p>
+        <a id="primary" class="btn-primary" href="https://github.com/atechdotdev/prompt-to-product/releases/latest">See all downloads on GitHub</a>
+      </noscript>
+      <div id="get-body"></div>
+    </section>
+
+    <section id="first-open" class="card" hidden>
+      <h2>The first time you open it</h2>
+      <div id="first-open-body"></div>
+    </section>
+
+    <section id="others" class="card" hidden>
+      <h2>Other systems</h2>
+      <ul id="others-list"></ul>
+    </section>
+
+    <section id="needs" class="card">
+      <h2>Before you start</h2>
+      <p>The chat runs on Claude Code, from Anthropic. You need a Claude plan that includes Claude Code. The app helps you install it and sign in.</p>
+      <p><a href="https://code.claude.com/docs/en/setup">Which plans include it</a></p>
+    </section>
+
+    <section id="terminal" class="card">
+      <h2>Or install from a terminal</h2>
+      <div class="cmd">
+        <code id="oneliner">curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt-to-product/main/install.sh | bash</code>
+        <span id="oneliner-copy"></span>
+      </div>
+      <p>It checks the download against its published checksum before it installs anything. It needs no admin password.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Open source, GPL-3.0-or-later.</p>
+    <p class="links">
+      <a id="notes" href="https://github.com/atechdotdev/prompt-to-product/blob/main/CHANGELOG.md">Release notes</a>
+      <a id="files" href="https://github.com/atechdotdev/prompt-to-product/releases/latest">All files on GitHub</a>
+    </p>
+  </footer>
+</div>
+</body>
+</html>
