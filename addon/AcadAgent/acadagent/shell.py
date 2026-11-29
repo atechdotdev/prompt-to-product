@@ -3905,6 +3905,11 @@ def start_from_prompt(text):
         p = chat or chat_panel()
         ask = getattr(p, "ask", None) if p is not None else None
         if callable(ask):
+            try:    # R1407: Home's style chips (or the taste) for this project
+                from . import style_ui
+                style_ui.on_project_started(p, style_ui.take_home_choice(), doc=doc)
+            except Exception as exc:                   # noqa: BLE001
+                _log("project style: %r" % (exc,))
             try:
                 ask(text)
             except Exception as exc:                   # noqa: BLE001
