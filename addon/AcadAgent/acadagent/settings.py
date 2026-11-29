@@ -522,15 +522,178 @@ def set_api_key(base_url, provider, key, timeout=20):
                        % _hostport(base_url))
 
 
-class SettingsDialog(QtWidgets.QDialog):
-    def __init__(self, parent=None, keep_workspaces=()):
+# ------------------------------------------------------ the dialog (R1542)
+#: The Settings page shown last in this session (no persistence).
+_LAST_PAGE = 0
+
+#: (list text, page objectName), in page order.
+PAGES = (("AI engine", "SettingsPageEngine"),
+         ("Projects and chats", "SettingsPageProjects"),
+         ("Appearance", "SettingsPageAppearance"),
+         ("Design style", "SettingsPageDesigns"),
+         ("About", "SettingsPageAbout"))
+PAGE_ENGINE, PAGE_PROJECTS, PAGE_APPEARANCE, PAGE_DESIGNS, PAGE_ABOUT = range(5)
+
+#: ui_slots slot -> (container objectName, page index). INT-C1.
+SLOTS = {"settings.setup": ("SettingsSetupSlot", PAGE_ENGINE),
+         "settings.agent": ("SettingsAgentSlot", PAGE_ENGINE),
+         "settings.style": ("SettingsStyleSlot", PAGE_DESIGNS),
+         "settings.updates": ("SettingsUpdatesSlot", PAGE_ABOUT)}
+
+#: Colours are tokens only (filled by style.qss with _roles()).
+SETTINGS_QSS = """
+#SettingsNote {{ color: {text_2}; font-size: {fs_small}px; }}
+#SettingsStatus[state="ok"] {{ color: {ok}; }}
+#SettingsStatus[state="fail"] {{ color: {fail}; }}
+#SettingsStatus[state="idle"] {{ color: {text_2}; }}
+#SettingsNav {{
+    background: transparent; border: none; outline: none;
+    color: {text}; font-size: {fs_body}px;
+}}
+#SettingsNav::item {{ padding: 8px 12px; border-radius: 8px; }}
+#SettingsNav::item:hover {{ background: {hover}; }}
+#SettingsNav::item:selected {{ background: {line_strong}; color: {text}; font-weight: 600; }}
+"""
+
+
+def _roles():
+    """Values SETTINGS_QSS needs that style.tokens() may not have yet:
+    `text_2` (the readable secondary text colour, UI-2) falls back to
+    `text`; never `muted`, which is 4.43:1 on the light base."""
+    from . import style
+    t = style.tokens()
+    return {"text_2": t.get("text_2") or t["text"], "fs_small": 12,
+            "fs_body": 13}
+
+
+def _sheet():
+    """SETTINGS_QSS filled; with the shared components when style.qss
+    offers them (UI-2's `components=True`)."""
+    import inspect
+    from . import style
+    extra = _roles()
+    try:
+        if "components" in inspect.signature(style.qss).parameters:
+            return style.qss(SETTINGS_QSS, components=True, **extra)
+    except (TypeError, ValueError):
+        pass
+    return style.qss(SETTINGS_QSS, **extra)
+
+
+def _app_version():
+    try:
+        from . import __version__
+        return str(__version__)
+    except Exception:                                  # noqa: BLE001
+        return ""
+
+
+def _product():
+    try:
+        from . import style
+        return style.PRODUCT
+    except Exception:                                  # noqa: BLE001
+        return "Prompt2Product"
+
+
+def _small_button(text, tip=""):
+    """A secondary small button: style.button() once it exists (UI-2),
+    else a plain QPushButton carrying the same properties."""
+    try:
+        from . import style
+        make = getattr(style, "button", None)
+        if callable(make):
+            return make(text, variant="secondary", size="sm", tip=tip or None)
+    except Exception as exc:                          # noqa: BLE001
+        _log("button: %r" % (exc,))
+    b = QtWidgets.QPushButton(text)
+    b.setProperty("variant", "secondary")
+    b.setProperty("controlSize", "sm")
+    if tip:
+        b.setToolTip(tip)
+        b.setAccessibleName(tip)
+    return b
+
+
+class _VisibilityWatch(QtCore.QObject):
+    """Calls `fn` when the watched widget is shown or hidden by code."""
+
+    def __init__(self, fn, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Agent Settings")
-        self.setMinimumWidth(430)
+        self._fn = fn
+
+    def eventFilter(self, obj, ev):                   # noqa: N802
+        if ev.type() in (QtCore.QEvent.ShowToParent, QtCore.QEvent.HideToParent):
+            try:
+                self._fn()
+            except Exception as exc:                  # noqa: BLE001
+                _log("settings nav: %r" % (exc,))
+        return False
+
+
+class SettingsDialog(QtWidgets.QDialog):
+    def __init__(self, parent=None, keep_workspaces=(), page=None):
+        super().__init__(parent)
+        self.setObjectName("AtechSettings")
+        self.setWindowTitle("Settings")
+        self.setProperty("atech", "true")
         cfg = load()
         self._keep = tuple(keep_workspaces or ())
 
-        form = QtWidgets.QFormLayout(self)
+        # R1542: five short pages with a list on the left; each page
+        # scrolls, the status line and the buttons never do.
+        root = QtWidgets.QVBoxLayout(self)
+        root.setContentsMargins(16, 16, 16, 12)
+        root.setSpacing(12)
+        body = QtWidgets.QHBoxLayout()
+        body.setSpacing(16)
+        root.addLayout(body, 1)
+        self.nav = QtWidgets.QListWidget()
+        self.nav.setObjectName("SettingsNav")
+        self.nav.setFixedWidth(168)
+        self.nav.setAccessibleName("Settings pages")
+        self.nav.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+        self.pages = QtWidgets.QStackedWidget()
+        self.pages.setObjectName("SettingsPages")
+        body.addWidget(self.nav)
+        body.addWidget(self.pages, 1)
+        self._page_bodies = []
+        for text, name in PAGES:
+            self.nav.addItem(text)
+            sc = QtWidgets.QScrollArea()
+            sc.setObjectName(name)
+            sc.setWidgetResizable(True)
+            sc.setFrameShape(QtWidgets.QFrame.NoFrame)
+            inner = QtWidgets.QWidget()
+            inner.setObjectName(name + "Body")
+            sc.setWidget(inner)
+            # the dialog's own background shows through (no light palette
+            # square behind dark text when the app palette is not set)
+            sc.viewport().setAutoFillBackground(False)
+            inner.setAutoFillBackground(False)
+            self.pages.addWidget(sc)
+            self._page_bodies.append(inner)
+        self.nav.currentRowChanged.connect(self._on_page)
+        self._slots = {}
+        for slot, (cname, _idx) in SLOTS.items():
+            c = QtWidgets.QWidget()
+            c.setObjectName(cname)
+            lay = QtWidgets.QVBoxLayout(c)
+            lay.setContentsMargins(0, 0, 0, 0)
+            lay.setSpacing(8)
+            c.dialog = self                 # INT-C1: factories may use it
+            c.hide()                        # until a slot widget is in it
+            self._slots[slot] = c
+
+        form = QtWidgets.QFormLayout(self._page_bodies[PAGE_ENGINE])
+        form.addRow(self._slots["settings.setup"])
+        pform = QtWidgets.QFormLayout(self._page_bodies[PAGE_PROJECTS])
+        self._form_projects = pform
+        for f in (form, pform):
+            # a row too wide for a narrow window puts its field under the
+            # label instead of pushing the page past the window's edge
+            f.setRowWrapPolicy(QtWidgets.QFormLayout.WrapLongRows)
+            f.setFieldGrowthPolicy(QtWidgets.QFormLayout.AllNonFixedFieldsGrow)
 
         # ENGINE first: it decides whether anything below it even applies.
         # Claude Code uses your existing Claude Code login and needs no key;
@@ -552,10 +715,10 @@ class SettingsDialog(QtWidgets.QDialog):
         form.addRow("Agent engine", self.engine)
 
         self.engine_note = QtWidgets.QLabel("")
+        self.engine_note.setObjectName("SettingsNote")
         self.engine_note.setWordWrap(True)
         self.engine_note.setTextInteractionFlags(
             QtCore.Qt.TextSelectableByMouse)
-        self.engine_note.setStyleSheet("color: #9BA4BE; font-size: 11px;")
         form.addRow("", self.engine_note)
 
         # Where claude lives, for installs a desktop launch cannot see (R22).
@@ -642,7 +805,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self._budget_shown = round(float(self.agent_budget.value()), 2)
         self.agent_budget.setToolTip(
             "Claude Code stops a reply that would cost more than this "
-            "(API-equivalent figure). Codex and Cursor have no such limit.")
+            "(what it would cost on the API). Codex and Cursor have no such "
+            "limit.")
         # R500: "Use mode default" forgets the user's own budget, so the
         # mode's default applies again (and follows a mode change).
         self._budget_user = bool(cfg.get("agent_budget_user")) and \
@@ -678,7 +842,7 @@ class SettingsDialog(QtWidgets.QDialog):
         frow.addWidget(pbrowse)
         self._projects_row = QtWidgets.QWidget()
         self._projects_row.setLayout(frow)
-        form.addRow("Projects folder", self._projects_row)
+        pform.addRow("Projects folder", self._projects_row)
 
         self.backend = QtWidgets.QLineEdit(cfg["backend_url"])
         form.addRow("Backend URL", self.backend)
@@ -699,14 +863,16 @@ class SettingsDialog(QtWidgets.QDialog):
         self.model = QtWidgets.QLineEdit(cfg.get("model", ""))
         self.model.setPlaceholderText("leave blank for the default model")
         form.addRow("Model", self.model)
+        # INT-C1: the look check (STYLE) and other agent rows, LAST row.
+        form.addRow(self._slots["settings.agent"])
 
         self.show_cost = QtWidgets.QCheckBox(
             "Show the reported cost of each reply")
         self.show_cost.setChecked(bool(cfg.get("show_cost")))
         self.show_cost.setToolTip(
-            "On a Claude subscription this is an API-equivalent figure, not "
-            "what you are billed.")
-        form.addRow("", self.show_cost)
+            "On a Claude subscription this is what it would cost on the API, "
+            "not what you are billed.")
+        pform.addRow("", self.show_cost)
 
         # R730: the assembly video after each build
         self.assembly_video = QtWidgets.QCheckBox(
@@ -716,7 +882,7 @@ class SettingsDialog(QtWidgets.QDialog):
             "A short video of the finished product, then every part going "
             "together, saved to your Movies folder. It is made in the "
             "background while you keep working.")
-        form.addRow("Video", self.assembly_video)
+        pform.addRow("Video", self.assembly_video)
         self.assembly_video_claude = QtWidgets.QCheckBox(
             "Let Claude style each video (one short extra reply)")
         self.assembly_video_claude.setChecked(bool(cfg.get("assembly_video_claude", True)))
@@ -727,7 +893,9 @@ class SettingsDialog(QtWidgets.QDialog):
             "engine is Claude Code.")
         self.assembly_video.toggled.connect(self.assembly_video_claude.setEnabled)
         self.assembly_video_claude.setEnabled(self.assembly_video.isChecked())
-        form.addRow("", self.assembly_video_claude)
+        pform.addRow("", self.assembly_video_claude)
+        # The AI engine page's rows, and only those (_hide_row,
+        # _on_engine_changed and _sync_model_box use it).
         self._form = form
         if not self._dev:
             # R24: fields that only the dev engines use are not shown at all
@@ -735,12 +903,12 @@ class SettingsDialog(QtWidgets.QDialog):
             for w in (self.backend, self.provider, self.key, self.model):
                 self._hide_row(w)
 
-        # Chat folders persist; the user can clear them here (R02).
+        # Chat folders persist; the user can delete old ones here (R02).
         wrow = QtWidgets.QHBoxLayout()
         wrow.setContentsMargins(0, 0, 0, 0)
         self.ws_info = QtWidgets.QLabel("")
         self.ws_info.setWordWrap(True)
-        self.ws_btn = QtWidgets.QPushButton("Clear old chat workspaces")
+        self.ws_btn = QtWidgets.QPushButton("Delete old chat folders")
         self.ws_btn.clicked.connect(self._on_clear_ws)
         self.ws_confirm = QtWidgets.QPushButton("")
         self.ws_confirm.hide()
@@ -750,23 +918,66 @@ class SettingsDialog(QtWidgets.QDialog):
         wrow.addStretch(1)
         ww = QtWidgets.QWidget()
         ww.setLayout(wrow)
-        form.addRow("Chat data", ww)
-        form.addRow("", self.ws_info)
+        pform.addRow("Chat data", ww)
+        pform.addRow("", self.ws_info)
 
-        # R500: Theme and navigation style live here too (shell's panel).
+        # R500: Theme and navigation style (shell's panel): the APP's look.
+        alay = QtWidgets.QVBoxLayout(self._page_bodies[PAGE_APPEARANCE])
+        alay.setContentsMargins(0, 0, 0, 0)
         self.appearance = None
         try:
             from . import shell as _shell
             self.appearance = _shell.appearance_panel(self)
-            form.addRow("Appearance", self.appearance)
+            alay.addWidget(self.appearance)
         except Exception as exc:                      # noqa: BLE001
             _log("appearance panel not embedded: %r" % (exc,))
+            missing = QtWidgets.QLabel(
+                "The theme can be changed once the app has fully started.")
+            missing.setWordWrap(True)
+            missing.setProperty("textRole", "secondary")
+            alay.addWidget(missing)
+        alay.addStretch(1)
+
+        # The look of the DESIGNS the agent makes (STYLE fills the slot).
+        dlay = QtWidgets.QVBoxLayout(self._page_bodies[PAGE_DESIGNS])
+        dlay.setContentsMargins(0, 0, 0, 0)
+        dlay.setSpacing(12)
+        dnote = QtWidgets.QLabel(
+            "The style the agent uses when you do not pick one for a "
+            "project.")
+        dnote.setWordWrap(True)
+        dnote.setProperty("textRole", "secondary")
+        dlay.addWidget(dnote)
+        dlay.addWidget(self._slots["settings.style"])
+        dlay.addStretch(1)
+
+        # About: the version, the credits, the update check (PACKAGING).
+        blay = QtWidgets.QVBoxLayout(self._page_bodies[PAGE_ABOUT])
+        blay.setContentsMargins(0, 0, 0, 0)
+        blay.setSpacing(12)
+        ver = _app_version()
+        self.version_line = QtWidgets.QLabel(
+            "%s %s" % (_product(), ver) if ver else _product())
+        self.version_line.setObjectName("SettingsVersion")
+        self.version_line.setProperty("textRole", "secondary")
+        self.version_line.setTextInteractionFlags(
+            QtCore.Qt.TextSelectableByMouse)
+        blay.addWidget(self.version_line)
+        self.credits_btn = _small_button(
+            "Credits and open-source licences\u2026",
+            "Show the credits and the open-source licences")
+        self.credits_btn.clicked.connect(self._on_credits)
+        blay.addWidget(self.credits_btn, 0, QtCore.Qt.AlignLeft)
+        blay.addWidget(self._slots["settings.updates"])
+        blay.addStretch(1)
 
         self.status = QtWidgets.QLabel("")
+        self.status.setObjectName("SettingsStatus")
+        self.status.setProperty("state", "idle")
         self.status.setWordWrap(True)
         # The install command shows here: it must be copyable.
         self.status.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
-        form.addRow(self.status)
+        root.addWidget(self.status)
 
         btns = QtWidgets.QDialogButtonBox()
         self.test_btn = btns.addButton("Test connection",
@@ -776,10 +987,149 @@ class SettingsDialog(QtWidgets.QDialog):
         self.test_btn.clicked.connect(self._on_test)
         btns.accepted.connect(self._on_save)
         btns.rejected.connect(self.reject)
-        form.addRow(btns)
+        root.addWidget(btns)
+        self.buttons = btns
 
+        # Long choices ("Mode default (quality: xhigh, fast: ...)") do not
+        # set the page's width; their lists still show the whole text. (Before the sheet: its
+        # style change makes the boxes measure themselves again.)
+        for box in (self.engine, self.agent_model, self.agent_quality,
+                    self.agent_effort, self.provider):
+            box.setSizeAdjustPolicy(
+                QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            box.setMinimumContentsLength(16)
+            box.view().setMinimumWidth(box.view().sizeHintForColumn(0) + 24)
+        try:
+            self.setStyleSheet(_sheet())
+        except Exception as exc:                      # noqa: BLE001
+            _log("settings style: %r" % (exc,))
+        self._styled = True
+        # The theme can change while Settings is open (its own Appearance
+        # page switches it): the sheet above holds the colours of the mode
+        # it was made in, so it is made again then (restyle, changeEvent).
+        theme = getattr(self.appearance, "theme", None)
+        sig = getattr(theme, "changed", None)
+        if sig is not None:
+            try:
+                sig.connect(lambda _i: self.restyle())
+            except Exception as exc:                  # noqa: BLE001
+                _log("settings theme watch: %r" % (exc,))
         self._on_provider_changed()
         self._on_engine_changed()
+        self._fill_slots()
+        self.select_page(page)
+        try:
+            from . import style as _style
+            _style.fit_to_screen(self, 720, 560)
+        except Exception as exc:                      # noqa: BLE001
+            _log("settings size: %r" % (exc,))
+
+    # ------------------------------------------------------------ theme
+    def restyle(self):
+        """Fill the dialog's sheet again for the mode now painted, and
+        restyle the slot rows in it. Without this, a switch from dark to
+        light on the Appearance page left the note and the page list in
+        the dark theme's near-white text on the light background (1:1)."""
+        if getattr(self, "_restyling", False):
+            return
+        self._restyling = True
+        try:
+            sheet = _sheet()
+            if sheet != self.styleSheet():
+                self.setStyleSheet(sheet)
+            try:
+                from . import ui_slots
+                for slot, c in getattr(self, "_slots", {}).items():
+                    for w in ui_slots.widgets(slot):
+                        fn = getattr(w, "restyle", None)
+                        if callable(fn) and c.isAncestorOf(w):
+                            fn()
+            except Exception as exc:                  # noqa: BLE001
+                _log("settings slot restyle: %r" % (exc,))
+        except Exception as exc:                      # noqa: BLE001
+            _log("settings restyle: %r" % (exc,))
+        finally:
+            self._restyling = False
+
+    def changeEvent(self, ev):                        # noqa: N802
+        super().changeEvent(ev)
+        # FreeCAD's sheet reload (StyleChange) or our palette (PaletteChange)
+        # after a theme switch made anywhere while this dialog is open.
+        if getattr(self, "_styled", False) and ev.type() in (
+                QtCore.QEvent.StyleChange, QtCore.QEvent.PaletteChange):
+            self.restyle()
+
+    # ------------------------------------------------------------ pages
+    def _fill_slots(self):
+        """INT-C1: each reserved row is filled by whoever registered it.
+        The Design style page is listed only while its slot shows."""
+        try:
+            from . import ui_slots
+        except Exception as exc:                      # noqa: BLE001
+            _log("slots: %r" % (exc,))
+            ui_slots = None
+        for slot, c in self._slots.items():
+            if ui_slots is not None:
+                ui_slots.fill(slot, c)
+        self._watch_designs = _VisibilityWatch(self._sync_nav, self)
+        self._slots["settings.style"].installEventFilter(self._watch_designs)
+        self._sync_nav()
+
+    def _sync_nav(self):
+        item = self.nav.item(PAGE_DESIGNS)
+        hide = self._slots["settings.style"].isHidden()
+        if item is not None and item.isHidden() != hide:
+            item.setHidden(hide)
+            if hide and self.nav.currentRow() == PAGE_DESIGNS:
+                self.nav.setCurrentRow(PAGE_ENGINE)
+
+    def page_index(self, page):
+        """The page index `page` names: an index (0-4), a page objectName
+        ("SettingsPageEngine" ...) or a slot name ("settings.style" ...:
+        the page that holds that slot's row). None for an unknown value or
+        a page that is not listed now."""
+        idx = None
+        if isinstance(page, bool):
+            idx = None
+        elif isinstance(page, int):
+            idx = page if 0 <= page < len(PAGES) else None
+        elif isinstance(page, str):
+            names = [n for _t, n in PAGES]
+            if page in names:
+                idx = names.index(page)
+            elif page in SLOTS:
+                idx = SLOTS[page][1]
+        if idx is None:
+            return None
+        item = self.nav.item(idx)
+        if item is None or item.isHidden():
+            return None
+        return idx
+
+    def select_page(self, page=None):
+        """Show the page `page` names (see page_index); an unknown or
+        absent value shows the page used last in this session."""
+        idx = self.page_index(page) if page is not None else None
+        if idx is None:
+            idx = self.page_index(_LAST_PAGE)
+        if idx is None:
+            idx = PAGE_ENGINE
+        self.nav.setCurrentRow(idx)
+        self.pages.setCurrentIndex(idx)
+        return idx
+
+    def _on_page(self, row):
+        global _LAST_PAGE
+        if 0 <= row < self.pages.count():
+            self.pages.setCurrentIndex(row)
+            _LAST_PAGE = row
+
+    def _on_credits(self):
+        try:
+            from . import shell as _shell
+            _shell._open_credits()
+        except Exception as exc:                      # noqa: BLE001
+            _log("credits: %r" % (exc,))
 
     @staticmethod
     def _projects_dir():
@@ -925,9 +1275,15 @@ class SettingsDialog(QtWidgets.QDialog):
         self._set_status("Ready." if ok else "Not available right now.", ok)
 
     def _set_status(self, text, ok=None):
-        colour = {True: "#6bbd85", False: "#e0705f", None: "#a8a49c"}[ok]
+        """The status line; its colour comes from the dialog's sheet
+        (#SettingsStatus[state=...]), so it follows the theme."""
+        state = {True: "ok", False: "fail"}.get(ok, "idle")
         self.status.setText(text)
-        self.status.setStyleSheet("color: %s;" % colour)
+        if self.status.property("state") != state:
+            self.status.setProperty("state", state)
+            st = self.status.style()
+            st.unpolish(self.status)
+            st.polish(self.status)
 
     def _on_test(self):
         base = self.backend.text().strip().rstrip("/")
@@ -954,7 +1310,7 @@ class SettingsDialog(QtWidgets.QDialog):
     def _on_clear_ws(self):
         old = old_workspaces(self._keep)
         if not old:
-            self.ws_info.setText("No old chat workspaces to clear.")
+            self.ws_info.setText("No old chat folders to delete.")
             self.ws_confirm.hide()
             return
         total = sum(n for _p, n in old)
@@ -974,7 +1330,7 @@ class SettingsDialog(QtWidgets.QDialog):
             self.ws_info.setText("Deleted %d; %d could not be deleted."
                                  % (removed, failed))
         else:
-            self.ws_info.setText("Deleted %d old chat workspace%s."
+            self.ws_info.setText("Deleted %d old chat folder%s."
                                  % (removed, "" if removed == 1 else "s"))
 
     def _on_save(self):
@@ -1054,7 +1410,12 @@ class SettingsDialog(QtWidgets.QDialog):
         QtCore.QTimer.singleShot(500, self.accept)
 
 
-def open_dialog(parent=None, keep_workspaces=()):
-    """Show the dialog. True when the user saved (the caller re-probes)."""
-    dlg = SettingsDialog(parent, keep_workspaces=keep_workspaces)
+def open_dialog(parent=None, keep_workspaces=(), page=None):
+    """Show the dialog. True when the user saved (the caller re-probes).
+
+    page: the page to open on: an index (0-4), a page objectName
+    ("SettingsPageEngine" ...) or a slot name ("settings.style",
+    "settings.updates" ...: the page that holds that row). Unknown values
+    open the page used last (C7)."""
+    dlg = SettingsDialog(parent, keep_workspaces=keep_workspaces, page=page)
     return bool(dlg.exec())      # QDialog.Accepted == 1

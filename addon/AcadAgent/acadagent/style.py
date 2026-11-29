@@ -97,6 +97,29 @@ def palette_is_dark(pal=None):
         return None
 
 
+# R1540-R1541 (H1): windows that fit the screen and the application
+# palette. The code is in ui_screen.py; these four wrappers are the names
+# every caller uses (contract INT-C2 / SPEC-ui C3).
+def fit_to_screen(w, width=None, height=None, margin=40, avail=None):
+    from . import ui_screen
+    return ui_screen.fit_to_screen(w, width, height, margin, avail)
+
+
+def atech_theme_active():
+    from . import ui_screen
+    return ui_screen.atech_theme_active()
+
+
+def apply_palette(m=None, app=None, force=False):
+    from . import ui_screen
+    return ui_screen.apply_palette(m, app, force)
+
+
+def restore_palette(app=None):
+    from . import ui_screen
+    return ui_screen.restore_palette(app)
+
+
 # ---------------------------------------------------------- theme choice
 # R306: Light / Dark / System, chosen in Atech's own Appearance panel and
 # kept in Atech's parameter group (never FreeCAD's View or MainWindow keys,
@@ -211,6 +234,7 @@ def apply_theme_choice(choice, reload=True):
             changed = True
     except Exception:                                  # noqa: BLE001
         return m
+    apply_palette(m)              # R1540 (H2): plain Qt text follows the mode
     if changed and reload:
         try:
             import FreeCADGui

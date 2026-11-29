@@ -283,7 +283,7 @@ class ElectricalSuite(QtWidgets.QDialog):
         super().__init__(parent)
         self.setObjectName("ElSuite")
         self.setWindowFlag(QtCore.Qt.WindowMaximizeButtonHint, True)
-        self.resize(1180, 800)
+        style.fit_to_screen(self, 1180, 800)       # R1541: fits 1280 x 720
         self._doc = doc
         self.r = None
         self.runner = None

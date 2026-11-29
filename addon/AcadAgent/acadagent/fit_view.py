@@ -90,7 +90,8 @@ class FitDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setObjectName("AtechFitTest")
         self.setWindowTitle("Fit test")
-        self.resize(600, 560)
+        from . import style
+        style.fit_to_screen(self, 600, 560)        # R1541
         self.home = home
         self.L = p2p_product.kit("p2p_fitlog")
         self.data = self.L.load(home)
@@ -150,12 +151,22 @@ class FitDialog(QtWidgets.QDialog):
         self.by.setDecimals(2)
         self.by.setValue(0.1)
         self.by.setSuffix(" mm")
+        # R1541 (S10): two rows, not one row of four controls, so the
+        # window fits a 1280 x 720 screen (one row needed 953 px).
+        # The longest fit name is about 60 characters: the box no longer
+        # takes that width; its list still shows the whole names.
+        self.what.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.what.setMinimumContentsLength(22)
+        self.what.view().setMinimumWidth(self.what.view().sizeHintForColumn(0) + 24)
         other = QtWidgets.QHBoxLayout()
         other.addWidget(self.what, 1)
-        other.addWidget(self.how)
-        other.addWidget(QtWidgets.QLabel("by about"))
-        other.addWidget(self.by)
+        other.addWidget(self.how, 1)
         form.addRow("A fit in something you printed", other)
+        by_row = QtWidgets.QHBoxLayout()
+        by_row.addWidget(self.by)
+        by_row.addStretch(1)
+        form.addRow("By about", by_row)
         v.addLayout(form)
 
         self.now = QtWidgets.QLabel()

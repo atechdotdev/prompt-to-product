@@ -325,7 +325,7 @@ def ExamplesDialog(parent=None, rows=None, on_start=None):   # noqa: N802
             self.setObjectName("ExamplesGallery")
             self.setWindowTitle("Examples")
             self.setAccessibleName("Examples")
-            self.resize(1040, 760)
+            style.fit_to_screen(self, 1040, 760)   # R1541: fits 1280 x 720
             self.rows = entries() if rows is None else rows
             self.chosen = None
             self.category = None

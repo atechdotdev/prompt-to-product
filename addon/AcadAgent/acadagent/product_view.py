@@ -211,7 +211,7 @@ class MakeIt(QtWidgets.QDialog):
         super().__init__(parent)
         self.setObjectName("MakeIt")
         self.setWindowFlag(QtCore.Qt.WindowMaximizeButtonHint, True)
-        self.resize(940, 860)
+        style.fit_to_screen(self, 940, 860)        # R1541: fits 1280 x 720
         self._doc = doc
         self.f = None
         self._dlgs = []
@@ -430,7 +430,7 @@ class AssemblyDialog(QtWidgets.QDialog):
     def __init__(self, f, parent=None):
         super().__init__(parent)
         self.setWindowTitle("%s – assembly" % f.get("project", "Product"))
-        self.resize(640, 720)
+        style.fit_to_screen(self, 640, 720)
         lay = QtWidgets.QVBoxLayout(self)
         br = QtWidgets.QTextBrowser()
         br.setOpenExternalLinks(True)

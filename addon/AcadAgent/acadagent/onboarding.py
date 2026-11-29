@@ -210,7 +210,7 @@ class GuideDialog(QtWidgets.QDialog):
         self.setObjectName("Guide")
         self.setWindowTitle("Getting started – %s" % style.PRODUCT)
         self.setAccessibleName("Getting started guide")
-        self.resize(900, 600)
+        style.fit_to_screen(self, 900, 600)        # R1541
         self._on_start = on_start
         self.steps = steps()
         root = QtWidgets.QHBoxLayout(self)

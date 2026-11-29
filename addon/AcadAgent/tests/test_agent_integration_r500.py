@@ -650,7 +650,7 @@ class TestR503Settings(tcr.Base):
         finally:
             shell.appearance_panel = saved
         self.assertIs(dlg.appearance, made[0])
-        self.assertIs(dlg.appearance.parent(), dlg)
+        self.assertIs(dlg.appearance.window(), dlg)
 
         def boom(parent=None):
             raise RuntimeError("no viewport")

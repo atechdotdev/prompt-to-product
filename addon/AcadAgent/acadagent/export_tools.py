@@ -2005,7 +2005,8 @@ def ExportDialog(parent=None, doc_fn=_active_doc, selection_fn=_selected,
     d.btn_check.clicked.connect(check)
     d.btn_export.clicked.connect(do_export)
     d.options, d.check, d.do_export = options, check, do_export
-    d.resize(620, 420)
+    from . import style
+    style.fit_to_screen(d, 620, 420)                    # R1541
     return d
 
 
@@ -2150,7 +2151,8 @@ def BomDialog(parent=None, doc_fn=_active_doc, save_name=None):
         return p
     save.clicked.connect(do_save)
     d.save_csv = do_save
-    d.resize(640, 420)
+    from . import style
+    style.fit_to_screen(d, 640, 420)                    # R1541
     return d
 
 

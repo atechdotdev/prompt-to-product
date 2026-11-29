@@ -6188,6 +6188,7 @@ def _tick():
 
 def restyle():
     """Re-read the mode and repaint every surface we own."""
+    style.apply_palette()          # R1540 (H3): only while an Atech theme is on
     if not _S:
         return
     mw = _mw()

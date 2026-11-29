@@ -3,9 +3,10 @@
 ONE template, TWO outputs. The stylesheet this replaces was maintained by
 hand and said so in its own header:
 
-    "Palette is the one already in acadagent/theme.py. One palette, two
-     files, kept in sync by being written down in exactly one place: here
-     and there with the same literals. If you change a colour, change both."
+    "Palette is the one already in the addon's own Python palette. One
+     palette, two files, kept in sync by being written down in exactly one
+     place: here and there with the same literals. If you change a colour,
+     change both."
 
 Two files holding the same literals, kept in sync by remembering to, is not
 a single source of truth — it is two sources that currently agree. Adding a
@@ -33,9 +34,10 @@ TEMPLATE = """\
  * DO NOT EDIT: the next build overwrites it. Change brand/tokens.py.
  *
  * Applied via the MainWindow/StyleSheet preference, seeded by
- * branding/assets/atech_user_template.cfg on first run. The dock-scoped
- * sheet in addon/AcadAgent/acadagent/theme.py remains the fallback for a
- * stock FreeCAD.
+ * branding/assets/atech_user_template.cfg on first run. The addon's own
+ * widgets carry their own sheets on top (addon/AcadAgent/acadagent/style.py,
+ * a copy of the same tokens); plain Qt text that no sheet names follows the
+ * application palette the addon sets from the same tokens.
  *
  * Palette for this mode, ported from the atech.dev frontend:
  *
@@ -59,8 +61,30 @@ QDialog {{
     color: {text};
 }}
 
+/* R1540: Qt does not pass "color" from a QDialog rule down to its labels,
+   so plain form labels and check boxes kept Qt's default black: 1.11:1 on
+   the dark base (MEASURED). Named here, they take the theme's text. */
+QLabel,
+QCheckBox,
+QRadioButton,
+QGroupBox,
+QGroupBox::title,
+QToolBox,
+QAbstractButton[flat="true"] {{
+    color: {text};
+}}
+
+QLabel:disabled,
+QCheckBox:disabled,
+QRadioButton:disabled,
+QGroupBox:disabled {{
+    color: {dim};
+}}
+
+/* ONE family name: a QSS family list does not fall through on this Qt
+   (MEASURED, acadagent/style.py _pick). */
 QWidget {{
-    font-family: {font_body};
+    font-family: '{font_ui}';
 }}
 
 QMenuBar {{
@@ -230,7 +254,7 @@ QComboBox {{
     background: {input_bg};
     color: {text};
     border: 1px solid {input_border};
-    border-radius: 5px;
+    border-radius: 8px;
     padding: 5px 8px;
     selection-background-color: {accent};
     selection-color: {btn_text};
@@ -245,6 +269,26 @@ Gui--QuantitySpinBox:focus,
 Gui--IntSpinBox:focus,
 QComboBox:focus {{
     border-color: {accent};
+}}
+
+/* R1540 (P1-9): the combo's own drop-down, so no native bevel is drawn
+   beside the rounded box. Upstream's arrow images, as for the spin boxes. */
+QComboBox {{
+    padding: 4px 10px;
+}}
+
+QComboBox::drop-down {{
+    subcontrol-origin: padding;
+    subcontrol-position: center right;
+    width: 24px;
+    border: none;
+    background: transparent;
+}}
+
+QComboBox::down-arrow {{
+    image: url(qss:images_classic/arrow-down-{arrow_icon}.svg);
+    width: 10px;
+    height: 10px;
 }}
 
 /* Spin boxes, FreeCAD's unit-aware ones included (every number in a task
@@ -331,12 +375,18 @@ QComboBox QAbstractItemView {{
 }}
 
 /* -------------------------------------------------------------- buttons */
+/* R1540: rounded 8 px, not a pill. FreeCAD's own panels have buttons of
+   many heights and a pill needs a known height, so there is no max-height
+   either. The default button is the one black (light) / white (dark) main
+   action; the focus ring is 2 px accent with 1 px less padding, so the box
+   keeps its size. */
 QPushButton {{
     background: {panel};
     color: {text};
     border: 1px solid {line_strong};
-    border-radius: 5px;
-    padding: 6px 14px;
+    border-radius: 8px;
+    padding: 0 14px;
+    min-height: 30px;
 }}
 
 QPushButton:hover {{
@@ -344,7 +394,7 @@ QPushButton:hover {{
 }}
 
 QPushButton:pressed {{
-    background: {sunken};
+    background: {line};
 }}
 
 QPushButton:default {{
@@ -355,6 +405,12 @@ QPushButton:default {{
 
 QPushButton:default:hover {{
     background: {btn_bg_hover};
+    border-color: {btn_bg_hover};
+}}
+
+QPushButton:focus {{
+    border: 2px solid {accent};
+    padding: 0 13px;
 }}
 
 QPushButton:disabled {{
@@ -851,7 +907,7 @@ def render(mode):
         arrow_icon=ARROW_ICON[mode],
         overlay_icon=OVERLAY_ICON[mode],
         icons_color=ICONS_COLOR[mode],
-        font_body=tokens.FONT_STACK_BODY,
+        font_ui=tokens.FONT_BODY,
         font_display=tokens.FONT_STACK_DISPLAY,
         font_mono=tokens.FONT_STACK_MONO,
         **p)

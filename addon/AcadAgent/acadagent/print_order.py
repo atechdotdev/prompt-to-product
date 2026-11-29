@@ -264,12 +264,28 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
     shop.quote (the price line), in a thread unless `background` is
     False."""
     from PySide6 import QtCore, QtWidgets
+    from . import style
 
     opener = opener or shop.open_url
     revealer = revealer or reveal
     doc = doc_fn()
     d = export_tools._tool_dialog(QtWidgets.QDialog, parent, "Get it made by Atech")
-    lay = QtWidgets.QVBoxLayout(d)
+    # R1541 (S9): the body scrolls, so the window fits a 1280 x 720 screen
+    # (the voucher table and the form needed 767 px).
+    outer = QtWidgets.QVBoxLayout(d)
+    outer.setContentsMargins(0, 0, 0, 0)
+    d.scroll = QtWidgets.QScrollArea(d)
+    d.scroll.setObjectName("OrderScroll")
+    d.scroll.setWidgetResizable(True)
+    d.scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+    d.scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+    d.body = QtWidgets.QWidget()
+    d.body.setObjectName("OrderBody")
+    d.scroll.setWidget(d.body)
+    d.scroll.viewport().setAutoFillBackground(False)
+    d.body.setAutoFillBackground(False)
+    outer.addWidget(d.scroll)
+    lay = QtWidgets.QVBoxLayout(d.body)
     lay.setContentsMargins(20, 18, 20, 18)
     lay.setSpacing(8)
     t = QtWidgets.QLabel("Get it made by Atech", d)
@@ -445,9 +461,10 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         comes in after the window opens), so nothing overlaps."""
         lay.activate()
         need = lay.totalHeightForWidth(d.width()) if lay.hasHeightForWidth() \
-            else d.sizeHint().height()
+            else d.body.sizeHint().height()
         if d.height() < need:
-            d.resize(d.width(), min(900, need))
+            # R1541: never taller than the screen; the body scrolls
+            style.fit_to_screen(d, d.width(), min(900, need))
 
     def show_price(url):
         if url != cart_url(o, d.with_prints.isChecked()):
@@ -581,6 +598,6 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         d.fewer.clicked.connect(lambda _=False: export_tools._guard(fewer))
     sync_cart()
     d.add_to_cart, d.send_prints, d.ask_split, d.ask_fewer = add_to_cart, send_prints, split, fewer
-    d.resize(620, 640)
+    style.fit_to_screen(d, 620, 640)                    # R1541
     fit_height()
     return d
