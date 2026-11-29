@@ -403,7 +403,16 @@ class MakeIt(QtWidgets.QDialog):
                                                             wiring_pdf)
             out[os.path.join("electrical", "electrical-report.pdf")] = (
                 "the electrical report to print", report)
+        try:                                            # R1520: one drawing sheet per part
+            from . import drawing
+            out.update(drawing.pack_extra(doc, self.f["project"], progress=self._draw_note))
+        except Exception as exc:                        # noqa: BLE001
+            _log("drawings: %r" % (exc,))
         return out
+
+    def _draw_note(self, text):
+        self.note.setText(text)
+        QtWidgets.QApplication.processEvents(QtCore.QEventLoop.ExcludeUserInputEvents)
 
     def make_pack(self):
         if not self.f or not self.f.get("built"):

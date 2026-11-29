@@ -809,6 +809,20 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
         files.append(("parts/", "one STL per part, and the STEP file to edit in any CAD"))
     except ValueError as exc:
         notes.append("No part files: %s" % exc)
+    # R1520: one drawing sheet per part (views, sizes, holes)
+    say("Drawing the parts...")
+    try:
+        from . import drawing
+        dr = drawing.write_sheets(drawing.parts(doc), os.path.join(folder, "drawings"), title,
+                                  budget_s=drawing.DRAW_BUDGET_S, progress=say)
+        if dr["written"]:
+            files.append(("drawings/", "one drawing sheet per part: three views, sizes and holes"))
+        left = [lab for lab, _why in dr["skipped"]]
+        if left:
+            notes.append("No drawing sheet for %s%s." % (", ".join(left[:5]), (
+                " and %d more" % (len(left) - 5)) if len(left) > 5 else ""))
+    except Exception as exc:                              # noqa: BLE001
+        _log("drawings: %r" % (exc,))
 
     plates, print_ready = None, None
     if slice_plates:

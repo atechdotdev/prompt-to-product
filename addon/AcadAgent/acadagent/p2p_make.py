@@ -90,6 +90,11 @@ def make(doc, prompt=None, out=None, extra_files=True):
                 wiring_view.export_wiring(w, p)
             extra[os.path.join("electrical", "wiring.pdf")] = ("the wiring diagram",
                                                                wiring_pdf)
+        try:                                          # R1520: one drawing sheet per part
+            from acadagent import drawing
+            extra.update(drawing.pack_extra(doc, f["project"], budget_s=drawing.DRAW_BUDGET_S))
+        except Exception as exc:                      # noqa: BLE001
+            sys.stderr.write("p2p_make: no drawings: %r\n" % (exc,))
     files = product.write_pack(f, folder, extra=extra)
     return folder, files, f.get("p2p_status") or {}
 
