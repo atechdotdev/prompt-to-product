@@ -2,7 +2,26 @@
 import os
 import sys
 
-__version__ = "0.1.0"
+def _read_version():
+    """The release version (R1452): the one line of the VERSION file. The
+    builds copy the repository's VERSION into Mod/AcadAgent/VERSION, next to
+    this package; a checkout has it at the repository root. Lines that are
+    empty or start with "#" do not count. Neither file: "0.0.0+unknown"."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(here, "..", "VERSION"),                  # shipped: Mod/AcadAgent/VERSION
+              os.path.join(here, "..", "..", "..", "VERSION")):     # a checkout: R/VERSION
+        try:
+            with open(p, encoding="utf-8") as fh:
+                lines = [ln.strip() for ln in fh
+                         if ln.strip() and not ln.lstrip().startswith("#")]
+            if len(lines) == 1:
+                return lines[0]
+        except OSError:
+            continue
+    return "0.0.0+unknown"
+
+
+__version__ = _read_version()
 PRODUCT = "Prompt2Product"
 
 

@@ -23,10 +23,10 @@ drives. Every build now checks that its gears mesh:
 | ![The left track: sprocket, idler, road wheels and the toothed belt](rc_tank_track_side.jpg) | ![The sprocket's teeth in the belt's teeth](rc_tank_track_sprocket.jpg) |
 
 All three in one go:
-[download the repository as a ZIP](https://github.com/atechdotdev/atech-atelier/archive/refs/heads/main.zip)
+[download the repository as a ZIP](https://github.com/atechdotdev/prompt-to-product/archive/refs/heads/main.zip)
 and open `docs/videos`, or with git:
 
 ```sh
-git clone --depth 1 https://github.com/atechdotdev/atech-atelier.git
+git clone --depth 1 https://github.com/atechdotdev/prompt-to-product.git
 open prompt-to-product/docs/videos
 ```

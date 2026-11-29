@@ -39,8 +39,8 @@
 #                      built and verified, the repack is CANNOT DETERMINE
 #                      (exit 3).
 #   ATECH_UPDATE_INFO  AppImage update information for appimagetool -u.
-#                      Unset: the GitHub Releases channel of the PROPOSED
-#                      public repo (ADR-006), embedded only when this
+#                      Unset: the GitHub Releases channel of the
+#                      public repository, embedded only when this
 #                      appimagetool accepts -u. Set to "" to embed none.
 #   ATECH_APPIMAGE_RUNTIME  local type-2 runtime file for appimagetool
 #                      --runtime-file (sha256 recorded in ATECH_CHANGES).
@@ -80,8 +80,8 @@ DEV_UNLICENSED=0
 APP_ID="dev.atech.Prompt2Product"            # ADR-006
 PRODUCT="Prompt2Product"               # ADR-005
 DOC_NAME="prompt2product"              # usr/share/doc/<DOC_NAME>/
-GH_OWNER="atechdotdev"                # PROPOSED public repo (ADR-006)
-GH_REPO="prompt2product"   # the GitHub repo keeps its name
+GH_OWNER="atechdotdev"                # the public repository
+GH_REPO="prompt-to-product"
 DEFAULT_UPDATE_INFO="gh-releases-zsync|$GH_OWNER|$GH_REPO|latest|Prompt2Product-*x86_64.AppImage.zsync"
 
 while [[ $# -gt 0 ]]; do
@@ -296,6 +296,7 @@ tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
     --exclude='.*_cache' --exclude='*.pyc' -cf - AcadAgent \
   | tar -C "$ROOT/usr/Mod" -xf -
 say "addon bundled" "usr/Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l) py files, no tests/caches)"
+install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)
 
 # ------------------------------------------------- 3a. the module library (R07)
 # The Modules tab, the New Project menu and the agent's seating rules need the
@@ -594,14 +595,14 @@ Source distributed with this release
   The complete corresponding source of every copyleft (GPL, LGPL, MPL, EPL)
   component in this image is published next to this AppImage, on the same
   release page it is downloaded from:
-    https://github.com/atechdotdev/prompt2product/releases/tag/v$VERSION
+    https://github.com/$GH_OWNER/$GH_REPO/releases/tag/v$VERSION
   Files there: freecad_source_1.1.3.tar.gz (FreeCAD's own source archive),
   copyleft-sources-part*.tar (each bundled copyleft package's upstream
   source plus its conda-forge recipe and patches), the AppImage runtime's
   sources (type2-runtime, libfuse, squashfuse), SOURCES.md (what is where,
   with sha256 of every file) and SHA256SUMS-source. Atech's own source is
   the release's "Source code" archive and the repository
-  https://github.com/atechdotdev/prompt2product at tag v$VERSION.
+  https://github.com/$GH_OWNER/$GH_REPO at tag v$VERSION.
 
 FreeCAD
   The FreeCAD part of this image is the official release, with FreeCAD's

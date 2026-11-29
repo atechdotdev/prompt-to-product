@@ -84,7 +84,7 @@ when written, its `.zsync`) and re-checks it.
 | variable | effect |
 |---|---|
 | `APPIMAGETOOL` | path to appimagetool (else `PATH`). Absent: exit 3, CANNOT DETERMINE |
-| `ATECH_UPDATE_INFO` | unset: `gh-releases-zsync\|atechdotdev\|prompt2product\|latest\|Prompt2Product-*x86_64.AppImage.zsync` (the **proposed** public repo, ADR-006), embedded only when this appimagetool lists `-u`; set to another value to override; set empty for none |
+| `ATECH_UPDATE_INFO` | unset: `gh-releases-zsync\|atechdotdev\|prompt-to-product\|latest\|Prompt2Product-*x86_64.AppImage.zsync` (the public repository), embedded only when this appimagetool lists `-u`; set to another value to override; set empty for none |
 | `ATECH_SIGN_KEY` | empty (default): unsigned, and the build prints `SKIPPED: unsigned image`. Set: `appimagetool --sign --sign-key <id>` |
 | `ATECH_SCREENSHOT_URLS` | space-separated `https://…png\|jpg` for the AppStream `<screenshots>`; empty: a `SCREENSHOTS: PLACEHOLDER` comment and a WARN line |
 | `ATECH_SOURCE_CONTACT` | written-offer contact in `SOURCE_OFFER.txt` |

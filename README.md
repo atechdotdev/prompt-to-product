@@ -27,7 +27,7 @@
   <a href="#common-questions">Common questions</a> ·
   <a href="https://discord.gg/B6kuhUW27S">Discord</a> ·
   <a href="mailto:hello@atech.dev">hello@atech.dev</a> ·
-  <a href="https://atech.dev/atelier">What it makes</a> ·
+  <a href="https://github.com/atechdotdev/prompt-to-product/releases/latest">Download</a> ·
   <a href="https://atech.dev/community">Community builds</a> ·
   <a href="https://atech.dev">atech.dev</a>
 </p>
@@ -104,7 +104,7 @@ one command, and nothing is installed system-wide.
 > inside Prompt2Product is FreeCAD's official release with its program files
 > unmodified, and the complete source of FreeCAD and of every copyleft library
 > it bundles is published on each
-> [release page](https://github.com/atechdotdev/prompt2product/releases).
+> [release page](https://github.com/atechdotdev/prompt-to-product/releases).
 
 **Status: a preview.** The latest release is 0.1.3: Simulate, starter
 projects, assembly videos, gears that mesh, and the Sesame walker. Expect
@@ -186,7 +186,7 @@ open with **Section view** (Shift+S).
 One command, on macOS or Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt2product/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt-to-product/main/install.sh | bash
 ```
 
 It finds the newest release for your computer, downloads it and that
@@ -216,7 +216,7 @@ must have `SHA256SUMS` next to it), `--uninstall`, `--help`.
   (<https://code.claude.com/docs/en/setup>) for which plans do.
   Or, instead, **Codex** (OpenAI) or the **Cursor CLI**: see
   [Use Codex or Cursor instead](#use-codex-or-cursor-instead-optional).
-- Linux only: **FUSE** to run AppImages directly (most desktops have it;
+- Linux only: **FUSE 3** to run AppImages directly (most desktops have it;
   the installer tells you if not), and optionally **bubblewrap** (`bwrap`)
   for the design sandbox (see below). On Debian/Ubuntu:
   `sudo apt install bubblewrap`.
@@ -230,7 +230,7 @@ script can still reach.
 
 ### Download by hand
 
-From the [Releases page](https://github.com/atechdotdev/prompt2product/releases),
+From the [Releases page](https://github.com/atechdotdev/prompt-to-product/releases),
 download the file for your computer and `SHA256SUMS`:
 
 | computer | file |
@@ -258,9 +258,11 @@ the app's signature.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x Atech*-x86_64.AppImage
-./Atech*-x86_64.AppImage
+chmod +x Prompt2Product-*-x86_64.AppImage
+./Prompt2Product-*-x86_64.AppImage
 ```
+
+(For 0.1.3 and earlier the file is called `AtechAtelier-<version>-x86_64.AppImage`.)
 
 Prompt2Product opens on its own workbench. The sidebar has a project picker at the
 top (open, recent and new projects), then **3D CAD** (the chat with the agent)
@@ -280,8 +282,8 @@ The installer recommended on Anthropic's setup page
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-It puts the `claude` command in `~/.local/bin/claude`, the first place Atech
-AI CAD looks (on macOS too; Homebrew's `/opt/homebrew/bin/claude` and the
+It puts the `claude` command in `~/.local/bin/claude`, the first place
+Prompt2Product looks (on macOS too; Homebrew's `/opt/homebrew/bin/claude` and the
 common Node installs are also found). Check that it works:
 
 ```bash
@@ -405,9 +407,9 @@ so send) files outside the chat's folder; see
 [Use Codex or Cursor instead](#use-codex-or-cursor-instead-optional). Their
 own conversation history is kept under `~/.codex/` or `~/.cursor/`.
 
-**Stored on your computer** (Linux paths; on macOS, `~/.local/share/Atech AI
-CAD/` is `~/Library/Application Support/Prompt2Product/`, `~/.config/Atech AI
-CAD/` is `~/Library/Preferences/Prompt2Product/`, and the cache is under
+**Stored on your computer** (Linux paths; on macOS,
+`~/.local/share/Prompt2Product/` is `~/Library/Application Support/Prompt2Product/`,
+`~/.config/Prompt2Product/` is `~/Library/Preferences/Prompt2Product/`, and the cache is under
 `~/Library/Caches/`):
 
 | what | where |
@@ -487,7 +489,7 @@ Join the [Atech Discord](https://discord.gg/B6kuhUW27S) to meet other Atech
 builders, show what you made and get help. You can always mail anyone on the
 team (see [atech.dev](https://atech.dev)), or write to
 [hello@atech.dev](mailto:hello@atech.dev). Bugs and feature requests are also
-welcome as [GitHub issues](https://github.com/atechdotdev/prompt2product/issues).
+welcome as [GitHub issues](https://github.com/atechdotdev/prompt-to-product/issues).
 
 ## Troubleshooting
 
@@ -499,15 +501,16 @@ the app's signature, and the app then opens normally.
 
 **macOS: "Terminal would like to manage apps" or "Operation not permitted"
 while installing or updating.** macOS protects installed apps. Allow it once
-(*System Settings → Privacy & Security → App Management*), or quit Atech AI
-CAD and run the installer again.
+(*System Settings → Privacy & Security → App Management*), or quit
+Prompt2Product and run the installer again.
 
 **"Permission denied" when starting.** Run `chmod +x` on the file (see
 above).
 
-**"AppImages require FUSE to run" / `libfuse.so.2` not found.** Install FUSE 2
-from your distribution (Ubuntu 24.04: `sudo apt install libfuse2t64`; Ubuntu
-22.04: `sudo apt install libfuse2`), or run without FUSE:
+**"No suitable fusermount binary found" or "Cannot mount AppImage".** The app
+needs FUSE to start directly. Install FUSE 3 (Debian and Ubuntu:
+`sudo apt install fuse3`; Fedora: `sudo dnf install fuse3`; Arch:
+`sudo pacman -S fuse3`), or start it without FUSE:
 
 ```bash
 ./Prompt2Product-*-x86_64.AppImage --appimage-extract-and-run
@@ -573,14 +576,14 @@ inside the AppImage; to browse it without running the app, run
 **Source code.** Atech's own source is this repository. The complete
 corresponding source of FreeCAD and of every bundled copyleft (GPL, LGPL, MPL,
 EPL) library is attached to each
-[release](https://github.com/atechdotdev/prompt2product/releases):
+[release](https://github.com/atechdotdev/prompt-to-product/releases):
 `freecad_source_<version>.tar.gz`, the `copyleft-sources-*.tar` files (each
 library's upstream source plus its build recipe and patches) and `SOURCES.md`,
 which says what is where.
 
-Claude Code is a proprietary Anthropic product. It is **not** part of Atech
-AI CAD: the app runs the copy you installed, under Anthropic's terms. Atech
-AI CAD is not endorsed by or affiliated with Anthropic.
+Claude Code is a proprietary Anthropic product. It is **not** part of
+Prompt2Product: the app runs the copy you installed, under Anthropic's terms.
+Prompt2Product is not endorsed by or affiliated with Anthropic.
 
 The FreeCAD logo is a registered trademark (Benelux) of the FreeCAD Project
 Association AISBL (FPA), which holds the rights over commercial use of the
@@ -589,8 +592,8 @@ FreeCAD wordmark (top of this page, from the FPA's logo kit) only to say that
 Prompt2Product is built on FreeCAD and to link to freecad.org, as the FPA's
 [brand guidelines](https://fpa.freecad.org/handbook/process/logo.html) and
 FreeCAD's [licence page](https://wiki.freecad.org/License) allow. It is not
-Atech's logo. These licences do not grant any right to use the names "Atech" or "Atech
-AI CAD" or the Atech logos except to describe where the software comes from.
+Atech's logo. These licences do not grant any right to use the names "Atech" or
+"Prompt2Product" or the Atech logos except to describe where the software comes from.
 
 ## Credits
 

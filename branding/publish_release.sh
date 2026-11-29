@@ -8,10 +8,9 @@
 #   branding/publish_release.sh [--dist DIR] --execute  # really publish
 #
 # --execute additionally requires ATECH_PUBLISH_CONFIRM to equal the target
-# repository ("atechdotdev/prompt2product"), so a stray flag cannot publish.
+# repository ("atechdotdev/prompt-to-product"), so a stray flag cannot publish.
 # Publishing is an OUTWARD action: the owner decides when, and to which repo.
-# The repo name is the PROPOSED one from ADR-006 and does not exist until the
-# owner creates it; this script never creates a repository.
+# This is the public repository. This script never creates a repository.
 #
 # What it checks before printing or running anything:
 #   - dist/Prompt2Product-<VERSION>-x86_64.AppImage exists and is not a stub
@@ -20,7 +19,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$HERE/.." && pwd)"
-GH_REPO="atechdotdev/prompt2product"
+GH_REPO="atechdotdev/prompt-to-product"
 DIST="$REPO_DIR/dist"
 EXECUTE=0
 while [[ $# -gt 0 ]]; do

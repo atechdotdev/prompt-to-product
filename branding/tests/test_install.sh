@@ -7,14 +7,22 @@
 #   2. a file whose sha256 differs from SHA256SUMS is refused, nothing installed;
 #   3. a file SHA256SUMS does not list is refused;
 #   4. macOS: an app whose signature no longer verifies is refused;
-#   5. --uninstall removes what 1 installed.
+#   5. --uninstall removes what 1 installed, and its note names the real
+#      folders (no "<app name>" placeholder; ~/.config/acadagent, R1453);
+#   6. macOS: a disk image of 0.1.3 or earlier (the app under its earlier
+#      bundle id) installs, and one with a foreign id is refused (R1451).
+#      On Linux this runs against simulated macOS tools (hdiutil, codesign,
+#      ditto, PlistBuddy, uname), so the selection logic is checked here too;
+#      the macOS CI job runs it with the real tools.
 #
 # The stand-in on macOS is a real disk image holding a tiny ad-hoc-signed
 # "Prompt2Product.app" (bundle id dev.atech.Prompt2Product); on Linux a shell script
 # named like the AppImage. No network, no Claude Code (--no-claude).
+# ATECH_INSTALL_SH=<path> runs the cases against another install.sh (sabotage:
+# an older one must fail cases 5b and 6).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-INSTALL="$(cd "$HERE/../.." && pwd)/install.sh"
+INSTALL="${ATECH_INSTALL_SH:-$(cd "$HERE/../.." && pwd)/install.sh}"
 T="$(mktemp -d "${TMPDIR:-/tmp}/atech-install-test.XXXXXX")"
 T="$(cd "$T" && pwd -P)"
 trap 'rm -rf "$T"' EXIT
@@ -136,10 +144,79 @@ if [[ "$(uname -s)" == Darwin ]]; then
 fi
 
 # 5. uninstall
-if bash "$INSTALL" --uninstall --dir "$DEST" --yes >/dev/null 2>&1 && [[ ! -e "$INSTALLED" ]]; then
+if out="$(bash "$INSTALL" --uninstall --dir "$DEST" --yes 2>&1)" && [[ ! -e "$INSTALLED" ]]; then
   ok "uninstalls"
 else
   bad "uninstall left $INSTALLED"
+fi
+# 5b. the note names the real folders (R1453). The patterns leave out the
+# leading "~": a quoted word that starts with "~/" is shellcheck SC2088, a
+# warning, and CI runs shellcheck -S warning on this file and on install.sh.
+uninstall_note_ok() {  # <uninstall output> <the data folder it must name>
+  if grep -qF "<app name>" <<<"$1"; then
+    bad "the uninstall note still has a placeholder: $1"
+  elif grep -qF "/.config/acadagent" <<<"$1" && grep -qF "$2" <<<"$1"; then
+    ok "the uninstall note names the data folder and ~/.config/acadagent"
+  else
+    bad "the uninstall note does not name $2 and ~/.config/acadagent: $1"
+  fi
+}
+if [[ "$(uname -s)" == Darwin ]]; then
+  uninstall_note_ok "$out" "/Library/Application Support/Prompt2Product"
+else
+  uninstall_note_ok "$out" "$HOME/.local/share/Prompt2Product"
+fi
+
+# 6. macOS: the disk image of an earlier release (its app has the earlier
+# bundle id) installs; a foreign id is refused (R1451).
+mac_id_cases() {  # <installer> <command that makes a disk image: <stage dir> <out file>>
+  local inst="$1" mkimg="$2" old="AtechAtelier-0.1.3-macOS-arm64.dmg" o
+  mkdir -p "$T/m6/old" "$T/m6/foreign" "$T/m6/rel"
+  make_app "$T/m6/old" old "Atech Atelier" dev.atech.Atelier
+  make_app "$T/m6/foreign" foreign "Prompt2Product" com.example.other
+  "$mkimg" "$T/m6/old" "$T/m6/rel/$old"
+  "$mkimg" "$T/m6/foreign" "$T/m6/rel/foreign-$old"
+  ( cd "$T/m6/rel" && sum "$old" "foreign-$old" > SHA256SUMS )
+  if o="$(bash "$inst" --file "$T/m6/rel/$old" --dir "$T/m6/dest" --no-claude 2>&1)" \
+     && [[ -e "$T/m6/dest/Atech Atelier.app" ]]; then
+    ok "installs a 0.1.3 disk image (earlier bundle id)"
+  else
+    bad "a 0.1.3 disk image was refused: $o"
+  fi
+  if o="$(bash "$inst" --file "$T/m6/rel/foreign-$old" --dir "$T/m6/dest-f" --no-claude 2>&1)"; then
+    bad "an app with a foreign bundle id was installed"
+  else
+    grep -q "holds no" <<<"$o" && [[ ! -e "$T/m6/dest-f/Prompt2Product.app" ]] \
+      && ok "refuses a disk image whose app has a foreign bundle id" || bad "foreign id: wrong refusal: $o"
+  fi
+}
+if [[ "$(uname -s)" == Darwin ]]; then
+  mk_dmg() { hdiutil create -quiet -volname "Prompt2Product" -srcfolder "$1" -fs HFS+ -format UDZO "$2"; }
+  if [[ "$(uname -m)" == arm64 ]]; then
+    mac_id_cases "$INSTALL" mk_dmg
+  else
+    echo "  skip  case 6 uses an arm64 file name; this Mac is $(uname -m)"
+  fi
+else
+  # Simulated macOS: a "disk image" is a tar of the stage folder, and the
+  # small scripts below stand in for the macOS tools. bundle_id() calls
+  # PlistBuddy by its absolute path, so the run uses a copy of the installer
+  # with only that path changed.
+  S="$T/simbin"; mkdir -p "$S"
+  printf '%s\n' '#!/bin/sh' 'case "$1" in -m) echo arm64 ;; *) echo Darwin ;; esac' > "$S/uname"
+  printf '%s\n' '#!/bin/sh' '[ "$1" = attach ] || exit 0' \
+    'while [ $# -gt 1 ]; do [ "$1" = -mountpoint ] && mnt="$2"; shift; done' \
+    'tar -xf "$1" -C "$mnt"' > "$S/hdiutil"
+  printf '%s\n' '#!/bin/sh' 'exit 0' > "$S/codesign"
+  printf '%s\n' '#!/bin/sh' 'cp -R "$1" "$2"' > "$S/ditto"
+  printf '%s\n' '#!/bin/sh' \
+    "tr -d '\\n' < \"\$3\" | sed -n 's|.*<key>CFBundleIdentifier</key>[[:space:]]*<string>\\([^<]*\\)</string>.*|\\1|p'" \
+    > "$S/PlistBuddy"
+  chmod +x "$S"/*
+  sed "s|/usr/libexec/PlistBuddy|$S/PlistBuddy|" "$INSTALL" > "$T/install-sim.sh"
+  mk_tar() { tar -C "$1" -cf "$2" .; }
+  echo "simulated macOS:"
+  PATH="$S:$PATH" mac_id_cases "$T/install-sim.sh" mk_tar
 fi
 
 if [[ "$fails" -eq 0 ]]; then echo "INSTALL_TESTS_OK"; else echo "INSTALL_TESTS_FAILED ($fails)"; exit 1; fi

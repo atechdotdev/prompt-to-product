@@ -77,6 +77,7 @@ DEV_UNLICENSED=0
 APP_ID="dev.atech.Prompt2Product"
 PRODUCT="Prompt2Product"
 DOC_NAME="prompt2product"
+GH_REPO_URL="https://github.com/atechdotdev/prompt-to-product"   # the public repository
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -300,6 +301,7 @@ tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
     --exclude='.*_cache' --exclude='*.pyc' --exclude='.DS_Store' -cf - AcadAgent \
   | tar -C "$RES/Mod" -xf -
 say "addon bundled" "Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l | tr -d ' ') py files, no tests/caches)"
+install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)
 
 mkdir -p "$AA/projects" "$AA/data/models/stl" "$AA/data/models/glb" "$AA/docs"
 install -m 0644 "$REPO/projects/atech_ports.py" "$REPO/projects/atech_modules.py" \
@@ -475,10 +477,10 @@ and licences is in Contents/Resources/share/doc/FreeCAD/, and CREDITS.md
 Source distributed with this release
   The complete corresponding source of the copyleft components is published
   on the release page this disk image is downloaded from:
-    https://github.com/atechdotdev/prompt2product/releases/tag/v$VERSION
+    $GH_REPO_URL/releases/tag/v$VERSION
   including FreeCAD's own source archive (freecad_source_$FREECAD_TAG.tar.gz).
   Atech's own source is the release's "Source code" archive and the
-  repository https://github.com/atechdotdev/prompt2product at tag v$VERSION.
+  repository $GH_REPO_URL at tag v$VERSION.
 
 FreeCAD
   The FreeCAD part of this application is the official macOS release, with

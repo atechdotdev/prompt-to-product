@@ -27,9 +27,6 @@
 # Values marked TODO-VERIFY were not measurable when this file was written
 # (no network access). The "Refuse unverified pins" step fails the job while
 # any remain, so a release cannot be built on a guessed checksum.
-#
-# Copied from tools/release/public/release.yml in the private source
-# repository by tools/release/export_public.sh. Edit it there, not here.
 name: release
 
 on:

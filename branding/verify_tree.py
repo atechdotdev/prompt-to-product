@@ -35,7 +35,7 @@ OLD_NAMES = ("Atech Studio", "atech-studio", "dev.atech.Studio", "AtechStudio",
              "Atech Atelier", "dev.atech.Atelier", "AtechAtelier",
              "Prompt To Product", "prompt-to-product", "PromptToProduct")
 #: File names only: "atech-atelier" was the GitHub repo's name until
-#: 2026-11-16 (now atechdotdev/prompt2product, which redirects from it).
+#: 2026-11-16 (now atechdotdev/prompt-to-product, which redirects from it).
 OLD_FILE_NAMES = OLD_NAMES + ("atech-atelier",)
 # The macOS build (branding/build_macos.sh) runs this gate too: the same
 # image checks, with Info.plist in place of the AppImage's desktop entry,
@@ -445,7 +445,9 @@ for _d in (top, os.path.join(home, "share", "doc"),
         pass
 for _p in (DESKTOP_ROOT, DESKTOP_SHARE, METAINFO,
            os.path.join(home, "bin", "branding.xml")):
-    _t = _read(_p)
+    # The public repository's name is "prompt-to-product" (R1450); its URL in
+    # the metainfo is not the previous product name.
+    _t = _read(_p).replace("github.com/atechdotdev/prompt-to-product", "github.com/atechdotdev/")
     if _p.endswith("branding.xml"):
         _t = re.sub(r"<!--.*?-->", "", _t, flags=re.S)   # history in comments is fine
     for o in OLD_NAMES:
@@ -492,8 +494,9 @@ row("personal data", "%d files" % _pii_n, _pii_n > 0 and not _pii_hits,
     key="personal-data")
 
 # ------------------------------------------------ one version (R39)
-# VERSION is not in the image, so the check is that every place the build
-# stamped agrees with every other -- and that none was skipped.
+# The check is that every place the build stamped agrees with every other --
+# and that none was skipped. Since R1452 the build also copies VERSION into
+# the addon (acadagent.__version__ reads it): a missing file fails this row.
 _re = re
 _versions = {}
 if not MACOS:
@@ -510,6 +513,11 @@ _m = _re.search(r"^Version\s+(\S+)$",
                 _read(os.path.join(doc_dir, "ATECH_CHANGES.txt")),
                 _re.M)
 _versions["changes"] = _m.group(1) if _m else None
+# Read the way acadagent._read_version reads it: one line, "#" lines and
+# empty lines do not count (release_meta.read_version allows them too).
+_av = [_l.strip() for _l in _read(os.path.join(addon, "VERSION")).splitlines()
+       if _l.strip() and not _l.lstrip().startswith("#")]
+_versions["addon VERSION"] = _av[0] if len(_av) == 1 else None
 _vals = set(_versions.values())
 row("version", "%s" % (sorted(v for v in _vals if v) or ["<none>"])[0],
     None not in _vals and len(_vals) == 1,
