@@ -43,7 +43,7 @@ QSS = """
 #ElNav::item:selected {{ background: {hover}; color: {text}; font-weight: 600; }}
 #ElNav::item:hover {{ background: {hover}; }}
 #ElHead {{ background: {panel}; border-bottom: 1px solid {line}; }}
-#ElTitle {{ color: {text}; font-family: 'Sen', {UI}; font-size: 18px; font-weight: 700; }}
+#ElTitle {{ color: {text}; font-family: {UI}; font-size: 18px; font-weight: 700; }}
 #ElSub {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #ElPill {{ border-radius: 11px; padding: 3px 10px; font-family: {UI}; font-size: 12px;
     font-weight: 600; color: #ffffff; }}
@@ -51,13 +51,13 @@ QSS = """
 #ElCard {{ background: {panel}; border: 1px solid {line}; border-radius: 12px; }}
 #ElH {{ color: {muted}; font-family: {UI}; font-size: 11px; font-weight: 700;
     letter-spacing: 0.5px; }}
-#ElBig {{ color: {text}; font-family: 'Sen', {UI}; font-size: 22px; font-weight: 700; }}
+#ElBig {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #ElText {{ color: {text}; font-family: {UI}; font-size: 13px; }}
 #ElMuted {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #ElRule {{ background: {panel}; border: 1px solid {line}; border-radius: 10px; }}
 #ElRuleText {{ color: {text}; font-family: {UI}; font-size: 13px; }}
 #ElRuleFix {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#ElCount {{ color: {text}; font-family: 'Sen', {UI}; font-size: 26px; font-weight: 700; }}
+#ElCount {{ color: {text}; font-family: {UI}; font-size: 26px; font-weight: 700; }}
 #ElBtn {{ background: {btn_bg}; color: {btn_text}; border: none; border-radius: 9px;
     padding: 7px 14px; font-family: {UI}; font-size: 13px; font-weight: 600; }}
 #ElBtn:hover {{ background: {btn_bg_hover}; }}

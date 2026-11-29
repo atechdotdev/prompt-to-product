@@ -46,6 +46,20 @@ Feather icons
   licence text usr/share/doc/@DOC_NAME@/third_party/LICENSE.Feather
                (fetched at feather commit 3dc050d97405062eba78aa57115c0a15c63abdaa)
 
+Inter
+  upstream  https://github.com/rsms/inter (release v4.1, 2024-11-16)
+  licence   SIL Open Font License 1.1 - Copyright (c) 2016 The Inter Project Authors
+  used in   usr/Mod/AcadAgent/acadagent/fonts/Inter-{Regular,Medium,SemiBold,Bold}.ttf,
+            unmodified, the user interface typeface
+  licence text usr/share/doc/@DOC_NAME@/third_party/LICENSE.Inter
+
+Geist Mono
+  upstream  https://github.com/vercel/geist-font (release v1.9.2)
+  licence   SIL Open Font License 1.1 - Copyright 2026 The Geist Project Authors
+  used in   usr/Mod/AcadAgent/acadagent/fonts/GeistMono-{Regular,Medium,SemiBold}.ttf,
+            unmodified, numbers and code
+  licence text usr/share/doc/@DOC_NAME@/third_party/LICENSE.GeistMono
+
 Theme files derived from FreeCAD's own
   files     usr/share/Gui/Stylesheets/overlay/Atech Overlay.qss
             usr/share/Gui/Stylesheets/parameters/Prompt2Product Light.yaml

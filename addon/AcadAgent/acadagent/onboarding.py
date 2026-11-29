@@ -140,7 +140,7 @@ def should_show_first_run(cfg=None, env=None):
 QSS = """
 #Guide {{ background: {base}; }}
 #GdRail {{ background: {panel}; border-right: 1px solid {line}; }}
-#GdBrand {{ color: {text}; font-family: 'Sen', {UI}; font-size: 15px; font-weight: 700; }}
+#GdBrand {{ color: {text}; font-family: {UI}; font-size: 15px; font-weight: 700; }}
 #GdRailSub {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
 #GdStep {{ background: transparent; color: {muted}; border: none; border-radius: 10px;
     padding: 8px 10px; text-align: left; font-family: {UI}; font-size: 13px; }}
@@ -148,7 +148,7 @@ QSS = """
 #GdStep:checked {{ background: {bubble}; color: {text}; font-weight: 700; }}
 #GdKicker {{ color: {accent}; font-family: {UI}; font-size: 12px; font-weight: 700;
     letter-spacing: 0.5px; }}
-#GdTitle {{ color: {text}; font-family: 'Sen', {UI}; font-size: 30px; font-weight: 700; }}
+#GdTitle {{ color: {text}; font-family: {UI}; font-size: 30px; font-weight: 700; }}
 #GdLine {{ color: {text}; font-family: {UI}; font-size: 15px; }}
 #GdPoint {{ color: {muted}; font-family: {UI}; font-size: 13px; }}
 #GdCard {{ background: {panel}; border: 1px solid {line}; border-radius: 16px; }}
@@ -172,7 +172,7 @@ QSS = """
     min-height: 30px; font-family: {UI}; font-size: 13px; }}
 #GdLink:hover {{ color: {text}; }}
 #GdFoot {{ border-top: 1px solid {line}; }}
-#GdDots {{ color: {dim}; font-family: {UI}; font-size: 12px; }}
+#GdDots {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 """
 
 

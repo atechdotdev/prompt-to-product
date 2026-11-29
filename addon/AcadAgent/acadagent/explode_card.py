@@ -67,7 +67,7 @@ EXPLODE_QSS = """
 }}
 #XArrow:hover {{ background: {hover}; }}
 #XArrow:disabled {{ color: {dim}; }}
-#XKeys {{ color: {dim}; font-family: {UI}; font-size: 11px; }}
+#XKeys {{ color: {text_2}; font-family: {UI}; font-size: 11px; }}
 """
 
 

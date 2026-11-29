@@ -489,10 +489,15 @@ class TestR203DisabledPrimary(twp.Case):
 
     def test_r203_sabotage_without_the_disabled_rule(self):
         """The pre-fix sheet: the disabled primary is filled like a live
-        one."""
-        self.patch(panel, "PANEL_QSS", "\n".join(
-            ln for ln in panel.PANEL_QSS.split("\n")
-            if "#NoticeBtn[primary=\"true\"]:disabled" not in ln))
+        one. R1550: the rule moved from PANEL_QSS to style.COMPONENTS_QSS
+        (one line, both selectors and the body), which the STANDALONE
+        panel carries because AgentPanel.restyle passes components=True;
+        qss() reads COMPONENTS_QSS at call time, so the patch bites."""
+        lines = style.COMPONENTS_QSS.split("\n")
+        rule = [ln for ln in lines if '[variant="primary"]:disabled' in ln]
+        self.assertEqual(len(rule), 1, "the disabled-primary rule is one line")
+        self.patch(style, "COMPONENTS_QSS", "\n".join(
+            ln for ln in lines if '[variant="primary"]:disabled' not in ln))
         self.patch(style, "mode", lambda: "light")
         self.p.restyle()
         n = self.p.show_notice("Before you send", "body",

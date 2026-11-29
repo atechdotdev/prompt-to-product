@@ -115,7 +115,7 @@ PANEL_QSS = """
 #Context {{ background: {panel}; }}
 #DocName {{ color: {text}; font-size: 13px; font-weight: 600; }}
 #DocUnsaved {{ color: {warn}; font-size: 11px; }}
-#DocMeta {{ color: {dim}; font-size: 11px; }}
+#DocMeta {{ color: {text_2}; font-size: 11px; }}
 #StateText {{ color: {muted}; font-size: 11px; }}
 
 #Stream, #StreamInner {{ background: {panel}; border: none; }}
@@ -130,11 +130,11 @@ PANEL_QSS = """
     border-radius: 16px; border-top-right-radius: 4px; padding: 9px 14px;
 }}
 #AgentText {{ color: {text}; font-size: 13px; }}
-#Stamp {{ color: {dim}; font-size: 10px; }}
+#Stamp {{ color: {text_2}; font-size: 10px; }}
 
 #ToolCard {{ background: {card}; border: 1px solid {line}; border-radius: 12px; }}
 #ToolName {{ color: {text}; font-size: 12px; font-weight: 600; }}
-#ToolArgs {{ color: {dim}; font-size: 11px; }}
+#ToolArgs {{ color: {text_2}; font-size: 11px; }}
 /* QLabel#... matches '#AgentPanel QLabel' specificity (1,0,1), so the mono
    face wins by source order. MEASURED: as bare '#ToolBody' the panel-wide
    UI font outranked it and the measurement columns rendered proportional. */
@@ -151,24 +151,15 @@ QLabel#ToolBody {{ color: {muted}; font-family: {MONO}; font-size: 11px; }}
 #StatusOk   {{ color: {ok}; background: {hover}; }}
 #StatusFail {{ color: {fail}; background: {hover}; }}
 #StatusIdle {{ color: {muted}; background: {hover}; }}
-QLabel#ShotCap {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
+QLabel#ShotCap {{ color: {text_2}; font-family: {MONO}; font-size: 10px; }}
 
 #Notice {{ background: {card}; border: 1px solid {line}; border-radius: 14px; }}
 #NoticeTitle {{ color: {text}; font-size: 13px; font-weight: 600; }}
 #NoticeBody {{ color: {muted}; font-size: 12px; }}
-QLabel#ErrDetail {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
-#NoticeBtn, #ChipBtn {{
-    background: {panel}; color: {text}; border: 1px solid {line};
-    border-radius: 13px; padding: 0 13px; font-size: 12px; font-family: {UI};
-    min-height: 26px; max-height: 26px;
-}}
-#NoticeBtn:hover, #ChipBtn:hover {{ background: {hover}; border-color: {line_strong}; }}
-#NoticeBtn[primary="true"] {{ background: {btn_bg}; color: {btn_text}; border: none; font-weight: 600; }}
-#NoticeBtn[primary="true"]:hover {{ background: {btn_bg_hover}; }}
-/* R203 (D23 residue): a disabled button reads as disabled - the same
-   tokens as #SendBtn:disabled - also when it is the filled primary one. */
-#NoticeBtn:disabled, #ChipBtn:disabled {{ color: {dim}; }}
-#NoticeBtn[primary="true"]:disabled {{ background: {line_strong}; color: {dim}; }}
+QLabel#ErrDetail {{ color: {text_2}; font-family: {MONO}; font-size: 10px; }}
+/* R1550: #NoticeBtn (the notice and Welcome pills) and #GhostBtn are
+   drawn by style.COMPONENTS_QSS (variant primary / secondary / quiet);
+   R203's disabled primary lives there too. */
 
 #Hello {{ color: {text}; font-size: 22px; font-weight: 600; }}
 #HelloSub {{ color: {muted}; font-size: 13px; }}
@@ -179,7 +170,7 @@ QLabel#ErrDetail {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
 }}
 #Suggest:hover {{ background: {hover}; border-color: {line_strong}; }}
 QLabel#SuggestText {{ color: {text}; font-size: 12px; background: transparent; }}
-#SectionLabel {{ color: {dim}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
+#SectionLabel {{ color: {text_2}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
 
 #ComposerWrap {{ background: {panel}; }}
 #Composer {{ background: {composer}; border: 1px solid {line}; border-radius: 18px; }}
@@ -191,11 +182,6 @@ QLabel#SuggestText {{ color: {text}; font-size: 12px; background: transparent; }
 #SendBtn {{ background: {btn_bg}; border: none; border-radius: 15px; }}
 #SendBtn:hover {{ background: {btn_bg_hover}; }}
 #SendBtn:disabled {{ background: {line_strong}; }}
-#GhostBtn {{
-    background: transparent; color: {muted}; border: none; border-radius: 12px;
-    padding: 4px 9px; font-size: 11px; font-family: {UI};
-}}
-#GhostBtn:hover {{ background: {hover}; color: {text}; }}
 #Hint {{ color: {warn}; font-size: 11px; }}
 """
 
@@ -487,20 +473,18 @@ class ToolCard(QtWidgets.QFrame):
         self.stall.setWordWrap(True)
         self.stall.setMinimumWidth(10)
         sl.addWidget(self.stall, 1)
-        self.stall_btn = QtWidgets.QPushButton("Retry")
-        self.stall_btn.setObjectName("NoticeBtn")
-        self.stall_btn.setCursor(QtCore.Qt.PointingHandCursor)
-        self.stall_btn.setToolTip("Stop this reply and send the message "
-                                  "again, in the same conversation")
+        # R1550: the #NoticeBtn look rules are gone; the variant draws it.
+        self.stall_btn = style.button(
+            "Retry", "secondary", "sm", name="NoticeBtn",
+            tip="Stop this reply and send the message again, in the same "
+                "conversation")
         self.stall_btn.clicked.connect(self._on_stall_btn)
         sl.addWidget(self.stall_btn, 0, QtCore.Qt.AlignTop)
         # R198/R201: Stop beside it - and alone, when the silence is the
         # model still working on an open message (a Retry would throw its
         # reasoning away).
-        self.stall_stop = QtWidgets.QPushButton("Stop")
-        self.stall_stop.setObjectName("NoticeBtn")
-        self.stall_stop.setCursor(QtCore.Qt.PointingHandCursor)
-        self.stall_stop.setToolTip("Stop this reply")
+        self.stall_stop = style.button("Stop", "secondary", "sm",
+                                       name="NoticeBtn", tip="Stop this reply")
         self.stall_stop.clicked.connect(self._on_stall_stop)
         sl.addWidget(self.stall_stop, 0, QtCore.Qt.AlignTop)
         self.stall_row.hide()
@@ -518,9 +502,7 @@ class ToolCard(QtWidgets.QFrame):
             self._action_fn = None
             return None
         if btn is None:
-            btn = QtWidgets.QPushButton(text)
-            btn.setObjectName("NoticeBtn")
-            btn.setCursor(QtCore.Qt.PointingHandCursor)
+            btn = style.button(text, "secondary", "sm", name="NoticeBtn")
             btn.clicked.connect(self._on_action)
             row = QtWidgets.QHBoxLayout()
             row.setContentsMargins(0, 2, 0, 0)
@@ -738,17 +720,13 @@ class Notice(QtWidgets.QFrame):
             row = QtWidgets.QHBoxLayout()
             row.setSpacing(6)
             for i, (label, fn) in enumerate(actions or ()):
-                btn = QtWidgets.QPushButton(label)
-                btn.setObjectName("NoticeBtn")
-                btn.setProperty("primary", i == 0)
-                btn.setCursor(QtCore.Qt.PointingHandCursor)
+                btn = style.button(label, "primary" if i == 0 else "secondary",
+                                   "sm", name="NoticeBtn")
                 btn.clicked.connect(fn)
                 row.addWidget(btn)
                 self.buttons.append(btn)
             if detail:
-                tog = QtWidgets.QPushButton("Details")
-                tog.setObjectName("GhostBtn")
-                tog.setCursor(QtCore.Qt.PointingHandCursor)
+                tog = style.button("Details", "quiet", "sm", name="GhostBtn")
                 tog.clicked.connect(self._toggle_detail)
                 row.addWidget(tog)
                 self._detail_btn = tog
@@ -1031,11 +1009,8 @@ class Welcome(QtWidgets.QFrame):
             lay.addSpacing(16)
             row = QtWidgets.QHBoxLayout()
             row.setSpacing(6)
-            for i, (label, fn) in enumerate(actions):
-                btn = QtWidgets.QPushButton(label)
-                btn.setObjectName("NoticeBtn")
-                btn.setProperty("primary", i == 0)
-                btn.setCursor(QtCore.Qt.PointingHandCursor)
+            for label, fn in actions:
+                btn = style.button(label, "secondary", "sm", name="NoticeBtn")
                 btn.clicked.connect(fn)
                 row.addWidget(btn)
             row.addStretch(1)
@@ -2018,7 +1993,7 @@ class AgentPanel(QtWidgets.QWidget):
 
     def restyle(self):
         """Re-read the mode and repaint. Called by the shell on theme flips."""
-        self.setStyleSheet(style.qss(PANEL_QSS))
+        self.setStyleSheet(style.qss(PANEL_QSS, components=True))
         t = style.tokens()
         self.send.setIcon(style.icon("arrow-up", t["btn_text"], 16, 2.4))
         for b, name in ((self.btn_measure, "ruler"), (self.btn_view, "camera"),
@@ -2188,10 +2163,9 @@ class AgentPanel(QtWidgets.QWidget):
         self.refresh_doc_pill()
 
     def _ghost(self, text, fn, tip):
-        b = QtWidgets.QPushButton(text)
-        b.setObjectName("GhostBtn")
-        b.setCursor(QtCore.Qt.PointingHandCursor)
-        b.setToolTip(tip)
+        b = style.button(text, "quiet", "sm", tip=tip, name="GhostBtn")
+        if not text:
+            b.setProperty("iconOnly", "true")
         b.setIconSize(QtCore.QSize(14, 14))
         b.clicked.connect(fn)
         return b

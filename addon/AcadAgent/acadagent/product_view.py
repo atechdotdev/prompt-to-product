@@ -25,7 +25,7 @@ ICONS = {"box": "cube", "cpu": "cpu", "code": "terminal", "list": "layers",
 QSS = """
 #MakeIt {{ background: {base}; }}
 #MkHead {{ background: {panel}; border-bottom: 1px solid {line}; }}
-#MkTitle {{ color: {text}; font-family: 'Sen', {UI}; font-size: 22px; font-weight: 700; }}
+#MkTitle {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #MkSub {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #MkBar {{ background: {track}; border: none; border-radius: 4px; max-height: 8px;
     min-height: 8px; }}

@@ -586,7 +586,7 @@ sed -e "s|@FREECADMCP_COMMIT@|$MCP_COMMIT|" -e "s|@DOC_NAME@|$DOC_NAME|g" \
   > "$DOC/third_party/NOTICE.third_party"
 install -m 0644 "$MCP_V/LICENSE" "$DOC/third_party/LICENSE.FreeCADMCP"
 install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" \
-                "$DOC/third_party/"
+                "$HERE/third_party/LICENSE.Inter" "$HERE/third_party/LICENSE.GeistMono" "$DOC/third_party/"
 for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMCP-patches/"; done
 # Licence texts that bundled components' licences require to ship but that
 # the upstream image lacks (BSD binary-redistribution clauses, Apache-2.0

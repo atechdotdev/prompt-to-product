@@ -135,17 +135,11 @@ QMenu::item {{ padding: 6px 28px 6px 12px; border-radius: 6px; }}
 QMenu::item:selected {{ background: {hover}; color: {text}; }}
 QMenu::item:disabled {{ color: {dim}; }}
 QMenu::separator {{ height: 1px; background: {line}; margin: 5px 8px; }}
-#Wordmark {{ color: {text}; font-family: 'Sen', {UI}; font-size: 15px; font-weight: 700; }}
+#Wordmark {{ color: {text}; font-family: {UI}; font-size: 15px; font-weight: 700; }}
 #BasedOn {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
 #PoweredBy {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
 #Divider {{ background: {line}; }}
-#TopBtn {{
-    background: transparent; border: none; border-radius: 8px;
-    padding: 6px 10px; color: {muted}; font-family: {UI}; font-size: 12px;
-}}
-#TopBtn:hover {{ background: {hover}; color: {text}; }}
-#TopBtn:checked {{ background: {hover}; color: {text}; }}
-#TopBtn::menu-indicator {{ image: none; width: 0; }}
+/* R1550: #TopBtn is drawn by style.COMPONENTS_QSS (quiet, sm). */
 """
 
 SIDEBAR_QSS = """
@@ -165,7 +159,7 @@ SIDEBAR_QSS = """
 
 #SideBrand {{ background: transparent; }}
 #BasedOn {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
-#SideWordmark {{ color: {text}; font-family: 'Sen', {UI}; font-size: 15px; font-weight: 700; }}
+#SideWordmark {{ color: {text}; font-family: {UI}; font-size: 15px; font-weight: 700; }}
 #SideIconBtn {{
     background: transparent; border: 1px solid transparent; border-radius: 18px;
 }}
@@ -205,7 +199,7 @@ SIDEBAR_QSS = """
 #ModelPage QTreeView::item:hover {{ background: {hover}; }}
 #ModelPage QTreeView::item:selected {{ background: {bubble}; color: {text}; }}
 #ModelPage QHeaderView::section {{
-    background: {panel}; color: {dim}; border: none;
+    background: {panel}; color: {text_2}; border: none;
     border-bottom: 1px solid {line}; padding: 6px 8px; font-size: 11px;
 }}
 #ModelPage QSplitter::handle {{ background: {line}; height: 1px; }}
@@ -245,7 +239,7 @@ HOME_QSS = """
 #HomeView[dropping="true"] {{ border: 2px dashed {accent}; border-radius: 18px; }}
 #HomeScroll, #HomeInner, #HomeScroll > QWidget > QWidget {{ background: {base}; border: none; }}
 #BasedOn {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#HomeTitle {{ color: {text}; font-family: 'Sen', {UI}; font-size: 17px; font-weight: 700; }}
+#HomeTitle {{ color: {text}; font-family: {UI}; font-size: 17px; font-weight: 700; }}
 #HomeMadeBy {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
 #HomeSiteBtn {{
     background: transparent; color: {muted}; border: none; border-radius: 15px;
@@ -271,7 +265,7 @@ HOME_QSS = """
 #Hero {{ background: {panel}; border: 1px solid {line}; border-radius: 28px; }}
 #HeroKicker {{ color: {accent}; font-family: {UI}; font-size: 12px; font-weight: 600;
     letter-spacing: 0.4px; }}
-#HeroTitle {{ color: {text}; font-family: 'Sen', {UI}; font-size: 40px; font-weight: 700; }}
+#HeroTitle {{ color: {text}; font-family: {UI}; font-size: 40px; font-weight: 700; }}
 #HeroSub {{ color: {muted}; font-family: {UI}; font-size: 15px; }}
 #HeroBox {{ background: {sunken}; border: 1px solid {line_strong}; border-radius: 22px; }}
 #HeroPrompt {{
@@ -290,13 +284,13 @@ HOME_QSS = """
     padding: 0 12px; min-height: 28px; max-height: 28px; font-family: {UI}; font-size: 12px;
 }}
 #Idea:hover {{ color: {text}; border-color: {line_strong}; background: {hover}; }}
-#HeroOr {{ color: {dim}; font-family: {UI}; font-size: 12px; }}
+#HeroOr {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 #HeroTile {{ background: {bubble}; border-radius: 20px; }}
 
 /* sections */
-#HomeH2 {{ color: {text}; font-family: 'Sen', {UI}; font-size: 22px; font-weight: 700; }}
+#HomeH2 {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #HomeH2Sub {{ color: {muted}; font-family: {UI}; font-size: 13px; }}
-#HomeSection {{ color: {text}; font-family: 'Sen', {UI}; font-size: 22px; font-weight: 700; }}
+#HomeSection {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #HomeNote {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #CatChip {{
     background: transparent; color: {muted}; border: 1px solid {line}; border-radius: 15px;
@@ -351,17 +345,8 @@ HINT_QSS = """
 #HintTitle {{ color: {text}; font-family: {UI}; font-size: 13px; font-weight: 600; }}
 #HintAction {{ color: {text}; font-family: {UI}; font-size: 12px; font-weight: 600; }}
 #HintHow {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#HintBtn {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 14px;
-    padding: 0 14px; min-height: 28px; max-height: 28px; font-family: {UI};
-    font-size: 12px; font-weight: 600;
-}}
-#HintBtn:hover {{ background: {btn_bg_hover}; }}
-#HintLink {{
-    background: transparent; color: {muted}; border: none; padding: 0 8px;
-    min-height: 28px; font-family: {UI}; font-size: 12px;
-}}
-#HintLink:hover {{ color: {text}; }}
+/* R1550: #HintBtn (primary, sm) and #HintLink (quiet, sm) are drawn by
+   style.COMPONENTS_QSS. */
 """
 
 SHEET_QSS = """
@@ -376,17 +361,8 @@ SHEET_QSS = """
     padding: 2px 8px; font-family: {MONO}; font-size: 12px;
 }}
 #AtechSheet QRadioButton {{ color: {text}; font-family: {UI}; font-size: 13px; spacing: 8px; }}
-#SheetBtn {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 15px;
-    padding: 0 16px; min-height: 30px; max-height: 30px; font-family: {UI};
-    font-size: 12px; font-weight: 600;
-}}
-#SheetBtn:hover {{ background: {btn_bg_hover}; }}
-#SheetLink {{
-    background: transparent; color: {muted}; border: 1px solid {line}; border-radius: 15px;
-    padding: 0 14px; min-height: 30px; max-height: 30px; font-family: {UI}; font-size: 12px;
-}}
-#SheetLink:hover {{ color: {text}; background: {hover}; }}
+/* R1550: #SheetBtn (primary) and #SheetLink (secondary) are drawn by
+   style.COMPONENTS_QSS. */
 #AtechSheet QScrollArea, #SheetInner {{ background: transparent; border: none; }}
 """
 
@@ -2269,14 +2245,11 @@ class OrbitHint(QtWidgets.QFrame):
         lay.addLayout(self.rows)
         btns = QtWidgets.QHBoxLayout()
         btns.addStretch(1)
-        self.btn_style = QtWidgets.QPushButton("Change style\u2026")
-        self.btn_style.setObjectName("HintLink")
-        self.btn_style.setCursor(QtCore.Qt.PointingHandCursor)
+        self.btn_style = style.button("Change style\u2026", "quiet", "sm",
+                                      name="HintLink")
         self.btn_style.clicked.connect(lambda: open_appearance())
         btns.addWidget(self.btn_style)
-        self.btn_ok = QtWidgets.QPushButton("Got it")
-        self.btn_ok.setObjectName("HintBtn")
-        self.btn_ok.setCursor(QtCore.Qt.PointingHandCursor)
+        self.btn_ok = style.button("Got it", "primary", "sm", name="HintBtn")
         self.btn_ok.clicked.connect(self.dismiss)
         btns.addWidget(self.btn_ok)
         lay.addLayout(btns)
@@ -2316,7 +2289,7 @@ class OrbitHint(QtWidgets.QFrame):
         self.hide()
 
     def restyle(self):
-        self.setStyleSheet(style.qss(HINT_QSS))
+        self.setStyleSheet(style.qss(HINT_QSS, components=True))
         self.adjustSize()
 
 
@@ -4390,7 +4363,7 @@ def _sheet_dialog(title, parent=None):
     dlg.setAttribute(QtCore.Qt.WA_StyledBackground, True)
     dlg.setWindowTitle(title)
     dlg.setAccessibleName(title)
-    dlg.setStyleSheet(style.qss(SHEET_QSS))
+    dlg.setStyleSheet(style.qss(SHEET_QSS, components=True))
     lay = QtWidgets.QVBoxLayout(dlg)
     lay.setContentsMargins(22, 20, 22, 18)
     lay.setSpacing(12)
@@ -4467,8 +4440,7 @@ def open_shortcut_sheet(parent=None):
     lay.addWidget(scroll, 1)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    ok = QtWidgets.QPushButton("Done")
-    ok.setObjectName("SheetBtn")
+    ok = style.button("Done", "primary", name="SheetBtn")
     ok.setDefault(True)
     ok.clicked.connect(dlg.accept)
     row.addWidget(ok)
@@ -4528,9 +4500,8 @@ def appearance_panel(parent=None):
     w.how.setWordWrap(True)
     lay.addWidget(w.how)
     _fill_how(w)
-    again = QtWidgets.QPushButton("Show the mouse guide again")
-    again.setObjectName("SheetLink")
-    again.setCursor(QtCore.Qt.PointingHandCursor)
+    again = style.button("Show the mouse guide again", "secondary",
+                         name="SheetLink")
     again.clicked.connect(_show_hint_again)
     row = QtWidgets.QHBoxLayout()
     row.addWidget(again)
@@ -4584,8 +4555,7 @@ def open_appearance(parent=None):
     lay.addStretch(1)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    ok = QtWidgets.QPushButton("Done")
-    ok.setObjectName("SheetBtn")
+    ok = style.button("Done", "primary", name="SheetBtn")
     ok.setDefault(True)
     ok.clicked.connect(dlg.accept)
     row.addWidget(ok)
@@ -5202,11 +5172,11 @@ def _build_topbar(mw):
             ("Terminal", "terminal", "Open a terminal", _open_terminal),
             ("", "settings", "Settings, appearance and keyboard shortcuts",
              settings_menu)):
-        b = QtWidgets.QPushButton(icon_label(text))
+        b = style.button(icon_label(text), "quiet", "sm", tip=tip,
+                         name="TopBtn")
+        if not text:
+            b.setProperty("iconOnly", "true")
         b.setAccessibleName(text or "Settings")
-        b.setObjectName("TopBtn")
-        b.setCursor(QtCore.Qt.PointingHandCursor)
-        b.setToolTip(tip)
         b.setIconSize(QtCore.QSize(15, 15))
         if fn is settings_menu:
             b.setMenu(settings_menu(b))
@@ -5292,8 +5262,8 @@ def _restore_topbar(mw, tb):
 def _restyle_topbar(tb):
     mw = _mw()
     mw.menuBar().setStyleSheet(style.qss(TOPBAR_QSS))
-    tb["left"].setStyleSheet(style.qss(TOPBAR_QSS))
-    tb["right"].setStyleSheet(style.qss(TOPBAR_QSS))
+    tb["left"].setStyleSheet(style.qss(TOPBAR_QSS, components=True))
+    tb["right"].setStyleSheet(style.qss(TOPBAR_QSS, components=True))
     pm = style.logo_pixmap(20)
     if pm is not None:
         tb["mark"].setPixmap(pm)
@@ -5494,6 +5464,7 @@ def install():
     The sidebar is built (or reused) BEFORE any FreeCAD dock is touched, and
     a failure part-way hands everything back through uninstall(), so a
     broken install can no longer leave the Model tree stolen (R18)."""
+    style.load_fonts()                  # R1553: once per process, never raises
     hook_tracebacks()                   # R172: one bell entry per traceback
     if _S:
         restyle()

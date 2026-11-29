@@ -464,7 +464,7 @@ done
 sed -e "s|@FREECADMCP_COMMIT@|$MCP_COMMIT|" -e "s|@DOC_NAME@|$DOC_NAME|g" \
     "$HERE/third_party/NOTICE.third_party" > "$DOC/third_party/NOTICE.third_party"
 install -m 0644 "$MCP_V/LICENSE" "$DOC/third_party/LICENSE.FreeCADMCP"
-install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" "$DOC/third_party/"
+install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" "$HERE/third_party/LICENSE.Inter" "$HERE/third_party/LICENSE.GeistMono" "$DOC/third_party/"
 for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMCP-patches/"; done
 # The licence texts the bundled libraries need and the upstream bundle lacks
 # (as build_appimage.sh, minus the AppImage runtime's, which is not here).

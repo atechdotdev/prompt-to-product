@@ -38,10 +38,38 @@ DARK = {
 # Derived surfaces. AUTHORED: the website builds these from rgba() over its
 # background (bg-black/[0.03], rgba(235,235,235,0.85)); Qt QSS has no alpha
 # compositing we can trust across platforms, so they are pre-blended here.
-LIGHT.update({"bubble": "#f3f4f6", "card": "#fafafa", "composer": "#efefef",
-              "track": "#eeeeef", "view_top": "#fbfbfb", "view_bot": "#e4e5e8"})
-DARK.update({"bubble": "#222222", "card": "#161616", "composer": "#1f1f1f",
-             "track": "#0d0d0d", "view_top": "#1c1c1e", "view_bot": "#0b0b0c"})
+# R1550: plus text_2, the ONE colour for readable secondary text (at least
+# 4.99:1 on every surface in both modes; muted is 4.17 on track in light).
+# SOURCED: brand/tokens.py DERIVED. Keep in step.
+DERIVED = {
+    "light": {"bubble": "#f3f4f6", "card": "#fafafa", "composer": "#efefef",
+              "track": "#eeeeef", "view_top": "#fbfbfb", "view_bot": "#e4e5e8",
+              "text_2": "#5f6672"},
+    "dark": {"bubble": "#222222", "card": "#161616", "composer": "#1f1f1f",
+             "track": "#0d0d0d", "view_top": "#1c1c1e", "view_bot": "#0b0b0c",
+             "text_2": "#a0a0a0"},
+}
+LIGHT.update(DERIVED["light"])
+DARK.update(DERIVED["dark"])
+
+# R1550 scales. SOURCED: brand/tokens.py (TYPE ... FOCUS); provenance there.
+# px unless named. Templates use them through the SCALE_KEYS placeholders
+# ({fs_body}, {r_md}, {h_sm_in} ...); a literal px value in a template must
+# be on these scales (tests/test_style_lint_r1552.py).
+TYPE = {"caption": 11, "small": 12, "body": 13, "lead": 15, "title": 17,
+        "h2": 22, "h1": 28, "display": 40}
+WEIGHT = {"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
+RADIUS = {"xs": 4, "sm": 6, "md": 8, "lg": 10, "xl": 14, "2xl": 18, "3xl": 22}
+#: A pill's radius is HALF its height: Qt drops a radius larger than half
+#: the box and draws square corners (999px, MEASURED).
+PILL = {"sm": 14, "md": 16, "lg": 18}
+#: Outer heights. QSS min/max-height is the content box: minus 2 for a
+#: 1 px border, minus 4 under the 2 px focus ring.
+CONTROL_H = {"sm": 28, "md": 32, "lg": 36}
+SPACE = (0, 2, 4, 8, 12, 16, 20, 24, 32, 40)
+FOCUS = {"width": 2, "colour": "accent"}
+#: AUTHORED (style.py only): horizontal button padding per size.
+BUTTON_PAD = {"sm": 12, "md": 14, "lg": 18}
 
 #: The product name in UI strings (wordmark, About, notices): the same
 #: "Prompt2Product" as the bundle and the data folder (owner, 2026-11-16;
@@ -53,7 +81,9 @@ MADE_BY = "Made by " + MAKER
 
 FONT_UI = "Inter"
 FONT_MONO = "Geist Mono"
-FONT_DISPLAY = "Sen"
+#: R1553: the Sen display face is not shipped; headings are Inter Bold.
+#: (brand/tokens.py keeps Sen for the build-time SVG wordmark only.)
+FONT_DISPLAY = "Inter"
 UI_FAMILIES = ("Inter", "Segoe UI", "Helvetica Neue", "Cantarell", "DejaVu Sans")
 MONO_FAMILIES = ("Geist Mono", "JetBrains Mono", "Menlo", "DejaVu Sans Mono",
                  "Liberation Mono", "Noto Sans Mono")
@@ -64,7 +94,11 @@ def _pick(families):
     """First installed family, quoted for QSS. MEASURED: a QSS fallback list
     ('Geist Mono', ..., monospace) did NOT fall through on this Qt - the
     measurement table rendered proportional and its columns wobbled. So
-    resolve against the font database and hand QSS exactly one name."""
+    resolve against the font database and hand QSS exactly one name.
+    R1553: the bundled fonts are registered first (once per process), so
+    every surface, a standalone panel included, resolves Inter."""
+    if not _LOADED:
+        load_fonts()
     if families not in _PICKED:
         have = set(QtGui.QFontDatabase.families())
         name = next((f for f in families if f in have), families[-1])
@@ -279,21 +313,34 @@ def tokens(m=None):
     return DARK if (m or mode()) == "dark" else LIGHT
 
 
-def qss(template, m=None, reset=True, **extra):
+def qss(template, m=None, reset=True, components=False, **extra):
     """Fill {token} placeholders. Braces in QSS are doubled in templates.
     `extra` supplies non-colour values a template needs (an icon path).
     reset=False leaves RESET out: R390, the MAIN WINDOW's sheet must never
     carry it - it reaches every QPushButton of every dialog parented to the
     main window (FreeCAD's "Save changes?" with "Apply to all" squeezed its
-    buttons to 30 px, MEASURED in the real app)."""
-    t = dict(tokens(m))
-    t.update(UI=_pick(UI_FAMILIES), MONO=_pick(MONO_FAMILIES))
+    buttons to 30 px, MEASURED in the real app).
+
+    R1550: the scale placeholders (SCALE_KEYS: {fs_body}, {r_md}, {h_sm_in}
+    ...) and {arrow_icon} are filled too. components=True appends
+    COMPONENTS_QSS, the one button hierarchy and the text roles, for a
+    surface root (the sidebar, the chat panel, a sheet dialog). It is read
+    from the module at call time, so a patched COMPONENTS_QSS shows on the
+    next restyle."""
+    mm = "dark" if tokens(m) is DARK else "light"
+    t = dict(tokens(mm))
+    t.update(SCALE_KEYS)
+    t.update(UI=_pick(UI_FAMILIES), MONO=_pick(MONO_FAMILIES),
+             arrow_icon=ARROW_ICON[mm])
     t.update(extra)
+    out = template.format(**t)
+    if components:
+        out += COMPONENTS_QSS.format(**t)
     # Upstream FreeCAD.qss gives every QPushButton a min-width, which
     # stretched the round send button to 104 px and the view bar past the
     # viewport (measured on a real profile). Our stylesheets sit closer to
     # our widgets than the app's, so this reset wins for everything we draw.
-    return template.format(**t) + (RESET if reset else "")
+    return out + (RESET if reset else "")
 
 
 RESET = """
@@ -567,8 +614,428 @@ TERMINAL_QSS = """
 #TermBtn:hover {{ background: {hover}; border-color: {line_strong}; }}
 #TermBtn:disabled {{ color: {dim}; }}
 #TermTitle {{ color: {text}; font-family: {UI}; font-size: 12px; font-weight: 600; }}
-#TermStatus {{ color: {dim}; font-family: {MONO}; font-size: 11px; }}
+#TermStatus {{ color: {text_2}; font-family: {MONO}; font-size: 11px; }}
 #TermClose {{ background: transparent; border: none; border-radius: 6px; }}
 #TermClose:hover {{ background: {hover}; }}
 """
 
+
+
+# ---- R1550 design system
+# One button hierarchy, text roles, cards and inputs for everything the
+# addon draws (UI spec B). The property names are a contract (C2):
+#   variant      primary | secondary | quiet | danger | chip
+#   controlSize  sm | md | lg (absent = md). NOT "size": that is a QWidget
+#                Q_PROPERTY and [size="sm"] never matched (MEASURED).
+#   iconOnly     "true" for a square icon button. NOT "icon" (same reason).
+#   textRole     on QLabel: title lead body secondary section caption mono
+#                ok fail warn. NOT "role".
+#   card / codeRow on a QFrame, codeText on a QLabel, atech on a container
+#                whose inputs get the Atech look.
+# A surface root gets the sheet with style.qss(TEMPLATE, components=True).
+# Cascade rules (MEASURED, B.1): an #Id rule with a background beats the
+# [variant] rule, so a migrated button loses its #Id look rules; a nearer
+# bare `QPushButton {...}` rule beats it too (only RESET's min-width is
+# harmless); a variant set after the first show needs a re-polish, which
+# set_variant() does.
+
+VARIANTS = ("primary", "secondary", "quiet", "danger", "chip")
+SIZES = ("sm", "md", "lg")
+#: The arrow image of the combo box per mode (the same map as
+#: brand/tools/qss.py; FreeCAD sets the qss: search path).
+ARROW_ICON = {"light": "darkgray", "dark": "lightgray"}
+
+#: Text roles and the surfaces each may sit on. Every pair is at least
+#: 4.5:1 in both modes (tests/test_contrast_roles_r1554.py).
+TEXT_ROLES = {
+    # role: (token, surfaces it may sit on)
+    "text":      ("text",   ("base", "panel", "sunken", "card", "hover", "composer", "track", "bubble")),
+    "secondary": ("text_2", ("base", "panel", "sunken", "card", "hover", "composer", "track", "bubble")),
+    "accent":    ("accent", ("panel", "card")),
+    "ok":        ("ok",     ("panel", "card")),
+    "fail":      ("fail",   ("panel", "card")),
+    "warn":      ("warn",   ("panel", "card")),
+    "on_primary": ("btn_text", ("btn_bg", "btn_bg_hover")),
+}
+
+
+def scale_keys():
+    """The flat placeholders qss() adds to the token dict (A.2)."""
+    k = {}
+    for name, v in TYPE.items():
+        k["fs_" + name] = v
+    for name, v in WEIGHT.items():
+        k["fw_" + name] = v
+    for name, v in RADIUS.items():
+        k["r_" + name] = v
+    for name, v in PILL.items():
+        k["r_pill_" + name] = v
+    ring = FOCUS["width"]
+    for name, v in CONTROL_H.items():
+        k["h_" + name] = v
+        k["h_%s_in" % name] = v - 2                 # 1 px border
+        k["h_%s_focus" % name] = v - 2 * ring       # 2 px focus ring
+    for name, v in BUTTON_PAD.items():
+        k["pad_" + name] = v
+        k["pad_%s_f" % name] = v - (ring - 1)       # the ring is 1 px wider
+    for v in SPACE:
+        k["sp_%d" % v] = v
+    return k
+
+
+SCALE_KEYS = scale_keys()
+
+COMPONENTS_QSS = """
+/* ===== style.COMPONENTS_QSS (R1550): one button hierarchy ===== */
+QPushButton[variant], QToolButton[variant] {{
+    font-family: {UI}; font-size: {fs_small}px; font-weight: {fw_semibold};
+    border: 1px solid transparent; border-radius: {r_pill_md}px;
+    padding: 0 {pad_md}px; min-height: {h_md_in}px; max-height: {h_md_in}px;
+    min-width: 0px;
+}}
+QPushButton[variant][controlSize="sm"], QToolButton[variant][controlSize="sm"] {{
+    border-radius: {r_pill_sm}px; padding: 0 {pad_sm}px;
+    min-height: {h_sm_in}px; max-height: {h_sm_in}px;
+}}
+QPushButton[variant][controlSize="lg"], QToolButton[variant][controlSize="lg"] {{
+    border-radius: {r_pill_lg}px; padding: 0 {pad_lg}px; font-size: {fs_body}px;
+    min-height: {h_lg_in}px; max-height: {h_lg_in}px;
+}}
+QPushButton[variant]::menu-indicator, QToolButton[variant]::menu-indicator {{
+    image: none; width: 0px;
+}}
+
+/* primary: the one filled pill per surface */
+QPushButton[variant="primary"], QToolButton[variant="primary"] {{
+    background: {btn_bg}; color: {btn_text}; border-color: {btn_bg};
+}}
+QPushButton[variant="primary"]:hover, QToolButton[variant="primary"]:hover {{
+    background: {btn_bg_hover}; border-color: {btn_bg_hover};
+}}
+QPushButton[variant="primary"]:pressed, QToolButton[variant="primary"]:pressed {{
+    background: {text}; border-color: {text};
+}}
+QPushButton[variant="primary"]:disabled, QToolButton[variant="primary"]:disabled {{ background: {line_strong}; color: {dim}; border-color: {line_strong}; }}
+
+/* secondary: the outlined pill for every other action */
+QPushButton[variant="secondary"], QToolButton[variant="secondary"] {{
+    background: {panel}; color: {text}; border-color: {line};
+}}
+QPushButton[variant="secondary"]:hover, QToolButton[variant="secondary"]:hover {{
+    background: {hover}; border-color: {line_strong};
+}}
+QPushButton[variant="secondary"]:pressed, QToolButton[variant="secondary"]:pressed,
+QPushButton[variant="secondary"]:checked, QToolButton[variant="secondary"]:checked {{
+    background: {line}; border-color: {line_strong};
+}}
+QPushButton[variant="secondary"]:disabled, QToolButton[variant="secondary"]:disabled {{
+    color: {dim}; border-color: {line};
+}}
+
+/* quiet: a text button (links, Details, the top bar) */
+QPushButton[variant="quiet"], QToolButton[variant="quiet"] {{
+    background: transparent; color: {text_2}; border-color: transparent;
+    font-weight: {fw_medium};
+}}
+QPushButton[variant="quiet"]:hover, QToolButton[variant="quiet"]:hover,
+QPushButton[variant="quiet"]:checked, QToolButton[variant="quiet"]:checked {{
+    background: {hover}; color: {text};
+}}
+QPushButton[variant="quiet"]:pressed, QToolButton[variant="quiet"]:pressed {{
+    background: {line}; color: {text};
+}}
+QPushButton[variant="quiet"]:disabled, QToolButton[variant="quiet"]:disabled {{
+    color: {dim};
+}}
+
+/* danger: outlined, red text (Delete, Move to Trash) */
+QPushButton[variant="danger"], QToolButton[variant="danger"] {{
+    background: {panel}; color: {fail}; border-color: {fail};
+}}
+QPushButton[variant="danger"]:hover, QToolButton[variant="danger"]:hover {{
+    background: {hover};
+}}
+QPushButton[variant="danger"]:pressed, QToolButton[variant="danger"]:pressed {{
+    background: {line};
+}}
+QPushButton[variant="danger"]:disabled, QToolButton[variant="danger"]:disabled {{
+    color: {dim}; border-color: {line};
+}}
+
+/* chip: one choice among several (always small). A checked chip is an
+   outline in the text colour, never filled: a filled chip next to the
+   main action reads as a second primary. */
+QPushButton[variant="chip"], QToolButton[variant="chip"] {{
+    background: transparent; color: {text_2}; border-color: {line};
+    font-weight: {fw_medium}; border-radius: {r_pill_sm}px; padding: 0 {pad_sm}px;
+    min-height: {h_sm_in}px; max-height: {h_sm_in}px;
+}}
+QPushButton[variant="chip"]:hover, QToolButton[variant="chip"]:hover {{
+    background: {hover}; color: {text}; border-color: {line_strong};
+}}
+QPushButton[variant="chip"]:checked, QToolButton[variant="chip"]:checked {{
+    background: {hover}; color: {text}; border-color: {text}; font-weight: {fw_semibold};
+}}
+QPushButton[variant="chip"]:disabled, QToolButton[variant="chip"]:disabled {{
+    color: {dim}; border-color: {line};
+}}
+
+/* icon-only squares: the size rule sets the height, the width follows */
+QPushButton[variant][iconOnly="true"], QToolButton[variant][iconOnly="true"] {{
+    padding: 0px; min-width: {h_md_in}px; max-width: {h_md_in}px;
+}}
+QPushButton[variant][iconOnly="true"][controlSize="sm"], QToolButton[variant][iconOnly="true"][controlSize="sm"] {{
+    min-width: {h_sm_in}px; max-width: {h_sm_in}px;
+}}
+QPushButton[variant][iconOnly="true"][controlSize="lg"], QToolButton[variant][iconOnly="true"][controlSize="lg"] {{
+    min-width: {h_lg_in}px; max-width: {h_lg_in}px;
+}}
+
+/* one focus ring: 2 px accent; the box keeps its outer size */
+QPushButton[variant]:focus, QToolButton[variant]:focus {{
+    border: 2px solid {accent}; padding: 0 {pad_md_f}px;
+    min-height: {h_md_focus}px; max-height: {h_md_focus}px;
+}}
+QPushButton[variant][controlSize="sm"]:focus, QToolButton[variant][controlSize="sm"]:focus,
+QPushButton[variant="chip"]:focus, QToolButton[variant="chip"]:focus {{
+    padding: 0 {pad_sm_f}px; min-height: {h_sm_focus}px; max-height: {h_sm_focus}px;
+}}
+QPushButton[variant][controlSize="lg"]:focus, QToolButton[variant][controlSize="lg"]:focus {{
+    padding: 0 {pad_lg_f}px; min-height: {h_lg_focus}px; max-height: {h_lg_focus}px;
+}}
+QPushButton[variant][iconOnly="true"]:focus, QToolButton[variant][iconOnly="true"]:focus {{
+    padding: 0px; min-width: {h_md_focus}px; max-width: {h_md_focus}px;
+}}
+QPushButton[variant][iconOnly="true"][controlSize="sm"]:focus, QToolButton[variant][iconOnly="true"][controlSize="sm"]:focus {{
+    min-width: {h_sm_focus}px; max-width: {h_sm_focus}px;
+}}
+QPushButton[variant][iconOnly="true"][controlSize="lg"]:focus, QToolButton[variant][iconOnly="true"][controlSize="lg"]:focus {{
+    min-width: {h_lg_focus}px; max-width: {h_lg_focus}px;
+}}
+
+/* text roles (sentence case; no letter-spaced capitals) */
+QLabel[textRole="title"] {{ color: {text}; font-family: {UI}; font-size: {fs_title}px; font-weight: {fw_semibold}; }}
+QLabel[textRole="lead"] {{ color: {text}; font-family: {UI}; font-size: {fs_lead}px; }}
+QLabel[textRole="body"] {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; }}
+QLabel[textRole="secondary"] {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; }}
+QLabel[textRole="section"] {{ color: {text_2}; font-family: {UI}; font-size: {fs_small}px; font-weight: {fw_semibold}; }}
+QLabel[textRole="caption"] {{ color: {text_2}; font-family: {UI}; font-size: {fs_caption}px; }}
+QLabel[textRole="mono"] {{ color: {text}; font-family: {MONO}; font-size: {fs_small}px; }}
+QLabel[textRole="ok"] {{ color: {ok}; font-family: {UI}; font-size: {fs_small}px; }}
+QLabel[textRole="fail"] {{ color: {fail}; font-family: {UI}; font-size: {fs_small}px; }}
+QLabel[textRole="warn"] {{ color: {warn}; font-family: {UI}; font-size: {fs_small}px; }}
+
+/* cards, notices, code rows */
+QFrame[card="true"] {{ background: {card}; border: 1px solid {line}; border-radius: {r_xl}px; }}
+QFrame[codeRow="true"] {{ background: {sunken}; border: 1px solid {line}; border-radius: {r_md}px; }}
+QLabel[codeText="true"] {{ color: {text}; font-family: {MONO}; font-size: {fs_small}px; background: transparent; }}
+
+/* inputs on an Atech surface (the container has atech="true") */
+QWidget[atech="true"] QLineEdit, QWidget[atech="true"] QComboBox, QWidget[atech="true"] QSpinBox,
+QWidget[atech="true"] QDoubleSpinBox {{
+    background: {input_bg}; color: {text}; border: 1px solid {input_border};
+    border-radius: {r_md}px; padding: 0 10px; min-height: {h_md_in}px;
+    font-family: {UI}; font-size: {fs_body}px;
+    selection-background-color: {line_strong}; selection-color: {text};
+}}
+QWidget[atech="true"] QPlainTextEdit, QWidget[atech="true"] QTextEdit {{
+    background: {input_bg}; color: {text}; border: 1px solid {input_border};
+    border-radius: {r_md}px; padding: 6px 10px; font-family: {UI}; font-size: {fs_body}px;
+    selection-background-color: {line_strong}; selection-color: {text};
+}}
+QWidget[atech="true"] QLineEdit:focus, QWidget[atech="true"] QComboBox:focus, QWidget[atech="true"] QSpinBox:focus,
+QWidget[atech="true"] QDoubleSpinBox:focus, QWidget[atech="true"] QPlainTextEdit:focus,
+QWidget[atech="true"] QTextEdit:focus {{
+    border-color: {accent};
+}}
+QWidget[atech="true"] QComboBox::drop-down {{
+    subcontrol-origin: padding; subcontrol-position: center right;
+    width: 24px; border: none; background: transparent;
+}}
+QWidget[atech="true"] QComboBox::down-arrow {{
+    image: url(qss:images_classic/arrow-down-{arrow_icon}.svg); width: 10px; height: 10px;
+}}
+QWidget[atech="true"] QCheckBox, QWidget[atech="true"] QRadioButton {{
+    color: {text}; font-family: {UI}; font-size: {fs_body}px; spacing: {sp_8}px;
+}}
+"""
+
+#: The icon size per control size (a pill's icon sits inside its text line).
+ICON_PX = {"sm": 14, "md": 16, "lg": 18}
+#: The token an icon is drawn in, per variant (the variant's text colour).
+ICON_TOKEN = {"primary": "btn_text", "secondary": "text", "quiet": "text_2",
+              "danger": "fail", "chip": "text_2"}
+
+
+def _log(msg, warn=False):
+    try:
+        import FreeCAD
+        out = FreeCAD.Console.PrintWarning if warn else FreeCAD.Console.PrintLog
+        out("[style] %s\n" % msg)
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
+def _check_look(variant, size):
+    if variant not in VARIANTS:
+        raise ValueError("variant must be one of %s, not %r" % (VARIANTS, variant))
+    if size not in SIZES:
+        raise ValueError("size must be one of %s, not %r" % (SIZES, size))
+
+
+def _safe_slot(fn):
+    def run(*_args):
+        try:
+            fn()
+        except Exception:                              # noqa: BLE001
+            import traceback
+            _log("button action failed:\n" + traceback.format_exc(), warn=True)
+    return run
+
+
+def button(text="", variant="secondary", size="md", icon=None, parent=None,
+           tip=None, name=None, checkable=False, tool=False, on_click=None):
+    """A QPushButton (tool=False) or QToolButton (tool=True) with the
+    variant/controlSize properties set BEFORE first polish, a pointing-hand
+    cursor, accessible name = text, else tip, else name; tooltip = tip.
+    `name` is the objectName (tests and sheets find buttons by it).
+    iconOnly="true" when text == "" and icon is given (icon: a style.PATHS
+    name, drawn in the variant's text colour by restyle_button()).
+    on_click: connected to clicked; an exception it raises is logged, never
+    raised into Qt. A chip is always small (controlSize sm). Raises
+    ValueError for an unknown variant or size."""
+    from PySide6 import QtWidgets
+    _check_look(variant, size)
+    if icon is not None and icon not in PATHS:
+        raise ValueError("unknown icon %r" % (icon,))
+    b = QtWidgets.QToolButton(parent) if tool else QtWidgets.QPushButton(parent)
+    if text:
+        b.setText(text)
+    if name:
+        b.setObjectName(name)
+    b.setProperty("variant", variant)
+    # a chip is always small: the size rules would otherwise outrank it
+    b.setProperty("controlSize", "sm" if variant == "chip" else size)
+    if icon is not None:
+        b.setProperty("atechIcon", icon)
+        if not text:
+            b.setProperty("iconOnly", "true")
+    b.setCursor(QtCore.Qt.PointingHandCursor)
+    b.setAccessibleName(text or tip or name or "")
+    if tip:
+        b.setToolTip(tip)
+    if checkable:
+        b.setCheckable(True)
+    if on_click is not None:
+        b.clicked.connect(_safe_slot(on_click))
+    if icon is not None:
+        restyle_button(b)
+    return b
+
+
+def set_variant(w, variant=None, size=None):
+    """Change a live button's look: setProperty, then unpolish/polish so a
+    shown widget picks it up (MEASURED: without it nothing changes)."""
+    if variant is not None:
+        _check_look(variant, size or "md")
+        w.setProperty("variant", variant)
+    if size is not None:
+        _check_look(variant or w.property("variant") or "secondary", size)
+        w.setProperty("controlSize", size)
+    if w.property("variant") == "chip":
+        w.setProperty("controlSize", "sm")      # a chip is always small
+    st = w.style()
+    st.unpolish(w)
+    st.polish(w)
+    w.update()
+    if w.property("atechIcon"):
+        restyle_button(w)
+    return w
+
+
+def restyle_button(w, m=None):
+    """Re-render the icon of a button made by button() in mode `m` (the
+    current mode by default), in its variant's text colour."""
+    name = w.property("atechIcon")
+    if not name:
+        return
+    t = tokens(m)
+    variant = w.property("variant") or "secondary"
+    size = w.property("controlSize") or "md"
+    px = ICON_PX.get(size, 16)
+    w.setIcon(icon(name, t[ICON_TOKEN.get(variant, "text")], px))
+    w.setIconSize(QtCore.QSize(px, px))
+
+
+# ------------------------------------------------------------- fonts (R1553)
+# Inter (UI) and Geist Mono (numbers, code) ship in acadagent/fonts/, static
+# weights, unmodified (SIL Open Font License 1.1; SOURCES.json has each
+# file's sha256). load_fonts() registers them once per process; _pick()
+# then resolves 'Inter' / 'Geist Mono' first. A missing file or a failed
+# load falls back to the installed families in UI_FAMILIES / MONO_FAMILIES.
+import os as _os  # noqa: E402
+
+FONT_DIR = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "fonts")
+FONT_FILES = ("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf",
+              "Inter-Bold.ttf", "GeistMono-Regular.ttf", "GeistMono-Medium.ttf",
+              "GeistMono-SemiBold.ttf")
+#: family -> the styles that must group under it. The Medium and SemiBold
+#: files carry "Inter Medium" / "Inter SemiBold" as their legacy family
+#: name (nameID 1); a platform that groups by it would show them as
+#: families of their own, and QSS font-weight 600 would then synthesise.
+FONT_STYLES = {"Inter": ("Medium", "SemiBold"),
+               "Geist Mono": ("Medium", "SemiBold")}
+#: True: the weights group under one family. False: they do not (logged).
+#: None: not checked yet (no app, or no font loaded).
+FONT_GROUPING_OK = None
+_LOADED = {}
+
+
+def _font_family(fname):
+    return "Geist Mono" if fname.startswith("GeistMono") else "Inter"
+
+
+def load_fonts():
+    """Register the bundled fonts once per process. Needs a
+    QGuiApplication (without one: all False, and a later call tries
+    again). Returns {family: True/False}. Never raises.
+    A QCoreApplication is not enough: QGuiApplication.instance() returns
+    it too, and QFontDatabase then aborts the whole process (MEASURED)."""
+    global FONT_GROUPING_OK
+    if _LOADED:
+        return dict(_LOADED)
+    out = {f: False for f in FONT_STYLES}
+    try:
+        if not isinstance(QtGui.QGuiApplication.instance(), QtGui.QGuiApplication):
+            return out
+        failed = []
+        for fname in FONT_FILES:
+            path = _os.path.join(FONT_DIR, fname)
+            fid = QtGui.QFontDatabase.addApplicationFont(path) \
+                if _os.path.isfile(path) else -1
+            if fid == -1:
+                failed.append(fname)
+                continue
+            out[_font_family(fname)] = True
+        if failed:
+            _log("fonts not loaded (the installed fonts are used): %s"
+                 % ", ".join(failed), warn=True)
+        _PICKED.clear()
+        missing = []
+        for fam, want in FONT_STYLES.items():
+            if not out[fam]:
+                continue
+            have = set(QtGui.QFontDatabase.styles(fam) or ())
+            lack = [s for s in want if s not in have]
+            if lack:
+                missing.append("%s styles missing: %s" % (fam, ", ".join(lack)))
+        if missing:
+            FONT_GROUPING_OK = False
+            _log("; ".join(missing) + " (weights 500 and 600 are drawn "
+                 "from the regular and bold files)", warn=True)
+        elif any(out.values()):
+            FONT_GROUPING_OK = True
+        _LOADED.update(out)
+    except Exception as exc:                           # noqa: BLE001
+        _log("load_fonts: %r" % (exc,), warn=True)
+    return dict(out)

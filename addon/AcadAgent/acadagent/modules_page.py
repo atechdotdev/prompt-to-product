@@ -193,8 +193,8 @@ PAGE_QSS = """
 #ModulesPage {{ background: {panel}; }}
 #ModulesPage QLabel {{ font-family: {UI}; }}
 #MTitle {{ color: {text}; font-size: 13px; font-weight: 600; }}
-#MMeta {{ color: {dim}; font-size: 11px; }}
-#MSection {{ color: {dim}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
+#MMeta {{ color: {text_2}; font-size: 11px; }}
+#MSection {{ color: {text_2}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
 #MPortTitle {{ color: {text}; font-size: 15px; font-weight: 600; }}
 #MPortSub {{ color: {muted}; font-size: 12px; }}
 #MModule {{
@@ -2908,7 +2908,7 @@ class ModulesPage(QtWidgets.QWidget):
         self.err.show()
 
     def restyle(self):
-        self.setStyleSheet(style.qss(PAGE_QSS))
+        self.setStyleSheet(style.qss(PAGE_QSS, components=True))
         self._rerender_check()
         # the cable icon is drawn in the theme's colour: draw the rows again
         self._list_key = None

@@ -147,8 +147,8 @@ row("no dev files", "tests/, caches", not junk,
 # OK" true on the build host and false on every other machine.
 sys.path.insert(0, addon)
 try:
-    from acadagent import theme, viewport, claude_cli, vision, terminal
-    row("addon import", "acadagent.theme", bool(theme.PANEL_QSS))
+    from acadagent import style, viewport, claude_cli, vision, terminal
+    row("addon import", "acadagent.style", bool(style.LIGHT.get("text") and style.DARK.get("text")))
 
     # Reference model: must be found, and found INSIDE the image.
     d = viewport._crane_build_dir()
@@ -260,6 +260,29 @@ try:
 except Exception as e:                                   # noqa: BLE001
     row("addon import", "acadagent", False, "FAIL (%s)" % e, key="addon")
 
+# R1553: the bundled UI fonts (Inter, Geist Mono). Each file must be in the
+# image and match the sha256 in fonts/SOURCES.json. Outside the addon try:
+# a failed import above must not hide a missing font.
+_font_dir = os.path.join(home, "Mod", "AcadAgent", "acadagent", "fonts")
+try:
+    import hashlib
+    import json
+    with open(os.path.join(_font_dir, "SOURCES.json"), encoding="utf-8") as _fh:
+        _font_rows = [r for r in json.load(_fh)["files"]
+                      if r["file"].endswith(".ttf")]
+except Exception as e:                                   # noqa: BLE001
+    _font_rows = []
+    row("payload", "fonts/SOURCES.json", False, "FAIL (%s)" % e, key="fonts")
+for _r in _font_rows:
+    _fp = os.path.join(home, "Mod", "AcadAgent", "acadagent", "fonts", _r["file"])
+    try:
+        with open(_fp, "rb") as _fh:
+            _ok = hashlib.sha256(_fh.read()).hexdigest() == _r["sha256"]
+        _why = "FAIL (sha256 differs from SOURCES.json)"
+    except OSError:
+        _ok, _why = False, "FAIL (missing)"
+    row("payload", "fonts/" + _r["file"], _ok, _why, key="font:" + _r["file"])
+
 # ---------------------------------------------------------- FreeCADMCP
 mcp = os.path.join(home, "Mod", "FreeCADMCP")
 row("mcp addon", "FreeCADMCP",
@@ -286,7 +309,8 @@ doc_dir = os.path.join(home, "share", "doc", DOC_NAME)
 for rel in ("README.md", "CREDITS.md", "ATECH_CHANGES.txt", "SOURCE_OFFER.txt",
             "third_party/NOTICE.third_party",
             "third_party/LICENSE.FreeCADMCP", "third_party/LICENSE.Lucide",
-            "third_party/LICENSE.Feather"):
+            "third_party/LICENSE.Feather",
+            "third_party/LICENSE.Inter", "third_party/LICENSE.GeistMono"):
     row("doc", rel, os.path.isfile(os.path.join(doc_dir, rel)),
         "FAIL (missing)", key="doc:" + rel)
 models_dir = os.path.join(home, "Mod", "AcadAgent", "data", "models")
