@@ -38,6 +38,7 @@ import select
 import signal
 import sys
 import tempfile
+import termios
 import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
@@ -48,17 +49,23 @@ from . import style
 # Sequences we deliberately drop rather than half-render. Cursor movement and
 # erase-display are exactly what a full-screen TUI uses; leaving them in makes
 # the transcript nonsense.
-_CSI = re.compile(r"\x1b\[[0-9;?]*[A-HJKSTfhlmnsu]")
+_CSI = re.compile(r"\x1b\[[0-9;?<>=]*[A-HJKSTfhlmnsu]")
 _OSC = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)")
-_OTHER = re.compile(r"\x1b[()#][0-9A-Za-z]|\x1b[=>]|\x1b\[[0-9;]*[a-zA-Z]")
+_OTHER = re.compile(r"\x1b[()#][0-9A-Za-z]|\x1b[=>78]|\x1b\[[0-9;?<>=]*[a-zA-Z]")
+#: Cursor forward (CSI n C). R1473 MEASURED: the Claude Code installer
+#: writes the gaps between words with it ("Run\x1b[1Cclaude"), so dropping
+#: it ran the words together; it becomes n spaces instead.
+_FORWARD = re.compile(r"\x1b\[(\d*)C")
 
 
 def strip_ansi(s):
-    """Remove escape sequences, keeping printable text."""
+    """Remove escape sequences, keeping printable text (a cursor-forward
+    becomes that many spaces)."""
     s = _OSC.sub("", s)
+    s = _FORWARD.sub(lambda m: " " * min(int(m.group(1) or 1), 200), s)
     s = _CSI.sub("", s)
     s = _OTHER.sub("", s)
-    return s.replace("\x07", "")
+    return s.replace("\x07", "").replace("\x0e", "").replace("\x0f", "")
 
 
 # Variables the AppImage's AppRun (and the AppImage runtime) export for the
@@ -291,11 +298,31 @@ def reap(pid, timeout):
         time.sleep(0.02)
 
 
+#: The input's placeholder while typing shows, and while it is hidden (R1471).
+PLACEHOLDER = "Run a command…"
+PLACEHOLDER_HIDDEN = "Typing is hidden"
+#: How often a running session's echo flags are read (ms).
+ECHO_POLL_MS = 300
+
+
+def echo_hidden(lflag):
+    """True when a pty's local flags say "the program reads a line with
+    echo off": ECHO off AND ICANON on (stty -echo; read, getpass, sudo).
+    MEASURED (SPEC-packaging 7.6): an interactive bash or zsh at its prompt
+    has ECHO and ICANON both off (readline echoes by itself), so that is
+    NOT hidden; `cat` has both on."""
+    return not (lflag & termios.ECHO) and bool(lflag & termios.ICANON)
+
+
 class TerminalWidget(QtWidgets.QWidget):
     """A shell session rendered into the dock. `ended` carries the exit code
-    when the shell exits by itself (not on close_session)."""
+    when the shell exits by itself (not on close_session). `output` carries
+    the ANSI-stripped text of each chunk, after it is shown. While the
+    running program reads with echo off (a password), the input row hides
+    what is typed: `typing_hidden` is then True (read it, do not set it)."""
 
     ended = QtCore.Signal(int)
+    output = QtCore.Signal(str)
 
     def __init__(self, cwd=None, command=None, parent=None):
         super().__init__(parent)
@@ -306,7 +333,12 @@ class TerminalWidget(QtWidgets.QWidget):
         self._fd = None
         self._pid = None
         self._reader = None
+        self.typing_hidden = False
         self._build()
+        # Read the echo flags only while a session runs (R1471).
+        self._echo_timer = QtCore.QTimer(self)
+        self._echo_timer.setInterval(ECHO_POLL_MS)
+        self._echo_timer.timeout.connect(self._update_echo)
 
     # ------------------------------------------------------------ interface
     def _build(self):
@@ -330,7 +362,7 @@ class TerminalWidget(QtWidgets.QWidget):
         rl.setSpacing(6)
         self.inp = QtWidgets.QLineEdit()
         self.inp.setObjectName("TermInput")
-        self.inp.setPlaceholderText("Run a command…")
+        self.inp.setPlaceholderText(PLACEHOLDER)
         self.inp.setFont(f)
         self.inp.returnPressed.connect(self._send_line)
         rl.addWidget(self.inp, 1)
@@ -342,6 +374,46 @@ class TerminalWidget(QtWidgets.QWidget):
         lay.addWidget(row)
 
         self.setStyleSheet(style.qss(style.TERMINAL_QSS))
+
+    def set_stop_label(self, text):
+        """Rename the interrupt button (the setup window calls it "Stop");
+        its objectName stays TermBtn."""
+        self.btn_int.setText(text)
+        self.btn_int.setToolTip(text)
+        self.btn_int.setAccessibleName(text)
+
+    # --------------------------------------------------------- hidden typing
+    def _show_typing(self, hidden):
+        hidden = bool(hidden)
+        mode = (QtWidgets.QLineEdit.Password if hidden
+                else QtWidgets.QLineEdit.Normal)
+        if self.inp.echoMode() != mode:
+            self.inp.setEchoMode(mode)
+        text = PLACEHOLDER_HIDDEN if hidden else PLACEHOLDER
+        if self.inp.placeholderText() != text:
+            self.inp.setPlaceholderText(text)
+        self.typing_hidden = hidden
+
+    def _update_echo(self):
+        """Hide the typing exactly while the session runs and its program
+        reads with echo off (echo_hidden)."""
+        hidden = False
+        if self._fd is not None and self._pid is not None:
+            try:
+                hidden = echo_hidden(termios.tcgetattr(self._fd)[3])
+            except (termios.error, OSError, ValueError):
+                hidden = False
+        self._show_typing(hidden)
+
+    def _reset_typing(self):
+        """Back to plain typing. The pty keeps ECHO off after a child that
+        never turned it back on has ended (MEASURED), so the end of a
+        session resets the state instead of reading the flags."""
+        try:
+            self._echo_timer.stop()
+        except RuntimeError:
+            pass
+        self._show_typing(False)
 
     # -------------------------------------------------------------- session
     def start(self):
@@ -369,6 +441,7 @@ class TerminalWidget(QtWidgets.QWidget):
         self._reader.chunk.connect(self._on_chunk)
         self._reader.ended.connect(self._on_end)
         self._reader.start()
+        self._echo_timer.start()
         return True
 
     def _send_line(self):
@@ -399,6 +472,7 @@ class TerminalWidget(QtWidgets.QWidget):
         """End the session for good: stop and JOIN the reader, close the
         master fd, SIGHUP the shell's group, reap it (SIGKILL if it will not
         go). Safe to call twice. Returns True when nothing is left behind."""
+        self._reset_typing()
         reader, self._reader = self._reader, None
         if reader is not None:
             try:
@@ -429,7 +503,10 @@ class TerminalWidget(QtWidgets.QWidget):
 
     # ---------------------------------------------------------------- output
     def _on_chunk(self, text):
-        self._append(strip_ansi(text))
+        clean = strip_ansi(text)
+        self._append(clean)
+        self._update_echo()
+        self.output.emit(clean)
 
     def _on_end(self, code):
         self._append("\n[session ended, exit %s]\n" % code)
@@ -439,6 +516,7 @@ class TerminalWidget(QtWidgets.QWidget):
             except OSError:
                 pass
         self._pid = self._fd = self._reader = None
+        self._reset_typing()
         self.ended.emit(-1 if code is None else int(code))
 
     def _append(self, text):
