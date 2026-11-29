@@ -2105,11 +2105,13 @@ def skipped_details():
 def reset_details():
     """Forget the skipped details (./check calls it before each run)."""
     del _SKIPPED[:]
-    # R1403: and the lettering record (res["texts"])
+    # R1403: and the lettering record (res["texts"]); contract 9: and the
+    # pattern record (both feed atech_fea.decor_boxes)
     import sys
-    texts = getattr(sys.modules.get("atech_detail"), "_TEXTS", None)
-    if isinstance(texts, list):
-        del texts[:]
+    for mod, attr in (("atech_detail", "_TEXTS"), ("atech_look", "_PATTERNS")):
+        rows = getattr(sys.modules.get(mod), attr, None)
+        if isinstance(rows, list):
+            del rows[:]
 
 
 # ------------------------------------------------------------ atech parts

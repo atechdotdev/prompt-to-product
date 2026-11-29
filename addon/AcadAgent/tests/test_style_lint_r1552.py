@@ -313,7 +313,6 @@ BASELINE = {
         'panel.py': 5,
         'product.py': 6,
         'product_view.py': 1,
-        'settings.py': 4,
         'share.py': 13,
         'shell.py': 3,
         'wiring_view.py': 1,

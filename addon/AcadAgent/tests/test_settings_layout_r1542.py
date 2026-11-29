@@ -378,10 +378,23 @@ class TestNoteContrast(Base):
                 self.assertGreaterEqual(r, 4.5, (first, then, r))
 
     def test_sabotage_a_dialog_that_keeps_its_first_sheet(self):
-        with mock.patch.object(cfgmod.SettingsDialog, "restyle", lambda self: None):
-            note, nav = self.switch_ratios("dark", "light")
-        self.assertLess(note, 2.0)
-        self.assertLess(nav, 2.0)
+        """Without restyle the note keeps the FIRST mode's secondary text
+        colour on the new mode's base. Before UI-2 that colour fell back
+        to the near-white `text` (1.0:1 on light); with UI-2's `text_2`
+        it is a mid grey: MEASURED 2.40:1 (dark to light) and 3.26:1
+        (light to dark), against 5.31 and 7.22 with restyle. So the stale
+        note must fail the 4.5 bar the real case passes, and its ratio
+        must be the one of the first mode's colour (the sheet was kept),
+        not just any low number."""
+        for first, then in (("dark", "light"), ("light", "dark")):
+            with mock.patch.object(cfgmod.SettingsDialog, "restyle", lambda self: None):
+                note, nav = self.switch_ratios(first, then)
+            t1 = style.tokens(first)
+            stale = dark.ratio(dark.hexrgb(t1.get("text_2") or t1["text"]),
+                               dark.hexrgb(style.tokens(then)["base"]))
+            self.assertLess(note, 3.6, (first, then, note))
+            self.assertAlmostEqual(note, stale, delta=0.25, msg=(first, then, note, stale))
+            self.assertLess(nav, 2.0, (first, then, nav))
 
     def test_the_open_page_is_marked_in_both_modes(self):
         """The selected page's row stands out from the dialog (with

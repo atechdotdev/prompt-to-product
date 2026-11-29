@@ -582,8 +582,9 @@ def plate_text(txt, font="rounded"):
 def _():
     rec = plate_text(u"MIA美")
     rec2 = plate_text("LEO")
+    bare = [{k: v for k, v in r.items() if k != "box"} for r in rec2]
     ok = recorded_missing(rec, u"美") and not recorded_missing(rec, "M") and \
-        rec2 == [{"text": "LEO", "label": None, "missing": []}]
+        bare == [{"text": "LEO", "label": None, "missing": []}]
     cad.reset_details()
     return ok and det._TEXTS == [], "record %s; LEO %s; cleared by reset_details %s" % (
         json.dumps(rec, ensure_ascii=True), json.dumps(rec2), det._TEXTS == [])
@@ -600,6 +601,90 @@ def _():
     caught = not recorded_missing(rec, u"美")
     return caught, "with the comparison skipped the record is %s, so the check fails" % (
         json.dumps(rec, ensure_ascii=True))
+
+
+# ------------------------------------- decor boxes (GUSTAV contract 9)
+def box_off(rec_box, ref):
+    """The largest gap (mm) between a recorded box and a reference
+    BoundBox, face by face; None when there is no recorded box."""
+    if not (isinstance(rec_box, list) and len(rec_box) == 6):
+        return None
+    want = (ref.XMin, ref.YMin, ref.ZMin, ref.XMax, ref.YMax, ref.ZMax)
+    return max(abs(a - b) for a, b in zip(rec_box, want))
+
+
+def deboss_record(plate):
+    down = det.text(plate, "MIA", (30, 10, 4), (0, 0, 1), 8, depth=0.6, mode="deboss",
+                    up=(0, 1, 0))
+    return ("deboss", det._TEXTS[-1].get("box"), plate.cut(down).BoundBox)
+
+
+def decor_records():
+    """Emboss and deboss text on a plate, ring text on a disc and dimples
+    on a cup, each checked against the material the call REALLY added or
+    removed (the shape difference, measured here, not the helper's own
+    box). [(what, gap mm or None)], the records, the pattern records."""
+    cad.reset_details()
+    out = []
+    plate = Part.makeBox(60, 20, 4)
+    up = det.text(plate, "LEO", (30, 10, 4), (0, 0, 1), 8, depth=0.8, mode="emboss",
+                  up=(0, 1, 0))
+    out.append(("emboss", det._TEXTS[-1].get("box"), up.cut(plate).BoundBox))
+    out.append(deboss_record(plate))
+    disc = Part.makeCylinder(30, 6)
+    ring = look.ring_text(disc, "LEO", (0, 0), 20, 7, 1.0)
+    out.append(("ring_text", det._TEXTS[-1].get("box") if ring is not disc else None,
+                disc.cut(ring).BoundBox))
+    cup = Part.makeCylinder(20, 40).cut(Part.makeCylinder(17, 40, V(0, 0, 3)))
+    dim = look.skin_pattern(cup, "dimples", zone="band", pitch=10)
+    pats = list(look._PATTERNS)
+    out.append(("pattern", pats[-1].get("box") if pats and dim is not cup else None,
+                cup.cut(dim).BoundBox))
+    gaps = [(what, box_off(b, ref)) for what, b, ref in out]
+    return gaps, list(det._TEXTS), pats
+
+
+def decor_verdict(gaps, texts, pats, n_texts=3, n_pats=1):
+    bad = [w for w, g in gaps if g is None or g > 0.5]
+    cad.reset_details()
+    cleared = det._TEXTS == [] and look._PATTERNS == []
+    ok = not bad and len(texts) == n_texts and len(pats) == n_pats and \
+        all(p.get("kind") == "pattern" for p in pats) and cleared
+    return ok, "gaps %s mm; %d text and %d pattern records; cleared by reset_details %s%s" % (
+        ", ".join("%s %s" % (w, "none" if g is None else "%.3f" % g) for w, g in gaps),
+        len(texts), len(pats), cleared, ("; off: " + ", ".join(bad)) if bad else "")
+
+
+@case("decor_boxes")
+def _():
+    return decor_verdict(*decor_records())
+
+
+@case("decor_boxes_sabotage")
+def _():
+    # a deboss box taken from the whole tool (it reaches 0.5 mm into the
+    # air), and a reset that forgets the patterns: each must be caught
+    saved, saved_reset = det._cut_box, cad.reset_details
+    cad.reset_details()
+    det._cut_box = lambda tool, shape: tool.BoundBox
+    try:
+        rec = deboss_record(Part.makeBox(60, 20, 4))
+    finally:
+        det._cut_box = saved
+    gap = box_off(rec[1], rec[2])
+    ok1, d1 = decor_verdict([(rec[0], gap)], list(det._TEXTS), [], n_texts=1, n_pats=0)
+    look._record_pattern([Part.makeBox(4, 4, 4)])
+
+    def half_reset():
+        del det._TEXTS[:]
+    cad.reset_details = half_reset
+    try:
+        ok2, d2 = decor_verdict([], [], list(look._PATTERNS), n_texts=0, n_pats=1)
+    finally:
+        cad.reset_details = saved_reset
+        cad.reset_details()
+    caught = not ok1 and gap is not None and gap > 0.5 and not ok2 and look._PATTERNS == []
+    return caught, "whole-tool box: %s | half reset: %s" % (d1, d2)
 
 
 # ------------------------------------------------------- style (STYLE-1)

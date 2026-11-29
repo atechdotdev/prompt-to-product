@@ -18,6 +18,7 @@
   --p2p-fail: #cc3d28;
   --p2p-warn: #92691a;
   --p2p-accent: #07805e;
+  --p2p-text-2: #5f6672;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +40,7 @@
     --p2p-fail: #e0705f;
     --p2p-warn: #e0b052;
     --p2p-accent: #0ff2b2;
+    --p2p-text-2: #a0a0a0;
   }
 }
 
@@ -60,4 +62,5 @@
   --p2p-fail: #e0705f;
   --p2p-warn: #e0b052;
   --p2p-accent: #0ff2b2;
+  --p2p-text-2: #a0a0a0;
 }

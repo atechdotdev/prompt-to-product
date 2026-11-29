@@ -237,6 +237,47 @@ class TestCheckpoints(Case):
         panel.restore_level_checkpoint(self.w, 1)
         self.assertEqual(self.style_bytes(), before)
 
+    def base_then_build(self, base_style, sabotage=False):
+        """The workspace before the chat's first build (model.py and
+        `base_style`) kept by the panel's own _keep_base, then build 1
+        with the Walnut palette. Returns (build 0 entry, walnut bytes)."""
+        import types
+        if base_style is not None:
+            S.save(self.w, base_style)
+        self.model("base = 1\n")
+        state = types.SimpleNamespace(ws=self.w, prev={"r": 0}, builds=None)
+        panel.AgentPanel._keep_base(panel.AgentPanel.__new__(panel.AgentPanel), state)
+        base = dict(state.base_ckpt)
+        if sabotage:
+            base.pop("style", None)          # the base checkpoint before the fix
+        S.save(self.w, S.from_preset("retro", "Walnut"))
+        self.model("walnut = 1\n")
+        walnut = self.style_bytes()
+        self.assertEqual(panel.record_build(self.w, {"r": 1}, 5, "h1", base=base), 1)
+        return panel.find_build(panel.load_builds(self.w), 0), walnut
+
+    def test_undo_to_the_base_puts_its_style_back(self):
+        teal = S.from_preset("retro", "Teal")
+        entry, walnut = self.base_then_build(teal)
+        self.assertIs(entry["style"], True)
+        self.assertTrue(panel.restore_build(self.w, entry))
+        self.assertEqual(self.read(os.path.join(self.w, "model.py")), b"base = 1\n")
+        self.assertEqual(json.loads(self.style_bytes().decode("utf-8"))["palette"]["name"],
+                         "Teal")
+        self.assertNotEqual(self.style_bytes(), walnut)
+
+    def test_undo_to_a_base_without_style_removes_it(self):
+        entry, _walnut = self.base_then_build(None)
+        self.assertIs(entry["style"], False)
+        self.assertTrue(panel.restore_build(self.w, entry))
+        self.assertIsNone(self.style_bytes())
+
+    def test_sabotage_base_without_the_style_key(self):
+        entry, walnut = self.base_then_build(S.from_preset("retro", "Teal"), sabotage=True)
+        self.assertNotIn("style", entry)
+        panel.restore_build(self.w, entry)
+        self.assertEqual(self.style_bytes(), walnut, "a base without the key left it alone")
+
     def test_builds_file_records_the_style_flag(self):
         self.two_builds()
         with open(os.path.join(self.w, panel.BUILDS_FILE)) as fh:

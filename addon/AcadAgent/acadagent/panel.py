@@ -4143,9 +4143,12 @@ class AgentPanel(QtWidgets.QWidget):
         if self._builds_of(state)["builds"] or \
                 getattr(state, "base_ckpt", None) is not None:
             return
+        # R1406: and its style.json (None: there was none, so an undo back to
+        # build 0 removes the one the chat added)
         state.base_ckpt = {
             "script": _read_regular(os.path.join(state.ws, build.SCRIPT)),
             "intent": _read_regular(os.path.join(state.ws, build.INTENT)),
+            "style": _read_regular(os.path.join(state.ws, STYLE_FILE)),
             "record": copy.deepcopy(state.prev)}
 
     def _record_build(self, state, res, built_hash, card):

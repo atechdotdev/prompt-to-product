@@ -260,6 +260,8 @@ def _emit(payload, code):
     _EMIT_LOCK.acquire()
     if payload.get("unfinished") is None:
         _STAGE["stage"] = "done"
+    if code and payload.get("error"):
+        _drop_results(payload.get("script"))           # R1510/R1500
     try:
         if _BEAT[0] is not None:
             _BEAT[0].write()                            # the last beat
@@ -2676,7 +2678,8 @@ def _strength(res, doc, ws):
     Studio's build (ATECH_CHECK_OUT): the cache only, no line, but
     .atech_strength/strength.json is rewritten so the pack never shows
     numbers of another shape. A failed check: "not measured: fix the
-    problems first", nothing started, strength.json left as it was.
+    problems first", nothing started, strength.json left as it was (a
+    build that did not finish never gets here: _emit drops the results).
     Otherwise run within the agent's patience less atech_fea.RESERVE_S."""
     try:
         import atech_fea
@@ -2951,6 +2954,32 @@ def _wiring(res):
         res.setdefault("notes", []).extend(w.notes(at))
     except Exception as exc:                            # noqa: BLE001
         res.setdefault("notes", []).append("wiring could not be worked out: %s" % exc)
+
+
+#: the files of .atech_strength/ that describe ONE build (the cache/ folder
+#: is keyed by the shape and stays)
+RESULT_FILES = ("strength.json", "vehicle.json")
+
+
+def _drop_results(script):
+    """A build that did not finish (model.py raised or timed out, built
+    nothing, touched the user's objects, could not be read): the strength
+    and vehicle results of an earlier build are removed, with the strength
+    pictures, so the product pack never shows numbers of an older shape.
+    Never through a link; never raises."""
+    try:
+        if not script:
+            return
+        d = os.path.join(os.path.dirname(os.path.abspath(script)), ".atech_strength")
+        if os.path.islink(d) or not os.path.isdir(d):
+            return
+        for n in os.listdir(d):
+            if n in RESULT_FILES or n.endswith(".png"):
+                p = os.path.join(d, n)
+                if os.path.islink(p) or os.path.isfile(p):
+                    os.unlink(p)
+    except Exception:                                   # noqa: BLE001
+        pass
 
 
 def _vehicle(res, doc, ends, ws):

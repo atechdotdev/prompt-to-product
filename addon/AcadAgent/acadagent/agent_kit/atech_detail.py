@@ -1409,7 +1409,10 @@ def _font(font):
 
 
 #: R1403: every string cad.text / cad.ring_text put on the model this run,
-#: [{"text", "label": None, "missing": [letters the font cannot draw]}];
+#: [{"text", "label": None, "missing": [letters the font cannot draw],
+#:   "box": [xmin, ymin, zmin, xmax, ymax, zmax]}]; "box" is the world
+#: bounding box (mm) of the letters as they were added or cut (GUSTAV
+#: contract 9: atech_fea.decor_boxes leaves them out of the body stress).
 #: atech_cad.reset_details() clears it, check.py reports it (res["texts"])
 _TEXTS = []
 _TEXTS_MAX = 200
@@ -1446,17 +1449,52 @@ def missing_glyphs(text, fpath, size=10.0):
     return out
 
 
-def _record_text(text, fpath, size):
-    """R1403: note a lettering string for ./check (never raises)."""
+def _box_of(bb):
+    """[xmin, ymin, zmin, xmax, ymax, zmax] (mm, 3 decimals) of a BoundBox
+    or of 6 numbers, or None when it is not a valid box."""
+    try:
+        if hasattr(bb, "XMin"):
+            bb = (bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax)
+        out = [round(float(q), 3) for q in bb]
+    except Exception:                                   # noqa: BLE001
+        return None
+    if len(out) != 6:
+        return None
+    if not all(abs(q) < 1e12 for q in out) or out[0] > out[3] or out[1] > out[4] \
+            or out[2] > out[5]:
+        return None
+    return out
+
+
+def _record_text(text, fpath, size, box=None):
+    """R1403: note a lettering string for ./check (never raises). box: the
+    world BoundBox (or 6 floats) of the letters added or cut."""
     try:
         missing = missing_glyphs(text, fpath, size)
     except Exception:                                   # noqa: BLE001
         missing = []
+    entry = {"text": str(text), "label": None, "missing": missing}
+    b = _box_of(box) if box is not None else None
+    if b is not None:
+        entry["box"] = b
     if len(_TEXTS) < _TEXTS_MAX:
-        _TEXTS.append({"text": str(text), "label": None, "missing": missing})
+        _TEXTS.append(entry)
     if missing:
         print("text: this font cannot draw %s (they come out as empty boxes)"
               % " ".join(missing))
+
+
+def _cut_box(tool, shape):
+    """The world BoundBox of what `tool` removes from `shape` (the tool
+    reaches 0.5 mm into the air above the surface; that part is not
+    lettering on the body). Falls back to the tool's box."""
+    try:
+        got = tool.common(shape)
+        if not got.isNull() and got.Volume > TOL:
+            return got.BoundBox
+    except Exception:                                   # noqa: BLE001
+        pass
+    return tool.BoundBox
 
 
 def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), halign='center', font=None):
@@ -1532,13 +1570,15 @@ def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), 
         if raised.Volume <= TOL:
             raise CadError("text: the letters did not meet the surface")
         res = cad.fuse_one(shape, raised)
+        box = raised.BoundBox                           # the letters added
     else:
         down = shape.copy()
         down.translate(n * -depth)
         tool = prism.cut(down)
         res = cad.cut(shape, tool)
+        box = _cut_box(tool, shape)                     # the letters cut
     _valid(res, "text", solids=len(shape.Solids))
-    _record_text(text, fpath, size)                     # R1403
+    _record_text(text, fpath, size, box)                # R1403, contract 9
     print("text: %r %s, %g mm high, %d letters' faces, %.2f s"
           % (str(text), mode + "ed", size, len(letters.Faces), time.time() - t0))
     return res

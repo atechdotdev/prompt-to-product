@@ -24,6 +24,7 @@ freecadcmd; the sandbox class also without bwrap).
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -612,6 +613,58 @@ class RealFea(unittest.TestCase):
                            timeout=300)
         return p.stdout + p.stderr
 
+    def _stale_ws(self, tmp, model):
+        """A workspace holding an earlier build's results (strength.json,
+        vehicle.json, a strength picture, a cache entry) and `model`."""
+        ws = os.path.join(tmp, "ws")
+        sdir = os.path.join(ws, fea.STRENGTH_DIR)
+        os.makedirs(os.path.join(sdir, "cache"))
+        for rel, text in (("strength.json", '{"version": 2, "cases": [{"case": "old"}]}'),
+                          ("vehicle.json", '{"version": 1, "vehicle": {"speed_m_s": 0.1}}'),
+                          ("tip-push.png", "png"), ("cache/abc.json", "{}")):
+            with open(os.path.join(sdir, rel), "w") as fh:
+                fh.write(text)
+        with open(os.path.join(ws, "model.py"), "w") as fh:
+            fh.write(model)
+        return ws, sdir
+
+    def test_failed_build_drops_the_older_results(self):
+        """model.py raises: check.py stops before the vehicle and strength
+        stages, so it must remove what an earlier build left there (the
+        pack would show an older shape's numbers). The cache stays.
+        Sabotage: check.py without the drop keeps them."""
+        tmp = tempfile.mkdtemp(prefix="fea-r1500-stale-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        model = "import Part\nraise ValueError('a broken edit')\n"
+        ws, sdir = self._stale_ws(os.path.join(tmp, "a"), model)
+        out = self._check(os.path.join(KIT, "check.py"), ws)
+        res = _payload(out)
+        self.assertIsNotNone(res, out[-3000:])
+        self.assertIn("a broken edit", res.get("error") or "")
+        self.assertEqual(sorted(os.listdir(sdir)), ["cache"], out[-2000:])
+        self.assertTrue(os.path.isfile(os.path.join(sdir, "cache", "abc.json")))
+        # a build that finishes keeps writing them as before (nothing to drop)
+        ok_ws, ok_dir = self._stale_ws(os.path.join(tmp, "b"), BEAM_MODEL)
+        out_ok = self._check(os.path.join(KIT, "check.py"), ok_ws)
+        self.assertIsNotNone(_payload(out_ok), out_ok[-3000:])
+        with open(os.path.join(ok_dir, "strength.json")) as fh:
+            self.assertEqual(json.load(fh)["cases"][0]["case"], "tip push")
+        self.assertFalse(os.path.exists(os.path.join(ok_dir, "vehicle.json")))  # no vehicle
+        # sabotage: the drop taken out of _emit
+        with open(os.path.join(KIT, "check.py"), encoding="utf-8") as fh:
+            src = fh.read()
+        line = "        _drop_results(payload.get(\"script\"))           # R1510/R1500\n"
+        self.assertIn(line, src)
+        bad = os.path.join(tmp, "nodrop")
+        os.makedirs(bad)
+        with open(os.path.join(bad, "check.py"), "w", encoding="utf-8") as fh:
+            fh.write(src.replace(line, "        pass\n"))
+        ws2, sdir2 = self._stale_ws(os.path.join(tmp, "c"), model)
+        out2 = self._check(os.path.join(bad, "check.py"), ws2, extra_path=KIT)
+        self.assertIsNotNone(_payload(out2), out2[-3000:])
+        self.assertIn("vehicle.json", os.listdir(sdir2))
+        self.assertIn("strength.json", os.listdir(sdir2))
+
     def test_headless_rerun_declares_the_case_once(self):
         tmp = tempfile.mkdtemp(prefix="fea-r1500-rerun-")
         try:
@@ -704,6 +757,136 @@ class SandboxCheck(unittest.TestCase):
                   % (res["strength_seconds"], res2["strength_seconds"]))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+#: the extras folder (manifold3d) for the atech_mesh case: $ATECH_P2P_EXTRAS,
+#: else this checkout's dist/extras/<platform> (atech_mesh.extras_dir's rule)
+def _extras():
+    sys.path.insert(0, KIT)
+    try:
+        import atech_mesh
+        return atech_mesh.extras_dir(), atech_mesh
+    except Exception:                                   # noqa: BLE001
+        return "", None
+    finally:
+        sys.path.remove(KIT)
+
+
+WS_FEA_MODEL = '''import os
+import Part
+import atech_fea as fea
+print("FEA_FROM %s" % os.path.realpath(fea.__file__))
+print("FEA_CHILD %s" % fea._child())
+obj = doc.addObject("Part::Feature", "Beam")
+obj.Shape = Part.makeBox(50, 10, 2)
+fea.case("tip push", obj, fea.faces_at(obj, "xmin"), fea.faces_at(obj, "xmax"), 2,
+         direction=(0, 0, -1))
+'''
+
+WS_MESH_MODEL = '''import os
+import FreeCAD
+import Part
+import atech_mesh
+ok, why = atech_mesh.available()
+print("MESH_FROM %s" % os.path.realpath(atech_mesh.__file__))
+print("MESH_CHILD %s" % atech_mesh._child())
+print("MESH_AVAILABLE %s %s" % (ok, why))
+base = Part.makeBox(20, 20, 20)
+tool = Part.makeBox(10, 10, 40, FreeCAD.Vector(5, 5, -10))
+s = atech_mesh.cut(base, tool)
+print("MESH_RESULT valid=%s solids=%d volume=%.1f" % (s.isValid(), len(s.Solids), s.Volume))
+doc.addObject("Part::Feature", "Block").Shape = s
+'''
+
+
+@unittest.skipIf(FC is None, "bundled freecadcmd not found")
+@unittest.skipUnless(_bwrap(), "the workspace ./check needs bwrap")
+class WorkspaceCopies(unittest.TestCase):
+    """build.KIT_READABLE copies atech_fea.py and atech_mesh.py into the
+    chat workspace. A real build.prepare_workspace, then the real ./check
+    on a model.py: model.py imports the COPY (the workspace comes first on
+    sys.path), and the copy still finds the kit's child process."""
+
+    def prepared(self, model, env=None):
+        from acadagent import build
+        tmp = tempfile.mkdtemp(prefix="fea-r1500-ws-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        ws = os.path.join(tmp, "ws")
+        home = os.path.join(tmp, "home")
+        os.makedirs(ws)
+        os.makedirs(home)
+        with open(os.path.join(ws, "model.py"), "w", encoding="utf-8") as fh:
+            fh.write(model)
+        with mock.patch.dict(os.environ, dict(env or {}, HOME=home)):
+            written = build.prepare_workspace(ws)
+        self.assertIn(build.CHECK_CMD, written)
+        return tmp, ws, written
+
+    def check(self, tmp, ws):
+        p = subprocess.run(["./check"], cwd=ws, capture_output=True, text=True, timeout=600,
+                           env=dict(os.environ, TMPDIR=tmp))
+        return p.stdout + p.stderr
+
+    @staticmethod
+    def said(out, key):
+        """What model.py printed after `key` (check.py keeps model.py's
+        own prints in the result's "stdout")."""
+        res = _payload(out) or {}
+        for ln in (res.get("stdout") or "").splitlines():
+            if ln.startswith(key + " "):
+                return ln[len(key) + 1:].strip()
+        return None
+
+    def test_copied_fea_finds_the_kit_child_and_measures(self):
+        tmp, ws, written = self.prepared(WS_FEA_MODEL)
+        self.assertIn("atech_fea.py", written)
+        out = self.check(tmp, ws)
+        self.assertEqual(self.said(out, "FEA_FROM"),
+                         os.path.realpath(os.path.join(ws, "atech_fea.py")), out[-4000:])
+        child = self.said(out, "FEA_CHILD") or ""
+        self.assertEqual(os.path.basename(child), "atech_fea_child.py", out[-4000:])
+        self.assertNotEqual(os.path.dirname(os.path.realpath(child)), os.path.realpath(ws))
+        notes = [ln for ln in out.splitlines() if ln.startswith("NOTE STRENGTH")]
+        self.assertEqual(len(notes), 1, out[-4000:])
+        self.assertIn("PASS.", notes[0])
+        # sabotage: a copy that looks for its child only next to itself (the
+        # first draft of _child): the same ./check cannot measure
+        path = os.path.join(ws, "atech_fea.py")
+        with open(path, encoding="utf-8") as fh:
+            src = fh.read()
+        line = "    for d in [here] + [p for p in sys.path if p]:\n"
+        self.assertIn(line, src)
+        os.chmod(path, 0o644)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(src.replace(line, "    for d in [here]:\n"))
+        os.chmod(path, 0o444)
+        shutil.rmtree(os.path.join(ws, fea.STRENGTH_DIR))      # no cached answer
+        bad = self.check(tmp, ws)
+        self.assertEqual(self.said(bad, "FEA_CHILD"), "None", bad[-4000:])
+        notes = [ln for ln in bad.splitlines() if ln.startswith("NOTE STRENGTH")]
+        self.assertEqual(len(notes), 1, bad[-4000:])
+        self.assertIn("CANNOT DETERMINE", notes[0])
+        self.assertIn("not in this kit", notes[0])
+
+    def test_copied_mesh_finds_the_kit_child(self):
+        extras, mesh = _extras()
+        if not extras or mesh is None:
+            self.skipTest("the mesh tool (manifold3d) is not here: set ATECH_P2P_EXTRAS")
+        if mesh.platform_id() not in mesh.PROVEN:
+            self.skipTest("atech_mesh is proven only on %s" % ", ".join(mesh.PROVEN))
+        tmp, ws, written = self.prepared(WS_MESH_MODEL, {"ATECH_P2P_EXTRAS": extras})
+        self.assertIn("atech_mesh.py", written)
+        out = self.check(tmp, ws)
+        self.assertEqual(self.said(out, "MESH_FROM"),
+                         os.path.realpath(os.path.join(ws, "atech_mesh.py")), out[-4000:])
+        child = self.said(out, "MESH_CHILD") or ""
+        self.assertEqual(os.path.basename(child), "atech_mesh_child.py", out[-4000:])
+        self.assertNotEqual(os.path.dirname(os.path.realpath(child)), os.path.realpath(ws))
+        self.assertEqual(self.said(out, "MESH_AVAILABLE"), "True", out[-4000:])
+        res = self.said(out, "MESH_RESULT") or ""
+        m = re.match(r"valid=True solids=1 volume=([0-9.]+)$", res)
+        self.assertIsNotNone(m, out[-4000:])
+        self.assertAlmostEqual(float(m.group(1)), 20 ** 3 - 10 * 10 * 20, delta=8.0)
 
 
 if __name__ == "__main__":

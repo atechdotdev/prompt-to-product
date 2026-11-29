@@ -163,6 +163,10 @@ def style(ws=None):
             return m.load_style(ws)
         except Exception:                               # noqa: BLE001
             pass
+        try:
+            return m.Style(None)                        # its own house look
+        except Exception:                               # noqa: BLE001
+            pass
     return _HouseStyle()
 
 
@@ -412,6 +416,24 @@ def _outer_tools(body, tools_shape, depth):
 #: result before it is checked (it can break it)
 _SPOIL_RESULT = [None]
 
+#: GUSTAV contract 9: every surface pattern skin_pattern cut this run,
+#: [{"kind": "pattern", "box": [xmin, ymin, zmin, xmax, ymax, zmax]}], the
+#: world bounding box (mm) of the patterned zone (atech_fea.decor_boxes
+#: leaves it out of the body stress). atech_cad.reset_details() clears it.
+_PATTERNS = []
+_PATTERNS_MAX = 200
+
+
+def _record_pattern(tools):
+    """Note the box of the cutters skin_pattern used (never raises)."""
+    try:
+        import atech_detail
+        b = atech_detail._box_of(Part.makeCompound(list(tools)).BoundBox)
+    except Exception:                                   # noqa: BLE001
+        b = None
+    if b is not None and len(_PATTERNS) < _PATTERNS_MAX:
+        _PATTERNS.append({"kind": "pattern", "box": b})
+
 
 def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count=None):
     """Cut a surface pattern into a body's outer skin: kind 'flutes' (vertical grooves), 'ribs' (vertical ribs) or 'dimples'; returns the body, or the input unchanged with the reason in cad.last_reason().
@@ -499,6 +521,7 @@ def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count
             if not res.isValid():
                 why.append("%s: invalid after merging faces" % label)
                 continue
+            _record_pattern(tools)                      # contract 9
             return run.done(res, "%d %s cut %.2f mm deep, %s, %.0f mm3 removed, wall was "
                             "%.2f mm" % (len(tools), kind, depth, label, removed, wall))
         except Exception as exc:                        # noqa: BLE001
@@ -820,7 +843,11 @@ def ring_text(shape, text, center, r, size, depth, face="top", font=None, repeat
         res = _unsplit(res)
     except Exception as exc:                            # noqa: BLE001
         return run.refuse(" ".join(str(exc).split())[:120], shape)
-    atech_detail._record_text(text, fpath, size)        # ./check's text record
+    # ./check's text record; the box is the cut letters' (the tools reach
+    # 0.5 mm into the air above the face: clipped to the shape in z)
+    tb, sb = Part.makeCompound(tools).BoundBox, shape.BoundBox
+    box = [tb.XMin, tb.YMin, max(tb.ZMin, sb.ZMin), tb.XMax, tb.YMax, min(tb.ZMax, sb.ZMax)]
+    atech_detail._record_text(text, fpath, size, box)
     return run.done(res, "%r x %d, %d letters, %g mm high, %g mm deep" % (
         text, repeats, len(tools), size, depth))
 

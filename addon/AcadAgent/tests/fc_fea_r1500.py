@@ -28,6 +28,11 @@ line, FC_FEA_OK or FC_FEA_FAIL <n>. Each item prints PASS/FAIL <name>.
    atech_fea_child.py through sys.path and measures
 12 run_cases: Studio mode with an empty cache says "not measured for this
    version"; the agent's run measures and draws; the next run is cached
+13 the REAL cad.text on the filleted plate (GUSTAV contract 9): the box it
+   records in atech_detail._TEXTS, read by decor_boxes(), leaves the
+   lettering out: body within 12 % of the plain plate, lettering > 1.5 x;
+   sabotage: the records cleared by reset_details -> no box, the lettering
+   counts as body (> 1.5 x the plain plate)
 """
 import json
 import os
@@ -368,8 +373,40 @@ def t12():
     fea.reset()
 
 
+def t13():
+    import atech_cad as cad
+    import atech_detail
+    if PLAIN[0] is None:
+        PLAIN[0] = plate_case(plate("fillet")[0])["stress_MPa"]
+    s0, _b = plate("fillet")
+    cad.reset_details()
+    font = os.path.join(FreeCAD.getHomePath(), "fonts", "DejaVuSans.ttf")
+    s = cad.text(s0, "HELLO MIA", (40, 10, 4), (0, 0, 1), 7, depth=1.2, mode="deboss",
+                 up=(0, 1, 0), font=font)
+    if len(s.Solids) == 1:
+        s = s.Solids[0]
+    rec = [e for e in atech_detail._TEXTS if isinstance(e, dict)]
+    boxes = fea.decor_boxes()
+    item("13 cad.text records its box and decor_boxes reads it",
+         len(rec) == 1 and rec[0].get("box") and boxes == [rec[0]["box"]],
+         "records %r, boxes %r" % (rec, boxes))
+    r = plate_case(s, decor=boxes)
+    print("  LINE", fea.line(r))
+    item("13 real lettering left out: body within 12 % of the plain plate",
+         abs(r["stress_MPa"] / PLAIN[0] - 1) <= 0.12 and (r["decor_MPa"] or 0) > 1.5 * r["stress_MPa"],
+         "body %s vs %s MPa, lettering %s (%s points, %s decor faces)"
+         % (r["stress_MPa"], PLAIN[0], r["decor_MPa"], r["nodes"], r.get("decor_faces")))
+    cad.reset_details()
+    gone = fea.decor_boxes()
+    r0 = plate_case(s, decor=gone)
+    item("13 sabotage: records cleared -> no box, the lettering counts as body",
+         gone == [] and r0["stress_MPa"] > 1.5 * PLAIN[0] and r0["decor_MPa"] is None,
+         "boxes %r, body %s vs %s MPa" % (gone, r0["stress_MPa"], PLAIN[0]))
+
+
 for name, fn in (("1", t1), ("2", t2), ("3", t3), ("4", t4), ("5", t5), ("6", t6), ("7", t7),
-                 ("8", t8), ("9", t9), ("10", t10), ("11", t11), ("12", t12)):
+                 ("8", t8), ("9", t9), ("10", t10), ("11", t11), ("12", t12),
+                 ("13", t13)):
     if os.environ.get("FC_FEA_ONLY") and name not in os.environ["FC_FEA_ONLY"].split(","):
         continue
     run(name, fn)

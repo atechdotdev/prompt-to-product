@@ -13,8 +13,9 @@ to the screen the window is on.
 apply_palette: FreeCAD's Atech style sheets colour the widgets they name.
 Text drawn without a sheet rule (form labels, check boxes, message boxes,
 rich-text links) takes Qt's palette, which stayed light: black text on the
-dark theme's #111111, MEASURED 1.11:1. The palette set here follows the
-token table of the mode, so that text is readable in both themes. It is
+dark theme's near-black background (hex 111111), MEASURED 1.11:1. The
+palette set here follows the token table of the mode, so that text is
+readable in both themes. It is
 only set while FreeCAD paints an Atech theme (atech_theme_active); a user on
 FreeCAD Classic or a theme of their own keeps the palette they had.
 """
@@ -197,7 +198,7 @@ def _watch(app):
     """MEASURED in the app (FreeCAD 1.1.3, a grab_ui surface probe):
     FreeCAD sets an application palette of its own when it reloads its
     style sheet (at once) and after a theme switch (again a moment later).
-    Its palette has Qt's blue links (#0000ff, 2.03:1 on the dark panel),
+    Its palette has Qt's pure blue links (2.03:1 on the dark panel),
     and the apply_palette() calls of apply_theme_choice and shell.restyle
     had already run. So, while an Atech theme is on, ours is put back right
     after such a change (_reassert)."""

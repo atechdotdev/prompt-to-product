@@ -4,6 +4,9 @@ glyph check, and the style facts ./check measures (INT-C6).
 - fc_style_kit.py under freecadcmd: every helper with its sabotage case,
   the new feet (hang from `at`, flat tread >= 12 mm2), the 8 FONT lines,
   the glyph check (text("MIA美", font="rounded") records 美 as missing),
+  the lettering and pattern boxes atech_fea reads (GUSTAV contract 9:
+  within 0.5 mm of the material really added or cut, emptied by
+  reset_details; sabotage: the whole tool's box, a reset that forgets),
   total own time < 60 s;
 - helper_card() is byte-identical (sha1 of the af4d5f0 card): atech_look
   is not on the card;
@@ -169,6 +172,7 @@ class Source(unittest.TestCase):
         self.assertIn('"atech_look")', tail)
         body = src[src.index("def reset_details():"):src.index("# ------------------------------------------------------------ atech parts")]
         self.assertIn("_TEXTS", body)
+        self.assertIn("_PATTERNS", body)          # GUSTAV contract 9
 
     def test_check_anchors(self):
         with open(os.path.join(KIT, "check.py"), encoding="utf-8") as fh:
@@ -253,7 +257,8 @@ class FcKit(unittest.TestCase):
                      "ring_text_sabotage", "outline_from_image", "outline_sabotage",
                      "outline_busy_sabotage",
                      "motifs", "motif_sabotage", "motif_drawing", "feet", "feet_sabotage",
-                     "fonts", "font_fallback", "text_missing", "text_missing_sabotage"):
+                     "fonts", "font_fallback", "text_missing", "text_missing_sabotage",
+                     "decor_boxes", "decor_boxes_sabotage"):
             self.assertEqual(rows.get(name, ("missing",))[0], "PASS", name)
         for name in STYLE_CASES:
             self.assertEqual(rows.get(name, ("missing",))[0],
@@ -270,6 +275,35 @@ class FcKit(unittest.TestCase):
         m = re.search(r"^OWN_TOTAL ([0-9.]+)$", self.out, re.M)
         self.assertIsNotNone(m, self.out[-2000:])
         self.assertLess(float(m.group(1)), 60.0)
+
+
+@unittest.skipIf(FC is None, "bundled freecadcmd not found")
+@unittest.skipUnless(HAVE_STYLE, "atech_style.py (STYLE-1) is not in the kit")
+class StylePresets(unittest.TestCase):
+    """fc_style_presets.py: atech_style's Style methods (edges, surface,
+    feet, motif, radius) through atech_look on real shapes for every
+    preset, the legs' 12 degree splay outward, and atech_look's stand-in
+    never used while atech_style is there (each with its sabotage)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = run_fc(os.path.join(HERE, "fc_style_presets.py"))
+
+    def test_every_preset(self):
+        with open(os.path.join(KIT, "atech_style.py"), encoding="utf-8") as fh:
+            ids = re.findall(r'^_preset\("(\w+)"', fh.read(), re.M)
+        rows = dict(re.findall(r"^PRESET (\S+) (PASS|FAIL) ", self.out, re.M))
+        self.assertEqual(len(ids), 8, ids)
+        self.assertEqual(sorted(rows), sorted(ids), self.out[-3000:])
+        self.assertEqual({k: v for k, v in rows.items() if v != "PASS"}, {}, self.out[-3000:])
+        timed = re.findall(r"^PRESET \S+ PASS .*\(own [0-9.]+ s, wall [0-9.]+ s\)$",
+                           self.out, re.M)
+        self.assertEqual(len(timed), 8, self.out[-3000:])
+
+    def test_cases_and_marker(self):
+        for name in ("house_unreachable", "leg_splay_sabotage"):
+            self.assertRegex(self.out, r"(?m)^CASE %s PASS " % name)
+        self.assertIn("FC_STYLE_PRESETS_OK", self.out, self.out[-3000:])
 
 
 STUB_STYLE = '''"""A stand-in for atech_style (STYLE-1) while it is not in the kit:
