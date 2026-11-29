@@ -417,6 +417,19 @@ install -m 0644 "$MCP_V/LICENSE" "$ROOT/usr/Mod/FreeCADMCP/LICENSE"
 MCP_COMMIT="$(sed -n 's/^commit=//p' "$MCP_V/UPSTREAM")"
 say "mcp addon bundled" "usr/Mod/FreeCADMCP @ ${MCP_COMMIT:0:12} + ${#MCP_SERIES[@]} patch(es), RPC off by default"
 
+# ------------------------------------------- 3e. p2p-extras (manifold3d, R1530)
+# Mesh booleans for the agent kit's atech_mesh, run in a child process of the
+# image's own Python (never inside FreeCAD). The wheel is pinned in
+# extras.lock (sha256 and size; a mismatch fails the build) and only its
+# .so, its .pyi and its licence are unpacked, to usr/lib/p2p-extras/:
+# outside site-packages on purpose, so nothing imports it by accident.
+# Numbered 3e but placed before 3d. Wheels are cached in dist/extras/cache/
+# (or $ATECH_EXTRAS_CACHE); the first build downloads 1.3 MB.
+EXTRAS_OUT="$(python3 "$HERE/fetch_extras.py" --platform linux-x86_64 \
+                --into "$ROOT/usr/lib/p2p-extras")" \
+  || fail "p2p-extras: fetch_extras.py refused or failed (see above)"
+say "p2p-extras" "$(sed -n 's/^EXTRAS_VERSION=//p' <<<"$EXTRAS_OUT") -> usr/lib/p2p-extras/ ($(sed -n 's/^EXTRAS_OK=//p' <<<"$EXTRAS_OUT") files)"
+
 # --------------------------------------------------- 3d. AppRun agent lifecycle
 # Make the product behave like a desktop app: launching it brings the agent
 # backend up, and closing the window takes it back down with nothing orphaned.
@@ -582,7 +595,8 @@ for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMC
 EXTRA_LICENSES=(LICENSE.Coin3D LICENSE.SoQt LICENSE.PCL LICENSE.Xerces-C
                 LICENSE.zstd LICENSE.LGPL-3.0 LICENSE.GPL-3.0
                 LICENSE.type2-runtime LICENSE.squashfuse LICENSE.libfuse-LGPL-2.1
-                LICENSE.musl LICENSE.FreeType-FTL)
+                LICENSE.musl LICENSE.FreeType-FTL
+                LICENSE.manifold3d)
 for f in "${EXTRA_LICENSES[@]}"; do
   [[ -s "$HERE/third_party/$f" ]] || fail "branding/third_party/$f missing"
   install -m 0644 "$HERE/third_party/$f" "$DOC/third_party/$f"

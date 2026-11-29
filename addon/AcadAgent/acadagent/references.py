@@ -357,7 +357,7 @@ def attach(ws, paths):
             with open(os.path.join(dst, REF_FILE), "w", encoding="utf-8") as fh:
                 json.dump(info, fh, indent=1)
             with open(os.path.join(dst, README), "w", encoding="utf-8") as fh:
-                fh.write(readme(info))
+                fh.write(readme(info, dst))
             out.append(Attached(p, rel, info))
         except Exception as exc:                       # noqa: BLE001
             _log("attach %s: %r" % (p, exc))
@@ -409,8 +409,57 @@ def what(info):
     return "a picture"
 
 
-def readme(info):
+_MESH_MOD = []
+
+
+def _mesh_mod():
+    """The kit's atech_mesh (loaded from its file: the kit folder is not a
+    package), or None."""
+    if not _MESH_MOD:
+        mod = None
+        try:
+            import importlib.util
+            p = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "agent_kit", "atech_mesh.py")
+            spec = importlib.util.spec_from_file_location("_atech_mesh_refs", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception as exc:                       # noqa: BLE001
+            _log("atech_mesh: %r" % (exc,))
+            mod = None
+        _MESH_MOD.append(mod)
+    return _MESH_MOD[0]
+
+
+def _big_mesh(info, folder=None):
+    """R1531: the first mesh part with more triangles than atech_mesh cuts
+    directly (DIRECT_MAX), when atech_mesh works in this app; else None. The
+    count is ref.json's, else the file size / 50 (a binary STL's bytes per
+    triangle)."""
+    mod = _mesh_mod()
+    try:
+        if mod is None or not mod.available()[0]:
+            return None
+        limit = mod.DIRECT_MAX
+    except Exception:                                  # noqa: BLE001
+        return None
+    for p in info.get("parts") or ():
+        if p.get("kind") == "solid":
+            continue
+        n = p.get("triangles")
+        if not n and folder and p.get("file"):
+            try:
+                n = os.path.getsize(os.path.join(folder, p["file"])) // 50
+            except OSError:
+                n = 0
+        if n and n > limit:
+            return p
+    return None
+
+
+def readme(info, folder=None):
     name = info["name"]
+    big = _big_mesh(info, folder) if info.get("parts") else None
     lines = ["# refs/%s" % name, "",
              "%s: %s." % (info.get("source", name), what(info)), ""]
     if info.get("parts"):
@@ -423,9 +472,11 @@ def readme(info):
         lines += [
             "Load it in model.py:", "",
             "```python",
-            "import atech_refs",
+            "import atech_refs"] + (["import atech_mesh"] if big else []) + [
             "atech_refs.parts(%r)          # the names above" % name,
             "k = atech_refs.keep(%r, %r)   # a part kept unchanged" % (name, info["parts"][0]["name"]),
+            ("s = atech_mesh.cut((%r, %r), tool)  # cut or join a big mesh: see "
+             "reference/MESH.md" % (name, big["name"])) if big else
             "s = atech_refs.solid(%r, %r)  # a part you change: cut, fuse, fillet it"
             % (name, info["parts"][0]["name"]),
             "s = atech_refs.solid(%r, %r, flat=True)  # moved to sit on z=0 at the origin"
@@ -438,7 +489,9 @@ def readme(info):
             "walls, and a flaw its maker left in it (a broken mesh) is not "
             "sent back to you. A part you change is a solid (atech_refs.solid) "
             "and is yours to check like any other; solid() says when a mesh "
-            "is too broken to cut.", ""]
+            "is too broken to cut." + (
+                " For a mesh with many triangles use atech_mesh "
+                "(reference/MESH.md): solid() is slow on it." if big else ""), ""]
     if info.get("kind") == "3mf":
         lines += ["The parts lie where the slicer put them for printing. To "
                   "assemble them, work out from their shapes how they go "

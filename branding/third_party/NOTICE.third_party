@@ -149,3 +149,20 @@ FreeType License text
   usr/share/doc/@DOC_NAME@/third_party/LICENSE.FreeType-FTL is docs/FTL.TXT
   from FreeType tag VER-2-14-3 (gitlab.freedesktop.org/freetype/freetype),
   the version bundled by FreeCAD.
+
+manifold3d (Python wheel, Linux app only)
+  upstream  https://github.com/elalish/manifold (PyPI: manifold3d)
+  version   3.5.5, the wheel
+            manifold3d-3.5.5-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+            (sha256 6c242777e90ddc90d61a6846562b2356d87b03ea04a9b2035b534124fdffb733,
+            pinned in branding/extras.lock)
+  licence   Apache-2.0, (c) the Manifold authors (its AUTHORS file names
+            Emmett Lalish, Chun Kit Lam, Geoff deRosenroll and Google LLC)
+  installed usr/lib/p2p-extras/ in the Linux app only: the wheel's
+            manifold3d.cpython-311-x86_64-linux-gnu.so and manifold3d.pyi,
+            unmodified, and MANIFEST.sha256 (their hashes, written by Atech)
+  used in   mesh booleans for the agent kit (usr/Mod/AcadAgent/acadagent/
+            agent_kit/atech_mesh.py), run in a separate process of the
+            image's own Python, never inside FreeCAD
+  licence text usr/share/doc/@DOC_NAME@/third_party/LICENSE.manifold3d
+               (the wheel's dist-info/licenses/LICENSE)

@@ -328,6 +328,7 @@ def seatbelt_profile(n_homes, n_ro, n_protected):
 
 
 def _seatbelt_argv(fc, workspace, home, extra_ro):
+    extra_ro = tuple(extra_ro) + tuple(x for x in [_extras_dir(fc)] if x)   # R1530
     homes = _homes()
     font = font_path(fc)
     ro = []
@@ -370,6 +371,7 @@ def font_path(fc=None):
 
 
 def _argv(mode, fc, workspace, home, extra_ro):
+    extra_ro = tuple(extra_ro) + tuple(x for x in [_extras_dir(fc)] if x)   # R1530
     base = [fc, CHECK]
     if mode == "bwrap":
         a = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
@@ -441,7 +443,33 @@ def _passthrough_env():
     # $ATECH_PROMPT_MODE, and env -i / the Job env drop it): without this a
     # user in fast mode (settings "agent_quality" off) got quality gates.
     out["ATECH_PROMPT_MODE"] = "quality" if _quality_mode() else "fast"
+    out.update({"ATECH_P2P_EXTRAS": x for x in [_extras_dir()] if x})   # R1530
     return out
+
+
+def _extras_dir(fc=None):
+    """R1530: the folder of the mesh tool (manifold3d) that atech_mesh
+    must find in the child, when it lies OUTSIDE the FreeCAD tree (the
+    bundled usr/lib/p2p-extras is inside it and already bound read-only):
+    $ATECH_P2P_EXTRAS, else this checkout's dist/extras/<platform>.
+    _argv binds it read-only (not on extra_path, which would also put it
+    on the child's sys.path); _passthrough_env names it. None otherwise."""
+    import platform
+    m = platform.machine().lower()
+    m = {"amd64": "x86_64", "aarch64": "arm64"}.get(m, m)
+    plat = ("linux-" if sys.platform.startswith("linux") else
+            "macos-" if sys.platform == "darwin" else sys.platform + "-") + m
+    repo = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
+    fc = fc or find_freecadcmd()
+    root = os.path.realpath(_fc_root(fc)) if fc else None
+    for c in ((os.environ.get("ATECH_P2P_EXTRAS") or "").strip(),
+              os.path.join(repo, "dist", "extras", plat)):
+        if c and os.path.isdir(os.path.join(c, "manifold3d")):
+            c = os.path.realpath(c)
+            if root and (c == root or c.startswith(root + os.sep)):
+                return None
+            return c
+    return None
 
 
 def _user_parts_dir():

@@ -1,0 +1,7 @@
+# Extras the Linux app bundles outside FreeCAD's own tree (R1530).
+# One line per wheel: platform, URL, sha256, size in bytes. PINNED: never
+# "latest". fetch_extras.py refuses a download whose sha256 or size differs.
+#
+# manifold3d 3.5.5 (Apache-2.0), uploaded to PyPI 2026-11-13. Mesh booleans
+# for atech_mesh, run in a child process. macOS is not bundled this round.
+linux-x86_64 https://files.pythonhosted.org/packages/e9/aa/1e52d1d8db2acee9c10a4a8653dc5a3992e3f4cf09f377ef1e803bde2a25/manifold3d-3.5.5-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl 6c242777e90ddc90d61a6846562b2356d87b03ea04a9b2035b534124fdffb733 1340657

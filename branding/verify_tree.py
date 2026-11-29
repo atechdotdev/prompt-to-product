@@ -339,6 +339,80 @@ except OSError:
 row("mcp licence", "Mod/FreeCADMCP/LICENSE", ok, "FAIL (missing MIT text)",
     key="mcp-licence")
 
+# ------------------------------------------------ p2p-extras: manifold3d (R1530)
+# Mesh booleans for the agent kit's atech_mesh, bundled in the Linux image
+# only (build_appimage.sh section 3e, fetch_extras.py). Present = exactly the
+# files its MANIFEST.sha256 lists, unchanged; runs = the image's own Python,
+# isolated, cuts a cylinder out of a cube to the exact polygon volume.
+def _extras_rows():
+    import hashlib
+    import shutil
+    import subprocess
+    import tempfile
+    if MACOS:
+        print("  %-16s %-22s %s" % ("extras", "manifold3d",
+                                    "OK (not bundled on macOS this round)"))
+        return
+    xdir = os.path.join(home, "lib", "p2p-extras")
+    problems, listed = [], []
+    try:
+        with open(os.path.join(xdir, "MANIFEST.sha256"), encoding="utf-8") as fh:
+            listed = [ln.split("  ", 1) for ln in fh.read().splitlines() if ln.strip()]
+    except OSError:
+        problems.append("no MANIFEST.sha256")
+    listed = [x for x in listed if len(x) == 2]
+    for want, rel in listed:
+        try:
+            with open(os.path.join(xdir, rel), "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() != want:
+                    problems.append("changed " + rel)
+        except OSError:
+            problems.append("missing " + rel)
+    names = {rel for _h, rel in listed}
+    for dp, _dns, fns in os.walk(xdir):
+        for f in fns:
+            rel = os.path.relpath(os.path.join(dp, f), xdir)
+            if rel != "MANIFEST.sha256" and rel not in names:
+                problems.append("extra " + rel)
+    if not any(r.startswith("manifold3d/") and r.endswith(".so") for r in names):
+        problems.append("no manifold3d .so")
+    row("extras", "manifold3d present", not problems,
+        "FAIL (%s)" % "; ".join(problems[:3]), key="extras:manifold3d-present")
+    py = next((p for p in (os.path.join(home, "bin", "python3"),
+                           os.path.join(home, "bin", "python"))
+               if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import manifold3d as mf; "
+            "r = mf.Manifold.cube([20.0, 20.0, 20.0], True) - "
+            "mf.Manifold.cylinder(30.0, 5.0, 5.0, 256, True); "
+            "print('EXTRAS_VOLUME=%.3f' % r.volume())")
+    got, why = None, "no Python in the image"
+    if py:
+        tmp = tempfile.mkdtemp(prefix="atech-verify-extras-")
+        try:
+            # -B: the gate must not leave bytecode in the tree it judges.
+            p = subprocess.run([py, "-I", "-B", "-c", code, os.path.join(xdir, "manifold3d")],
+                               env={"PATH": "/usr/bin:/bin", "HOME": tmp, "TMPDIR": tmp},
+                               cwd=tmp, capture_output=True, timeout=30,
+                               stdin=subprocess.DEVNULL)
+            out = p.stdout.decode("utf-8", "replace")
+            m = re.search(r"^EXTRAS_VOLUME=([0-9.]+)$", out, re.M)
+            got = float(m.group(1)) if m else None
+            tail = (out + p.stderr.decode("utf-8", "replace")).strip().splitlines()[-1:]
+            why = "exit %s: %s" % (p.returncode, tail[0] if tail else "no output")
+        except (OSError, subprocess.SubprocessError) as e:
+            why = str(e)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    row("extras", "manifold3d runs", got is not None and abs(got - 6429.36) <= 0.01,
+        "FAIL (%s)" % (("volume %.3f, want 6429.36" % got) if got is not None else why),
+        key="extras:manifold3d-runs")
+    row("doc", "third_party/LICENSE.manifold3d",
+        os.path.isfile(os.path.join(doc_dir, "third_party", "LICENSE.manifold3d")),
+        "FAIL (missing)", key="doc:third_party/LICENSE.manifold3d")
+
+
+_extras_rows()
+
 # ------------------------------------------------ desktop integration (R38)
 DESKTOP_SHARE = os.path.join(home, "share", "applications", APP_ID + ".desktop")
 DESKTOP_ROOT = os.path.join(top, APP_ID + ".desktop")
