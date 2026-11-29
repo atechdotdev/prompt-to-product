@@ -716,11 +716,10 @@ class SandboxCheck(unittest.TestCase):
             os.makedirs(ws)
             with open(os.path.join(KIT, "examples", "bracket.py"), encoding="utf-8") as fh:
                 model = fh.read()
-            model += ('\nimport atech_fea as fea\nimport atech_mech as mech\n'
-                      'fea.case("hook load", part=obj, fixed=fea.holes(obj, d=4.5, axis="z"),\n'
-                      '         load=fea.holes(obj, d=4.5, axis="x"), force_N=2000,\n'
-                      '         direction=(0, 0, -1), material="PLA", sf="static",\n'
-                      '         hand=mech.cantilever("base", F=2000, L=22.5, b=40, h=5))\n')
+            # R1539: the example declares its own 50 N case; the same case at 2000 N
+            self.assertEqual(model.count("force_N=50,"), 1)
+            self.assertEqual(model.count("F=50,"), 1)
+            model = model.replace("force_N=50,", "force_N=2000,").replace("F=50,", "F=2000,")
             with open(os.path.join(ws, "model.py"), "w") as fh:
                 fh.write(model)
             text = sandbox.wrapper_script(ws, freecadcmd=FC, mode="bwrap")

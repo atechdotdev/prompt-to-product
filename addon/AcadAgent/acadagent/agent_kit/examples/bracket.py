@@ -1,6 +1,8 @@
 # Example: an L-bracket with four M4 through holes and filleted outer edges.
 # A complete model.py - `doc` and `App` are given; everything else is imported.
 import atech_cad as cad
+import atech_fea as fea                 # strength cases (TRAPS R43)
+import atech_mech as mech               # hand formulas (R42)
 
 W, L, H, T = 40.0, 60.0, 35.0, 5.0      # width, base length, upright height, plate
 HOLE_D = 4.5                            # M4 clearance
@@ -25,3 +27,13 @@ body = cad.fillet_safe(
 
 obj = doc.addObject("Part::Feature", "Bracket")
 obj.Shape = body
+
+# It carries a load, so declare a strength case (reference/STRENGTH.md).
+# ./check measures it last and prints NOTE STRENGTH with a safety factor.
+# hand: the base as a beam from the load line (x = 2.5) to the first screw
+# row (x = 25): 22.5 mm.
+fea.case("hook load", part=obj,
+         fixed=fea.holes(obj, d=HOLE_D, axis="z"),      # the 4 screws in the base
+         load=fea.holes(obj, d=HOLE_D, axis="x"),       # the hook hangs on these
+         force_N=50, direction=(0, 0, -1), material="PLA", sf="static",
+         hand=mech.cantilever("base", F=50, L=22.5, b=W, h=T, material="PLA"))

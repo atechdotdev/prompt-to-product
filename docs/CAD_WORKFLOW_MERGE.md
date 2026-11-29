@@ -145,13 +145,16 @@ R1250, R1230-R1240, R1270, the rest.
 
 ## Not in this plan
 
-- build123d, trimesh, manifold3d in the app; mesh booleans for "start from a
-  mesh". Worth a later step once a real case needs it.
-- FEA (gmsh + scikit-fem), MuJoCo as a gate, 2D drawings.
+- build123d, trimesh in the app. ~~manifold3d; mesh booleans for "start
+  from a mesh"~~ Done on 29 Nov 2026 (Linux only), see "Gustav's features
+  in the app" below.
+- MuJoCo as a gate. ~~FEA (gmsh + scikit-fem), 2D drawings~~ Done on
+  29 Nov 2026 with FreeCAD's own gmsh and CalculiX, see below.
 - partsmith's CLI, database and YAML specs; the critic file protocol.
 - Talking to printers over the LAN (`tools/bambu.py`): the H2S ignores a
   remote start, and the app hands over to Bambu Studio on purpose.
-- EasyEDA PCB import; the boat's flotation; vehicle maths.
+- EasyEDA PCB import; the boat's flotation. ~~Vehicle maths~~ Done on
+  29 Nov 2026, see below.
 
 ## Later (noted, not done here)
 
@@ -566,3 +569,109 @@ Tests: `test_cables_r1300`:
 
 `test_agent_kit` R222's speaker cable had a route whose ribbons ran
 through themselves; its two ribbons now go over the top, side by side.
+
+## Gustav's features in the app (29 Nov 2026)
+
+Four things on the "Not in this plan" list above were built in the round
+R1500-R1539: a strength test, a drive check, drawing sheets and mesh cuts.
+Plus what the agent reads about them. The designs are in the round's own
+spec; this is what came out, measured.
+
+**What the person sees.**
+
+- **"How strong it is"** in the product pack and in Share
+  (`strength.md`, with a picture per case in `strength/`). One plain
+  sentence per case: "The Bracket holds 50 N on its top holes with a
+  safety factor of 5." No MPa and nothing about how it is printed. The
+  page ends with "These numbers are computer estimates for the plastic
+  named. Test a real part before you trust it with anything that
+  matters."
+- **"How it drives"** on the same page, for a design with driven wheels:
+  the speed, the slopes it tips over on, and the hill it can climb when
+  the motor's force is known (it is not, for the DC motor module).
+- **A `drawings/` folder** in the pack and in Share: one A4 sheet per
+  printed part, up to 12, with front, top and right views, the overall
+  sizes and a hole table. Bought screws, nuts and magnets get none. The
+  pack spends at most 10 s on them and Share 20 s (counted in the
+  computer's own time); Share names the parts it had no time for.
+- **Cutting and joining a mesh** (an STL or 3MF the person brought in), on
+  Linux only: in seconds, and the result is one valid solid.
+
+**What the agent gets.**
+
+- `fea.case(...)` in model.py (`agent_kit/atech_fea.py`,
+  `reference/STRENGTH.md`). `./check` measures each case as its very last
+  step, after the picture, with FreeCAD's own gmsh and CalculiX, and
+  prints `NOTE STRENGTH ...` with the stress, the safety factor and the
+  hand formula beside it. It never fails the check. Results are kept per
+  shape, so the next `./check` of the same part is free.
+- `NOTE VEHICLE ...` when motors drive wheels that touch the ground
+  (`atech_mech.vehicle`): speed = rpm / 60 x pi x wheel diameter, the tip
+  angles from the centre of mass and the wheels' footprint.
+- `atech_mesh.cut / union / intersect` (`reference/MESH.md`), with the
+  manifold3d library in its own process.
+- `reference/REJECTED.md` (33 lines: designs people rejected on sight),
+  named in one line of LEVEL 1 (68 characters, the only prompt growth of
+  these features). TRAPS R43 (declare a strength case for a part that
+  carries a load), R44 (say where every size came from), R45 (never
+  FreeCAD's mesh booleans; use atech_mesh). `examples/bracket.py` now
+  declares its strength case, so the example teaches it.
+- The style's detail level sets how many details LEVEL 1 asks for:
+  minimal 12 (8 outside), balanced 18 (12), rich 25 (15); no style keeps
+  25 (15).
+
+**Measured** (the built app, the real sandboxed `./check` of a prepared
+chat folder, load 5-8 on 24 cores; `test_gustav_e2e_r1539`):
+
+| what | result |
+| --- | --- |
+| bracket.py, 50 N on its two upright holes, held by its four screws | PASS: 8.1 MPa near the hold, safety factor 5.5 (needs 2), bends 0.21 mm; the hand formula says 6.8 MPa |
+| its `./check`, first and second time | 5.4 s (strength 2.6 s) and 2.6 s (strength 0.02 s, the kept result) |
+| the same bracket at 2000 N (`test_fea_r1500`) | FAIL as a NOTE line, the check itself still CHECK PASS |
+| toy car's rear axle, two DC motor modules | 0.08 m/s on 48 mm wheels at 30 rpm (30 / 60 x pi x 0.048 = 0.075); tips at 72 degrees to the side, 68 forward |
+| p2p_make's pack of the bracket | `strength.md` with both headings, `strength/hook-load.png`, `drawings/Bracket.svg`; no MPa, layer, MEASURE, torque or long dash in the page |
+| the same pack from a chat folder with no strength results | no `strength.md` |
+| a 60,024-triangle mesh cut in the sandbox (GUS-4) | one valid solid; 25-52 s at load 8-37, the second time from the cache |
+| 200 random mesh booleans, 5 more seeds of 1000 | no crash, worst volume error 4.4e-14 |
+
+**Known limits.**
+
+- The strength results do not travel in the project file. The file
+  carries the chat, its pictures, intent.json and style.json; the results
+  live in a hidden folder of the chat (`.atech_strength/`) with their
+  pictures. Opened on another computer, the pack has no "How strong it is"
+  page until the agent's next `./check`. Carrying them would need the
+  project file to take a file inside a folder, which it does not today.
+- Studio's own build prints no strength lines. It only keeps
+  `strength.json` honest (a changed shape says "not measured for this
+  version"). The pack and Share are the person's only places to see it.
+- Not tried on macOS: whether ccx and gmsh are in the app there, and
+  whether the strength test runs headless. By design the answer is then
+  "cannot determine", never a crash. manifold3d is not in the macOS app.
+- `examples/toy_car.py` does not build at this commit (USB-C on port 7,
+  the port rules). The drive check was proven on its rear axle built alone
+  (the same board, motors and wheel call). Tracks, casters and hubs
+  without a rim were not tried.
+- Lettering counts as part of the body unless the kit recorded where it
+  is (cad.text does). The answer is then on the safe side.
+- A mesh cut has 30 s by default; a 60k-triangle mesh on a busy computer
+  can need more, and MESH.md tells the agent to pass `budget_s=`.
+- Old drawing sheets of renamed parts stay in the pack's folder. They are
+  not listed in the pack.
+
+**With a real agent: not read yet.** No run was made for these features
+on their own. The read-out was planned from the style round's runs (the
+three cars and the headphone hook in the workshop style). When this was
+written those runs had only just started, so nothing is recorded here.
+What to read in them, per run:
+
+- each car: is there a `NOTE VEHICLE` line, and is its speed rpm / 60 x
+  pi x the final model's wheel diameter? A car with seated DC motor wheels
+  and no such line is a bug in the drive check.
+- the hook: does the final model.py declare `fea.case(` (TRAPS R43
+  followed: yes or no)? If yes, does the transcript have `NOTE STRENGTH`
+  with PASS, FAIL or CANNOT DETERMINE and never "stopped without an
+  answer"; how long the strength step took (`strength_seconds` in the
+  check's result); and does the last reply give the safety factor in plain
+  words? A "no" on R43 is something the agent did not learn, not a test
+  failure.

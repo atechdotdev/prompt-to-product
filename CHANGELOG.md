@@ -7,6 +7,40 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### How strong it is, how it drives, drawing sheets and mesh cuts (R1500-R1539)
+
+What Gustav's own tools did by hand, the app now does on its own
+([`docs/CAD_WORKFLOW_MERGE.md`](docs/CAD_WORKFLOW_MERGE.md), "Gustav's
+features in the app").
+
+- **How strong it is.** A part that carries a load (a hook, a clip, a
+  mount, an axle) gets a strength test on the computer. The agent says
+  where the load goes and what holds the part; the check works out the
+  safety factor and draws where the part is under the most stress. The
+  product pack and Share get a page, "How strong it is", in plain
+  sentences, with the pictures. The shipped bracket holds 50 N with a
+  safety factor of 5 (measured: 2.2 to 3.4 s the first time, 0.02 to 0.04 s again).
+- **How it drives.** A design with driven wheels gets its speed, the
+  slope it tips over on and, when the motor's data allows it, the hill it
+  can climb. The same page says it under "How it drives".
+- **Drawing sheets.** The pack and Share get a `drawings/` folder: one
+  sheet per printed part (up to 12) with three views, the overall sizes
+  and a hole table. Bought screws and nuts get none.
+- **Cutting a mesh.** On Linux, an STL or 3MF you bring in can be cut and
+  joined in seconds and comes back as one clean solid (the manifold3d
+  library, now part of the app). FreeCAD's own mesh cuts can crash it, and
+  the agent is told never to use them.
+- **What the agent knows.** A short list of designs people rejected on
+  sight, read at the first design level; where every size came from; and
+  how many details a style asks for (minimal about 12, balanced about 18,
+  rich about 25).
+
+Known limits: the strength results do not travel inside the project file
+(they come back after the agent's next check on the other computer);
+nothing of this was tried on macOS; the toy car example does not build at
+this commit (the port rules), so the drive check was proven on its rear
+axle built alone.
+
 ### A busy computer no longer fails a build (R1310-R1360)
 
 "Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six

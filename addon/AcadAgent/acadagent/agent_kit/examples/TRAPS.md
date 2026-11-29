@@ -455,3 +455,5 @@ R44. **Say where every size came from.** Each size that matters is a named
     MEASURE mark, never a new word: ./check lists only MEASURE marks.
 R45. **Never Mesh.difference, Mesh.union or Mesh.intersection.** They crash
     FreeCAD on real meshes (the crash is inside FreeCAD's own mesh code).
+    Cut and join meshes with atech_mesh (cut, union, intersect;
+    reference/MESH.md): the result is a normal solid.
