@@ -190,6 +190,12 @@ def _works(argv):
         return False
 
 
+#: The command isolation() and probe_bwrap() run to see whether bubblewrap
+#: works here (a user namespace, /proc, no network).
+BWRAP_PROBE = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+               "--unshare-net", "--die-with-parent", "true"]
+
+
 def isolation():
     """'bwrap', 'seatbelt', 'unshare' or 'none' - probed once, by actually
     running it."""
@@ -202,15 +208,54 @@ def isolation():
             _ISOLATION = "seatbelt" if (os.access(SANDBOX_EXEC, os.X_OK) and _works(
                 [SANDBOX_EXEC, "-p", "(version 1)(allow default)(deny network*)",
                  "/usr/bin/true"])) else "none"
-        elif shutil.which("bwrap") and _works(
-                ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
-                 "--unshare-net", "--die-with-parent", "true"]):
+        elif shutil.which("bwrap") and _works(BWRAP_PROBE):
             _ISOLATION = "bwrap"
         elif shutil.which("unshare") and _works(["unshare", "-rn", "true"]):
             _ISOLATION = "unshare"
         else:
             _ISOLATION = "none"
     return _ISOLATION
+
+
+def probe_bwrap(timeout=10):
+    """(works, stderr text) from running BWRAP_PROBE now. Not cached (the
+    setup check asks again after the person installed bubblewrap).
+    (False, "") when bwrap is not on PATH. Starts a process: call from a
+    worker."""
+    if not shutil.which("bwrap"):
+        return False, ""
+    try:
+        out = subprocess.run(BWRAP_PROBE, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                             timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return False, "bwrap did not answer within %d seconds" % timeout
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, "%s" % (exc,)
+    err = (out.stderr or b"").decode("utf-8", "replace").strip()
+    return out.returncode == 0, err
+
+
+def reset_isolation():
+    """Forget the cached isolation() answer (setup found bubblewrap working
+    after the app started); the next isolation() call probes again."""
+    global _ISOLATION
+    _ISOLATION = None
+
+
+def _bwrap_install_hint():
+    """" To install it: <command>." for this distribution, or "" when the
+    command is not known (an unknown distribution, or no os-release) or
+    bwrap is already installed (then the system blocks it, for example
+    Ubuntu 24.04's user-namespace rule, and installing it changes nothing)."""
+    if shutil.which("bwrap"):
+        return ""
+    try:
+        from . import distro
+        cmd = distro.install_command("bubblewrap")
+    except Exception:                                   # noqa: BLE001
+        cmd = ""
+    return (" To install it: %s." % cmd) if cmd else ""
 
 
 def isolation_caveat(mode=None):
@@ -228,10 +273,10 @@ def isolation_caveat(mode=None):
         return ("Designs are built without bubblewrap (bwrap) here: the design "
                 "script has no network and a scratch home folder, but it can "
                 "still read your files by their full path. Install bubblewrap "
-                "to hide them.")
+                "to hide them." + _bwrap_install_hint())
     return ("Designs are built without isolation here (neither bubblewrap nor "
             "unshare works): the design script can read your files and use the "
-            "network. Install bubblewrap to isolate it.")
+            "network. Install bubblewrap to isolate it." + _bwrap_install_hint())
 
 
 def _homes():

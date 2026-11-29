@@ -285,6 +285,22 @@ install -m 0644 "$BA/atech_logo-dark.svg"     "$RES/bin/atech_logo-dark.svg"
 install -m 0644 "$BA/atech_splash-dark.svg"   "$RES/bin/atech_splash-dark.svg"
 install -m 0644 "$HERE/assets/atech_user_template.built.cfg" "$RES/bin/atech_user_template.cfg"
 say "branding.xml + assets" "installed to Resources/bin/ (light + dark)"
+# The setup check (R1461), like `prompt2product --doctor` on Linux. NOT VERIFIED
+# on a Mac yet: which python name the bundle has in Contents/Resources/bin
+# (python3, then python), and that the outer signature still verifies (the
+# script is added before signing, like the addon).
+cat > "$RES/bin/prompt2product-doctor" <<'DOCTOR'
+#!/bin/sh
+# Prompt2Product setup check (acadagent/doctor.py), like `prompt2product --doctor` on Linux.
+here="$(cd "$(dirname "$0")" && pwd)"
+for py in "$here/python3" "$here/python"; do
+  [ -x "$py" ] && exec "$py" -I "$here/../Mod/AcadAgent/acadagent/doctor.py" "$@"
+done
+echo "no python found in $here" >&2
+exit 2
+DOCTOR
+chmod 0755 "$RES/bin/prompt2product-doctor"
+say "doctor script" "Resources/bin/prompt2product-doctor"
 QSSDIR="$RES/share/Gui/Stylesheets"
 [[ -d "$QSSDIR/overlay" && -d "$QSSDIR/parameters" ]] || fail "upstream stylesheet dirs missing under $QSSDIR"
 install -m 0644 "$BA/AtechLight.qss" "$QSSDIR/AtechLight.qss"

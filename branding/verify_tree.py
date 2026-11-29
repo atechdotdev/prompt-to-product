@@ -556,6 +556,25 @@ if not MACOS:
         "/%s/v1-1\"" % PRODUCT in _apprun,
         "FAIL (agent log dir is not under %s)" % PRODUCT, key="apprun-logdir")
 
+# ------------------------------------------------ setup check (R1461)
+# `prompt2product --doctor` (Linux: an AppRun branch) and the macOS twin
+# Contents/Resources/bin/prompt2product-doctor both run acadagent/doctor.py.
+_doctor_py = os.path.join(home, "Mod", "AcadAgent", "acadagent", "doctor.py")
+if not MACOS:
+    row("apprun", "doctor",
+        '"${1:-}" = "--doctor"' in _apprun
+        and "usr/Mod/AcadAgent/acadagent/doctor.py" in _apprun
+        and os.path.isfile(_doctor_py),
+        "FAIL (no --doctor branch in AppRun, or no acadagent/doctor.py)",
+        key="apprun-doctor")
+else:
+    _doc_sh = os.path.join(home, "bin", "prompt2product-doctor")
+    row("bundle", "doctor script",
+        os.path.isfile(_doc_sh) and os.access(_doc_sh, os.X_OK)
+        and os.path.isfile(_doctor_py),
+        "FAIL (Resources/bin/prompt2product-doctor missing or not executable)",
+        key="doctor-script")
+
 # ------------------------------------------------------------ template
 tpl = os.path.join(home, "bin", "atech_user_template.cfg")
 import xml.etree.ElementTree as ET

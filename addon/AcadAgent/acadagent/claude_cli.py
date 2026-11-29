@@ -1409,6 +1409,56 @@ HAS_BUDGET = True
 #: terminal (`claude` signs in from its own first screen).
 LOGIN_ARGS = ()
 
+#: R1463: per binary, what login_args() measured: ("auth", "login") or ().
+_LOGIN = {}
+#: A command line of `claude auth --help`'s "Commands:" list that names login.
+#: MEASURED 2026-11-29 on claude 2.1.332: "  login [options]   Sign in to
+#: your Anthropic account".
+_LOGIN_LINE = r"^\s+login\b"
+#: What an older CLI (no `auth login`) is signed in with.
+OLD_LOGIN_HINT = "claude, then type /login"
+
+
+def login_args(exe=None, timeout=10):
+    """("auth", "login") when this CLI's `auth --help` lists a login
+    command, else () (an older CLI signs in from its own first screen).
+
+    Cached per binary; only a readable answer (exit code 0) or a clear
+    "no" is kept, a failure to start is not. Starts a process: call from
+    a worker."""
+    import re
+    exe = exe or find_claude()
+    if not exe:
+        return ()
+    if exe in _LOGIN:
+        return _LOGIN[exe]
+    try:
+        out = subprocess.run([exe, "auth", "--help"], capture_output=True,
+                             text=True, timeout=timeout,
+                             stdin=subprocess.DEVNULL, env=_child_env())
+    except Exception:                                  # noqa: BLE001
+        return ()
+    text = out.stdout or ""
+    ok = out.returncode == 0 and any(
+        re.match(_LOGIN_LINE, line) for line in text.splitlines())
+    _LOGIN[exe] = ("auth", "login") if ok else ()
+    return _LOGIN[exe]
+
+
+def login_command_hint(exe=None):
+    """The sign-in command to SHOW (INT-C11). Never starts a process: the
+    notice is built on the GUI thread, and login_args() can take 10 s.
+    Reads only the _LOGIN cache for find_claude()'s binary (or `exe`):
+    ("auth", "login") or not probed yet -> LOGIN_COMMAND; a cached ()
+    (an older CLI) -> "claude, then type /login"."""
+    try:
+        exe = exe or find_claude()
+    except Exception:                                  # noqa: BLE001
+        exe = None
+    if exe and _LOGIN.get(exe, None) == ():
+        return OLD_LOGIN_HINT
+    return LOGIN_COMMAND
+
 
 def __getattr__(name):
     """`Run` is ClaudeRun as the module holds it NOW (a test may replace

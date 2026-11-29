@@ -430,8 +430,10 @@ say "mcp addon bundled" "usr/Mod/FreeCADMCP @ ${MCP_COMMIT:0:12} + ${#MCP_SERIES
 # working -- so assert the shape rather than assume it.
 FRAG="$HERE/apprun_agent_block.sh"
 MIGRATE_FRAG="$HERE/apprun_migrate_block.sh"
+DOCTOR_FRAG="$HERE/apprun_doctor_block.sh"
 [[ -f "$FRAG" ]] || fail "missing $FRAG"
 [[ -f "$MIGRATE_FRAG" ]] || fail "missing $MIGRATE_FRAG"
+[[ -f "$DOCTOR_FRAG" ]] || fail "missing $DOCTOR_FRAG"
 if ! grep -q '^"\${MAIN}" "\$@"$' "$ROOT/AppRun"; then
   echo "FAIL: AppRun does not end with the expected non-exec \"\${MAIN}\" \"\$@\" line;" >&2
   echo "      the EXIT trap cannot reap the backend if freecad is exec'd." >&2
@@ -446,10 +448,29 @@ bash -n "$ROOT/AppRun" || fail "AppRun with env snapshot is not valid bash"
 say "apprun env snapshot" "${SNAP#APPRUN_SNAPSHOT }"
 if grep -q 'atech_cleanup' "$ROOT/AppRun"; then
   say "apprun lifecycle" "already present, skipped"
+  # A tree patched before R1461 has no --doctor branch: add it in front of
+  # the migration block (the first line of $MIGRATE_FRAG), where a fresh
+  # build puts it.
+  if ! grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun"; then
+    python3 - "$ROOT/AppRun" "$DOCTOR_FRAG" "$MIGRATE_FRAG" <<'PY'
+import sys
+apprun, doctor, migrate = sys.argv[1:4]
+src = open(apprun, encoding="utf-8").read()
+anchor = open(migrate, encoding="utf-8").read().splitlines()[0] + "\n"
+assert src.count(anchor) == 1, "expected the migration block once in AppRun"
+block = open(doctor, encoding="utf-8").read().rstrip("\n") + "\n\n"
+open(apprun, "w", encoding="utf-8").write(src.replace(anchor, block + anchor))
+PY
+    bash -n "$ROOT/AppRun" || fail "AppRun with the --doctor branch is not valid bash"
+    grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun" || fail "AppRun lacks the --doctor branch"
+    say "apprun doctor" "--doctor branch added"
+  fi
 else
-  # The user-data migration (ADR-005) goes first: it must run before the
-  # backend block creates the new data folder for its log.
-  python3 - "$ROOT/AppRun" "$MIGRATE_FRAG" "$FRAG" <<'PY'
+  # The setup check (`--doctor`, R1461) goes first: it only reads and exits,
+  # so it runs before any migration or backend. Then the user-data migration
+  # (ADR-005): it must run before the backend block creates the new data
+  # folder for its log.
+  python3 - "$ROOT/AppRun" "$DOCTOR_FRAG" "$MIGRATE_FRAG" "$FRAG" <<'PY'
 import sys
 apprun, frags = sys.argv[1], sys.argv[2:]
 src = open(apprun, encoding="utf-8").read()
@@ -460,7 +481,8 @@ open(apprun, "w", encoding="utf-8").write(src.replace(tail, block + "\n\n" + tai
 PY
   bash -n "$ROOT/AppRun" || fail "patched AppRun is not valid bash"
   grep -q '^atech_migrate_tree()' "$ROOT/AppRun" || fail "AppRun lacks the user-data migration"
-  say "apprun lifecycle" "profile migration + adopt-or-start + trap cleanup installed"
+  grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun" || fail "AppRun lacks the --doctor branch"
+  say "apprun lifecycle" "--doctor + profile migration + adopt-or-start + trap cleanup installed"
 fi
 
 # ------------------------------------------------------ 4. desktop integration

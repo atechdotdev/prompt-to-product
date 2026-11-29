@@ -2627,69 +2627,52 @@ class AgentPanel(QtWidgets.QWidget):
     _on_retry = _probe_backend_again
 
     def _open_macos_terminal(self, exe, args=()):
-        """macOS: run `exe` (with `args`) in Terminal.app through a .command
-        file. `open` needs no Automation permission (an AppleScript `do
-        script` would ask the user to let Atech control Terminal). True
-        when it was opened."""
-        import shlex
-        import tempfile
+        """macOS: run `exe` (with `args`) in Terminal.app (ext_terminal: a
+        .command file, which needs no Automation permission). True when it
+        was opened."""
+        from . import ext_terminal
         try:
-            fd, path = tempfile.mkstemp(prefix="atech-claude-signin-",
-                                        suffix=".command")
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write("#!/bin/sh\nrm -f %s\nexec %s\n"
-                         % (shlex.quote(path),
-                            " ".join(shlex.quote(a)
-                                     for a in [exe] + list(args))))
-            os.chmod(path, 0o700)
-        except OSError as exc:
+            ok = ext_terminal.open_external([exe] + list(args))
+        except Exception as exc:                       # noqa: BLE001
             _log("terminal .command: %r" % (exc,))
             return False
-        ok = QtCore.QProcess.startDetached("/usr/bin/open", ["-a", "Terminal", path])
-        if isinstance(ok, tuple):
-            ok = ok[0]
         if ok:
             _log("opened Terminal running %s" % exe)
         return bool(ok)
 
     def _open_claude_terminal(self):
         """Run the engine's sign-in in a terminal (R21; R870: `claude`,
-        `codex login` or `cursor-agent login`).
+        `codex login` or `cursor-agent login`; R1463: `claude auth login`
+        when this claude has it).
 
         A desktop terminal first (the sign-in is a full-screen terminal
-        app); the in-app terminal dock if none can be started."""
+        app, ext_terminal); the in-app terminal dock if none can be
+        started."""
         from . import claude_cli
+        from . import ext_terminal
         cli = engine.cli() if engine.is_cli() else claude_cli
-        exe = cli.find() or {"Codex": "codex", "Cursor": "cursor-agent"}.get(
+        found = cli.find()
+        exe = found or {"Codex": "codex", "Cursor": "cursor-agent"}.get(
             cli.PRODUCT, "claude")
-        login = list(getattr(cli, "LOGIN_ARGS", ()))
+        try:
+            # A click: `claude auth --help` answers in well under a second
+            # and is cached per binary; 5 s caps a CLI that hangs.
+            login = list(cli.login_args(found, 5) if found else
+                         getattr(cli, "LOGIN_ARGS", ()))
+        except Exception as exc:                       # noqa: BLE001
+            _log("login_args: %r" % (exc,))
+            login = list(getattr(cli, "LOGIN_ARGS", ()))
         cmd = [exe] + login
-        env = QtCore.QProcessEnvironment()
-        for k, v in claude_cli._child_env().items():
-            env.insert(k, v)
+        env = claude_cli._child_env()
         if sys.platform == "darwin" and self._open_macos_terminal(exe, login):
             return
-        for term, args in (("x-terminal-emulator", ["-e"] + cmd),
-                           ("gnome-terminal", ["--"] + cmd),
-                           ("konsole", ["-e"] + cmd),
-                           ("xfce4-terminal", ["-x", " ".join(cmd)]),
-                           ("kitty", cmd),
-                           ("alacritty", ["-e"] + cmd),
-                           ("xterm", ["-e"] + cmd)):
-            path = shutil.which(term)
-            if not path:
-                continue
-            proc = QtCore.QProcess()
-            proc.setProgram(path)
-            proc.setArguments(args)
-            proc.setProcessEnvironment(env)
-            proc.setWorkingDirectory(os.path.expanduser("~"))
-            ok = proc.startDetached()   # MEASURED PySide6 6.8.3: a bool
-            if isinstance(ok, tuple):
-                ok = ok[0]
-            if ok:
-                _log("opened %s running %s" % (term, " ".join(cmd)))
-                return
+        if sys.platform != "darwin":
+            try:
+                if ext_terminal.open_external(cmd, env):
+                    _log("opened a terminal running %s" % " ".join(cmd))
+                    return
+            except Exception as exc:                   # noqa: BLE001
+                _log("terminal: %r" % (exc,))
         import shlex
         line = " ".join(shlex.quote(a) for a in cmd)
         try:
@@ -2700,8 +2683,9 @@ class AgentPanel(QtWidgets.QWidget):
                 return
         except Exception as exc:                       # noqa: BLE001
             _log("terminal dock: %r" % (exc,))
+        hint = getattr(cli, "login_command_hint", None)
         self._flash_hint("Could not open a terminal. Open one yourself and "
-                         "run: %s" % cli.LOGIN_COMMAND)
+                         "run: %s" % (hint() if hint else cli.LOGIN_COMMAND))
 
     def _active_document(self):
         try:

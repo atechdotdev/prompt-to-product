@@ -145,6 +145,10 @@ main() {
   check_claude
   echo
   say "Done."
+  case "$OS" in
+    Linux)  note "Check your setup at any time: prompt2product --doctor" ;;
+    Darwin) note "Check your setup at any time: \"$(mac_dest)/$PRODUCT.app/Contents/Resources/bin/prompt2product-doctor\"" ;;
+  esac
 }
 
 # ------------------------------------------------------------------ helpers
