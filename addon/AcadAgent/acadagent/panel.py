@@ -964,6 +964,19 @@ class SuggestButton(QtWidgets.QPushButton):
             self.updateGeometry()       # the height follows the width
 
 
+def _flow_row(spacing=6):
+    """shell.FlowRow (a row that wraps) when the shell can be imported, else
+    a plain row (a standalone panel without the shell still works)."""
+    try:
+        from .shell import FlowRow
+        return FlowRow(spacing=spacing)
+    except Exception as exc:                           # noqa: BLE001
+        _log("flow row: %r" % (exc,))
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(spacing)
+        return row
+
+
 class Welcome(QtWidgets.QFrame):
     """What the chat shows before anyone has typed anything.
 
@@ -1005,14 +1018,18 @@ class Welcome(QtWidgets.QFrame):
         lay.addWidget(b)
         self.sub = b
 
+        self.action_btns = []
         if actions:
             lay.addSpacing(16)
-            row = QtWidgets.QHBoxLayout()
-            row.setSpacing(6)
+            # R1561: the actions wrap onto a second line in a narrow
+            # sidebar instead of clipping (audit P1-5). All secondary: no
+            # filled primary before a project is open.
+            row = _flow_row(6)
             for label, fn in actions:
                 btn = style.button(label, "secondary", "sm", name="NoticeBtn")
                 btn.clicked.connect(fn)
                 row.addWidget(btn)
+                self.action_btns.append(btn)
             row.addStretch(1)
             lay.addLayout(row)
 
@@ -1023,7 +1040,7 @@ class Welcome(QtWidgets.QFrame):
         if prompts:
             self._sec_gap = QtWidgets.QSpacerItem(0, self.FULL[2])
             lay.addSpacerItem(self._sec_gap)
-            sec = QtWidgets.QLabel("TRY ASKING")
+            sec = QtWidgets.QLabel("Try asking")
             sec.setObjectName("SectionLabel")
             lay.addWidget(sec)
             self._sec = sec
@@ -2159,6 +2176,17 @@ class AgentPanel(QtWidgets.QWidget):
         self.hint.hide()
         wl.addWidget(self.hint)
 
+        # R1561: STYLE's style bar goes here (ui_slots "composer.style");
+        # hidden while empty, and while its bar hides itself.
+        self.style_slot = QtWidgets.QWidget()
+        self.style_slot.setObjectName("ComposerStyleSlot")
+        self.style_slot.panel = self
+        sl = QtWidgets.QVBoxLayout(self.style_slot)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.setSpacing(4)
+        self.style_slot.hide()
+        wl.addWidget(self.style_slot)
+
         self.composer = QtWidgets.QFrame()
         self.composer.setObjectName("Composer")
         kl = QtWidgets.QVBoxLayout(self.composer)
@@ -2178,8 +2206,7 @@ class AgentPanel(QtWidgets.QWidget):
                                        "Measure every solid in the document")
         self.btn_view = self._ghost("Add view", self._on_capture,
                                     "Capture the 3D view into the chat")
-        self.btn_settings = self._ghost("", self._on_settings,
-                                        "Agent settings: backend and model")
+        self.btn_settings = self._ghost("", self._on_settings, "Settings")
         tools.addWidget(self.btn_measure)
         tools.addWidget(self.btn_view)
         tools.addStretch(1)
@@ -2198,6 +2225,11 @@ class AgentPanel(QtWidgets.QWidget):
         outer.addWidget(wrap)
         self._sync_send()
         self.refresh_doc_pill()
+        try:
+            from . import ui_slots
+            ui_slots.fill("composer.style", self.style_slot)
+        except Exception as exc:                       # noqa: BLE001
+            _log("composer style slot: %r" % (exc,))
 
     def _ghost(self, text, fn, tip):
         b = style.button(text, "quiet", "sm", tip=tip, name="GhostBtn")
@@ -2373,8 +2405,9 @@ class AgentPanel(QtWidgets.QWidget):
                 ("Open file…", self._on_open_file),
                 ("How it works", self._on_getting_started)]       # R1010
         if self._crane_available():
-            # R89: the same name as the start card (shell.py).
-            acts.insert(0, ("Sample crane", self._on_reference))
+            # R89: the same name as the start card (shell.py). R1561: last,
+            # after the ways to start your own.
+            acts.append(("Sample crane", self._on_reference))
         return acts
 
     def _on_getting_started(self):
@@ -2413,7 +2446,8 @@ class AgentPanel(QtWidgets.QWidget):
         empty. R146: a document with no objects gets part examples, not
         "make the walls thicker" about walls that are not there."""
         if doc is None:
-            return "nodoc"
+            # R1561: Home is on screen; its prompt is where to start
+            return "home" if self._home_shown else "nodoc"
         try:
             empty = not any(_is_model_object(o)
                             for o in (getattr(doc, "Objects", None) or ()))
@@ -2540,6 +2574,14 @@ class AgentPanel(QtWidgets.QWidget):
                     "A phone stand that holds a phone at 60 degrees",
                     "A round knob, 30 mm across, for a 6 mm D-shaft",
                 ])
+        elif kind == "home":
+            # R1561: one prompt at a time - Home's. No second set of
+            # examples here; a message typed below starts a project too.
+            w = Welcome(
+                "Start on Home",
+                "Describe your idea under What will you make?, or open a "
+                "project.",
+                actions=self._nodoc_actions())
         elif kind == "nodoc":
             w = Welcome(
                 "What are we building?",
@@ -2904,6 +2946,38 @@ class AgentPanel(QtWidgets.QWidget):
         else:
             self._on_send()
 
+    #: R1561: Home is on screen (the shell says so, shell.show_home H8). A
+    #: standalone panel never hears it, so its Welcome stays "nodoc".
+    _home_shown = False
+
+    def set_home_shown(self, on):
+        """Home shown or not. While it is and no document is open, the
+        Welcome is the short "home" kind and a message sent here starts a
+        project through Home's start (one prompt at a time)."""
+        on = bool(on)
+        if on == self._home_shown:
+            return
+        self._home_shown = on
+        if not self._has_messages:
+            self._show_empty_state(getattr(self, "_connected", True))
+
+    def _route_home(self, text):
+        """Send `text` the way Home's prompt does (shell.start_from_prompt:
+        a new project named after it, then the agent), so a style picked on
+        Home applies either way. True when a project came back; on None or
+        an error the message is sent here as usual."""
+        try:
+            from . import shell
+            doc = shell.start_from_prompt(text)
+        except Exception as exc:                       # noqa: BLE001
+            _log("start from the sidebar: %r" % (exc,))
+            return False
+        if doc is None:
+            _log("start from the sidebar: no project; sending in the chat")
+            return False
+        self.input.clear()
+        return True
+
     def _on_stop(self):
         """Stop the turn: the process is signalled, and nothing more is
         built from it - not even a live preview already queued (R19)."""
@@ -2954,6 +3028,9 @@ class AgentPanel(QtWidgets.QWidget):
             self._flash_hint(
                 "Still working on the previous message. Press stop to interrupt.")
             return
+        if self._home_shown and self._active_document() is None \
+                and self._route_home(text):
+            return                  # R1561 (H9): started like Home's prompt
 
         if engine.is_cli():
             if not self._privacy_gate():

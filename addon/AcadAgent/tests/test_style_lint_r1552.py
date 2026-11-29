@@ -331,13 +331,13 @@ BASELINE = {
         'product.py': 4,
         'product_view.py': 7,
         'share.py': 2,
-        'shell.py': 21,
+        'shell.py': 14,
     },
     'L3': {
         'export_tools.py': 1,
         'measure.py': 4,
         'modules_page.py': 4,
-        'shell.py': 15,
+        'shell.py': 12,
         'visibility.py': 1,
     },
     'L4': {

@@ -36,12 +36,13 @@ import os
 import sys
 import time
 import traceback
+import weakref
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 # navbar at module level: _hardware_switch() (R280) uses it outside the
 # Sidebar's own local import, and raised NameError there (switch missing).
-from . import chrome, navbar, style
+from . import chrome, hw_mode, navbar, style
 
 SIDEBAR_NAME = "AtechSidebar"
 SIDEBAR_WIDTH = 380
@@ -151,40 +152,22 @@ SIDEBAR_QSS = """
 }}
 #ProjectPicker:hover {{ background: {hover}; border-color: {line_strong}; }}
 #ProjectPicker::menu-indicator {{ image: none; width: 0; }}
-#PartsBtn {{
-    background: {track}; border: 1px solid {line}; border-radius: 18px;
-}}
-#PartsBtn:hover {{ background: {hover}; }}
-#PartsBtn:checked {{ background: {btn_bg}; border-color: {btn_bg}; }}
-
+#SideHead {{ background: transparent; }}
 #SideBrand {{ background: transparent; }}
-#BasedOn {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
+#BasedOn {{ color: {text_2}; font-family: {UI}; font-size: 11px; }}
 #SideWordmark {{ color: {text}; font-family: {UI}; font-size: 15px; font-weight: 700; }}
-#SideIconBtn {{
-    background: transparent; border: 1px solid transparent; border-radius: 18px;
+/* R1560: #PartsBtn, #SideIconBtn, #HomeBtn, #AtechHub and #HardwareSwitch
+   are drawn by style.COMPONENTS_QSS (secondary / quiet / primary, sm). The
+   round account avatar keeps its own shape. */
+#AtechHub[avatar="true"] {{
+    padding: 0; min-height: 28px; max-height: 28px; min-width: 28px; max-width: 28px;
+    border-radius: 14px; font-size: 11px;
 }}
-#SideIconBtn:hover {{ background: {hover}; border-color: {line}; }}
-#SideIconBtn:focus {{ border-color: {accent}; }}
-#SideIconBtn::menu-indicator {{ image: none; width: 0; }}
-#HomeBtn {{
-    background: {panel}; border: 1px solid {line}; border-radius: 14px;
-    padding: 4px 10px; color: {text}; font-family: {UI}; font-size: 12px; font-weight: 600;
-}}
-#HomeBtn:hover {{ background: {hover}; border-color: {line_strong}; }}
-#HomeBtn:focus {{ border-color: {accent}; }}
-#AtechHub {{
-    background: {btn_bg}; border: 1px solid {btn_bg}; border-radius: 12px;
-    padding: 3px 12px; min-height: 18px; color: {btn_text}; font-family: {UI}; font-size: 12px; font-weight: 600;
-}}
-#AtechHub:hover {{ background: {text}; border-color: {text}; }}
-#AtechHub:focus {{ border-color: {accent}; }}
-#AtechHub::menu-indicator {{ image: none; width: 0; }}
-#AtechHub[avatar="true"] {{ padding: 0; min-height: 0; border-radius: 15px; font-size: 11px; }}
 #PartsHead {{ background: {panel}; border-top: 1px solid {line}; border-bottom: 1px solid {line}; }}
 #PartsToggle {{
     background: transparent; border: none; border-radius: 6px; text-align: left;
-    padding: 4px 6px; color: {muted}; font-family: {UI}; font-size: 11px;
-    font-weight: 600; letter-spacing: 0.4px;
+    padding: 4px 6px; color: {text_2}; font-family: {UI}; font-size: 12px;
+    font-weight: 600;
 }}
 #PartsToggle:hover {{ color: {text}; background: {hover}; }}
 #PartsToggle:focus {{ color: {text}; }}
@@ -216,55 +199,20 @@ SIDEBAR_QSS = """
 
 VIEWBAR_QSS = """
 #ViewBar {{ background: {panel}; border: 1px solid {line}; border-radius: 21px; }}
-#VBtn {{
-    background: transparent; border: none; border-radius: 15px;
-    padding: 0 11px; min-height: 30px; max-height: 30px;
-    color: {muted}; font-family: {UI}; font-size: 12px; font-weight: 500;
-}}
-#VBtn:hover {{ background: {hover}; color: {text}; }}
-#VBtn:checked {{ background: {hover}; color: {text}; }}
 #VSep {{ background: {line}; }}
-#VPrimary {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 15px;
-    padding: 0 14px 0 11px; min-height: 30px; max-height: 30px;
-    font-family: {UI}; font-size: 12px; font-weight: 600;
-}}
-#VPrimary:hover {{ background: {btn_bg_hover}; }}
-#VBtn::menu-indicator {{ image: none; width: 0; }}
-#VBtn:focus, #VPrimary:focus {{ border: 1px solid {accent}; }}
+/* R1562: #VBtn (quiet) and #VPrimary (primary) are drawn by
+   style.COMPONENTS_QSS. */
 """
 
 HOME_QSS = """
 #HomeView {{ background: {base}; }}
 #HomeView[dropping="true"] {{ border: 2px dashed {accent}; border-radius: 18px; }}
 #HomeScroll, #HomeInner, #HomeScroll > QWidget > QWidget {{ background: {base}; border: none; }}
-#BasedOn {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
 #HomeTitle {{ color: {text}; font-family: {UI}; font-size: 17px; font-weight: 700; }}
 #HomeMadeBy {{ color: {muted}; font-family: {UI}; font-size: 11px; }}
-#HomeSiteBtn {{
-    background: transparent; color: {muted}; border: none; border-radius: 15px;
-    padding: 0 10px; min-height: 30px; max-height: 30px; font-family: {UI};
-    font-size: 13px; font-weight: 500;
-}}
-#HomeSiteBtn:hover {{ background: {hover}; color: {text}; }}
-#HomeSiteBtn:focus {{ color: {text}; }}
-#HomeBtn {{
-    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: 16px;
-    padding: 0 14px; min-height: 32px; max-height: 32px; font-family: {UI};
-    font-size: 12px; font-weight: 600;
-}}
-#HomeBtn:hover {{ background: {hover}; border-color: {line_strong}; }}
-#HomeBtn:focus {{ border-color: {accent}; }}
-#HomeLink {{
-    background: transparent; color: {text}; border: none; padding: 0 4px;
-    min-height: 26px; font-family: {UI}; font-size: 13px; font-weight: 600;
-}}
-#HomeLink:hover {{ color: {accent}; }}
 
-/* hero */
+/* hero (R1561: the buttons are drawn by style.COMPONENTS_QSS) */
 #Hero {{ background: {panel}; border: 1px solid {line}; border-radius: 28px; }}
-#HeroKicker {{ color: {accent}; font-family: {UI}; font-size: 12px; font-weight: 600;
-    letter-spacing: 0.4px; }}
 #HeroTitle {{ color: {text}; font-family: {UI}; font-size: 40px; font-weight: 700; }}
 #HeroSub {{ color: {muted}; font-family: {UI}; font-size: 15px; }}
 #HeroBox {{ background: {sunken}; border: 1px solid {line_strong}; border-radius: 22px; }}
@@ -272,19 +220,6 @@ HOME_QSS = """
     background: transparent; color: {text}; border: none; padding: 0 6px;
     min-height: 40px; font-family: {UI}; font-size: 15px;
 }}
-#HeroGo {{
-    background: {btn_bg}; color: {btn_text}; border: none; border-radius: 18px;
-    padding: 0 18px; min-height: 36px; max-height: 36px;
-    font-family: {UI}; font-size: 13px; font-weight: 600;
-}}
-#HeroGo:hover {{ background: {btn_bg_hover}; }}
-#HeroGo:disabled {{ background: {line}; color: {dim}; }}
-#Idea {{
-    background: transparent; color: {muted}; border: 1px solid {line}; border-radius: 14px;
-    padding: 0 12px; min-height: 28px; max-height: 28px; font-family: {UI}; font-size: 12px;
-}}
-#Idea:hover {{ color: {text}; border-color: {line_strong}; background: {hover}; }}
-#HeroOr {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 #HeroTile {{ background: {bubble}; border-radius: 20px; }}
 
 /* sections */
@@ -292,13 +227,6 @@ HOME_QSS = """
 #HomeH2Sub {{ color: {muted}; font-family: {UI}; font-size: 13px; }}
 #HomeSection {{ color: {text}; font-family: {UI}; font-size: 22px; font-weight: 700; }}
 #HomeNote {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
-#CatChip {{
-    background: transparent; color: {muted}; border: 1px solid {line}; border-radius: 15px;
-    padding: 0 13px; min-height: 30px; max-height: 30px; font-family: {UI};
-    font-size: 12px; font-weight: 500;
-}}
-#CatChip:hover {{ color: {text}; border-color: {line_strong}; }}
-#CatChip:checked {{ background: {btn_bg}; color: {btn_text}; border-color: {btn_bg}; }}
 #HomeSearch {{
     background: {input_bg}; color: {text}; border: 1px solid {input_border};
     border-radius: 16px; padding: 6px 12px 6px 4px; min-height: 20px;
@@ -331,12 +259,6 @@ HOME_QSS = """
 
 /* bring your own model */
 #ByoBand {{ background: {panel}; border: 1px solid {line}; border-radius: 24px; }}
-#SrcPill {{
-    background: {sunken}; color: {text}; border: 1px solid {line}; border-radius: 14px;
-    padding: 0 12px; min-height: 28px; max-height: 28px; font-family: {UI};
-    font-size: 12px; font-weight: 500;
-}}
-#SrcPill:hover {{ border-color: {line_strong}; background: {hover}; }}
 #HomeRule {{ background: {line}; min-height: 1px; max-height: 1px; border: none; }}
 """
 
@@ -427,6 +349,8 @@ QStatusBar::item {{ border: none; }}
 
 # ---------------------------------------------------------------- widgets
 ASK_TEXT = "Add screenshot to context"
+#: R1562: the view bar's menu of fit selection, named views and camera.
+VIEW_MENU_TEXT = "View"
 
 
 def icon_label(text):
@@ -1264,6 +1188,9 @@ HOME_IDEAS = (
     "A tiny desk arcade",
 )
 #: R980: the hero collage, example keys with a picture.
+#: The hero's one primary button (lead decision, R1561): "Start", so that
+#: "Make it" names only the product window.
+HERO_GO_TEXT = "Start"
 HERO_PICTURES = ("hype_button", "debug_duck", "plant_pal", "tiny_tv")
 #: R980: where to find a model to bring in (title, url).
 MODEL_SOURCES = (
@@ -1502,14 +1429,18 @@ class HomeView(QtWidgets.QWidget):
             col.addWidget(s)
         return col, h, s
 
+    #: R1561 (SPEC-ui B.5 step 5): the look of each kept objectName, as a
+    #: style.button() (variant, size). "HeroGo" is the ONE primary on Home.
+    LOOKS = {"HomeBtn": ("secondary", "sm"), "HomeSiteBtn": ("quiet", "md"),
+             "HomeLink": ("quiet", "md"), "HeroGo": ("primary", "lg"),
+             "Idea": ("quiet", "sm"), "CatChip": ("chip", "sm"),
+             "SrcPill": ("secondary", "sm"), "HomeImport": ("secondary", "lg")}
+
     def _btn(self, text, name="HomeBtn", tip=None, acc=None):
-        b = QtWidgets.QPushButton(text)
-        b.setObjectName(name)
-        b.setCursor(QtCore.Qt.PointingHandCursor)
+        variant, size = self.LOOKS.get(name, ("secondary", "md"))
+        b = style.button(text, variant, size, tip=tip, name=name)
         b.setAccessibleName(acc or text)
         b.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
-        if tip:
-            b.setToolTip(tip)
         return b
 
     def __init__(self, parent=None):
@@ -1576,14 +1507,8 @@ class HomeView(QtWidgets.QWidget):
             acc="The Atech shop on atech.dev")
         self.btn_shop.clicked.connect(lambda: _open_link(_shop().SHOP))
         head.addWidget(self.btn_shop)
-        # R860: the atech.dev account (the one the board and projects are on)
-        try:
-            from . import account_ui
-            self.btn_account = account_ui.AccountButton(self)
-            head.addWidget(self.btn_account)
-        except Exception as exc:                          # noqa: BLE001
-            self.btn_account = None
-            _log("account button: %r" % (exc,))
+        # R1561: no Sign in of its own here; the sidebar's atech.dev hub is
+        # the one place to sign in.
         v.addLayout(head)
         v.addSpacing(22)
 
@@ -1596,10 +1521,12 @@ class HomeView(QtWidgets.QWidget):
         hl.setSpacing(36)
         left = QtWidgets.QVBoxLayout()
         left.setSpacing(0)
-        kick = QtWidgets.QLabel("REAL CAD  ·  REAL ELECTRONICS  ·  READY TO PRINT")
-        kick.setObjectName("HeroKicker")
-        left.addWidget(kick)
-        left.addSpacing(10)
+        # R1561: the setup chip ("Finish setup (N left)") where the all-caps
+        # eyebrow was; empty and hidden until a provider fills it (INT-C1).
+        self.setup_slot = self._slot("HomeSetupSlot")
+        left.addWidget(self.setup_slot)
+        self._setup_gap = QtWidgets.QSpacerItem(0, 10)
+        left.addSpacerItem(self._setup_gap)
         self.hero_title = QtWidgets.QLabel("What will you make?")
         self.hero_title.setObjectName("HeroTitle")
         self.hero_title.setWordWrap(True)
@@ -1626,12 +1553,29 @@ class HomeView(QtWidgets.QWidget):
         self.prompt.returnPressed.connect(self.make_it)
         self.prompt.textChanged.connect(self._sync_go)
         bl.addWidget(self.prompt, 1)
-        self.btn_go = self._btn("Make it", "HeroGo",
+        # Lead decision: "Start", so "Make it" names only the product window.
+        self.btn_go = self._btn(HERO_GO_TEXT, "HeroGo",
                                 "A new project, and the agent starts on it",
-                                "Make it: start a new project from this")
+                                "Start a new project from this")
         self.btn_go.clicked.connect(self.make_it)
         bl.addWidget(self.btn_go)
         left.addWidget(box)
+        left.addSpacing(12)
+        # R1561: the build mode (the sidebar's switch, kept in step) and the
+        # style chips, right under the prompt they apply to.
+        self.hero_options = QtWidgets.QWidget()
+        self.hero_options.setObjectName("HeroOptions")
+        ol = QtWidgets.QHBoxLayout(self.hero_options)
+        ol.setContentsMargins(0, 0, 0, 0)
+        ol.setSpacing(8)
+        self.home_hw = _hardware_switch()
+        if self.home_hw is not None:
+            self.home_hw.setObjectName("HomeHardwareSwitch")
+            ol.addWidget(self.home_hw, 0, QtCore.Qt.AlignTop)
+        self.style_slot = self._slot("HomeStyleSlot")
+        ol.addWidget(self.style_slot, 1)
+        ol.addStretch(0)
+        left.addWidget(self.hero_options)
         left.addSpacing(12)
         ideas = FlowRow()
         self.idea_btns = []
@@ -1648,6 +1592,7 @@ class HomeView(QtWidgets.QWidget):
         alt.setSpacing(4)
         orl = QtWidgets.QLabel("Or")
         orl.setObjectName("HeroOr")
+        orl.setProperty("textRole", "secondary")
         alt.addWidget(orl)
         self.btn_new = self._btn("New empty project", "HomeLink",
                                  "An empty design to build into")
@@ -1665,11 +1610,7 @@ class HomeView(QtWidgets.QWidget):
             "Open a .FCStd project, or STEP / STL / 3MF as a new project. You "
             "can also drop files here.", "Open file")
         self.btn_open.clicked.connect(lambda: _open_file())
-        for i, b in enumerate((self.btn_new, self.btn_import, self.btn_open)):
-            if i:
-                dot = QtWidgets.QLabel("·")
-                dot.setObjectName("HeroOr")
-                alt.addWidget(dot)
+        for b in (self.btn_new, self.btn_import, self.btn_open):
             alt.addWidget(b)
         alt.addStretch(1)
         left.addLayout(alt)
@@ -1797,7 +1738,8 @@ class HomeView(QtWidgets.QWidget):
         bcol.addSpacing(10)
         bcol.addLayout(srcs)
         bl.addLayout(bcol, 1)
-        self.btn_import2 = self._btn("Import a model…", "HeroGo",
+        # R1561: secondary, so "Start" stays the one primary on Home
+        self.btn_import2 = self._btn("Import a model…", "HomeImport",
                                      acc="Import a model to change")
         self.btn_import2.clicked.connect(lambda: import_model(self))
         bl.addWidget(self.btn_import2, 0, QtCore.Qt.AlignVCenter)
@@ -1849,6 +1791,51 @@ class HomeView(QtWidgets.QWidget):
         self._sync_go()
         self.refresh_cards()
         self.refresh()
+        self._fill_slots()
+
+    # -- reserved slots (R1561, INT-C1: ui_slots fills them)
+    def _slot(self, name):
+        """An empty, hidden container for a ui_slots slot. A factory reads
+        container.home (this view)."""
+        w = QtWidgets.QWidget()
+        w.setObjectName(name)
+        w.home = self
+        lay = QtWidgets.QHBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 10 if name == "HomeSetupSlot" else 0)
+        lay.setSpacing(8)
+        w.hide()
+        return w
+
+    #: slot name -> the attribute of its container
+    SLOTS = (("home.setup", "setup_slot"), ("home.style", "style_slot"))
+
+    def _fill_slots(self):
+        try:
+            from . import ui_slots
+        except Exception as exc:                       # noqa: BLE001
+            _log("home slots: %r" % (exc,))
+            return []
+        made = []
+        for slot, attr in self.SLOTS:
+            made += ui_slots.fill(slot, getattr(self, attr))
+        return made
+
+    def _restyle_slots(self):
+        """Restyle what the providers put in the slots; a slot left empty
+        is filled again (a provider may have registered since)."""
+        try:
+            from . import ui_slots
+            for slot, attr in self.SLOTS:
+                c = getattr(self, attr)
+                live = [w for w in ui_slots.widgets(slot) if c.isAncestorOf(w)]
+                if not live:
+                    ui_slots.fill(slot, c)
+                for w in live:
+                    fn = getattr(w, "restyle", None)
+                    if callable(fn):
+                        fn()
+        except Exception as exc:                       # noqa: BLE001
+            _log("home slot restyle: %r" % (exc,))
 
     def _how_it_works(self):
         """R1010: the three parts of every product, one card each, and the
@@ -2148,6 +2135,8 @@ class HomeView(QtWidgets.QWidget):
 
     def resizeEvent(self, ev):                         # noqa: N802
         w = ev.size().width()
+        if self.home_hw is not None:
+            _fit_hw_switch(self.home_hw)
         cols = self.columns_for(w)
         # centre the page: the grids' width, the rest as side margins
         side = max(self.MARGIN, (w - self._content_width(cols)) // 2 - 8)
@@ -2190,7 +2179,7 @@ class HomeView(QtWidgets.QWidget):
 
     def restyle(self):
         self.refresh_cards()
-        self.setStyleSheet(style.qss(HOME_QSS))
+        self.setStyleSheet(style.qss(HOME_QSS, components=True))
         t = style.tokens()
         pal = self.palette()
         pal.setColor(QtGui.QPalette.Window, QtGui.QColor(t["base"]))
@@ -2222,6 +2211,9 @@ class HomeView(QtWidgets.QWidget):
             if not pm.isNull():
                 tile.setPixmap(_rounded(pm, 150, 150, 20, dpr))
         self.btn_go.setIcon(style.icon("arrow-up", t["btn_text"], 14))
+        if self.home_hw is not None:
+            _paint_hw_switch(self.home_hw)
+        self._restyle_slots()
 
 
 class OrbitHint(QtWidgets.QFrame):
@@ -2299,18 +2291,52 @@ class OrbitHint(QtWidgets.QFrame):
 TOOL_ORDER = ("measure", "section", "show", "explode", "simulate", "dims", "shape",
               "part", "colour", "export", "files", "share", "video")
 _TOOLS = {}
-#: R380: the slot shows two groups, inspect | output, with a thin line
-#: between them. A key in neither group joins the last one.
+#: R1562 (SPEC-ui F.3): the ways of looking stay on the bar; the tools that
+#: change the design or send it somewhere sit in two labelled menus. A menu
+#: key starts with "menu_", so it never equals a tool key ("share" is one).
+#: A key in neither list (another module's tool) goes inline.
+TOOL_INLINE = ("measure", "section", "show", "explode", "simulate")
+TOOL_MENUS = (("menu_change", "Change", ("dims", "shape", "part", "colour")),
+              ("menu_share", "Share and export", ("export", "files", "share", "video")))
+#: The menus' icons when the bar is narrow (their names are in the tooltip).
+TOOL_MENU_ICONS = {"menu_change": "edit", "menu_share": "upload"}
+#: R380: two groups, inspect | output, with a thin line between them (kept,
+#: now derived: the inline tools, then every tool in a menu).
 #: R701: Show and hide and Exploded view are ways of looking, so they sit
 #: with Measure and Section; Dimensions edits, as Colour does.
-TOOL_GROUPS = (("measure", "section", "show", "explode", "simulate"),
-               ("dims", "colour", "export", "files", "share", "video"))
+TOOL_GROUPS = (TOOL_INLINE,
+               tuple(k for _key, _label, keys in TOOL_MENUS for k in keys))
 #: R380: the view-bar level (ViewBar.set_level) from which a tool's button
 #: leaves the bar for the "More tools" menu; a key not listed goes at 2.
-#: Measure and Section stay (they also have M and Shift+S).
-TOOL_DROP_LEVEL = {"share": 1, "dims": 1, "explode": 2, "colour": 2,
-                   "export": 2, "files": 2, "measure": 99, "section": 99, "show": 99,
-                   "simulate": 2, "video": 1, "part": 1}
+#: Measure and Section stay (they also have M and Shift+S). A tool in a
+#: menu never leaves its menu (99).
+TOOL_DROP_LEVEL = {"measure": 99, "section": 99, "show": 99, "explode": 2,
+                   "simulate": 2, "dims": 99, "shape": 99, "part": 99,
+                   "colour": 99, "export": 99, "files": 99, "share": 99,
+                   "video": 99}
+
+
+def tool_menu_of(key):
+    """The TOOL_MENUS key ("menu_change", "menu_share") that holds tool
+    `key`, or None."""
+    for mkey, _label, keys in TOOL_MENUS:
+        if key in keys:
+            return mkey
+    return None
+
+
+def tool_place(key):
+    """Where the view bar puts tool `key`: its menu's key, "inline" (in
+    TOOL_INLINE, or another module's tool in neither list), or None (a
+    TOOL_ORDER key that neither list names: not on the bar)."""
+    m = tool_menu_of(key)
+    if m is not None:
+        return m
+    if key in TOOL_INLINE or key not in TOOL_ORDER:
+        return "inline"
+    return None
+
+
 #: Lucide "ellipsis", for the More tools button (as navbar adds "save").
 style.PATHS.setdefault("more", '<circle cx="12" cy="12" r="1"/>'
                        '<circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>')
@@ -2501,7 +2527,15 @@ def _wants_arg(fn):
 
 
 class ViewBar(QtWidgets.QFrame):
-    """The floating pill over the 3D view."""
+    """The floating pill over the 3D view.
+
+    R1562 (SPEC-ui F.3), level 0, 11 controls:
+      Fit | View (menu) | Measure Section Show Explode Simulate |
+      Change (menu) Share and export (menu) | Full screen  Add screenshot
+    The View menu holds fit selection, the named views and the camera
+    toggles; the buttons those used to be are kept hidden and stay the one
+    source of their state (the menu presses them). Tools in a menu are
+    mounted hidden and their menu entry presses them, as More tools does."""
 
     MAX_LEVEL = 3
 
@@ -2511,7 +2545,7 @@ class ViewBar(QtWidgets.QFrame):
         self.setAttribute(QtCore.Qt.WA_StyledBackground, True)
         self.setAccessibleName("View controls")
         lay = QtWidgets.QHBoxLayout(self)
-        lay.setContentsMargins(6, 6, 6, 6)
+        lay.setContentsMargins(5, 5, 5, 5)
         lay.setSpacing(2)
         self._icons = []
         self._wire = {}                 # sub-window -> wireframe on (per view)
@@ -2520,48 +2554,67 @@ class ViewBar(QtWidgets.QFrame):
         self.btn_fit = self._btn("", "fit", "Fit the model to the view",
                                  viewport.fit_all, name="Fit all")
         lay.addWidget(self.btn_fit)
+        # Hidden, kept: the View menu presses them (one source of state).
         self.btn_fit_sel = self._btn(
             "", "focus", "Fit the selection to the view (nothing selected: "
             "everything)", viewport.fit_selection, name="Fit selection")
-        lay.addWidget(self.btn_fit_sel)
         self._named = [self._sep()]
         for label, fn in (("Iso", viewport.axonometric), ("Front", viewport.view_front),
                           ("Top", viewport.view_top), ("Right", viewport.view_right)):
             self._named.append(self._btn(label, None, "%s view" % label, fn))
-        for w in self._named:
-            lay.addWidget(w)
-        # Rear / Left / Bottom (R303), and every named view again, so a
-        # narrow bar that drops the named buttons still reaches them all.
-        self.btn_views = self._btn("", "chevron-down",
-                                   "More views: rear, left, bottom", None,
-                                   name="More views")
-        self.views_menu = QtWidgets.QMenu(self.btn_views)
-        self.views_menu.setAccessibleName("Views")
-        for label, fn in (("Isometric", viewport.axonometric),
-                          ("Front", viewport.view_front),
-                          ("Top", viewport.view_top),
-                          ("Right", viewport.view_right),
-                          ("Rear", viewport.view_rear),
-                          ("Left", viewport.view_left),
-                          ("Bottom", viewport.view_bottom)):
-            act = self.views_menu.addAction(label)
-            act.triggered.connect(lambda _=False, f=fn: _safe(f))
-        self.btn_views.setMenu(self.views_menu)
-        lay.addWidget(self.btn_views)
-        lay.addWidget(self._sep())
         self.btn_persp = self._btn("", "perspective",
                                    "Perspective camera (off: orthographic)",
                                    None, name="Perspective")
         self.btn_persp.setCheckable(True)
         self.btn_persp.toggled.connect(self._on_persp)
-        lay.addWidget(self.btn_persp)
         self.btn_wire = self._btn("", "wire", "Wireframe: see inside; Atech hardware "
                                   "stays solid (off: shaded)", None,
                                   name="Wireframe")
         self.btn_wire.setCheckable(True)
         self.btn_wire.toggled.connect(self._on_wire)
-        lay.addWidget(self.btn_wire)
-        # The tool slot (R303): Measure, Section, Export from other modules.
+        self.btn_spin = self._btn("", "rotate", "Spin the model", None,
+                                  name="Spin")
+        self.btn_spin.setCheckable(True)
+        self.btn_spin.toggled.connect(self._on_spin)
+        self._secondary = [self.btn_fit_sel, self.btn_persp, self.btn_wire,
+                           self.btn_spin]
+        for w in [self.btn_fit_sel] + self._named + self._secondary[1:]:
+            lay.addWidget(w)
+            w.hide()
+        # "View": fit selection, every named view, the camera toggles.
+        self.btn_views = self._btn(VIEW_MENU_TEXT, None,
+                                   "View: fit the selection, named views, "
+                                   "perspective, wireframe and spin", None,
+                                   name="More views")
+        self.btn_views.setLayoutDirection(QtCore.Qt.RightToLeft)  # chevron after
+        self.views_menu = QtWidgets.QMenu(self.btn_views)
+        self.views_menu.setAccessibleName("Views")
+        self.views_menu.setLayoutDirection(QtCore.Qt.LeftToRight)
+        act = self.views_menu.addAction("Fit selection")
+        act.triggered.connect(lambda _=False: self.btn_fit_sel.click())
+        named = dict(zip(("Isometric", "Front", "Top", "Right"), self._named[1:]))
+        for label, fn in (("Isometric", None), ("Front", None), ("Top", None),
+                          ("Right", None), ("Rear", viewport.view_rear),
+                          ("Left", viewport.view_left),
+                          ("Bottom", viewport.view_bottom)):
+            act = self.views_menu.addAction(label)
+            if fn is None:
+                act.triggered.connect(lambda _=False, b=named[label]: b.click())
+            else:
+                act.triggered.connect(lambda _=False, f=fn: _safe(f))
+        self.views_menu.addSeparator()
+        self._view_toggles = []
+        for label, b in (("Perspective", self.btn_persp),
+                         ("Wireframe", self.btn_wire), ("Spin", self.btn_spin)):
+            act = self.views_menu.addAction(label)
+            act.setCheckable(True)
+            act.triggered.connect(lambda _=False, w=b: w.click())
+            b.toggled.connect(act.setChecked)
+            self._view_toggles.append((act, b))
+        self.views_menu.aboutToShow.connect(self._sync_view_menu)
+        self.btn_views.setMenu(self.views_menu)
+        lay.addWidget(self.btn_views)
+        # The tool slot (R303): the inline tools, the line, the two menus.
         self._tool_sep = self._sep()
         lay.addWidget(self._tool_sep)
         self.tool_slot = QtWidgets.QHBoxLayout()
@@ -2571,6 +2624,21 @@ class ViewBar(QtWidgets.QFrame):
         self._tool_widgets = {}
         self._group_sep = self._sep()
         self._group_sep.hide()
+        # R1562: "Change" and "Share and export" (never "Edit" or "Make":
+        # FreeCAD's own Edit menu, and Home's start button).
+        self.tool_menus = {}
+        for mkey, label, _keys in TOOL_MENUS:
+            b = self._btn(label, None, label, None, name=label)
+            b.setLayoutDirection(QtCore.Qt.RightToLeft)
+            m = QtWidgets.QMenu(b)
+            m.setAccessibleName(label)
+            m.setLayoutDirection(QtCore.Qt.LeftToRight)
+            m.aboutToShow.connect(lambda k=mkey: self._fill_tool_menu(k))
+            b.setMenu(m)
+            b.menu_key = mkey
+            b.full_text = label
+            b.hide()
+            self.tool_menus[mkey] = b
         # R380: tools a narrow bar drops are one click away here.
         self.btn_more_tools = self._btn("", "more", "More tools", None,
                                         name="More tools")
@@ -2581,32 +2649,25 @@ class ViewBar(QtWidgets.QFrame):
         self.btn_more_tools.hide()
         lay.addWidget(self.btn_more_tools)
         lay.addWidget(self._sep())
-        self.btn_spin = self._btn("", "rotate", "Spin the model", None,
-                                  name="Spin")
-        self.btn_spin.setCheckable(True)
-        self.btn_spin.toggled.connect(self._on_spin)
-        lay.addWidget(self.btn_spin)
         self.btn_full = self._btn("", "maximize",
                                   "Full-screen 3D: hide the sidebar", None,
                                   name="Full-screen 3D")
         self.btn_full.setCheckable(True)
         self.btn_full.toggled.connect(self._on_full)
         lay.addWidget(self.btn_full)
-        self.btn_shot = self._btn("", "camera", "Add this view to the chat",
-                                  _add_view, name="Add this view to the chat")
-        lay.addWidget(self.btn_shot)
         lay.addSpacing(4)
-        self.btn_ask = QtWidgets.QPushButton(icon_label(ASK_TEXT))
+        # R1562: the one primary of the bar. The camera button that did the
+        # same ("Add this view to the chat") is gone.
+        self.btn_ask = style.button(icon_label(ASK_TEXT), "primary", "md",
+                                    name="VPrimary")
         self.btn_ask.setAccessibleName(ASK_TEXT)
-        self.btn_ask.setObjectName("VPrimary")
-        self.btn_ask.setCursor(QtCore.Qt.PointingHandCursor)
         self.btn_ask.setIconSize(QtCore.QSize(14, 14))
-        self.btn_ask.setToolTip("Take a screenshot of the 3D view and add it to the chat, then ask about it (Ctrl+Shift+A)")
+        ask_key = key_text("Ctrl+Shift+A")
+        ask_tip = ("Take a screenshot of the 3D view and add it to the chat, "
+                   "then ask about it (%s)" % ask_key)
+        self.btn_ask.setToolTip(ask_tip)
         self.btn_ask.clicked.connect(_ask_view)
         lay.addWidget(self.btn_ask)
-        # Dropped last, at level 3, in a very narrow viewport.
-        self._secondary = [self.btn_fit_sel, self.btn_persp, self.btn_wire,
-                           self.btn_spin]
         self.level = 0
         self.mount_tools()
 
@@ -2617,15 +2678,13 @@ class ViewBar(QtWidgets.QFrame):
         self.setGraphicsEffect(shadow)
 
     def _btn(self, text, icon_name, tip, fn, name=None):
-        b = QtWidgets.QPushButton(text)
-        b.setObjectName("VBtn")
-        b.setCursor(QtCore.Qt.PointingHandCursor)
-        b.setToolTip(tip)
+        b = style.button(text, "quiet", "md", tip=tip, name="VBtn")
         b.setAccessibleName(name or text or tip)
         b.setIconSize(QtCore.QSize(16, 16))
         if icon_name:
             self._icons.append((b, icon_name))
-            b.setFixedWidth(34)
+            if not text:
+                b.setProperty("iconOnly", "true")
         if fn is not None:
             b.clicked.connect(lambda _=False, f=fn: _safe(f))
         return b
@@ -2654,6 +2713,10 @@ class ViewBar(QtWidgets.QFrame):
     def _on_full(self, on):
         set_focus_view(on)
 
+    def _sync_view_menu(self):
+        for act, b in self._view_toggles:
+            act.setChecked(b.isChecked())
+
     def _active_sub(self):
         try:
             mdi = self.parent()
@@ -2678,6 +2741,7 @@ class ViewBar(QtWidgets.QFrame):
             b.blockSignals(True)
             b.setChecked(on)
             b.blockSignals(False)
+        self._sync_view_menu()
         live = set()
         try:
             mdi = self.parent()
@@ -2687,8 +2751,15 @@ class ViewBar(QtWidgets.QFrame):
         for sw in [k for k in self._wire if k not in live]:
             self._wire.pop(sw, None)
 
+    def _keys(self):
+        """The mounted tool keys, in TOOL_ORDER, then any others by name."""
+        return [k for k in TOOL_ORDER if k in self._tool_widgets] + \
+            sorted(k for k in self._tool_widgets if k not in TOOL_ORDER)
+
     def mount_tools(self):
-        """(Re)build the tool slot from the registry, in TOOL_ORDER."""
+        """(Re)build the tool slot from the registry, in TOOL_ORDER: the
+        inline tools, the group line, the two menus; a tool in a menu is
+        mounted hidden behind it."""
         keys = [k for k in TOOL_ORDER if k in _TOOLS] + \
             sorted(k for k in _TOOLS if k not in TOOL_ORDER)
         for k in list(self._tool_widgets):
@@ -2711,24 +2782,33 @@ class ViewBar(QtWidgets.QFrame):
             if isinstance(w, QtWidgets.QAbstractButton) and not w.objectName():
                 w.setObjectName("VBtn")
                 w.setCursor(QtCore.Qt.PointingHandCursor)
-                w.setMinimumHeight(30)
+            if isinstance(w, QtWidgets.QAbstractButton) and \
+                    w.objectName() == "VBtn" and not w.property("variant"):
+                # R1562: the bar's look (quiet); the VIEWBAR_QSS rule is gone
+                if not w.text():
+                    w.setProperty("iconOnly", "true")
+                style.set_variant(w, "quiet", "md")
             if not w.accessibleName():
                 w.setAccessibleName(_TOOLS[k].get("label") or k.title())
             w.setProperty("atechTool", k)
             self._tool_widgets[k] = w
-        self.tool_slot.removeWidget(self._group_sep)
-        first = set(TOOL_GROUPS[0])
-        placed_sep = False
-        for k in keys:                                 # in order
-            w = self._tool_widgets.get(k)
-            if w is not None:
-                if not placed_sep and k not in first and any(
-                        j in self._tool_widgets for j in first):
-                    self.tool_slot.addWidget(self._group_sep)
-                    placed_sep = True
-                self.tool_slot.removeWidget(w)
-                self.tool_slot.addWidget(w)
-        self._group_sep.setProperty("atechPlaced", placed_sep)
+        for w in [self._group_sep] + list(self.tool_menus.values()):
+            self.tool_slot.removeWidget(w)
+        ordered = [k for k in keys if k in self._tool_widgets]
+        inline = [k for k in ordered if tool_place(k) == "inline"]
+        menued = [k for k in ordered if tool_place(k) != "inline"]
+        for k in inline:
+            w = self._tool_widgets[k]
+            self.tool_slot.removeWidget(w)
+            self.tool_slot.addWidget(w)
+        self.tool_slot.addWidget(self._group_sep)
+        for b in self.tool_menus.values():
+            self.tool_slot.addWidget(b)
+        for k in menued:                           # mounted, never shown here
+            w = self._tool_widgets[k]
+            self.tool_slot.removeWidget(w)
+            self.tool_slot.addWidget(w)
+        self._group_sep.setProperty("atechPlaced", bool(inline and menued))
         self._tool_sep.setVisible(bool(self._tool_widgets))
         self._apply_tool_level()
         self.adjustSize()
@@ -2742,35 +2822,60 @@ class ViewBar(QtWidgets.QFrame):
                                       else key.title())
 
     def dropped_tools(self):
-        """Keys of the tools the current level moved into More tools."""
-        return [k for k in [k for k in TOOL_ORDER if k in self._tool_widgets]
-                + sorted(k for k in self._tool_widgets if k not in TOOL_ORDER)
-                if self.level >= TOOL_DROP_LEVEL.get(k, 2)]
+        """Keys of the inline tools the current level moved into More
+        tools (a tool in a menu stays in its menu)."""
+        return [k for k in self._keys()
+                if tool_place(k) == "inline"
+                and self.level >= TOOL_DROP_LEVEL.get(k, 2)]
+
+    def menu_tools(self, mkey):
+        """The mounted tool keys behind menu `mkey`, in TOOL_MENUS order."""
+        for key, _label, keys in TOOL_MENUS:
+            if key == mkey:
+                return [k for k in keys if k in self._tool_widgets]
+        return []
 
     def _apply_tool_level(self):
-        """R380: at a narrow level the less used tools leave the bar for
-        the More tools menu; the group line shows only between two
-        visible groups."""
+        """R380/R1562: at a narrow level the less used inline tools leave
+        the bar for the More tools menu; a tool in a menu is never shown
+        on the bar; a menu shows while it holds a tool; the group line
+        shows only between visible inline tools and a visible menu."""
         dropped = set(self.dropped_tools())
+        shown = []
         for k, w in self._tool_widgets.items():
-            w.setVisible(k not in dropped)
-        first = set(TOOL_GROUPS[0])
-        shown = [k for k in self._tool_widgets if k not in dropped]
+            on = tool_place(k) == "inline" and k not in dropped
+            w.setVisible(on)
+            if on:
+                shown.append(k)
+        menus = []
+        for mkey, b in self.tool_menus.items():
+            on = bool(self.menu_tools(mkey))
+            b.setVisible(on)
+            if on:
+                menus.append(mkey)
+            self._paint_menu_btn(b)
         self._group_sep.setVisible(
             bool(self._group_sep.property("atechPlaced"))
-            and any(k in first for k in shown)
-            and any(k not in first for k in shown))
+            and bool(shown) and bool(menus))
         self.btn_more_tools.setVisible(bool(dropped))
 
-    def _fill_more_tools(self):
-        """The More tools menu: one entry per dropped tool, which presses
-        that tool's own button (so a toggle stays in step)."""
-        self.more_menu.clear()
-        for k in self.dropped_tools():
+    def _paint_menu_btn(self, b):
+        """Level 0-1: the name and a chevron; level 2 on: the icon only
+        (the name stays in the tooltip and the accessible name)."""
+        t = style.tokens()
+        narrow = self.level >= 2
+        b.setText("" if narrow else b.full_text)
+        b.setProperty("iconOnly", "true" if narrow else "false")
+        name = TOOL_MENU_ICONS.get(b.menu_key, "more") if narrow else "chevron-down"
+        b.setIcon(style.icon(name, t["text_2"], 16 if narrow else 14))
+        style.set_variant(b)
+
+    def _menu_entries(self, menu, keys, anchor=None):
+        for k in keys:
             w = self._tool_widgets.get(k)
             if w is None:
                 continue
-            act = self.more_menu.addAction(self.tool_label(k))
+            act = menu.addAction(self.tool_label(k))
             try:
                 act.setIcon(w.icon())
             except Exception:                          # noqa: BLE001
@@ -2778,30 +2883,71 @@ class ViewBar(QtWidgets.QFrame):
             if getattr(w, "isCheckable", lambda: False)():
                 act.setCheckable(True)
                 act.setChecked(w.isChecked())
-            act.triggered.connect(lambda _=False, b=w: b.click())
-        return [a.text() for a in self.more_menu.actions()]
+            act.triggered.connect(
+                lambda _=False, b=w, a=anchor: self._press_hidden(b, a))
+        return [a.text() for a in menu.actions()]
+
+    @staticmethod
+    def _press_hidden(w, anchor):
+        """Press a tool's button from a menu. A hidden button is first put
+        where `anchor` (the menu's own button) is, so a popup it opens under
+        itself (Colour's menu) opens under the menu that was used, not at
+        the bar's left end."""
+        try:
+            if anchor is not None and w.isHidden() and w.parentWidget() is not None:
+                top_left = w.parentWidget().mapFromGlobal(
+                    anchor.mapToGlobal(QtCore.QPoint(0, 0)))
+                w.setGeometry(QtCore.QRect(top_left, anchor.size()))
+        except RuntimeError:
+            pass
+        w.click()
+
+    def _fill_tool_menu(self, mkey):
+        """A view-bar menu (Change, Share and export): one entry per tool,
+        which presses that tool's own hidden button (so a toggle stays in
+        step, and the single keys keep working)."""
+        b = self.tool_menus.get(mkey)
+        if b is None:
+            return []
+        m = b.menu()
+        m.clear()
+        return self._menu_entries(m, self.menu_tools(mkey), b)
+
+    def _fill_more_tools(self):
+        """The More tools menu: one entry per dropped tool, which presses
+        that tool's own button (so a toggle stays in step)."""
+        self.more_menu.clear()
+        return self._menu_entries(self.more_menu, self.dropped_tools(),
+                                  self.btn_more_tools)
 
     def tools(self):
-        return [self._tool_widgets[k] for k in
-                [k for k in TOOL_ORDER if k in self._tool_widgets]
-                + sorted(k for k in self._tool_widgets if k not in TOOL_ORDER)]
+        return [self._tool_widgets[k] for k in self._keys()]
 
     def set_level(self, level):
-        """0 full; 1 the Ask button shows its icon only, and Exploded view
-        and Share image move into More tools; 2 the named views
-        (Iso/Front/Top/Right) go as well (all stay in More views), and so
-        do Colour and Export; 3 fit selection, perspective, wireframe and
-        spin go too. For narrow viewports (R34, R303, R380)."""
+        """For narrow viewports (R34, R303, R380, R1562): 0 full; 1 the
+        View button shows its icon only; 2 Exploded view and Simulate move
+        into More tools and the two menus show their icons only; 3 the
+        Add screenshot button shows its icon only and Full screen goes."""
         if level == self.level:
             return
         self.level = level
-        self.btn_ask.setText("" if level >= 1 else icon_label(ASK_TEXT))
-        for w in self._named:
-            w.setVisible(level < 2)
-        for w in self._secondary:
-            w.setVisible(level < 3)
+        self._paint_views_btn()
+        ask = level < 3
+        self.btn_ask.setText(icon_label(ASK_TEXT) if ask else "")
+        self.btn_ask.setProperty("iconOnly", "false" if ask else "true")
+        style.set_variant(self.btn_ask)
+        self.btn_full.setVisible(level < 3)
         self._apply_tool_level()
         self.adjustSize()
+
+    def _paint_views_btn(self):
+        t = style.tokens()
+        narrow = self.level >= 1
+        self.btn_views.setText("" if narrow else VIEW_MENU_TEXT)
+        self.btn_views.setProperty("iconOnly", "true" if narrow else "false")
+        self.btn_views.setIcon(style.icon("grid" if narrow else "chevron-down",
+                                          t["text_2"], 16 if narrow else 14))
+        style.set_variant(self.btn_views)
 
     def set_full(self, on):
         """Reflect the full-screen 3D state without re-triggering it."""
@@ -2819,11 +2965,14 @@ class ViewBar(QtWidgets.QFrame):
             t["muted"], 16))
 
     def restyle(self):
-        self.setStyleSheet(style.qss(VIEWBAR_QSS))
+        self.setStyleSheet(style.qss(VIEWBAR_QSS, components=True))
         t = style.tokens()
         for b, n in self._icons:
             b.setIcon(style.icon(n, t["muted"], 16))
         self._paint_full()
+        self._paint_views_btn()
+        for b in self.tool_menus.values():
+            self._paint_menu_btn(b)
         self.btn_ask.setIcon(style.icon("sparkles", t["btn_text"], 14))
         for k, w in list(self._tool_widgets.items()):
             fn = (_TOOLS.get(k) or {}).get("restyle")
@@ -3039,6 +3188,10 @@ class Overlay(QtCore.QObject):
 
 #: R1020: the sidebar's atech.dev menu, "This project" (key, label, fn):
 #: the run_command_action keys of the Export and share menu's atech.dev rows.
+#: R1560: the narrowest the project picker gets beside the build mode.
+PICKER_MIN_PX = 72
+#: R1560 (SPEC-ui W7): one name per feature: the chat, and the Atech modules.
+SIDEBAR_TABS = ("Chat", "Modules")
 SIDEBAR_HUB_ACTIONS = (
     ("made", "Get it made by Atech\u2026", lambda: _safe(lambda: run_command_action("made"))),
     ("post", "Post to atech.dev\u2026", lambda: _safe(lambda: run_command_action("post"))),
@@ -3048,12 +3201,12 @@ SIDEBAR_HUB_ACTIONS = (
 
 
 class Sidebar(QtWidgets.QWidget):
-    """The sidebar head - brand row (where the menu bar cannot show it),
-    the project picker with Terminal and Settings, the hardware switch,
-    then 3D CAD | Atech modules - over a stack (studio.atech.dev's navbar
-    and Simple / Advanced control; see navbar.py).
+    """The sidebar head (R1560: three rows) - the brand row with Home and
+    the atech.dev hub, the project picker with the build mode (and Settings
+    where the menu bar cannot show it), then Chat | Modules with Parts -
+    over a stack (studio.atech.dev's navbar; see navbar.py).
 
-    3D CAD is the chat under a collapsible Parts panel (R301): FreeCAD's
+    Chat is the chat under a collapsible Parts panel (R301): FreeCAD's
     own tree + property view, so the parts and the chat are on screen
     together and a selection in the 3D view lights up in the tree.
     show_page(idx) keeps its meaning: 0 the chat (Parts as it was), 1 the
@@ -3071,12 +3224,16 @@ class Sidebar(QtWidgets.QWidget):
         lay.setSpacing(0)
 
         from . import navbar
+        # R1560 (SPEC-ui F.1): three rows, not five - brand (with Home and
+        # the atech.dev hub), project picker (with the build mode), tabs.
         head = QtWidgets.QWidget()
+        head.setObjectName("SideHead")
+        self.head = head
         hv = QtWidgets.QVBoxLayout(head)
-        hv.setContentsMargins(12, 12, 12, 8)
-        hv.setSpacing(10)
-        # R300: the wordmark, Terminal and Settings, where the macOS native
-        # menu bar (which draws no corner widgets) would otherwise lose them.
+        hv.setContentsMargins(12, 10, 12, 8)
+        hv.setSpacing(8)
+        # R300: the wordmark and Settings, where the macOS native menu bar
+        # (which draws no corner widgets) would otherwise lose them.
         self.brand = QtWidgets.QWidget()
         self.brand.setObjectName("SideBrand")
         bl = QtWidgets.QHBoxLayout(self.brand)
@@ -3088,12 +3245,17 @@ class Sidebar(QtWidgets.QWidget):
         self.brand_word.setObjectName("SideWordmark")
         self.brand_word.setAccessibleName(style.PRODUCT)
         bl.addWidget(self.brand_word)
+        # R722: credit FreeCAD with its logo; R1560: in the brand row, the
+        # logo only, "Based on FreeCAD" in its tooltip (no row of its own)
+        self.based_on = FreeCadBadge(16)
+        self.based_on.text.hide()
+        self.based_on.setToolTip("Based on FreeCAD. " + self.based_on.toolTip())
+        bl.addWidget(self.based_on, 0, QtCore.Qt.AlignVCenter)
         bl.addStretch(1)
         # R721: Home (all projects) as a labelled button, not only the logo
         # and Ctrl+0: people did not find their way back to it.
-        self.btn_home = QtWidgets.QToolButton()
-        self.btn_home.setObjectName("HomeBtn")
-        self.btn_home.setCursor(QtCore.Qt.PointingHandCursor)
+        self.btn_home = style.button("All projects", "secondary", "sm",
+                                     tool=True, name="HomeBtn")
         self.btn_home.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
         self.btn_home.setIconSize(QtCore.QSize(14, 14))
         self.btn_home.setFocusPolicy(QtCore.Qt.TabFocus)
@@ -3111,20 +3273,16 @@ class Sidebar(QtWidgets.QWidget):
             self.hub = account_ui.AtechHub(
                 self, project_actions=SIDEBAR_HUB_ACTIONS,
                 enabled=lambda: _active_doc() is not None)
+            style.set_variant(self.hub, "primary", "sm")
             bl.addWidget(self.hub)
         except Exception as exc:                       # noqa: BLE001
             _log("atech.dev hub: %r" % (exc,))
         hv.addWidget(self.brand)
-        # R722: credit FreeCAD with its logo, under the Atech wordmark
-        self.based_on = FreeCadBadge(16)
-        brow = QtWidgets.QHBoxLayout()
-        brow.setContentsMargins(4, 0, 0, 0)
-        brow.addWidget(self.based_on)
-        brow.addStretch(1)
-        hv.addLayout(brow)
         # R801: the logo is the way Home (all projects), as on a website.
         self.brand.setCursor(QtCore.Qt.PointingHandCursor)
-        self.brand.setToolTip("Home: all your projects (Ctrl+0)")
+        home_key = key_text("Ctrl+0")
+        brand_tip = "Home: all your projects (%s)" % home_key
+        self.brand.setToolTip(brand_tip)
         self.brand.setAccessibleName("Home")
         # R810: always Home, as a website's logo; it no longer toggles (a
         # second click took people back into the project they had left).
@@ -3133,7 +3291,7 @@ class Sidebar(QtWidgets.QWidget):
         self.brand.installEventFilter(self._home_click)
         prow = QtWidgets.QHBoxLayout()
         prow.setContentsMargins(0, 0, 0, 0)
-        prow.setSpacing(4)
+        prow.setSpacing(6)
         self.picker = navbar.ProjectPicker(
             on_new=lambda: _new_project(),
             on_open_file=lambda: _open_file())
@@ -3145,7 +3303,17 @@ class Sidebar(QtWidgets.QWidget):
                 self.picker_row = row_fn(self.picker)
             except Exception as exc:                   # noqa: BLE001
                 _log("picker row: %r" % (exc,))
+        # R1560: the picker gives way to the build mode on a narrow sidebar
+        # (its full name is in its tooltip)
+        self.picker.setMinimumWidth(PICKER_MIN_PX)
         prow.addWidget(self.picker_row or self.picker, 1)
+        # R280: Only CAD | CAD + electronics, at the top of the sidebar. Not
+        # in the menu bar's corner: on macOS the native menu bar draws no
+        # corner widgets, so it would never show there. R1560: a button on
+        # the picker row that always shows the mode's name and icon.
+        self.hw_switch = _hardware_switch()
+        if self.hw_switch is not None and not _HW_OWN_ROW:
+            prow.addWidget(self.hw_switch)
         # R1020: Terminal is a power tool; it lives in the gear's menu now
         # ("Open terminal"), not as its own button on every screen.
         self.btn_settings = self._icon_btn(
@@ -3154,29 +3322,25 @@ class Sidebar(QtWidgets.QWidget):
         self.btn_settings.setMenu(settings_menu(self.btn_settings))
         prow.addWidget(self.btn_settings)
         hv.addLayout(prow)
-        # R280: Only CAD | CAD + electronics, at the top of the sidebar. Not
-        # in the menu bar's corner: on macOS the native menu bar draws no
-        # corner widgets, so it would never show there.
-        self.hw_switch = _hardware_switch()
-        if self.hw_switch is not None:
-            hv.addWidget(self.hw_switch)
+        if _HW_OWN_ROW and self.hw_switch is not None:
+            # test-only (R1560 sabotage): the pre-R1560 fourth row
+            self.hw_switch.hide()
+            hv.addWidget(navbar.PillTabs([hw_mode.LABELS[m] for m in hw_mode.MODES]))
         row = QtWidgets.QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        self.tabs = navbar.PillTabs(["3D CAD", "Atech modules"])
+        self.tabs = navbar.PillTabs(list(SIDEBAR_TABS))
         self.tabs.changed.connect(self._on_tab)
         row.addWidget(self.tabs, 1)
-        self.btn_parts = QtWidgets.QToolButton()
-        self.btn_parts.setObjectName("PartsBtn")
-        self.btn_parts.setCheckable(True)
-        self.btn_parts.setCursor(QtCore.Qt.PointingHandCursor)
-        self.btn_parts.setIconSize(QtCore.QSize(16, 16))
-        self.btn_parts.setFixedSize(36, 36)
+        self.btn_parts = style.button("Parts", "secondary", "sm", tool=True,
+                                      checkable=True, name="PartsBtn")
+        self.btn_parts.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
+        self.btn_parts.setIconSize(QtCore.QSize(14, 14))
         self.btn_parts.setToolTip("Parts: show or hide the part tree above "
                                   "the chat")
         self.btn_parts.setAccessibleName("Parts")
         self.btn_parts.toggled.connect(self._on_parts)
-        row.addWidget(self.btn_parts)
+        row.addWidget(self.btn_parts, 0, QtCore.Qt.AlignVCenter)
         hv.addLayout(row)
         lay.addWidget(head)
         self.header_chrome = None
@@ -3198,7 +3362,7 @@ class Sidebar(QtWidgets.QWidget):
         ph.setContentsMargins(8, 3, 8, 3)
         self.parts_toggle = QtWidgets.QToolButton()
         self.parts_toggle.setObjectName("PartsToggle")
-        self.parts_toggle.setText("PARTS")
+        self.parts_toggle.setText("Parts")
         self.parts_toggle.setCheckable(True)
         self.parts_toggle.setCursor(QtCore.Qt.PointingHandCursor)
         self.parts_toggle.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
@@ -3273,12 +3437,10 @@ class Sidebar(QtWidgets.QWidget):
         return _open_dimensions()
 
     def _icon_btn(self, name, tip):
-        b = QtWidgets.QToolButton()
-        b.setObjectName("SideIconBtn")
-        b.setCursor(QtCore.Qt.PointingHandCursor)
+        b = style.button("", "quiet", "md", tool=True, tip=tip,
+                         name="SideIconBtn")
+        b.setProperty("iconOnly", "true")
         b.setIconSize(QtCore.QSize(16, 16))
-        b.setFixedSize(36, 36)
-        b.setToolTip(tip)
         b.setAccessibleName(name)
         b.setFocusPolicy(QtCore.Qt.TabFocus)
         return b
@@ -3296,18 +3458,52 @@ class Sidebar(QtWidgets.QWidget):
         for w in (self.brand_mark, self.brand_word, self.based_on,
                   self.btn_settings):
             w.setVisible(on)
+        # the Settings button shares the build mode's row
+        self.btn_settings.ensurePolished()
+        self.hw_reserve = self.btn_settings.sizeHint().width() if on else 0
+        self._fit_brand()
+        if self.hw_switch is not None:
+            _fit_hw_switch(self.hw_switch)
+
+    def _fit_brand(self):
+        """R1560: the brand row never squeezes All projects or the hub. On
+        a narrow sidebar (macOS chrome) the wordmark goes first, then the
+        FreeCAD logo (the credit stays on Credits and About)."""
+        if not self.header_chrome:
+            return
+        room = self.width() - 24 - 2          # the head's and the row's margins
+        gap = self.brand.layout().spacing()
+        fixed = [self.brand_mark] + [w for w in (self.btn_home, self.hub)
+                                     if w is not None and not w.isHidden()]
+        base = sum(w.sizeHint().width() for w in fixed) + gap * len(fixed)
+        word = self.brand_word.sizeHint().width() + gap
+        logo = self.based_on.sizeHint().width() + gap
+        show_logo = base + logo <= room
+        show_word = show_logo and base + logo + word <= room
+        self.brand_word.setVisible(show_word)
+        self.based_on.setVisible(show_logo)
 
     def set_home_state(self, home, has_doc):
         """R721: "All projects" over a project; "Back to project" on Home
         while a project is open; hidden when Home is the only page."""
         state = (bool(home), bool(has_doc))
+        # R1561: Home is on screen when asked for, or with no project open;
+        # the chat then sends a first message through Home's start.
+        tell = getattr(getattr(self, "chat", None), "set_home_shown", None)
+        if callable(tell):
+            try:
+                tell(state[0] or not state[1])
+            except Exception as exc:                   # noqa: BLE001
+                _log("home shown: %r" % (exc,))
         if state == self._home_state:
             return
         self._home_state = state
         back = state[0] and state[1]
         self.btn_home.setText("Back to project" if back else "All projects")
-        self.btn_home.setToolTip(("Back to the open project (Esc)" if back
-                                  else "Home: all your projects (Ctrl+0)"))
+        home_key = key_text("Ctrl+0")
+        tip = ("Back to the open project (Esc)" if back
+               else "Home: all your projects (%s)" % home_key)
+        self.btn_home.setToolTip(tip)
         self.btn_home.setAccessibleName(self.btn_home.text())
         self.btn_home.setVisible(state[1])
         self._paint_home_btn()
@@ -3358,7 +3554,7 @@ class Sidebar(QtWidgets.QWidget):
         self.sync_model_hint()
 
     def toggle_parts(self):
-        """Cmd+P: from the Atech modules tab, go to 3D CAD with Parts open."""
+        """Cmd+P: from the Modules tab, go to Chat with Parts open."""
         if self.tabs.index() == 1:
             self.show_page(self.PAGE_MODEL)
         else:
@@ -3445,6 +3641,12 @@ class Sidebar(QtWidgets.QWidget):
                                     else self.cad_page)
         self.sync_model_hint()
 
+    def resizeEvent(self, ev):                         # noqa: N802
+        super().resizeEvent(ev)
+        if getattr(self, "hw_switch", None) is not None:
+            _fit_hw_switch(self.hw_switch)
+        self._fit_brand()
+
     def page(self):
         """The page shown, as show_page() numbers them."""
         if self.stack.currentWidget() is self.modules_page:
@@ -3452,21 +3654,19 @@ class Sidebar(QtWidgets.QWidget):
         return self.PAGE_MODEL if self._parts_open else self.PAGE_CHAT
 
     def restyle(self):
-        self.setStyleSheet(style.qss(SIDEBAR_QSS))
+        self.setStyleSheet(style.qss(SIDEBAR_QSS, components=True))
         t = style.tokens()
         pm = style.logo_pixmap(18)
         if pm is not None:
             self.brand_mark.setPixmap(pm)
         self.based_on.restyle()
-        self.btn_settings.setIcon(style.icon("settings", t["muted"], 16))
+        self.btn_settings.setIcon(style.icon("settings", t["text_2"], 16))
         self._paint_home_btn()
         self._paint_parts_toggle()
-        ico = QtGui.QIcon()
-        ico.addPixmap(style.icon("layers", t["text"], 16).pixmap(16, 16),
-                      QtGui.QIcon.Normal, QtGui.QIcon.Off)
-        ico.addPixmap(style.icon("layers", t["btn_text"], 16).pixmap(16, 16),
-                      QtGui.QIcon.Normal, QtGui.QIcon.On)
-        self.btn_parts.setIcon(ico)
+        self.btn_parts.setIcon(style.icon("layers", t["text"], 14))
+        if self.hw_switch is not None:
+            _paint_hw_switch(self.hw_switch)
+        self._fit_brand()
         self.tabs.update()
         self.picker.refresh()
         self.chat.restyle()
@@ -3512,8 +3712,7 @@ def _open_reference():
         # viewport raises RuntimeError only with a user-facing reason.
         _notify("Sample crane not available", _sentence(exc))
     except Exception as exc:                           # noqa: BLE001
-        _notify("Could not open the sample crane",
-                "Loading it failed. The details are in the Report view.", exc)
+        _notify("Could not open the sample crane", "Loading it failed.", exc)
 
 
 def _new_document():
@@ -3522,8 +3721,7 @@ def _new_document():
         FreeCAD.newDocument()
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not create a document",
-                "FreeCAD refused a new document. The details are in the "
-                "Report view.", exc)
+                "FreeCAD refused a new document.", exc)
 
 
 def _open_file():
@@ -3532,7 +3730,7 @@ def _open_file():
         FreeCADGui.runCommand("Std_Open")
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not open the file dialog",
-                "The details are in the Report view.", exc)
+                "FreeCAD's Open command did not run.", exc)
 
 
 def _add_view():
@@ -4267,6 +4465,7 @@ def show_home(on=True):
     if on == _HOME["on"]:
         return on
     _HOME["on"] = on
+    _home_changed(on)
     ov = _S.get("overlay")
     if ov is not None:
         try:
@@ -4279,6 +4478,27 @@ def show_home(on=True):
         except RuntimeError:
             pass
     return on
+
+
+def _home_changed(on):
+    """H8 (R1561): tell the chat whether Home is on screen, so a message
+    typed in the sidebar while Home shows starts a project the same way as
+    Home's own prompt."""
+    p = chat_panel()
+    fn = getattr(p, "set_home_shown", None)
+    if callable(fn):
+        try:
+            fn(bool(on) or not _has_open_docs())
+        except Exception as exc:                       # noqa: BLE001
+            _log("home shown: %r" % (exc,))
+
+
+def _has_open_docs():
+    ov = _S.get("overlay")
+    try:
+        return bool(ov.mdi.subWindowList()) if ov is not None else True
+    except RuntimeError:
+        return True
 
 
 def toggle_home():
@@ -5209,26 +5429,134 @@ def _build_topbar(mw):
             "style": st, "old_corners": old, "old_style": None}
 
 
+#: R1560 (SPEC-ui F.1): the build mode's name on a sidebar narrower than
+#: HW_FULL_PX (the narrow sidebar is SIDEBAR_NARROW = 300 px). The switch
+#: always shows a name and the mode's own icon: the mode decides how the
+#: next paid turn is built, so it must be readable without a hover.
+HW_SHORT = {hw_mode.CAD_ONLY: "Only CAD", hw_mode.ELECTRONICS: "Electronics"}
+HW_FULL_PX = 340
+HW_ICONS = {hw_mode.CAD_ONLY: "cube", hw_mode.ELECTRONICS: "cpu"}
+#: Every live switch (the sidebar's and Home's): a choice in one updates all.
+_HW_SWITCHES = weakref.WeakSet()
+#: (icon name, colour, size) -> QIcon: one icon per mode and mode colour.
+_HW_ICON_CACHE = {}
+#: Test-only (R1560 sabotage): build the pre-R1560 switch as its own row.
+_HW_OWN_ROW = False
+
+
+def _hw_host_width(sw):
+    """The width of the sidebar or Home the switch sits in (else its
+    window's), less what else its row needs there (hw_reserve: the macOS
+    Settings button beside it)."""
+    p = sw.parentWidget()
+    while p is not None:
+        if p.objectName() in ("SidebarBody", "HomeView"):
+            return p.width() - int(getattr(p, "hw_reserve", 0) or 0)
+        p = p.parentWidget()
+    return sw.window().width()
+
+
+def _hw_icon(mode):
+    t = style.tokens()
+    key = (HW_ICONS.get(mode, "cpu"), t["text"], 14)
+    ic = _HW_ICON_CACHE.get(key)
+    if ic is None:
+        ic = _HW_ICON_CACHE[key] = style.icon(key[0], key[1], key[2])
+    return ic
+
+
+def _paint_hw_switch(sw, mode=None):
+    """Show `mode` (default: hw_mode.get()) on one switch: its name (full
+    or short, by the width it has), its icon and the checked menu entry."""
+    try:
+        if not _alive(sw):
+            return
+        if mode is None:
+            mode = hw_mode.get()
+        full = _hw_host_width(sw) >= HW_FULL_PX
+        short = HW_SHORT.get(mode, hw_mode.LABELS[mode])
+        # its layout minimum is the short name, so a narrow sidebar can
+        # take it there (and then shows the short name)
+        sw.ensurePolished()
+        sw.setText(short)
+        sw.setMinimumWidth(sw.sizeHint().width())
+        if full:
+            sw.setText(hw_mode.LABELS[mode])
+        sw.setIcon(_hw_icon(mode))
+        sw.setProperty("hwMode", mode)
+        sw.setProperty("hwFull", full)
+        for act in sw.menu().actions():
+            act.setChecked(act.data() == mode)
+    except Exception as exc:                           # noqa: BLE001
+        _log("hardware switch paint: %r" % (exc,))
+
+
+def _fit_hw_switch(sw):
+    """On a resize: the full or the short name, only when that changes
+    (no settings read)."""
+    try:
+        if not _alive(sw) or sw.property("hwMode") is None:
+            return
+        if (_hw_host_width(sw) >= HW_FULL_PX) != bool(sw.property("hwFull")):
+            _paint_hw_switch(sw, sw.property("hwMode"))
+    except RuntimeError:
+        pass
+
+
+def _sync_hw_switches():
+    """Re-read hw_mode and show it on every live switch."""
+    try:
+        mode = hw_mode.get()
+    except Exception as exc:                           # noqa: BLE001
+        _log("hardware mode: %r" % (exc,))
+        return
+    for sw in list(_HW_SWITCHES):
+        _paint_hw_switch(sw, mode)
+
+
 def _hardware_switch():
-    """R280: the sidebar's "Only CAD | CAD + electronics" switch. It stores
-    hw_mode, which the next chat turn's prompt reads (build.board_default):
-    CAD only builds plain CAD, CAD + electronics builds the request as a
-    real product custom-fitted around the Atech board and modules."""
+    """R280: the "Only CAD | CAD + electronics" switch. It stores hw_mode,
+    which the next chat turn's prompt reads (build.board_default): CAD only
+    builds plain CAD, CAD + electronics builds the request as a real
+    product custom-fitted around the Atech board and modules.
+
+    R1560: a button (objectName "HardwareSwitch", secondary, small) whose
+    menu holds the two modes. It always shows the mode's name and icon.
+    It may be built more than once (the sidebar's, Home's): all of them
+    stay in step (_sync_hw_switches)."""
     try:
         from . import hw_mode
-        sw = navbar.PillTabs([hw_mode.LABELS[m] for m in hw_mode.MODES])
-        sw.setObjectName("HardwareSwitch")
+        sw = style.button("", "secondary", "sm", tool=True,
+                          name="HardwareSwitch")
+        sw.setPopupMode(QtWidgets.QToolButton.InstantPopup)
+        sw.setToolButtonStyle(QtCore.Qt.ToolButtonTextBesideIcon)
+        sw.setIconSize(QtCore.QSize(14, 14))
+        # the name is never clipped: the picker beside it gives way
+        sw.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
         sw.setAccessibleName("What the agent builds")
         sw.setToolTip("Only CAD: plain 3D designs.\n"
                       "CAD + electronics: designs built around the Atech "
                       "board and modules, fitted to them.\n"
                       "Applies from your next message.")
-        sw.set_index(hw_mode.MODES.index(hw_mode.get()), animate=False)
+        menu = QtWidgets.QMenu(sw)
+        menu.setAccessibleName("What the agent builds")
+        group = QtGui.QActionGroup(menu)
+        group.setExclusive(True)
 
         def chosen(i):
             if not hw_mode.set(hw_mode.MODES[i]):
                 _log("hardware mode: could not save settings")
-        sw.changed.connect(chosen)
+            _sync_hw_switches()
+        for i, m in enumerate(hw_mode.MODES):
+            act = menu.addAction(hw_mode.LABELS[m])
+            act.setCheckable(True)
+            act.setData(m)
+            group.addAction(act)
+            act.triggered.connect(lambda _=False, i=i: _safe(lambda: chosen(i)))
+        sw.setMenu(menu)
+        sw._hw_group = group
+        _paint_hw_switch(sw, hw_mode.MODES[hw_mode.MODES.index(hw_mode.get())])
+        _HW_SWITCHES.add(sw)
         return sw
     except Exception as exc:                           # noqa: BLE001
         _log("hardware switch: %r" % (exc,))

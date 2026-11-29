@@ -134,13 +134,15 @@ class TestR380ViewBarTools(Case):
 
     def check_narrow(self, bar):
         """True when narrowing the bar moves tools into More tools and
-        each level is narrower than the last."""
+        each level is narrower than the last. R1562: level 2 moves Exploded
+        view and Simulate; a tool in the Change or Share and export menu
+        stays in its menu at every level."""
         lv = self.levels(bar)
         widths = [lv[i][0] for i in sorted(lv)]
         return (lv[0][1] == [] and not lv[0][2]
-                and lv[1][1] == ["dims", "part", "share", "video"] and lv[1][2]
-                and lv[2][1] == ["explode", "simulate", "dims", "shape", "part",
-                                 "colour", "export", "files", "share", "video"]
+                and lv[1][1] == [] and not lv[1][2]
+                and lv[2][1] == ["explode", "simulate"] and lv[2][2]
+                and lv[3][1] == ["explode", "simulate"] and lv[3][2]
                 and all(a > b for a, b in zip(widths, widths[1:])))
 
     def test_narrow_bar_moves_tools_into_more_tools(self):
@@ -149,6 +151,11 @@ class TestR380ViewBarTools(Case):
         bar.set_level(3)
         for k in ("measure", "section"):
             self.assertTrue(bar._tool_widgets[k].isVisibleTo(bar))
+        # R1562: the line sits between the inline tools and the menus,
+        # which stay (icons only); with no menu left there is no line
+        self.assertTrue(bar._group_sep.isVisibleTo(bar))
+        for k in self.shell.TOOL_GROUPS[1]:
+            self.shell.unregister_view_tool(k)
         self.assertFalse(bar._group_sep.isVisibleTo(bar),
                          "no line after the last visible group")
 
@@ -164,17 +171,16 @@ class TestR380ViewBarTools(Case):
 
         def make(view_bar):
             b = QtWidgets.QPushButton("")
-            b.setAccessibleName("Save a share image")
+            b.setAccessibleName("Explode the parts")
             b.clicked.connect(lambda: hits.append(1))
             return b
-        s.register_view_tool("share", make, label="Save a share image")
+        s.register_view_tool("explode", make, label="Explode the parts")
         bar = self.bar()
-        bar.set_level(1)
+        bar.set_level(2)
         self.assertEqual(bar._fill_more_tools(),
-                         ["Dimensions", "Edit part", "Save a share image",
-                          "Make assembly video"])
+                         ["Explode the parts", "Simulate"])
         acts = {a.text(): a for a in bar.more_menu.actions()}
-        acts["Save a share image"].trigger()
+        acts["Explode the parts"].trigger()
         self.assertEqual(hits, [1])
 
     def test_m_and_shift_s_press_the_bar_buttons(self):
