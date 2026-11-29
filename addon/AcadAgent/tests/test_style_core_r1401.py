@@ -16,8 +16,9 @@ the stdlib-only rule. Each guard has a sabotage case.
 
 Measured: the largest capped block over 8 presets x {no personal text,
 sample B, the worst case, the worst case with material names} x {levels,
-one-turn} is 897 characters (retro, the worst case with material names,
-all five drop steps used); the cap is 900.
+one-turn} is 893 characters (organic, the worst case); the cap is 900.
+(R1404: 897 before the fifth drop step was fixed - it cut the Form line's
+words on the unformatted template and left "S.radius(size)g x ...".)
 """
 import ast
 import json
@@ -391,7 +392,7 @@ class TestBlock(Case):
                             self.assertIn('"' + "W" * 24 + '"', t)  # never dropped
                             self.assertIn('cad.motif("flower"', t)
                             self.assertIn("mood_3.jpg", t)
-        self.assertEqual(worst, 897)
+        self.assertEqual(worst, 893)
 
     def test_sabotage_without_the_cap_it_is_over(self):
         self.assertGreater(len(S.prompt_block(F.style_worst("retro"), limit=10 ** 6)), 900)

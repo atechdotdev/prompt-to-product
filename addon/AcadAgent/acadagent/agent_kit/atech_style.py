@@ -848,11 +848,13 @@ def _block(s, drop=(), levels=False):
     if "proportion" not in drop and s.get("proportion"):
         ch += "; " + s["proportion"]
     lines.append(ch + ".")
-    edge = EDGE_WORDS[s["edges"]]
+    edge = EDGE_WORDS[s["edges"]] % {"r": s["radius_ratio"], "s": s["small_r"],
+                                     "c": s["chamfer"], "f": s["facet"]}
     if "numbers" in drop:
+        # R1404: drop the bracketed numbers of the FORMATTED words (on the
+        # template the "%(r)g" brackets cut the sentence in two)
         edge = re.sub(r" \([^)]*\)", "", edge)
-    bits = [edge % {"r": s["radius_ratio"], "s": s["small_r"],
-                    "c": s["chamfer"], "f": s["facet"]},
+    bits = [edge,
             SPLIT_WORDS[s["split"]] % s["band_mm"] if s["split"] == "band"
             else SPLIT_WORDS[s["split"]]]
     if s["surface"] != "none":

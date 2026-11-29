@@ -382,6 +382,75 @@ SEEDED_BUDGET = ("\nTIME: about %d min for this level; past %d min on the "
                  "TURN CLOCK add nothing new.")
 
 
+#: R1404 (INT-C5): LEVEL 1's line for the rejected-designs reference, put
+#: in front of REJECTED_ANCHOR in LEVELS[0]'s and SEEDED[1]'s checklist
+#: while REJECTED_FILE is in the kit (GUS-5 ships it).
+REJECTED_LINE = ("- Read reference/REJECTED.md once: designs people rejected "
+                 "on sight.")
+REJECTED_ANCHOR = "- intent.json with the user's numbers.\n"
+REJECTED_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             "reference", "REJECTED.md")
+
+
+def rejected_line():
+    """REJECTED_LINE while REJECTED_FILE exists, else ""."""
+    return REJECTED_LINE if os.path.isfile(REJECTED_FILE) else ""
+
+
+def _style_module():
+    """atech_style (beside this file), or None when the kit has none."""
+    try:
+        import atech_style
+        return atech_style
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
+def load_style(workspace):
+    """R1404: the workspace's style (atech_style.load), or None for no
+    style, no workspace or no atech_style module. Never raises."""
+    S = _style_module()
+    if S is None or not workspace:
+        return None
+    try:
+        return S.load(workspace)
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
+def detail_targets(style):
+    """R1404 (INT-C4): (details, exterior) for the style's detail level, or
+    None (no style, an unreadable one, no atech_style module)."""
+    S = _style_module()
+    if S is None or style is None:
+        return None
+    try:
+        t = S.detail_targets(style)
+    except Exception:                                  # noqa: BLE001
+        return None
+    return tuple(t) if t else None
+
+
+def _style_wording(style, n, seed):
+    """((old, new) edits, [lines to append]) of LEVEL n for `style`."""
+    S = _style_module() if style is not None else None
+    if S is None:
+        return (), []
+    try:
+        edits = tuple(S.level_edits(style).get(n, ()))
+        extra = []
+        line = S.level_lines(style).get(n)
+        if line:
+            extra.append(line)
+        if seed and n >= 2:
+            line = S.seed_line(style)
+            if line:
+                extra.append(line)
+        return edits, extra
+    except Exception:                                  # noqa: BLE001
+        return (), []
+
+
 def _values(details, exterior, flaws, brief_lines, seed=None):
     return {"details": details, "exterior": exterior, "flaws": flaws,
             "brief_lines": brief_lines, "seed": seed or "the seed"}
@@ -396,7 +465,8 @@ def budget(n, seed=None):
 
 
 def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
-               seed=None, archetype=None, module_plan=False, firmware=False):
+               seed=None, archetype=None, module_plan=False, firmware=False,
+               style=None):
     """LEVEL n's block: its title, checklist and gate (1-based).
 
     R430: `seed` (the example model.py was seeded from) gives the seeded
@@ -406,12 +476,21 @@ def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
     build.archetype_note) is an advisory checklist line of ARCHETYPE_LEVELS
     (R600: never part of the GATE). R620: `module_plan` adds MODULE_PLAN's
     lines to LEVELS 1 and 2; without it the text is unchanged. R630:
-    `firmware` (with module_plan) adds FIRMWARE_PLAN's lines after them."""
+    `firmware` (with module_plan) adds FIRMWARE_PLAN's lines after them.
+
+    R1404: LEVEL 1 carries REJECTED_LINE while reference/REJECTED.md is
+    in the kit (INT-C5). `style` (atech_style.load's dict) applies the
+    style's level wording (atech_style.level_edits, level_lines and, for a
+    seeded LEVEL 2-9, seed_line); None, an unreadable style or no
+    atech_style module leave the text as it is."""
     title, phase, checklist, gate = LEVELS[n - 1]
     v = _values(details, exterior, flaws, brief_lines, seed)
     if seed:
         checklist, gate = SEEDED.get(n, (checklist, gate))
         checklist = HERO_RULE + "\n" + checklist
+    if n == 1 and rejected_line():
+        checklist = checklist.replace(
+            REJECTED_ANCHOR, rejected_line() + "\n" + REJECTED_ANCHOR, 1)
     checklist = checklist.format(**v)
     if module_plan and n in MODULE_PLAN:
         checklist += MODULE_PLAN[n][0]
@@ -421,8 +500,13 @@ def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
             gate += FIRMWARE_PLAN[n][1]
     if archetype and n in ARCHETYPE_LEVELS:
         checklist += ARCHETYPE_NOTE % archetype
+    edits, extra = _style_wording(style, n, seed)
+    for line in extra:
+        checklist += "\n" + line
     text = "LEVEL %d of %d - %s (%s)\n%s\nGATE: %s" % (
         n, COUNT, title.upper(), phase, checklist, gate.format(**v))
+    for old, new in edits:
+        text = text.replace(old, new)
     if seed:
         text += SEEDED_BUDGET % budget(n, seed)
     return text
@@ -522,4 +606,12 @@ def advance(workspace, **kw):
     write(workspace, nxt, seed, arch)
     kw.setdefault("seed", seed)
     kw.setdefault("archetype", arch if isinstance(arch, str) else None)
+    # R1404 (INT-C4): the workspace's style and its detail targets, so a
+    # caller that passes no keywords (run_eval's lv.advance(ws)) gets them.
+    if "style" not in kw:
+        kw["style"] = load_style(workspace)
+    t = detail_targets(kw["style"])
+    if t:
+        kw.setdefault("details", t[0])
+        kw.setdefault("exterior", t[1])
     return level_message(nxt, **kw)

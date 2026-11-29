@@ -57,19 +57,27 @@ def write(ws, b, B=None):
 
 
 def on_user_turn(ws, request):
-    """Write or update the brief for a user turn. Returns the brief, or None."""
+    """Write or update the brief for a user turn. Returns the brief, or None.
+    R1405: a design-level message (Prompt2Product's own, atech_levels) is
+    not the user's words: the brief stays as it is. The workspace's
+    style.json gives the brief its character block."""
     try:
         if not ws or not os.path.isdir(ws) or not (request or "").strip():
             return None
         B = kit("p2p_brief")
         old = B.load(ws)
+        try:
+            if kit("atech_levels").is_level_turn(request):
+                return old
+        except Exception as exc:                          # noqa: BLE001
+            _log("is_level_turn: %r" % (exc,))
         if old is None:
             if not is_request(request, B):
                 return None
-            b = B.brief(request)
+            b = B.brief(request, ws=ws)
             write(ws, b, B)
             return b
-        nb = B.update(old, request)
+        nb = B.update(old, request, ws=ws)
         if nb.get("changes"):
             write(ws, nb, B)
             return nb

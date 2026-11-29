@@ -162,10 +162,17 @@ class TestR600DesignFirst(_Electronics):
 
     def test_r600_archetype_words_are_inspiration_only(self):
         flat = _flat(self.level_prompt()[0])
-        self.assertIn("Design words by category (inspiration, never rules)",
-                      flat)
+        # R1404: in levels mode a matched request has no design-words
+        # section; LEVEL 1's design note carries its row.
+        self.assertNotIn("Design words by category", flat)
         self.assertIn("- Design note (advisory, never a gate): vehicle - "
                       "long and low", flat)
+        # one-turn: the section with the matched row only
+        one = _flat(self.one_turn_prompt())
+        self.assertIn("Design words by category (inspiration, never rules)",
+                      one)
+        self.assertIn("- vehicle: long and low", one)
+        self.assertNotIn("- speaker: a form you want on a shelf", one)
         gate = flat[flat.index("GATE: "):][:400]
         self.assertNotIn("Design note", gate)
 

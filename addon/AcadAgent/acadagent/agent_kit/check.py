@@ -2105,9 +2105,27 @@ def _scorecard(res, doc, seeded, view, ends, code):
             face_open=res.get("face_open"), whole=res.get("whole_size"), code=code)
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("scorecard could not run: %s" % exc)
+        _style_note(res)                                # R1405
         return
     res["scorecard"] = card["facts"]
     res.setdefault("notes", []).extend(card["lines"])
+    _style_note(res)                                    # R1405
+
+
+def _style_note(res):
+    """R1405: the STYLE note (atech_style.check_lines: palette, edges, the
+    owner's text, the roles model.py used) against the workspace's
+    style.json, after the scorecard lines. Advisory, never a gate: it
+    adds NOTE lines only, never a problem or a warning. No style.json, no
+    atech_style module or any error: no lines."""
+    try:
+        import atech_style
+        ws = os.path.dirname(res.get("script") or "") or None
+        lines = atech_style.check_lines(res, ws)
+    except Exception:                                   # noqa: BLE001
+        return
+    if lines:
+        res.setdefault("notes", []).extend(str(x) for x in lines)
 
 
 def _turn_guard(ws, before):

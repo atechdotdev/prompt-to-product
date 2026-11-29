@@ -28,6 +28,8 @@ b = {
   "behaviours": [{"when": "button pressed", "then": "plays a sound",
                   "trigger": "button", "action": "speaker"}],
   "colours": ["red"], "quantity": 1, "print_only": False,
+  "character": {"words": ["warm", ...], "palette": {"body": "#2F7F86", ...},
+                "personal_text": "MIA" | "", "source": "style" | None},
   "questions": ["How is it powered: USB-C, a power bank or a battery?"],
   "acceptance": [{"id": "module:button", "kind": "module", ...}],
 }
@@ -93,7 +95,11 @@ PRINT_ONLY_WORDS = ["vase", "holder", "hook", "bracket", "planter", "organiser",
 #: Words that say the product has electronics even without a named module.
 SMART_WORDS = ["smart", "electronic", "gadget", "sensor", "robot", "device",
                "tracker", "monitor", "station", "controller", "remote", "timer",
-               "clock", "alarm", "game", "notif", "reminder", "detector"]
+               "clock", "alarm", "game", "notif", "reminder", "detector",
+               "console"]
+#: R1405: a vehicle has electronics (it drives) unless a print word says it
+#: is a print ("a toy car", "a phone stand for my car").
+VEHICLE_WORDS = ["car", "cars", "vehicle", "truck", "rover"]
 
 NUMBERS = {"a": 1, "an": 1, "one": 1, "single": 1, "two": 2, "pair of": 2, "double": 2,
            "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
@@ -481,8 +487,47 @@ QUESTION_MODULES = ("Does it need electronics? Name what it should sense or do "
                     "(a button, a light, a sound, a screen, a sensor).")
 
 
-def brief(prompt):
-    """The brief for a prompt (see the module docstring)."""
+def character(ws=None):
+    """R1405: the brief's character block, from the workspace's style.json
+    only (atech_style.load): {"words", "palette" (role -> "#RRGGBB"),
+    "personal_text", "source": "style"}. No workspace, no style, an
+    unreadable style.json or no atech_style module: source None."""
+    out = {"words": [], "palette": {}, "personal_text": "", "source": None}
+    if not ws:
+        return out
+    try:
+        import atech_style
+        s = atech_style.load(ws)
+        if not isinstance(s, dict) or s.get("fallback"):
+            return out
+        return {"words": [str(w) for w in s.get("words") or []],
+                "palette": atech_style.palette_hex(s),
+                "personal_text": str((s.get("personal") or {}).get("text") or ""),
+                "source": "style"}
+    except Exception:                                   # noqa: BLE001
+        return out
+
+
+def brief_lines(b):
+    """R1405: the brief's CHARACTER line (["CHARACTER: warm, nostalgic,
+    crafted · palette #2F7F86 #EFE6D2 #C8102E · text "MIA""]) when the
+    character comes from a style, else []."""
+    c = (b or {}).get("character") or {}
+    if c.get("source") is None:
+        return []
+    pal = c.get("palette") or {}
+    parts = [", ".join(c.get("words") or []) or "the chosen style"]
+    hexes = [pal[r] for r in ("body", "second", "accent") if pal.get(r)]
+    if hexes:
+        parts.append("palette " + " ".join(hexes))
+    if c.get("personal_text"):
+        parts.append('text "%s"' % c["personal_text"])
+    return ["CHARACTER: " + " · ".join(parts)]
+
+
+def brief(prompt, ws=None):
+    """The brief for a prompt (see the module docstring). R1405: `ws` (the
+    workspace) gives the character block from its style.json."""
     text = _norm(prompt)
     low = text.lower()
     mods, without = modules(text)
@@ -496,7 +541,9 @@ def brief(prompt):
                 mods.append({"module": mod, "count": 1, "why": "behaviour: %s" % (
                     r["when"] if mod == r["trigger"] else r["then"])})
                 names.add(mod)
-    smart = bool(mods) or _find(low, SMART_WORDS) is not None
+    smart = bool(mods) or _find(low, SMART_WORDS) is not None or (
+        _find(low, VEHICLE_WORDS) is not None
+        and _find(low, PRINT_ONLY_WORDS) is None)
     print_only = not smart and (_find(low, PRINT_ONLY_WORDS) is not None or not mods)
     if mods and "usbc" not in names:
         # Every Atech product with modules is powered through the board's
@@ -514,6 +561,7 @@ def brief(prompt):
         "modules": mods, "without": without, "size": sz, "power": pw,
         "places": places(text), "behaviours": rules, "colours": colours(text),
         "quantity": quantity(text), "print_only": print_only,
+        "character": character(ws),
     }
     b["questions"] = questions(b, smart)
     b["acceptance"] = acceptance(b)
@@ -578,10 +626,65 @@ def acceptance(b):
             a.append({"id": "firmware", "kind": "firmware",
                       "text": "Firmware does what the brief says (%d behaviour%s)"
                       % (len(b["behaviours"]), "" if len(b["behaviours"]) == 1 else "s")})
+    c = b.get("character") or {}
     if b["colours"]:
         a.append({"id": "colours", "kind": "colours", "colours": b["colours"],
                   "text": "Printed in %s" % " and ".join(b["colours"])})
+    elif c.get("source") and (c.get("palette") or {}).get("body") \
+            and (c.get("palette") or {}).get("accent"):
+        # R1405: the style's palette: its body and accent colours. The
+        # nearest brief word is only for the match ("Lemon" #FFE08A is
+        # nearest to pink), so the text names the roles, not the words.
+        roles = {}
+        for r in ("body", "accent"):
+            w = colour_word(c["palette"][r])
+            if w:
+                roles.setdefault(w, []).append(r)
+        if roles:
+            a.append({"id": "colours", "kind": "colours", "colours": list(roles),
+                      "style_roles": {w: " and ".join(v) for w, v in roles.items()},
+                      "text": "Printed in the style's colours"})
+    if c.get("source") and c.get("personal_text"):
+        a.append({"id": "personal_text", "kind": "personal_text",
+                  "personal_text": c["personal_text"],
+                  "text": 'Shows the owner\'s text "%s"' % c["personal_text"]})
     return a
+
+
+#: R1405: the 0-1 RGB of each opaque brief colour word (COLOURS; "gray"
+#: is "grey"), for the nearest-word match of a part colour or a palette
+#: hex. "clear" and "transparent" are a transparency, not a colour: no RGB
+#: says them (UNMEASURED).
+UNMEASURED = ("clear", "transparent")
+COLOUR_RGB = {
+    "black": (0.08, 0.08, 0.08), "white": (0.96, 0.96, 0.94),
+    "grey": (0.55, 0.55, 0.55), "red": (0.80, 0.12, 0.12),
+    "orange": (0.95, 0.50, 0.10), "yellow": (0.98, 0.84, 0.15),
+    "green": (0.20, 0.62, 0.25), "blue": (0.15, 0.35, 0.80),
+    "purple": (0.50, 0.25, 0.65), "pink": (0.96, 0.62, 0.72),
+    "brown": (0.45, 0.28, 0.15), "silver": (0.78, 0.79, 0.81),
+    "gold": (0.83, 0.64, 0.20), "wood": (0.66, 0.48, 0.30),
+}
+
+
+def colour_word(c):
+    """R1405: the brief colour word nearest to `c` ("#RRGGBB" or an 0-1
+    [r, g, b]) by RGB distance, or None for a value that is not a
+    colour."""
+    try:
+        if isinstance(c, str):
+            h = c.strip().lstrip("#")
+            if len(h) != 6:
+                return None
+            rgb = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+        else:
+            rgb = [float(x) for x in list(c)[:3]]
+            if len(rgb) != 3:
+                return None
+    except (TypeError, ValueError):
+        return None
+    return min(COLOUR_RGB, key=lambda w: sum(
+        (x - y) ** 2 for x, y in zip(rgb, COLOUR_RGB[w])))
 
 
 LABELS = {
@@ -607,12 +710,13 @@ REMOVE_RE = re.compile(r"(?i)\b(?:remove|drop|delete|take out|take away|get rid 
 ADD_RE = re.compile(r"(?i)\b(?:add|put|include|give it|with|also)\b")
 
 
-def update(b, request):
+def update(b, request, ws=None):
     """The brief after a follow-up message ("add a speaker", "no screen
     after all", "make it 150 mm wide", "in blue"). Only what the message
     says changes; everything else stays. Returns a new dict with
     "changes": [words] (empty when the message changes nothing in the
-    brief, e.g. "make the walls thicker")."""
+    brief, e.g. "make the walls thicker"). R1405: with `ws`, the character
+    block follows the workspace's style.json (a new style is a change)."""
     import copy
     nb = copy.deepcopy(b)
     text = _norm(request)
@@ -687,6 +791,12 @@ def update(b, request):
     if q > 1 and q != nb.get("quantity"):
         nb["quantity"] = q
         changes.append("%d copies" % q)
+    if ws:
+        ch = character(ws)
+        if ch != (nb.get("character") or character(None)):
+            nb["character"] = ch
+            changes.append("style: %s" % (", ".join(ch["words"]) or "chosen")
+                           if ch["source"] else "style: none")
     nb["questions"] = questions(nb)
     nb["acceptance"] = acceptance(nb)
     nb.setdefault("history", []).append({"request": text, "changes": changes})
@@ -706,6 +816,7 @@ def markdown(b):
           "- **Where:** %s" % (", ".join(b["places"]) or "not said"),
           "- **Colours:** %s" % (", ".join(b["colours"]) or "not said"),
           "- **How many:** %d" % b["quantity"]]
+    L += ["- **Character:** %s" % ln[len("CHARACTER: "):] for ln in brief_lines(b)]
     if b["without"]:
         L.append("- **Without:** %s" % ", ".join(module_label(w) for w in b["without"]))
     if b["behaviours"]:
@@ -746,6 +857,7 @@ def agent_text(b):
             r["when"], r["then"]))
     if b["colours"]:
         L.append("- Colours: %s." % ", ".join(b["colours"]))
+    L += ["- %s." % ln for ln in brief_lines(b)]
     L.append("- Done when: %s." % "; ".join(a["text"] for a in b["acceptance"]))
     return "\n".join(L)
 

@@ -108,13 +108,29 @@ GONE = ["never picked first", "the overall size, derived from the measured "
         "ARCHETYPE GATE"]
 
 
-def missing_r270(prompt, atech=False, examples=None):
+#: R1404: the design-words rows R270_ELEMENTS names, by archetype label.
+WORD_ROWS = {"vehicle words": "vehicle", "speaker words": "speaker",
+             "robot words": "robot or character"}
+
+
+def missing_r270(prompt, atech=False, examples=None, matched=None):
     """Names of the R270 elements a prompt lacks; 'example <file>' for each
     product example on disk the fork rule does not name; 'gone: <text>'
-    for removed wording that is back (Atech turns)."""
+    for removed wording that is back (Atech turns). R1404: `matched` (an
+    archetype label) is a request with its own row: only that row of the
+    design words is there, and any other row named in WORD_ROWS is
+    reported as 'other row: <name>'."""
     flat = _flat(prompt)
-    miss = [n for n, needle in R270_ELEMENTS + (R270_ATECH if atech else [])
-            if _flat(needle) not in flat]
+    rows = dict(R270_ELEMENTS)
+    want = [n for n, _x in R270_ELEMENTS + (R270_ATECH if atech else [])
+            if matched is None or WORD_ROWS.get(n, matched) == matched]
+    miss = [n for n in want if _flat(dict(R270_ELEMENTS + R270_ATECH)[n])
+            not in flat]
+    if matched is not None:
+        miss += ["other row: " + n for n, lab in WORD_ROWS.items()
+                 if lab != matched and _flat(rows[n]) in flat]
+        if "- %s: " % matched not in flat:
+            miss.append("matched row: " + matched)
     fork = flat[flat.find("START FROM THE CLOSEST PRODUCT EXAMPLE"):]
     # R990: the rule itself, up to its last words ("never copy its box"),
     # not a fixed 2000 characters: 46 examples outgrew that window.
@@ -161,11 +177,20 @@ class TestR270Prompt(_R270):
         self.assertNotIn("atech_case.py", arch)
 
     def test_R270_every_element_non_atech(self):
-        for kw in ({"atech": False}, {"request": "a toy car"},
-                   {"request": "a retro handheld game"}):
+        # R1404: a matched request (one-turn) carries its own row only
+        for kw, matched in (({"atech": False}, None),
+                            ({"request": "a toy car"}, "vehicle"),
+                            ({"request": "a retro handheld game"}, "handheld")):
             sp = self.prompt(**kw)
-            self.assertEqual(missing_r270(sp), [], kw)
+            self.assertEqual(missing_r270(sp, matched=matched), [], kw)
             self.assertEqual(missing_elements(sp), [], kw)   # R230 still whole
+
+    def test_R1404_matched_row_sabotage(self):
+        # the full list back for a matched request is caught
+        self.patch(build, "archetype_for", lambda request, seed=None: None)
+        miss = missing_r270(self.prompt(request="a toy car"),
+                            matched="vehicle")
+        self.assertIn("other row: speaker words", miss)
 
     def test_R270_every_element_atech(self):
         self.atech_library()
@@ -312,10 +337,10 @@ class TestR270Sabotage(_R270):
                       missing_r270(self.prompt(atech=False)))
 
     def test_sabotage_design_words_deleted(self):
+        # R1404: the section (head and rows) is the {archetypes} key
         t = build.QUALITY_PROMPT
-        a = t.index("Design words by category")
-        b = t.index("{fit_head}")
-        self.patch(build, "QUALITY_PROMPT", t[:a] + t[b:])
+        self.assertIn("{archetypes}", t)
+        self.patch(build, "QUALITY_PROMPT", t.replace("{archetypes}", ""))
         miss = missing_r270(self.prompt(atech=False))
         self.assertIn("design words", miss)
         self.assertIn("vehicle words", miss)

@@ -87,6 +87,9 @@ VERIFY = "verify against the gate; change only what fails it"
 
 
 def _sha(text):
+    """sha256 of a level text as it was before R1404: LEVEL 1's INT-C5
+    REJECTED line (test_style_prompt_r1404 pins it) is taken out first."""
+    text = text.replace(lv.REJECTED_LINE + "\n", "", 1)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
