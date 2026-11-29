@@ -1364,6 +1364,12 @@ class ChatState(object):
 #: the newest one below it, so a bad level never loses the product.
 LEVEL_CKPT_MODEL = ".atech_level%d_model.py"
 LEVEL_CKPT_INTENT = ".atech_level%d_intent.json"
+#: R1406: the level's style.json (the script reads S.color at build time, so
+#: a rollback puts the style back with the script). An EMPTY checkpoint
+#: means "the level had no style.json"; no checkpoint at all (a level kept
+#: before R1406) leaves style.json as it is.
+LEVEL_CKPT_STYLE = ".atech_level%d_style.json"
+STYLE_FILE = "style.json"
 
 
 def _read_regular(path):
@@ -1411,10 +1417,25 @@ def save_level_checkpoint(ws, level):
             _write_file(ipath, intent, 0o444)
         elif os.path.lexists(ipath):
             os.unlink(ipath)
+        style_data = _read_regular(os.path.join(ws, STYLE_FILE))
+        _write_file(os.path.join(ws, LEVEL_CKPT_STYLE % level),
+                    style_data if style_data is not None else b"", 0o444)
         return True
     except OSError as exc:
         _log("level checkpoint %s not saved: %r" % (level, exc))
         return False
+
+
+def _restore_style(ws, data):
+    """R1406: put a kept style.json back (read-only), or remove it when the
+    kept one is empty (there was none); None (nothing kept) leaves it."""
+    if data is None:
+        return
+    path = os.path.join(ws, STYLE_FILE)
+    if data:
+        _write_file(path, data, 0o444)
+    elif os.path.lexists(path):
+        os.unlink(path)
 
 
 def last_level_checkpoint(ws, below):
@@ -1439,6 +1460,7 @@ def restore_level_checkpoint(ws, level):
             _write_file(ipath, intent)
         elif os.path.lexists(ipath):
             os.unlink(ipath)
+        _restore_style(ws, _read_regular(os.path.join(ws, LEVEL_CKPT_STYLE % level)))
         return True
     except OSError as exc:
         _log("level checkpoint %s not restored: %r" % (level, exc))
@@ -1456,6 +1478,9 @@ def restore_level_checkpoint(ws, level):
 BUILDS_FILE = ".atech_builds.json"
 BUILD_CKPT_MODEL = ".atech_build%d_model.py"
 BUILD_CKPT_INTENT = ".atech_build%d_intent.json"
+#: R1406: the build's style.json; the entry's "style" says whether it had one
+#: (True / False; no key = kept before R1406: style.json is left alone).
+BUILD_CKPT_STYLE = ".atech_build%d_style.json"
 BUILDS_MAX = 60
 UNDO_TXNS = (build.BUILD_TXN, build.PREVIEW_TXN)
 GO_BACK_TEXT = "Go back to this build"
@@ -1500,14 +1525,15 @@ def _clean_record(rec):
                                                        "undo_count")}
 
 
-def _keep_ckpt(ws, n, code, intent):
+def _keep_ckpt(ws, n, code, intent, style=None):
     _write_file(os.path.join(ws, BUILD_CKPT_MODEL % n), code, 0o444) \
         if code is not None else None
-    ipath = os.path.join(ws, BUILD_CKPT_INTENT % n)
-    if intent is not None:
-        _write_file(ipath, intent, 0o444)
-    elif os.path.lexists(ipath):
-        os.unlink(ipath)
+    for pat, data in ((BUILD_CKPT_INTENT, intent), (BUILD_CKPT_STYLE, style)):
+        path = os.path.join(ws, pat % n)
+        if data is not None:
+            _write_file(path, data, 0o444)
+        elif os.path.lexists(path):
+            os.unlink(path)
 
 
 def record_build(ws, record, undo_count, built_hash=None, base=None):
@@ -1519,16 +1545,20 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
     data = load_builds(ws)
     try:
         if not data["builds"] and base is not None:
-            _keep_ckpt(ws, 0, base.get("script"), base.get("intent"))
+            _keep_ckpt(ws, 0, base.get("script"), base.get("intent"),
+                       base.get("style"))
             data["builds"].append({
                 "n": 0, "undo_count": None, "hash": None,
                 "record": _clean_record(base.get("record")),
                 "script": base.get("script") is not None,
                 "intent": base.get("intent") is not None, "t": time.time()})
+            if "style" in base:                 # else: style.json is left alone
+                data["builds"][-1]["style"] = base["style"] is not None
         n = 1 + max([e["n"] for e in data["builds"] + data["undone"]] or [0])
         code = _read_regular(os.path.join(ws, build.SCRIPT))
         intent = _read_regular(os.path.join(ws, build.INTENT))
-        _keep_ckpt(ws, n, code, intent)
+        style_data = _read_regular(os.path.join(ws, STYLE_FILE))
+        _keep_ckpt(ws, n, code, intent, style_data)
     except OSError as exc:
         _log("build not kept: %r" % (exc,))
         return None
@@ -1538,7 +1568,8 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
     data["builds"].append({"n": n, "undo_count": undo_count,
                            "record": _clean_record(record),
                            "hash": built_hash, "script": code is not None,
-                           "intent": intent is not None, "t": time.time()})
+                           "intent": intent is not None,
+                           "style": style_data is not None, "t": time.time()})
     while len(data["builds"]) > BUILDS_MAX:
         _drop_ckpt(ws, data["builds"].pop(1)["n"])
     save_builds(ws, data)
@@ -1546,7 +1577,7 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
 
 
 def _drop_ckpt(ws, n):
-    for pat in (BUILD_CKPT_MODEL, BUILD_CKPT_INTENT):
+    for pat in (BUILD_CKPT_MODEL, BUILD_CKPT_INTENT, BUILD_CKPT_STYLE):
         try:
             path = os.path.join(ws, pat % n)
             if os.path.lexists(path):
@@ -1577,6 +1608,12 @@ def restore_build(ws, entry):
                 _write_file(path, data)
             elif os.path.lexists(path):
                 os.unlink(path)
+        # R1406: the style goes back with the script ("style" True: the kept
+        # bytes; False: none; no key, an older entry: left as it is).
+        if entry.get("style") is True:
+            _restore_style(ws, _read_regular(os.path.join(ws, BUILD_CKPT_STYLE % n)))
+        elif entry.get("style") is False:
+            _restore_style(ws, b"")
         return True
     except OSError as exc:
         _log("build %s not restored: %r" % (n, exc))
@@ -4900,6 +4937,9 @@ class AgentPanel(QtWidgets.QWidget):
                     continue
                 entries.append({"kind": "shot", "path": path,
                                 "caption": caption})
+            elif callable(getattr(w, "to_entry", None)) and \
+                    (ent := _widget_entry(w)) is not None:   # R1410
+                entries.append(ent)
             else:
                 _log("transcript: %s not kept" % type(w).__name__)
         return {"entries": entries,
@@ -4955,6 +4995,12 @@ class AgentPanel(QtWidgets.QWidget):
                     self._pill_sig = None
             elif kind == "shot":
                 self._add(Shot(e["path"], e["caption"]))
+            elif _entry_kind(kind) is not None:               # R1410
+                w = _entry_widget(self, kind, e)
+                if w is not None:
+                    self._add(w)
+            else:
+                _log("transcript: entry kind %r skipped" % (kind,))
         self._pending_shots = [p for p in kept.get("shots") or ()
                                if os.path.isfile(p)]
         self._shot_captions = dict(kept.get("captions") or {})
@@ -6731,3 +6777,66 @@ def ensure_panel():
 def get_panel():
     from . import shell
     return shell.chat_panel()
+
+
+# ------------------------------------------- R1410: transcript entry kinds
+#: Transcript entries besides bubble, card, notice and shot: kind ->
+#: from_entry(panel, entry) -> QWidget | None. A widget of such a kind has
+#: to_entry() -> {"kind": kind, ...}; projects_store._ENTRY_FIELDS names the
+#: fields that travel in the project file.
+_ENTRY_KINDS = {}
+#: kinds whose module registers itself on import; imported on first use, so
+#: a restore before that module was ever imported still finds the kind
+_ENTRY_PROVIDERS = {"lookgate": "acadagent.look_gate"}
+_BUILTIN_KINDS = ("bubble", "card", "notice", "shot")
+_PROVIDERS_TRIED = set()
+
+
+def register_entry_kind(kind, from_entry):
+    """Draw transcript entries of `kind` with from_entry(panel, entry) on
+    restore. True when registered (the built-in kinds cannot be replaced)."""
+    if not isinstance(kind, str) or not kind or kind in _BUILTIN_KINDS \
+            or not callable(from_entry):
+        return False
+    _ENTRY_KINDS[kind] = from_entry
+    return True
+
+
+def _entry_kind(kind):
+    """The from_entry of `kind`: registered, else its provider module is
+    imported once and asked again. None on any error."""
+    try:
+        if not isinstance(kind, str):
+            return None
+        fn = _ENTRY_KINDS.get(kind)
+        if fn is None and kind in _ENTRY_PROVIDERS \
+                and kind not in _PROVIDERS_TRIED:
+            _PROVIDERS_TRIED.add(kind)
+            import importlib
+            importlib.import_module(_ENTRY_PROVIDERS[kind])
+            fn = _ENTRY_KINDS.get(kind)
+        return fn
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript kind %r: %r" % (kind, exc))
+        return None
+
+
+def _widget_entry(w):
+    """w.to_entry() when it is a dict of a registered kind, else None."""
+    try:
+        e = w.to_entry()
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript: %s.to_entry: %r" % (type(w).__name__, exc))
+        return None
+    if isinstance(e, dict) and _entry_kind(e.get("kind")) is not None:
+        return e
+    return None
+
+
+def _entry_widget(panel, kind, e):
+    """The widget for a kept entry of a registered kind, or None."""
+    try:
+        return _entry_kind(kind)(panel, e)
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript: %s entry not restored: %r" % (kind, exc))
+        return None

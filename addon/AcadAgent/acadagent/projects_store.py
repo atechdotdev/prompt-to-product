@@ -90,6 +90,10 @@ CHAT_VERSION = 1
 #: check render are images; intent.json is the design brief. Never model.py.
 CHAT_FILE_EXT = (".png", ".jpg", ".jpeg")
 INTENT = "intent.json"
+#: R1406: the user's style (STYLE-1). CARRIED: the workspace files besides
+#: the images that travel in the file ("never overwrite" on unpack).
+STYLE = "style.json"
+CARRIED = (INTENT, STYLE)
 #: Caps: a project file must not balloon because of captures.
 MAX_EMBED_FILE = 8 * 1024 * 1024
 MAX_EMBED_TOTAL = 24 * 1024 * 1024
@@ -744,6 +748,8 @@ _ENTRY_FIELDS = {
              "caveat", "caveat_text", "info_text"),
     "notice": ("title", "body", "detail"),
     "shot": ("path", "caption", "file"),
+    # R1406: the look check card (look_gate.py registers its widget)
+    "lookgate": ("level", "image", "choice", "seconds_left", "critic", "redo"),
 }
 
 
@@ -820,8 +826,9 @@ def pack_chat(transcript, ws=None, pid=None):
                     p.lower().endswith(CHAT_FILE_EXT):
                 e["file"] = add(p, os.path.basename(p))
     if ws and os.path.isdir(ws):
-        if os.path.isfile(os.path.join(ws, INTENT)):
-            add(os.path.join(ws, INTENT), INTENT)
+        for name in CARRIED:
+            if os.path.isfile(os.path.join(ws, name)):
+                add(os.path.join(ws, name), name)
         imgs = sorted((n for n in os.listdir(ws)
                        if n.lower().endswith(CHAT_FILE_EXT)),
                       key=lambda n: -os.path.getmtime(os.path.join(ws, n)))
@@ -903,7 +910,7 @@ def read_chat(path):
     for name, data in members.items():
         if name.startswith(CHAT_FILES):
             base = os.path.basename(name)
-            if base == INTENT or base.lower().endswith(CHAT_FILE_EXT):
+            if base in CARRIED or base.lower().endswith(CHAT_FILE_EXT):
                 files[base] = data
     return {"transcript": serialize_transcript(tr), "files": files,
             "id": meta.get("id"), "saved": meta.get("saved")}
@@ -925,7 +932,7 @@ def unpack_chat(bundle, ws, allow_intent=True):
         name = os.path.basename(name)
         if not name or name.startswith("."):
             continue
-        if name == INTENT and not allow_intent:
+        if name in CARRIED and not allow_intent:
             continue
         dst = os.path.join(ws, name)
         if os.path.exists(dst):

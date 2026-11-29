@@ -62,9 +62,16 @@ KIT_COPIES = ("atech_cad.py", os.path.join("examples", "TRAPS.md"))
 #: R231: the helper files, in helper-card order. atech_cad re-exports the
 #: other two (cad.<name>); a kit without one of them skips it.
 KIT_MODULES = ("atech_cad.py", "atech_form.py", "atech_detail.py")
+#: R1401: kit files copied beside them for the agent to Read and Grep, but
+#: never parsed for the helper card (KIT_MODULES feeds helper_card). A kit
+#: without one skips it; sandbox.PROTECTED keeps them read-only.
+KIT_READABLE = ("atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py")
 #: R232: agent_kit/reference/*.md go to <ws>/reference/ (= panel's
 #: REFERENCE_DIR, where ATECH_API.md is written).
 REFERENCE_DIR = "reference"
+#: R1401: = atech_style.WS_ENV, the workspace an in-process build reads
+#: style.json from.
+STYLE_WS_ENV = "ATECH_STYLE_WS"
 PRODUCTS_MD = "ATECH_PRODUCTS.md"
 #: R630: generated each turn from the Atech SDK catalog (atech_firmware).
 FIRMWARE_MD = "ATECH_FIRMWARE.md"
@@ -265,12 +272,21 @@ def prepare_workspace(workspace, reset_intent=True, doc=None, request=None):
         # R231: the helper files atech_cad re-exports (bodies, details) go
         # beside it, so `import atech_cad` resolves them from the same copy
         # and the agent can Read them. A kit without one skips it.
-        for name in KIT_MODULES[1:]:
+        for name in KIT_MODULES[1:] + KIT_READABLE:
             src = os.path.join(KIT_DIR, name)
             if _regular(src):
                 with open(src, "rb") as fh:
                     if _write_if_changed(os.path.join(workspace, name), fh.read(), 0o444):
                         written.append(name)
+        # R1401: the style the user chose is graded against; a style.json
+        # that came back from a project file has the default mode, so
+        # every turn makes it read-only again.
+        style = os.path.join(workspace, "style.json")
+        if _regular(style):
+            try:
+                os.chmod(style, 0o444)
+            except OSError as exc:
+                _log("style.json not made read-only: %r" % (exc,))
         with open(os.path.join(KIT_DIR, "examples", TRAPS), "rb") as fh:
             if _write_if_changed(os.path.join(workspace, TRAPS), fh.read(), 0o444):
                 written.append(TRAPS)
@@ -4036,8 +4052,20 @@ def _code_runner(code, doc, path):
     def run():
         env_out = {}
         from . import runner
-        ok, output, _ = runner.apply_code(code, doc.Name, filename=path,
-                                          env_out=env_out)
+        # R1401: an in-process build has no chdir and no ATECH_CHECK_SCRIPT,
+        # so cad.style() is told which workspace's style.json to read.
+        ws = os.path.dirname(path or "")
+        old = os.environ.get(STYLE_WS_ENV)
+        if ws:
+            os.environ[STYLE_WS_ENV] = ws
+        try:
+            ok, output, _ = runner.apply_code(code, doc.Name, filename=path,
+                                              env_out=env_out)
+        finally:
+            if old is None:
+                os.environ.pop(STYLE_WS_ENV, None)
+            else:
+                os.environ[STYLE_WS_ENV] = old
         return ok, (None if ok else describe_error(output.strip(), code, path)), env_out
     return run
 

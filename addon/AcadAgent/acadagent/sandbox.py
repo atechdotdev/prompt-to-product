@@ -111,7 +111,11 @@ IN_PROCESS_SETTING = "BuildInProcess"
 # review sheet's code are kit files too - a model.py must not rewrite them.
 PROTECTED = ("check", "atech_cad.py", "atech_form.py", "atech_detail.py",
              "fit_user.json",                          # R1240: print results
-             "review.py", "TRAPS.md", "examples")
+             "review.py", "TRAPS.md", "examples",
+             # R1401: build.KIT_READABLE, and the style the build is graded
+             # against (a missing file is skipped)
+             "atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py",
+             "style.json")
 # R140: fonts for Part.makeWireString. The usual host locations first (a
 # stable path - model.py keeps it), then the bundled tree's own copy under
 # _fc_root, which every mode can read (bwrap binds it). MEASURED 2026-09-25 inside the bwrap argv
