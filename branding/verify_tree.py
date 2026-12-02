@@ -711,6 +711,23 @@ if not MACOS:
         "/%s/v1-1\"" % PRODUCT in _apprun,
         "FAIL (agent log dir is not under %s)" % PRODUCT, key="apprun-logdir")
 
+# ------------------------------------------------ host graphics libraries
+# The bundled libdrm must not sit in usr/lib, where the launcher's RPATH finds
+# it before the host's: the host's Mesa then fails to load and no window opens
+# (branding/host_graphics.py). It ships in usr/lib/atech-fallback/ and
+# AppRun's block uses it only when the host has none or an older one.
+if not MACOS:
+    _lib = os.path.join(top, "usr", "lib")
+    _drm_left = sorted(f for f in os.listdir(_lib)
+                       if f.startswith("libdrm") and ".so" in f)
+    _fb_mark = 'ATECH_FALLBACK_LIBS="$HERE/usr/lib/atech-fallback"'
+    row("apprun", "host libdrm first",
+        not _drm_left
+        and os.path.isfile(os.path.join(_lib, "atech-fallback", "libdrm.so.2"))
+        and 0 <= _apprun.find(_fb_mark) < _apprun.find('\n"${MAIN}" "$@"'),
+        "FAIL (libdrm still in usr/lib: %s; or no fallback copy; or no AppRun block)"
+        % (", ".join(_drm_left) or "none"), key="apprun-host-libdrm")
+
 # ------------------------------------------------ setup check (R1461)
 # `prompt2product --doctor` (Linux: an AppRun branch) and the macOS twin
 # Contents/Resources/bin/prompt2product-doctor both run acadagent/doctor.py.

@@ -100,6 +100,13 @@ a second one, found these. All are fixed.
 - The mesh tool's notices credit the libraries built into it. The release
   script publishes the newest release with `latest.json`. CI runs the
   design counts and the round's style and window tests.
+- **The app opens on systems with a newer graphics driver** (R1608). On a
+  current Linux with Mesa 26.3 and an AMD card it stopped before any window
+  with "Could not initialize GLX": the system's driver was handed the older
+  libdrm that ships inside the app. The app now uses the system's libdrm
+  when it is as new or newer, and its own copy only when the system has
+  none or an older one. Seen and fixed on one machine (AMD); other cards and
+  older systems are covered by tests of the choice, not by a real launch.
 
 ### How strong it is, how it drives, drawing sheets and mesh cuts (R1500-R1539)
 

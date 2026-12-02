@@ -498,6 +498,18 @@ PY
   say "apprun lifecycle" "--doctor + profile migration + adopt-or-start + trap cleanup installed"
 fi
 
+# ------------------------------------------------- 3f. host graphics libraries
+# The system's Mesa must get the system's libdrm, not the older bundled one
+# that the launcher's RPATH finds first (MEASURED 2026-12-02: no window, "Could
+# not initialize GLX"). host_graphics.py moves the bundled libdrm to
+# usr/lib/atech-fallback/ and inserts apprun_hostlibs_block.sh, which uses it
+# only when the host has none or an older one. Last of the AppRun edits, so
+# the block sits right before the launch line.
+HOSTLIBS_OUT="$(python3 "$HERE/host_graphics.py" apply "$ROOT")" \
+  || fail "host graphics: could not move the bundled libdrm or patch AppRun"
+bash -n "$ROOT/AppRun" || fail "AppRun with the host-libs block is not valid bash"
+say "host graphics" "${HOSTLIBS_OUT#HOST_GRAPHICS }"
+
 # ------------------------------------------------------ 4. desktop integration
 # One reverse-DNS id for the desktop file, the metainfo and the icon (R38,
 # ADR-006: dev.atech.Prompt2Product). Both files are templates in branding/, stamped
@@ -750,7 +762,11 @@ ATECH_PRE_APPRUN_<NAME>; source apprun_env.py). Before the final launch line
 two blocks are inserted: a one-time profile copy from the product's previous
 name ("Atech Studio") to "Prompt2Product" (source apprun_migrate_block.sh), and
 an agent-backend lifecycle block (start/adopt on launch, reap on exit; source
-apprun_agent_block.sh). FreeCAD's launch line itself is unchanged.
+apprun_agent_block.sh). A third block chooses the graphics library libdrm at
+launch (source apprun_hostlibs_block.sh): the bundled libdrm files are MOVED,
+unmodified, from usr/lib/ to usr/lib/atech-fallback/ and are used only when
+the system has no libdrm or an older one. FreeCAD's launch line itself is
+unchanged.
 
 Corresponding source: usr/share/doc/$DOC_NAME/SOURCE_OFFER.txt
 
