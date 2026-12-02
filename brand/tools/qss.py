@@ -81,6 +81,61 @@ QGroupBox:disabled {{
     color: {dim};
 }}
 
+/* The box and the round of an unchecked check box or radio button. Qt's
+   own style fills them with the palette's Base (input_bg) and draws the
+   outline from Window darkened: #1a1a1a edged #0d0d0d on the dark #111111,
+   1.08:1 (MEASURED), so an unchecked option looked like empty space. The
+   outline here is the muted text colour: 7.2:1 on the dark base and
+   4.4:1 on the light one (MEASURED, was 1.67:1).
+   Once ::indicator is styled Qt draws no mark of its own, so the checked
+   states name upstream's marks (images_classic, as for the arrows). */
+QCheckBox::indicator,
+QRadioButton::indicator {{
+    width: 14px;
+    height: 14px;
+    background: {input_bg};
+    border: 1px solid {muted};
+}}
+
+QCheckBox::indicator {{
+    border-radius: 3px;
+}}
+
+QRadioButton::indicator {{
+    border-radius: 8px;
+}}
+
+QCheckBox::indicator:hover,
+QRadioButton::indicator:hover {{
+    border-color: {text};
+}}
+
+QCheckBox::indicator:checked {{
+    image: url(qss:images_classic/check-mark-{icons_color}.svg);
+}}
+
+QCheckBox::indicator:indeterminate {{
+    image: url(qss:images_classic/indeterminate-mark-{icons_color}.svg);
+}}
+
+QRadioButton::indicator:checked {{
+    image: url(qss:images_classic/radio-mark-{icons_color}.svg);
+}}
+
+QCheckBox::indicator:disabled,
+QRadioButton::indicator:disabled {{
+    background: {base};
+    border-color: {line_strong};
+}}
+
+QCheckBox::indicator:checked:disabled {{
+    image: url(qss:images_classic/check-mark-lightgray.svg);
+}}
+
+QRadioButton::indicator:checked:disabled {{
+    image: url(qss:images_classic/radio-mark-lightgray.svg);
+}}
+
 /* ONE family name: a QSS family list does not fall through on this Qt
    (MEASURED, acadagent/style.py _pick). */
 QWidget {{

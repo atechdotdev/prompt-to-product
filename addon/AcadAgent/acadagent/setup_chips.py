@@ -770,7 +770,9 @@ class _SetupRows(QtWidgets.QWidget):
         _row(self, grid, 3, "Optional extras", "Tools you need only for some projects.",
              self.extras_btn)
         lay.addLayout(grid)
-        lay.addWidget(_caption(self))
+        # No "Changes here apply right away." here: these rows are buttons,
+        # and the caption sat on top of the engine form, which Save writes
+        # (final review: settings-apply-caption).
         self._sync_integrate()
 
     def _sync_integrate(self):

@@ -414,6 +414,14 @@ class TestSurfaces(Wiring):
         self.assertTrue(about_page.isAncestorOf(upd), "updates row not on 'About'")
         self.assertEqual(settings.PAGES[settings.PAGE_ENGINE][0], "AI engine")
         self.assertEqual(settings.PAGES[settings.PAGE_ABOUT][0], "About")
+        # final review (settings-apply-caption): no "apply right away" line
+        # above the engine form, which only Save writes
+        y_engine = dlg.engine.mapTo(engine_page, QtCore.QPoint(0, 0)).y()
+        above = [lab for lab in engine_page.findChildren(QtWidgets.QLabel)
+                 if lab.text() == "Changes here apply right away."
+                 and lab.isVisibleTo(engine_page)
+                 and lab.mapTo(engine_page, QtCore.QPoint(0, 0)).y() < y_engine]
+        self.assertEqual(above, [])
 
     def test_3c_home_chips_above_the_title(self):
         failing = [setup_check._check("engine", "MISSING", "x"),

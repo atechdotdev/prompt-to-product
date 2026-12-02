@@ -169,8 +169,8 @@ class TestTheCard(LookGateBase):
         self.assertEqual(lv.read(st.ws)["level"], 1)
         self.assertEqual(self.sent, [])
         self.assertEqual(c.title.text(), look_gate.TITLE)
-        self.assertEqual(c.summary.text(), look_gate.AGENT_CHOICE)
-        self.assertTrue(c.status.text().startswith("Going on in "))
+        self.assertEqual(c.summary.text(), look_gate.STYLE_LINE % look_gate.AGENT_CHOICE)
+        self.assertTrue(c.status.text().startswith("Going on to the next step in "))
         self.assertEqual([b.text() for b in c.buttons],
                          ["Go on", "Change the style", "Tell it what to change",
                           "Wait for me"])
@@ -198,7 +198,7 @@ class TestTheCard(LookGateBase):
         st = self.level_one()
         S.save(st.ws, S.from_preset("retro", 0))
         self.reply()
-        self.assertEqual(self.card().summary.text(), S.summary(S.load(st.ws)))
+        self.assertEqual(self.card().summary.text(), "Style: " + S.summary(S.load(st.ws)))
 
     def test_go_on_sends_level_2(self):
         st = self.level_one()
@@ -342,7 +342,7 @@ class TestStyleAndWords(LookGateBase):
             now = fh.read()
         with open(os.path.join(st.ws, panel.LEVEL_CKPT_STYLE % 1), "rb") as fh:
             self.assertEqual(fh.read(), now)
-        self.assertEqual(c.summary.text(), S.summary(S.load(st.ws)))
+        self.assertEqual(c.summary.text(), "Style: " + S.summary(S.load(st.ws)))
 
     def test_sabotage_no_checkpoint_after_palette_keeps_the_old_style(self):
         self.patch(look_gate, "_panel_mod", lambda: types.SimpleNamespace(
@@ -759,6 +759,10 @@ class TestSettingsRow(LookGateBase):
         spin.setValue(120)
         self.assertEqual(cfgmod.load()["look_gate_seconds"], 120)
         self.assertIs(cfgmod.load()["look_gate"], True)
+        # final review (settings-apply-caption): an instant row says so
+        cap = w.findChild(QtWidgets.QLabel, "LookGateCaption")
+        self.assertIsNotNone(cap)
+        self.assertEqual(cap.text(), "Changes here apply right away.")
 
 
 class TestTexts(unittest.TestCase):
@@ -767,6 +771,7 @@ class TestTexts(unittest.TestCase):
         if twp is None:
             self.skipTest(_WHY)
         lines = [look_gate.TITLE, look_gate.AGENT_CHOICE, look_gate.COUNTDOWN,
+                 look_gate.STYLE_LINE, look_gate.SETTING_CAPTION,
                  look_gate.PAUSED, look_gate.NO_PICTURE, look_gate.HOLD_OTHER,
                  look_gate.HOLD_BUSY, look_gate.HOLD_SHEET, look_gate.HOLD_TYPING,
                  look_gate.REDO_LIMIT, look_gate.NO_SHEET, look_gate.SAVE_FAILED,

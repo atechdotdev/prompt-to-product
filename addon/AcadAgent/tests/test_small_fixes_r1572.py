@@ -184,6 +184,38 @@ class TestS14ShortcutSheet(ShellCase):
                     self.assertFalse(a.geometry().intersects(b.geometry()),
                                      (a.text(), b.text()))
 
+    def clipped(self, dlg):
+        """Wrapped rows shorter than the height their text needs at their
+        width (final review: shortcuts-clipped)."""
+        out = []
+        for lbl in dlg.scroll.widget().findChildren(QtWidgets.QLabel, "SheetText"):
+            if lbl.isHidden():
+                continue
+            need = lbl.heightForWidth(lbl.width())
+            if need > lbl.height() + 1:
+                out.append((lbl.text(), lbl.width(), lbl.height(), need))
+        return out
+
+    def test_wrapped_rows_are_not_clipped(self):
+        """The real app's font wraps three rows at 460 px; this font is
+        narrower, so narrower sheets make rows wrap here too."""
+        app = QtWidgets.QApplication.instance()
+        repo = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+        with open(os.path.join(repo, "brand", "assets", "AtechLight.qss"),
+                  encoding="utf-8") as fh:
+            app.setStyleSheet(fh.read())      # as in the app: its font, late
+        self.addCleanup(app.setStyleSheet, "")
+        wrapped = 0
+        for w in (300, 360, 460):
+            dlg = self.sheet()
+            dlg.resize(w, 620)
+            F.pump(30)
+            self.assertEqual(self.clipped(dlg), [], w)
+            line = dlg.fontMetrics().height()
+            wrapped += sum(1 for lbl in dlg.scroll.widget().findChildren(
+                QtWidgets.QLabel, "SheetText") if lbl.height() > 1.6 * line)
+        self.assertGreater(wrapped, 0, "no row wrapped: nothing was tested")
+
     def test_sabotage_an_unwrapped_long_row_is_found(self):
         dlg = self.sheet()
         inner = dlg.scroll.widget()

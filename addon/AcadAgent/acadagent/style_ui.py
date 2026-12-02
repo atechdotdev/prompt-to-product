@@ -64,8 +64,10 @@ STAGING_PREFIX = "atech_style_"
 TEXT = {
     "style": "Style:",
     "agent": "Agent's choice",
+    "agent_tip": "The agent picks a look that suits the product.",
     "taste": "My taste: %s",
     "surprise": "Surprise me",
+    "surprise_tip": "Pick one of the looks at random.",
     "surprise_pick": "Surprise: %s",
     "more": "More styles…",
     "change": "Change…",
@@ -80,9 +82,10 @@ TEXT = {
     "text": "Text on the front (up to 24 letters)",
     "for": "Who is it for? (optional)",
     "motif": "A small symbol (optional)",
-    "privacy": ("The style you pick, the text you ask for on the front, and any "
-                "mood pictures you add are sent to the AI engine with your "
-                "request, like the rest of the chat."),
+    "privacy": ("The style you pick, the text you ask for on the front, who it "
+                "is for, your own words about it and any mood pictures you add "
+                "are sent to the AI engine with your request, like the rest of "
+                "the chat."),
     "font_line": "This style's lettering cannot draw %s, so it was left out.",
     "mood": "Mood pictures (up to 3)",
     "mood_help": "Pictures for the feel: colours, materials, mood. They are not copied.",
@@ -105,8 +108,8 @@ TEXT = {
     "caption": "Changes here apply right away.",
     "palette_action": "Choose a style…",
     "colours_title": "New colours",
-    "colours_body": ("Rebuilding with the new colours. No agent turn. Undo puts "
-                     "the old ones back."),
+    "colours_body": ("Rebuilding with the new colours. The agent is not asked. "
+                     "Undo puts the old ones back."),
     "own_colours": "Some parts keep their own colours: %s.",
     "saved_first": "Style saved. It is used for your first request.",
     "drawing_pick": "Choose your drawing",
@@ -121,7 +124,7 @@ ACTION_LABELS = {
     "same": ("Done", "Done"),
     "palette": ("Use this style", "Use these colours (free)"),
     "clear": ("Use Agent's choice", "Use Agent's choice (free)"),
-    "form": ("Use this style", "Use this style (uses one agent turn)"),
+    "form": ("Use this style", "Use this style (one more agent reply)"),
 }
 
 #: The motif combo box: (label, atech_style.MOTIFS value).
@@ -624,6 +627,20 @@ def take_home_choice():
     return c
 
 
+def _taste_changed():
+    """The taste file changed (the setup window's style step, Settings >
+    Design style): Home's untouched chips show the new start chip, so the
+    chip shown is the style Start applies. An explicit Home pick stands:
+    it is what Start applies, and its chip is already checked."""
+    if _HOME["choice"] is not UNSET:
+        return
+    for w in list(_CHIPS):
+        try:
+            w.reset()
+        except RuntimeError:
+            pass
+
+
 def on_project_started(panel, choice, doc=None):
     """INT-C3: a new project from Home. UNSET: the taste default, when
     one is set, saved with set_by "taste"; None: Agent's choice, no
@@ -1105,7 +1122,8 @@ class StyleChips(QtWidgets.QWidget):
         lab = QtWidgets.QLabel(TEXT["style"], self)
         lab.setProperty("textRole", "secondary")
         self._flow.addWidget(lab)
-        self._chip("agent", TEXT["agent"], on_click=lambda: set_home_choice(None))
+        self._chip("agent", TEXT["agent"], on_click=lambda: set_home_choice(None)) \
+            .setToolTip(TEXT["agent_tip"])
         taste = S.taste_default()
         if taste is not None:
             t = dict(taste, set_by="taste")
@@ -1118,7 +1136,8 @@ class StyleChips(QtWidgets.QWidget):
                 d["personal"]["text"] = txt
             self._chip("preset_" + pid, S.PRESETS[pid]["label"],
                        on_click=lambda dd=d: set_home_choice(copy.deepcopy(dd)))
-        self._chip("surprise", TEXT["surprise"], on_click=self._surprise)
+        self._chip("surprise", TEXT["surprise"], on_click=self._surprise) \
+            .setToolTip(TEXT["surprise_tip"])
         picked = self._chip("picked", "")
         picked.hide()
         self._chip("more", TEXT["more"], checkable=False, on_click=self._more)
@@ -1179,6 +1198,10 @@ class StyleBar(QtWidgets.QFrame):
         lay = QtWidgets.QHBoxLayout(self)
         lay.setContentsMargins(4, 0, 4, 0)
         lay.setSpacing(8)
+        # final review (style-words-unexplained): the bar says what it is
+        self.label = QtWidgets.QLabel(TEXT["style"], self)
+        self.label.setObjectName("StyleBarLabel")
+        self.label.setProperty("textRole", "secondary")
         self.swatches = _Swatches(self)
         self.summary = QtWidgets.QLabel(TEXT["agent"], self)
         self.summary.setObjectName("StyleBarSummary")
@@ -1190,6 +1213,7 @@ class StyleBar(QtWidgets.QFrame):
         self.change = _style.button(TEXT["change"], variant="quiet", size="sm",
                                     tip=TEXT["change_tip"], name="StyleBarChange",
                                     on_click=self.open_sheet)
+        lay.addWidget(self.label)
         lay.addWidget(self.swatches)
         lay.addWidget(self.summary, 1)
         lay.addWidget(self.change)
@@ -1455,6 +1479,7 @@ class StyleSheetDialog(QtWidgets.QDialog):
         grid.setColumnStretch(4, 1)
         lay.addLayout(grid)
         self.agent = _style.button(TEXT["agent"], variant="chip", checkable=True,
+                                   tip=TEXT["agent_tip"],
                                    name="StyleSheetAgent", parent=inner,
                                    on_click=lambda: self.pick(None))
         self._group.addButton(self.agent)
@@ -1921,6 +1946,7 @@ class TastePicker(QtWidgets.QWidget):
         grid.setColumnStretch(self.COLUMNS, 1)
         lay.addLayout(grid)
         self.agent = _style.button(TEXT["agent"], variant="chip", checkable=True,
+                                   tip=TEXT["agent_tip"],
                                    name="StyleTasteAgent", parent=self,
                                    on_click=lambda: self.pick(None))
         self._group.addButton(self.agent)
@@ -1987,6 +2013,8 @@ class TastePicker(QtWidgets.QWidget):
             ok = bool(S.save_taste(t))
             if ok and d is not None:
                 S.remember(d)
+            if ok:
+                _taste_changed()
             return ok
         except Exception as exc:                       # noqa: BLE001
             _log("taste commit: %r" % (exc,))

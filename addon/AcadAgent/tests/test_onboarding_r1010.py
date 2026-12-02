@@ -163,6 +163,21 @@ class HomeStrip(unittest.TestCase):
         menu = self.shell.settings_menu()
         self.assertIn("Getting started…", [a.text() for a in menu.actions()])
 
+    def test_the_guide_points_to_the_real_entry(self):
+        """Final review (one-feature-many-names): the tour said 'Settings →
+        Getting started', but Settings has no such entry; the gear menu
+        has."""
+        from PySide6 import QtWidgets
+        d = self.ob.GuideDialog(0)
+        try:
+            subs = [l.text() for l in d.findChildren(QtWidgets.QLabel)
+                    if l.objectName() == "GdRailSub"]
+            self.assertTrue(any("gear menu" in t and "Getting started" in t
+                                for t in subs), subs)
+            self.assertFalse([t for t in subs if "Settings" in t], subs)
+        finally:
+            d.deleteLater()
+
 
 @unittest.skipUnless(HAVE_QT, "PySide6 not installed")
 class ChatWelcome(unittest.TestCase):

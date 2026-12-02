@@ -154,6 +154,65 @@ class TestAppSheet(Base):
         for w in (lab, box):
             self.assertLess(text_contrast(w)[2], 2.0, w.text())
 
+    # ---- the unchecked box and round (final review: dark-checkbox-invisible)
+    def indicators(self, sheet, m):
+        """Window with an unchecked check box and radio button under the
+        app palette of mode `m` and `sheet`; returns [(name, ratio)] of the
+        strongest indicator pixel against the window's background."""
+        APP.setPalette(ui_screen.build_palette(m))
+        APP.setStyleSheet(sheet)
+        d = QtWidgets.QDialog()
+        lay = QtWidgets.QVBoxLayout(d)
+        cb = QtWidgets.QCheckBox("Show the reported cost")
+        rb = QtWidgets.QRadioButton("Codex")
+        lay.addWidget(cb)
+        lay.addWidget(rb)
+        d.resize(320, 100)
+        d.show()
+        pump()
+        self.addCleanup(d.deleteLater)
+        img = d.grab().toImage().convertToFormat(QtGui.QImage.Format_RGB32)
+        every = [img.pixelColor(x, y) for x in range(0, img.width(), 3)
+                 for y in range(0, img.height(), 3)]
+        bg = Counter((c.red(), c.green(), c.blue()) for c in every).most_common(1)[0][0]
+        out = []
+        for name, w, se in (("box", cb, QtWidgets.QStyle.SE_CheckBoxIndicator),
+                            ("round", rb, QtWidgets.QStyle.SE_RadioButtonIndicator)):
+            opt = QtWidgets.QStyleOptionButton()
+            w.initStyleOption(opt)
+            r = w.style().subElementRect(se, opt, w)
+            self.assertGreater(r.width(), 6, name)
+            tl = w.mapTo(d, r.topLeft())
+            px = [img.pixelColor(tl.x() + x, tl.y() + y)
+                  for x in range(r.width()) for y in range(r.height())]
+            out.append((name, max(ratio(bg, (c.red(), c.green(), c.blue())) for c in px)))
+        return out
+
+    def test_unchecked_indicators_are_visible_in_both_modes(self):
+        """MEASURED before the fix: 1.08:1 in dark, 1.67:1 in light."""
+        for m in ("dark", "light"):
+            with open(SHEETS[m], encoding="utf-8") as fh:
+                sheet = fh.read()
+            for name, r in self.indicators(sheet, m):
+                self.assertGreaterEqual(r, 3.0, (m, name, round(r, 2)))
+            APP.setStyleSheet("")
+
+    def test_sabotage_without_the_indicator_rule_dark_box_is_invisible(self):
+        sheet = brand_qss.render("dark")
+        start = sheet.index("QCheckBox::indicator,\nQRadioButton::indicator {")
+        end = sheet.index("/* ONE family name")
+        for name, r in self.indicators(sheet[:start] + sheet[end:], "dark"):
+            self.assertLess(r, 1.2, (name, round(r, 2)))
+
+    def test_checked_indicators_name_a_mark(self):
+        """Once ::indicator is styled Qt draws no tick of its own."""
+        for m, colour in (("dark", "white"), ("light", "black")):
+            text = brand_qss.render(m)
+            for sel, img in (("QCheckBox::indicator:checked {", "check-mark-"),
+                             ("QRadioButton::indicator:checked {", "radio-mark-")):
+                rule = text[text.index(sel):]
+                self.assertIn("%s%s.svg" % (img, colour), rule[:rule.index("}")])
+
     def test_generated_files_are_current(self):
         for m, path in SHEETS.items():
             with open(path, encoding="utf-8") as fh:

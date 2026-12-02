@@ -233,7 +233,9 @@ class GuideDialog(QtWidgets.QDialog):
             rl.addWidget(b)
             self.rail_btns.append(b)
         rl.addStretch(1)
-        rl.addWidget(_lab("Open this again from Settings → Getting started.",
+        # final review (one-feature-many-names): Settings has no such entry;
+        # the gear menu does
+        rl.addWidget(_lab("Open this again from the gear menu: Getting started.",
                           "GdRailSub"))
         root.addWidget(rail)
 

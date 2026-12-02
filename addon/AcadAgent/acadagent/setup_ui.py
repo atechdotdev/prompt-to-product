@@ -66,7 +66,9 @@ URL_RE = re.compile(r"https://[^\s\"'<>]+")
 
 #: The automatic sequence (7.3); "tools" opens only on request.
 AUTO_STEPS = ("engine", "signin", "sandbox", "style", "updates", "done")
-STEP_NAMES = {"engine": "AI engine", "signin": "Sign in",
+# "AI engine sign-in", not "Sign in": the main window's "Sign in" is the
+# Atech account, a different thing (final review: two-sign-ins).
+STEP_NAMES = {"engine": "AI engine", "signin": "AI engine sign-in",
               "sandbox": "Design sandbox", "style": "Your style",
               "updates": "Updates", "done": "Summary",
               "tools": "Optional extras"}
@@ -327,6 +329,7 @@ class StatusRow(QtWidgets.QFrame):
         self.set(None, "Checking…")
 
     def set(self, state, text, detail=""):
+        detail = shown_detail(detail)
         if (detail or "").strip() == (text or "").strip():
             detail = ""                 # R1480: "Not signed in." once, not twice
         self.state = state
@@ -346,6 +349,18 @@ class StatusRow(QtWidgets.QFrame):
             self.set(None, text or "Checking…")
         else:
             self.set(c.state, text or status_text(c), c.detail)
+
+
+#: a path inside the mounted app, as setup_check.tilde writes it for the
+#: paste-able report ("<image>/usr/bin/freecadcmd")
+_IN_IMAGE = re.compile(r"(\bat )?<image>\S*?(?=[.,;:]?(?:\s|$))")
+
+
+def shown_detail(detail):
+    """A check's detail as the window shows it: a path inside the app
+    (<image>/..., a stand-in meant for the report, and a folder that
+    changes on every start anyway) reads "inside the app"."""
+    return _IN_IMAGE.sub("inside the app", detail or "")
 
 
 class CommandBox(QtWidgets.QFrame):
@@ -739,11 +754,14 @@ class EnginePage(SetupPage):
 
 
 class SigninPage(SetupPage):
+    #: The page names the engine being signed in to, never the app: the
+    #: app itself needs no sign-in (final review: two-sign-ins).
+    TITLE = "Sign in to %s"
+    LINE = "%s needs you to sign in once. Your browser opens the sign-in page."
+
     def __init__(self, dlg):
-        product = style.PRODUCT
-        super().__init__(dlg, "signin", "Sign in",
-                         "%s needs you to sign in once. Your browser opens the sign-in "
-                         "page." % product)
+        product = self._product()
+        super().__init__(dlg, "signin", self.TITLE % product, self.LINE % product)
         self.status = self.add(StatusRow(self.body))
         self.hint = self.add(label("", "body", "SuSigninHint", self.body))
         box = self.add(self.actions())
@@ -793,9 +811,20 @@ class SigninPage(SetupPage):
         from . import engine as eng
         return eng.current()
 
+    def _product(self):
+        """The engine's own name ("Claude Code", "Codex", ...)."""
+        try:
+            from . import engine as eng
+            return eng.cli(self._engine()).PRODUCT
+        except Exception:                              # noqa: BLE001
+            return claude_cli.PRODUCT                  # the default engine
+
     def refresh(self):
         from . import engine as eng
         name = self._engine()
+        product = self._product()
+        self.title.setText(self.TITLE % product)
+        self.line.setText(self.LINE % product)
         c = self.dlg.check("signin")
         busy = self.dlg.job_kind() == "signin"
         self.status.set_check(c)
@@ -991,9 +1020,9 @@ class StylePage(SetupPage):
 class UpdatesPage(SetupPage):
     def __init__(self, dlg):
         super().__init__(dlg, "updates", "Updates",
-                         "Prompt2Product asks github.com once a day which version is "
-                         "newest. It sends only the app's version. You can turn this off "
-                         "in Settings.")
+                         "Prompt2Product can ask github.com once a day which version "
+                         "is newest. It sends only the app's version. This stays off "
+                         "unless you tick the box. You can change it later in Settings.")
         from . import settings
         self.box = QtWidgets.QCheckBox("Tell me when a new version is out", self.body)
         self.box.setObjectName("SuUpdates")
@@ -1001,7 +1030,10 @@ class UpdatesPage(SetupPage):
             stored = settings.load().get("update_check")
         except Exception:                              # noqa: BLE001
             stored = None
-        self.box.setChecked(stored if isinstance(stored, bool) else True)
+        # Off until the person says yes: an unanswered choice starts
+        # unticked (final review: the box started ticked, so Next alone
+        # turned the daily request on).
+        self.box.setChecked(stored is True)
         self.add(self.box)
         self.finish()
 

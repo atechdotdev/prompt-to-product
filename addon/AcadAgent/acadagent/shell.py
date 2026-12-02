@@ -4719,6 +4719,28 @@ def _sheet_section(lay, title):
     return lbl
 
 
+class _WrapLabel(QtWidgets.QLabel):
+    """A wrapped label that keeps the height its text needs at its width.
+    In a grid with an Ignored width the row got one line's height, and the
+    app sheet's font, which arrives after the first layout, wrapped three
+    rows of the shortcut sheet onto two lines that were then cut off
+    (final review: shortcuts-clipped)."""
+
+    def _fit(self):
+        need = self.heightForWidth(self.width())
+        if need > 0 and need != self.minimumHeight():
+            self.setMinimumHeight(need)
+
+    def resizeEvent(self, ev):                          # noqa: N802
+        super().resizeEvent(ev)
+        self._fit()
+
+    def changeEvent(self, ev):                          # noqa: N802
+        super().changeEvent(ev)
+        if ev.type() in (QtCore.QEvent.FontChange, QtCore.QEvent.StyleChange):
+            self._fit()
+
+
 def _sheet_rows(lay, rows, caps=True):
     g = QtWidgets.QGridLayout()
     g.setHorizontalSpacing(16)
@@ -4736,7 +4758,7 @@ def _sheet_rows(lay, rows, caps=True):
         if not caps:
             k.setWordWrap(True)
             k.setMaximumWidth(180)
-        d = QtWidgets.QLabel(text)
+        d = _WrapLabel(text)
         d.setObjectName("SheetText")
         d.setWordWrap(True)
         d.setMinimumWidth(40)

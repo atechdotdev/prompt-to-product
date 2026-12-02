@@ -63,9 +63,12 @@ CHOICES = ("", "go", "timeout", "palette", "form", "words", "redo-limit",
            "superseded", "closed")
 
 # ---- user-facing text (each line at most 12 words, no dashes)
-TITLE = "Level 1 is ready. Does the look feel right?"
+# Final review (style-words-unexplained): the card names the feature
+# (Settings calls it "Look check"), says what level 1 is and what goes on.
+TITLE = "Look check: the rough shape is ready. Does the look feel right?"
 AGENT_CHOICE = "Agent's choice"
-COUNTDOWN = "Going on in %d s"
+STYLE_LINE = "Style: %s"
+COUNTDOWN = "Going on to the next step in %d s"
 PAUSED = "Paused. Pick one when you are ready."
 NO_PICTURE = "Look at the model in the 3D view."
 HOLD_OTHER = "Paused while you are in another chat"
@@ -385,7 +388,7 @@ class LookGateCard(QtWidgets.QFrame):
         except Exception as exc:                       # noqa: BLE001
             _log("style summary: %r" % (exc,))
             text = ""
-        return text or AGENT_CHOICE
+        return STYLE_LINE % (text or AGENT_CHOICE)
 
     def _show_picture(self):
         path = os.path.join(self.ws, self.image) if self.ws and self.image else ""
@@ -793,6 +796,7 @@ def from_entry(panel, entry):
 # ------------------------------------------------------------ settings row
 SETTING_SWITCH = "Look check: pause after level 1"
 SETTING_SECONDS = "Seconds before it goes on"
+SETTING_CAPTION = "Changes here apply right away."
 
 
 def settings_row(container=None):
@@ -826,6 +830,12 @@ def settings_row(container=None):
     row.addWidget(spin)
     row.addStretch(1)
     lay.addLayout(row)
+    # These two apply at once (settings.update), unlike the engine form
+    # above them that Save writes: say so, as the other instant rows do.
+    cap = QtWidgets.QLabel(SETTING_CAPTION)
+    cap.setObjectName("LookGateCaption")
+    cap.setProperty("textRole", "caption")
+    lay.addWidget(cap)
 
     def switched(on):
         spin.setEnabled(bool(on))

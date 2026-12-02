@@ -175,11 +175,17 @@ def effective_effort(cfg=None):
 
 
 def effort_default_label():
-    """R500: the "Mode default" effort entry names what BOTH modes run at
-    (quality: quality_default_effort(), which follows $ATECH_AGENT_EFFORT;
-    fast: the CLI's own)."""
-    return "Mode default (quality: %s, fast: Claude Code's own)" % (
-        quality_default_effort())
+    """The "Mode default" effort entry. Short: the full sentence was cut off
+    in the combo at every window size (final review: effort-truncated); what
+    each mode runs at is in effort_default_tip()."""
+    return "Mode default"
+
+
+def effort_default_tip():
+    """R500: what BOTH modes run at (quality: quality_default_effort(),
+    which follows $ATECH_AGENT_EFFORT; fast: the CLI's own)."""
+    return ("Mode default: quality mode uses %s, fast mode uses Claude "
+            "Code's own." % quality_default_effort())
 
 
 def mode_default_budget(mode):
@@ -216,8 +222,10 @@ def update(**changes):
 
 # ------------------------------------------------------------ data notice
 #: Bump when the notice text changes materially; the user is asked again.
-#: 2 = the final wording (2026-10-03); 1 was the draft shown during testing.
-PRIVACY_NOTICE_VERSION = 2
+#: 3 = the style data added (the text on the front, who it is for, the
+#: person's words, mood pictures); 2 = the final wording (2026-10-03);
+#: 1 was the draft shown during testing.
+PRIVACY_NOTICE_VERSION = 3
 
 #: Every statement below was read off the code, and must stay true of it:
 #:   what you type + build.document_brief (document name; each solid's name,
@@ -229,6 +237,8 @@ PRIVACY_NOTICE_VERSION = 2
 #:   including check.png, the picture ./check renders of its own build;
 #:   chat folders -> build.new_workspace; the script on the objects ->
 #:   build.apply (AtechAgentScript); ~/.claude -> Claude Code itself.
+#:   the chat's style -> build.style_block -> atech_style.prompt_block
+#:   (text on the front, "for", the note, mood picture names to Read).
 #: Claude Code's own default prompt is kept (--append-system-prompt), so
 #: what it adds to any session goes too. The notice makes no claim about
 #: what Anthropic keeps or for how long: that is Anthropic's terms for the
@@ -243,6 +253,9 @@ PRIVACY_NOTICE_BODY = (
     "selected in the 3D view;\n"
     "  - any picture of the 3D view you attach with \"Add view\" or "
     "\"Add screenshot to context\";\n"
+    "  - the style you chose for the chat, if any: the text you want on "
+    "the front, who it is for, your own words about it, and any mood "
+    "pictures you added (the agent looks at them);\n"
     "  - the files the agent reads in this chat's folder while it works: "
     "its design script, the pictures it renders of its own build to check "
     "it, the Atech reference files copied there, and what its build "
@@ -253,7 +266,7 @@ PRIVACY_NOTICE_BODY = (
     "account.\n"
     "Kept on this computer:\n"
     "  - one folder per chat, with the design script and pictures, in %s "
-    "(Agent Settings can delete old ones);\n"
+    "(you can delete old ones in Settings, under Projects and chats);\n"
     "  - the design script inside every document the agent builds into, so "
     "it is saved with your .FCStd file;\n"
     "  - Claude Code's own conversation history, under ~/.claude;\n"
@@ -275,6 +288,9 @@ _OTHER_NOTICE_BODY = (
     "selected in the 3D view;\n"
     "  - any picture of the 3D view you attach with \"Add view\" or "
     "\"Add screenshot to context\";\n"
+    "  - the style you chose for the chat, if any: the text you want on "
+    "the front, who it is for, your own words about it, and any mood "
+    "pictures you added (the agent looks at them);\n"
     "  - the files the agent reads while it works: its design script, the "
     "pictures it renders of its own build to check it, the Atech reference "
     "files copied there, and what its build check (./check) prints. "
@@ -287,7 +303,7 @@ _OTHER_NOTICE_BODY = (
     "%(account)s.\n"
     "Kept on this computer:\n"
     "  - one folder per chat, with the design script and pictures, in %%s "
-    "(Agent Settings can delete old ones);\n"
+    "(you can delete old ones in Settings, under Projects and chats);\n"
     "  - the design script inside every document the agent builds into, so "
     "it is saved with your .FCStd file;\n"
     "  - %(product)s's own conversation history, under %(history)s;\n"
@@ -782,6 +798,11 @@ class SettingsDialog(QtWidgets.QDialog):
         self.agent_effort = QtWidgets.QComboBox()
         # R275: the label names the default the mode really uses.
         self.agent_effort.addItem(effort_default_label(), "")
+        self.agent_effort.setItemData(0, effort_default_tip(),
+                                      QtCore.Qt.ToolTipRole)
+        self.agent_effort.setToolTip(
+            "How hard Claude Code thinks before it answers. "
+            + effort_default_tip())
         from . import claude_cli as _cc
         for lvl in _cc.EFFORTS:
             self.agent_effort.addItem(lvl, lvl)
@@ -1016,6 +1037,11 @@ class SettingsDialog(QtWidgets.QDialog):
                 _log("settings theme watch: %r" % (exc,))
         self._on_provider_changed()
         self._on_engine_changed()
+        # What the engine fields showed when the dialog opened: Save writes
+        # only what was changed HERE, so a choice made meanwhile in the setup
+        # window (its engine step, "Choose the program") is not undone.
+        self._shown = self._owned_values()
+        self._watch_setup()
         self._fill_slots()
         self.select_page(page)
         try:
@@ -1299,6 +1325,74 @@ class SettingsDialog(QtWidgets.QDialog):
             self._set_status("Could not reach the agent server at %s."
                              % _hostport(base), False)
 
+    # ------------------------------------------- keys other windows write
+    def _owned_values(self):
+        """The engine keys as the fields hold them now, in Save's form.
+        Other windows write these keys too (the setup window's engine step
+        and "Choose the program"), so Save compares against what the dialog
+        showed (self._shown) and leaves an untouched key alone."""
+        models = dict(self._models)
+        if self._model_eid in models:
+            models[self._model_eid] = self._agent_model_value()
+        return {
+            "engine": self.engine.currentData(),
+            "claude_path": self.claude_path.text().strip(),
+            "codex_path": self._paths["codex"].text().strip(),
+            "cursor_path": self._paths["cursor"].text().strip(),
+            "agent_model": models.get("claude", ""),
+            "codex_model": models.get("codex", ""),
+            "cursor_model": models.get("cursor", ""),
+            "agent_effort": self.agent_effort.currentData() or "",
+            "agent_quality": self.agent_quality.currentData() or QUALITY,
+        }
+
+    def _watch_setup(self):
+        """The setup window can be opened from this dialog (Set up
+        Prompt2Product). When it reports a change, the engine and program
+        fields the user has not touched here show the stored values again."""
+        try:
+            from . import setup_ui
+            setup_ui.EVENTS.changed.connect(self._reload_engine_fields)
+            self._setup_events = setup_ui.EVENTS
+        except Exception as exc:                      # noqa: BLE001
+            _log("settings setup watch: %r" % (exc,))
+            self._setup_events = None
+
+    def _reload_engine_fields(self, *_):
+        try:
+            cfg = load()
+            shown = getattr(self, "_shown", None) or {}
+            now = self._owned_values()
+            eng = self._engine_mod.current()
+            if now.get("engine") == shown.get("engine") and eng != now.get("engine"):
+                idx = self.engine.findData(eng)
+                if idx >= 0:
+                    self.engine.blockSignals(True)
+                    self.engine.setCurrentIndex(idx)
+                    self.engine.blockSignals(False)
+                    shown["engine"] = eng
+            for eid, key in (("claude", "claude_path"), ("codex", "codex_path"),
+                             ("cursor", "cursor_path")):
+                stored = (cfg.get(key) or "").strip()
+                if now.get(key) == shown.get(key) and stored != now.get(key):
+                    self._paths[eid].setText(stored)
+                    shown[key] = stored
+            self._on_engine_changed()
+        except RuntimeError:                          # dialog already gone
+            pass
+        except Exception as exc:                      # noqa: BLE001
+            _log("settings reload: %r" % (exc,))
+
+    def done(self, r):                                # noqa: D401
+        ev = getattr(self, "_setup_events", None)
+        if ev is not None:
+            try:
+                ev.changed.disconnect(self._reload_engine_fields)
+            except (RuntimeError, TypeError):
+                pass
+            self._setup_events = None
+        super().done(r)
+
     def _agent_model_value(self):
         """The model alias: the chosen item's data, or typed text."""
         text = self.agent_model.currentText().strip()
@@ -1366,6 +1460,12 @@ class SettingsDialog(QtWidgets.QDialog):
         if not self._dev:
             # Hidden fields keep their stored values.
             for k in ("backend_url", "provider", "model"):
+                changes.pop(k)
+        # Keys the user did not change here keep what is stored: the setup
+        # window may have written them while this dialog was open (final
+        # review: Save undid its engine and program choice).
+        for k, v in (getattr(self, "_shown", None) or {}).items():
+            if k in changes and changes[k] == v:
                 changes.pop(k)
         key = self.key.text().strip()
         # A key is only sent to a backend that will store it. Claude Code has

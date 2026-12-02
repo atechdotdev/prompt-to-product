@@ -344,5 +344,139 @@ class Leftovers(Base):
         self.assertTrue(os.path.isdir(other))
 
 
+
+# --------------------------------------------- final review (real-app wiring)
+@unittest.skipIf(twp is None, "PySide6 missing")
+class HomeChipsFollowTheTaste(Base):
+    """home-chips-stale-taste: a taste set after Home was built (the setup
+    window's style step, Settings > Design style) shows on Home's chips,
+    so the chip shown is what Start applies."""
+
+    def setUp(self):
+        super().setUp()
+        path = os.environ["ATECH_TASTE_FILE"]
+        self._taste = _read(path) if os.path.isfile(path) else None
+        if os.path.isfile(path):
+            os.remove(path)
+        style_ui.set_home_choice(style_ui.UNSET)
+        self.chips = style_ui.StyleChips()
+        self.addCleanup(self.chips.deleteLater)
+        self.assertEqual(self.chips.checked_key(), "agent")
+
+    def tearDown(self):
+        style_ui.set_home_choice(style_ui.UNSET)
+        path = os.environ["ATECH_TASTE_FILE"]
+        if self._taste is None:
+            if os.path.isfile(path):
+                os.remove(path)
+        else:
+            with open(path, "wb") as fh:
+                fh.write(self._taste)
+        super().tearDown()
+
+    def test_a_taste_set_later_is_the_checked_chip(self):
+        picker = style_ui.TastePicker(autocommit=False)     # the setup step
+        self.addCleanup(picker.deleteLater)
+        picker.pick_preset("retro")
+        self.assertTrue(picker.commit())
+        self.assertEqual(S.taste_default()["preset"], "retro")
+        self.assertIn("taste", self.chips.chips())
+        self.assertEqual(self.chips.checked_key(), "taste")
+        self.assertIs(style_ui.home_choice(), style_ui.UNSET)
+
+    def test_turning_the_taste_off_leaves_agents_choice(self):
+        picker = style_ui.TastePicker(autocommit=False)
+        self.addCleanup(picker.deleteLater)
+        picker.pick_preset("retro")
+        picker.commit()
+        self.assertEqual(self.chips.checked_key(), "taste")
+        st = style_ui.TastePicker(autocommit=True)          # Settings
+        self.addCleanup(st.deleteLater)
+        st.use.setChecked(False)
+        self.assertIsNone(S.taste_default())
+        self.assertNotIn("taste", self.chips.chips())
+        self.assertEqual(self.chips.checked_key(), "agent")
+
+    def test_an_explicit_home_pick_stands(self):
+        nordic = S.from_preset("nordic")
+        style_ui.set_home_choice(nordic)
+        self.chips.chips()["preset_nordic"].setChecked(True)
+        picker = style_ui.TastePicker(autocommit=False)
+        self.addCleanup(picker.deleteLater)
+        picker.pick_preset("retro")
+        picker.commit()
+        self.assertIs(style_ui.home_choice(), nordic)
+        self.assertEqual(self.chips.checked_key(), "preset_nordic")
+
+    def test_sabotage_without_the_refresh_the_chips_go_stale(self):
+        self.patch(style_ui, "_taste_changed", lambda: None)
+        picker = style_ui.TastePicker(autocommit=False)
+        self.addCleanup(picker.deleteLater)
+        picker.pick_preset("retro")
+        picker.commit()
+        self.assertEqual(self.chips.checked_key(), "agent")
+
+
+@unittest.skipIf(twp is None, "PySide6 missing")
+class AskKeepsTheDraft(Base):
+    """restyle-eats-draft: a hook's turn (a Restyle from the style bar)
+    goes out and the person's half-typed message stays in the composer."""
+
+    DRAFT = "make the lid 5 mm taller and add a hinge"
+
+    def setUp(self):
+        super().setUp()
+        self.sent = []
+
+        def fake_send(text, state=None, fix=False, title=None):
+            self.sent.append(text)
+            self.p._busy = True
+            return True
+        self.patch(self.p, "_send_claude", fake_send)
+
+    def test_restyle_keeps_the_draft(self):
+        self.p._busy = False
+        self.p.input.setPlainText(self.DRAFT)
+        style_ui.restyle_turn(self.p, S.from_preset("retro"), S.from_preset("bubbly"))
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(self.sent[0].startswith("Restyle:"), self.sent)
+        self.assertNotIn(self.DRAFT, self.sent[0])
+        self.assertTrue(self.p._last_text.startswith("Restyle:"))
+        self.assertEqual(self.p.input.toPlainText(), self.DRAFT)
+        self.assertFalse([b for b in self.bubbles() if self.DRAFT in b])
+
+    def test_empty_composer_stays_empty(self):
+        self.p._busy = False
+        self.p.input.setPlainText("")
+        self.assertTrue(self.p.ask("Restyle: a to b"))
+        self.assertEqual(self.p.input.toPlainText(), "")
+
+    def test_with_the_data_notice_the_hook_text_goes_on_continue(self):
+        self.p._busy = False
+        self.p._privacy_ok = False
+        self.patch(cfgmod, "privacy_acknowledged", lambda: False)
+        self.patch(cfgmod, "acknowledge_privacy", lambda: True)
+        self.p.input.setPlainText(self.DRAFT)
+        self.assertFalse(self.p.ask("Restyle: a to b"))
+        self.assertEqual(self.sent, [])
+        self.assertEqual(self.p.input.toPlainText(), self.DRAFT)
+        self.p._on_privacy_ok()
+        self.assertEqual(self.sent, ["Restyle: a to b"])
+        self.assertEqual(self.p.input.toPlainText(), self.DRAFT)
+
+    def test_sabotage_the_old_hook_loses_the_draft(self):
+        p = self.p
+
+        def old_ask(text):
+            p.input.setPlainText(text)
+            p._on_send()
+            return bool(p._busy)
+        self.patch(p, "ask", old_ask)
+        p._busy = False
+        p.input.setPlainText(self.DRAFT)
+        style_ui.restyle_turn(p, S.from_preset("retro"), S.from_preset("bubbly"))
+        self.assertEqual(p.input.toPlainText(), "")
+
+
 if __name__ == "__main__":
     unittest.main()

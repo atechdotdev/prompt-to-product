@@ -52,9 +52,11 @@ from acadagent import ui_slots  # noqa: E402
 from acadagent import panel as P  # noqa: E402
 from acadagent import build  # noqa: E402
 
-PRIVACY = ("The style you pick, the text you ask for on the front, and any mood "
-           "pictures you add are sent to the AI engine with your request, like "
-           "the rest of the chat.")
+# final review (caption-omits-for-note): "who it is for" and the person's
+# words are sent too, and the data notice says so in the same words
+PRIVACY = ("The style you pick, the text you ask for on the front, who it is "
+           "for, your own words about it and any mood pictures you add are sent "
+           "to the AI engine with your request, like the rest of the chat.")
 
 
 def _read(path):
@@ -248,6 +250,9 @@ class Widgets(Base):
         bar.refresh()
         self.assertEqual(bar.summary.text(), "Agent's choice")
         self.assertTrue(bar.swatches.isHidden())
+        # final review (style-words-unexplained): the bar says what it is
+        self.assertEqual(bar.label.text(), "Style:")
+        self.assertTrue(bar.label.isVisibleTo(bar))
         # the shown chat wins over _cur; a shown chat without a state hides it
         panel._shown_key = "other"
         bar.refresh()
@@ -422,6 +427,11 @@ class HomeChoice(Base):
         presets = [k for k in chips.chips() if k.startswith("preset_")]
         self.assertEqual(presets, ["preset_toy", "preset_deco", "preset_bubbly",
                                    "preset_retro"])
+        # final review (style-words-unexplained): the two word chips explain
+        self.assertEqual(chips.chips()["agent"].toolTip(),
+                         "The agent picks a look that suits the product.")
+        self.assertEqual(chips.chips()["surprise"].toolTip(),
+                         "Pick one of the looks at random.")
 
     def test_explicit_agents_choice_then_reset(self):
         self.set_taste()
@@ -517,7 +527,7 @@ class Changes(Base):
         out, panel, ws = self.palette_change_problems()
         self.assertEqual(out, [])
         notice = panel.kinds("notice")[0]
-        self.assertEqual(notice[2], "Rebuilding with the new colours. No agent turn. "
+        self.assertEqual(notice[2], "Rebuilding with the new colours. The agent is not asked. "
                                     "Undo puts the old ones back.")
 
     def test_sabotage_palette_routed_to_the_turn_fails(self):
@@ -683,7 +693,7 @@ class Sheet(Base):
             "same": ("Done", "Done"),
             "palette": ("Use this style", "Use these colours (free)"),
             "clear": ("Use Agent's choice", "Use Agent's choice (free)"),
-            "form": ("Use this style", "Use this style (uses one agent turn)")})
+            "form": ("Use this style", "Use this style (one more agent reply)")})
 
     def test_action_waits_while_the_agent_works(self):
         ws = self.ws()

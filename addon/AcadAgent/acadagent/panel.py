@@ -2575,15 +2575,26 @@ class AgentPanel(QtWidgets.QWidget):
                 self._fit_welcome()
         if not connected:
             self._offline = self._offline_notice()
-            if self._not_installed() and self._empty is not None and \
+            if self._cli_engine() and self._empty is not None and \
                     not self._has_messages:
                 # R1570: with the engine not installed nothing can be
                 # sent, so the notice comes first and the Welcome's
                 # "Try asking" examples go (_fit_welcome); its heading and
-                # New / Open pills stay below the notice.
+                # New / Open pills stay below the notice. Final review: the
+                # same for the sign-in notice, whose buttons sat half
+                # hidden behind the composer at 1280x720 below the Welcome.
                 self.stream.removeWidget(self._offline)
                 self.stream.insertWidget(0, self._offline)
             self._fit_welcome()
+
+    @staticmethod
+    def _cli_engine():
+        """True when the chat runs a CLI engine (its offline notice is the
+        install or the sign-in notice, never the HTTP backend's)."""
+        try:
+            return bool(engine.is_cli())
+        except Exception:                              # noqa: BLE001
+            return False
 
     def _not_installed(self):
         """True while the chat's CLI engine is not installed (the offline
@@ -3533,9 +3544,14 @@ class AgentPanel(QtWidgets.QWidget):
         if not cfgmod.acknowledge_privacy():
             _log("could not persist the data-notice acknowledgement")
         self._dismiss_privacy()
+        pending, self._pending_ask = getattr(self, "_pending_ask", None), None
+        if pending:
+            self.ask(pending)       # a hook's turn; the draft stays typed
+            return
         self._on_send()
 
     def _on_privacy_later(self):
+        self._pending_ask = None
         self._dismiss_privacy()
 
     def _dismiss_privacy(self):
@@ -4560,9 +4576,21 @@ class AgentPanel(QtWidgets.QWidget):
             self._flash_hint(
                 "Still working on the previous message. Press stop to interrupt.")
             return False
+        # The person may be typing in the composer (the style bar sits right
+        # above it): their draft is put back after the hook's text went out
+        # (final review: a Restyle turn threw the draft away).
+        draft = self.input.toPlainText()
         self.input.setPlainText(text)
         self._on_send()
-        return bool(self._busy)
+        started = bool(self._busy)
+        if draft.strip() and draft.strip() != text:
+            if not started and getattr(self, "_privacy_notice", None) is not None:
+                # the data notice is up: the hook's text goes on Continue,
+                # the draft stays in the box
+                self._pending_ask = text
+            self.input.setPlainText(draft)
+            self.input.moveCursor(QtGui.QTextCursor.End)
+        return started
 
     # ------------------------------------------- R500: agent integration
     def focus_composer(self):

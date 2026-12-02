@@ -390,8 +390,12 @@ class Switches(_Server):
     def test_offscreen_off_unless_forced(self):
         cfg = {"update_check": True}
         self.assertFalse(updates.enabled(cfg, {"QT_QPA_PLATFORM": "offscreen"}))
+        # the grab harness's form (final review: updates-offscreen-guard)
+        self.assertFalse(updates.enabled(cfg, {"QT_QPA_PLATFORM":
+                                               "offscreen:configfile=/tmp/x.conf"}))
         self.assertTrue(updates.enabled(cfg, {"QT_QPA_PLATFORM": "offscreen",
                                               "ATECH_UPDATE_CHECK": "1"}))
+        self.assertTrue(updates.enabled(cfg, {"QT_QPA_PLATFORM": "xcb"}))
         self.assertTrue(updates.enabled(cfg, {}))
         self.assertEqual(updates.url({}), updates.LATEST_URL)
         self.assertEqual(updates.LATEST_URL,

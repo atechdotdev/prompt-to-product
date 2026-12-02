@@ -13,7 +13,7 @@ installer runs, no browser opens):
     -> sign in (fake login, the code typed into the window)
     -> design sandbox (whatever this computer has: Next or Skip)
     -> your style (the REAL style_ui.TastePicker, a temp taste file)
-    -> updates (ticked) -> Done
+    -> updates (unticked at first; the person ticks it) -> Done
     then setup.finished and update_check are true, Home shows no "Finish
     setup", the chat shows no missing or sign-in notice, and the doctor
     (same HOME) exits 0.
@@ -144,10 +144,11 @@ class FreshUser(tw.Wiring):
         pid = style_ui._S().PRESET_IDS[0]
         picker.tiles[pid].click()
         d.btn_next.click()
-        # 5. updates: ticked
+        # 5. updates: unticked until the person says yes; this one does
         self.assertEqual(d.current(), "updates")
         box = d.page["updates"].box
-        self.assertTrue(box.isChecked())
+        self.assertFalse(box.isChecked())
+        box.setChecked(True)
         d.btn_next.click()
         # 6. the summary, Done
         self.assertEqual(d.current(), "done")

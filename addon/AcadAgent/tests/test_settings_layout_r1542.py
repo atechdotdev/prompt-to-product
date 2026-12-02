@@ -231,6 +231,62 @@ class TestPages(Base):
         ns["_on_save"](d)
         self.assertIsNone(cfgmod.load().get("update_check"))  # the check would fail
 
+    # ---- final review: settings-save-reverts-setup
+    def test_save_keeps_what_the_setup_window_set_meanwhile(self):
+        """The setup window, opened from this dialog, picks an engine and a
+        program; Save on the dialog (fields untouched) must not undo it."""
+        from acadagent import engine
+        with mock.patch.dict(os.environ, {"ATECH_DEV_ENGINES": "1"}):
+            cfgmod.update(engine="claude", claude_path="")
+            d = self.dialog()
+            engine.select("codex")                   # EnginePage.on_next
+            cfgmod.update(claude_path="/x/claude")   # EnginePage.choose
+            d._on_save()
+            cfg = cfgmod.load()
+            self.assertEqual(cfg.get("engine"), "codex")
+            self.assertEqual(cfg.get("claude_path"), "/x/claude")
+
+    def test_save_still_writes_what_was_changed_here(self):
+        from acadagent import engine
+        with mock.patch.dict(os.environ, {"ATECH_DEV_ENGINES": "1"}):
+            cfgmod.update(engine="claude", claude_path="")
+            d = self.dialog()
+            cfgmod.update(claude_path="/x/claude")   # written elsewhere
+            d.claude_path.setText("/typed/claude")   # then typed here
+            d.engine.setCurrentIndex(d.engine.findData("codex"))
+            d._on_save()
+            cfg = cfgmod.load()
+            self.assertEqual(cfg.get("claude_path"), "/typed/claude")
+            self.assertEqual(cfg.get("engine"), "codex")
+            self.assertEqual(engine.current(), "codex")
+
+    def test_setup_change_refreshes_untouched_engine_fields(self):
+        from acadagent import engine, setup_ui
+        with mock.patch.dict(os.environ, {"ATECH_DEV_ENGINES": "1"}):
+            cfgmod.update(engine="claude", claude_path="")
+            d = self.dialog()
+            engine.select("codex")
+            cfgmod.update(claude_path="/x/claude")
+            setup_ui.EVENTS.changed.emit("engine")
+            self.assertEqual(d.engine.currentData(), "codex")
+            self.assertEqual(d.claude_path.text(), "/x/claude")
+            d.reject()                               # disconnects
+            setup_ui.EVENTS.changed.emit("engine")   # no error after close
+
+    def test_sabotage_save_without_the_untouched_filter_reverts(self):
+        from acadagent import engine
+        src = inspect.getsource(cfgmod.SettingsDialog._on_save)
+        self.assertIn('getattr(self, "_shown", None)', src)
+        broken = src.replace('getattr(self, "_shown", None)', "None")
+        ns = dict(vars(cfgmod))
+        exec(compile("if True:\n" + broken, "sabotage", "exec"), ns)
+        with mock.patch.dict(os.environ, {"ATECH_DEV_ENGINES": "1"}):
+            cfgmod.update(engine="claude", claude_path="")
+            d = self.dialog()
+            engine.select("codex")
+            ns["_on_save"](d)
+            self.assertEqual(cfgmod.load().get("engine"), "claude")
+
     def test_fit_to_screen_is_honoured(self):
         with mock.patch.object(ui_screen, "_available",
                                lambda w: QtCore.QRect(0, 0, 1280, 680)):

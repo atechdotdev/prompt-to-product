@@ -268,8 +268,31 @@ class TestSignIn(_Base):
         self.assertIsNotNone(w)
         self.assertTrue([r for r in w.rows if not r.isHidden()],
                         "the sign-in notice must not hide the examples")
-        idx = [self.p.stream.indexOf(x) for x in (w, self.p._offline)]
-        self.assertLess(idx[0], idx[1], "the Welcome stays above")
+        # final review (signin-notice-cut): nothing can be sent while signed
+        # out, so the notice comes first, as for the install notice
+        idx = [self.p.stream.indexOf(x) for x in (self.p._offline, w)]
+        self.assertLess(idx[0], idx[1], "the notice is above the Welcome")
+
+    def test_sign_in_here_is_in_view_at_900x600(self):
+        """With the real 'Sign in here' action (setup registers it), every
+        notice button is in view, on Home and with no document. Before the
+        fix: Retry at 289 in a 273 px viewport."""
+        ui_slots.register_action("notice.signin", "t1570", "Sign in here",
+                                 lambda _n: None)
+        for home in (True, False):
+            self.show_at(PANEL_900x600)
+            self.signed_out()
+            self.p.set_home_shown(home)
+            self.p.new_chat()
+            self.settle(0.4)
+            n = self.p._offline
+            self.assertIs(self.first_item(), n, (home, "not the first item"))
+            vp = self.p.scroll.viewport()
+            self.assertEqual(self.p.scroll.verticalScrollBar().value(), 0)
+            for b in n.buttons:
+                bottom = b.mapTo(vp, QtCore.QPoint(0, b.height())).y()
+                self.assertLessEqual(bottom, vp.height(), (home, b.text(), bottom))
+        self.p.set_home_shown(False)
 
 
 # ---------------------------------------------------------------- sabotage

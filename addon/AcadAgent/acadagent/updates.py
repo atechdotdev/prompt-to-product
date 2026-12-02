@@ -126,7 +126,9 @@ def enabled(cfg=None, env=None):
     flag = env.get("ATECH_UPDATE_CHECK", "")
     if cfg.get("update_check") is not True or flag == "0":
         return False
-    if env.get("QT_QPA_PLATFORM") == "offscreen" and flag != "1":
+    # startswith, as every other offscreen guard: the UI grab harness and
+    # the GUI scenarios run "offscreen:configfile=..."
+    if (env.get("QT_QPA_PLATFORM") or "").startswith("offscreen") and flag != "1":
         return False
     return True
 

@@ -446,6 +446,27 @@ class TestSignin(Base):
         exe = claude_cli.find_claude()
         self.assertIn([exe, "auth", "login"], self.spy.started)
 
+    def test_3c_the_page_names_the_engine_not_the_app(self):
+        """Final review (two-sign-ins): the page said "Prompt2Product needs
+        you to sign in once" and the rail said "Sign in", while the main
+        window's "Sign in" is the Atech account."""
+        from acadagent import engine as eng
+        self.fake_claude()
+        d = self.open("signin")
+        pg = d.page["signin"]
+        pg.refresh()
+        title = find(pg, QtWidgets.QLabel, "SuTitle").text()
+        line = find(pg, QtWidgets.QLabel, "SuLine").text()
+        self.assertEqual(title, "Sign in to Claude Code")
+        self.assertIn("Claude Code needs you to sign in once", line)
+        self.assertNotIn("Prompt2Product", line)
+        self.assertEqual(setup_ui.STEP_NAMES["signin"], "AI engine sign-in")
+        with mock.patch.object(eng, "current", lambda: "codex"):
+            pg.refresh()
+            self.assertEqual(find(pg, QtWidgets.QLabel, "SuTitle").text(),
+                             "Sign in to Codex")
+            self.assertIn("Codex needs you", find(pg, QtWidgets.QLabel, "SuLine").text())
+
     def test_3b_console_sign_in_adds_the_flag(self):
         self.assertEqual(setup_ui.login_argv("claude", "/x/claude", console=True)[-1],
                          "--console")
@@ -592,16 +613,27 @@ class TestSteps(Base):
     def test_7_updates_page(self):
         d = self.open("updates")
         box = find(d.page["updates"], QtWidgets.QCheckBox, "SuUpdates")
-        self.assertTrue(box.isChecked())
+        # off until the person says yes: a fresh profile starts unticked
+        self.assertFalse(box.isChecked())
+        self.assertIn("off unless you tick the box", d.page["updates"].line.text())
         d.btn_skip.click()
         self.assertNotIn("update_check", self.settings_json())
         d.go("updates")
+        d.btn_next.click()                      # Next alone: still off
+        self.assertIs(self.settings_json().get("update_check"), False)
+        d.go("updates")
+        box.setChecked(True)
         d.btn_next.click()
         self.assertIs(self.settings_json().get("update_check"), True)
         d.go("updates")
         box.setChecked(False)
         d.btn_next.click()
         self.assertIs(self.settings_json().get("update_check"), False)
+
+    def test_7b_updates_page_shows_a_stored_yes(self):
+        self.settings.update(update_check=True)
+        d = self.open("updates")
+        self.assertTrue(find(d.page["updates"], QtWidgets.QCheckBox, "SuUpdates").isChecked())
 
     def test_8_style_page_with_the_picker(self):
         d = self.open("style")
@@ -742,6 +774,22 @@ class TestWording(unittest.TestCase):
             src = fh.read()
         if setup_ui.INSTALL_MODE == "embedded":   # only with the gate's numbers
             self.assertIn("MEASURED", src.split("INSTALL_MODE =")[0][-700:])
+
+    def test_summary_row_says_inside_the_app_not_image(self):
+        """Final review (image-placeholder): the Summary showed
+        "at <image>/usr/bin/freecadcmd"; the report keeps <image>."""
+        with mock.patch.dict(os.environ, {"APPDIR": "/tmp/.mount_Prompt2Xyz"}):
+            detail = setup_check.tilde("FreeCAD's command-line program, at "
+                                       "/tmp/.mount_Prompt2Xyz/usr/bin/freecadcmd.")
+        self.assertIn("<image>", detail)                  # what the report says
+        row = setup_ui.StatusRow()
+        self.addCleanup(row.deleteLater)
+        row.set_check(setup_check._check("freecadcmd", setup_check.PASS, detail))
+        self.assertEqual(row.detail.text(),
+                         "FreeCAD's command-line program, inside the app.")
+        self.assertNotIn("<image>", row.detail.text())
+        row.set(setup_check.PASS, "Ready", "at ~/bin/claude")   # others untouched
+        self.assertEqual(row.detail.text(), "at ~/bin/claude")
 
     def test_names_are_the_feature_name(self):
         self.assertEqual(setup_ui.TITLE, "Set up Prompt2Product")

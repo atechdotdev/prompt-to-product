@@ -50,7 +50,7 @@ import test_chat_robustness as tcr  # noqa: E402  (sets HOME, Qt, settings)
 import test_ws_chat_panel as twp  # noqa: E402
 import test_ws_chat_round5 as tr5  # noqa: E402
 
-from PySide6 import QtWidgets  # noqa: E402
+from PySide6 import QtCore, QtWidgets  # noqa: E402
 
 from acadagent import build, capture, claude_cli, panel  # noqa: E402
 from acadagent import settings as cfgmod  # noqa: E402
@@ -605,9 +605,13 @@ class TestR503Settings(tcr.Base):
         self.addCleanup(os.environ.pop, "ATECH_AGENT_EFFORT", None)
         cfgmod.update(agent_quality="quality", agent_effort="")
         self.assertEqual(claude_cli.agent_settings()["effort"], "high")
-        label = self.dialog().agent_effort.itemText(0)
-        self.assertIn("quality: high", label)
-        self.assertIn("fast:", label)
+        box = self.dialog().agent_effort
+        # final review (effort-truncated): a short entry, the detail in its tip
+        self.assertEqual(box.itemText(0), "Mode default")
+        tip = box.itemData(0, QtCore.Qt.ToolTipRole)
+        self.assertIn("quality mode uses high", tip)
+        self.assertIn("fast mode uses", tip)
+        self.assertIn("quality mode uses high", box.toolTip())
         # the user's own effort wins; fast mode forces none
         cfgmod.update(agent_effort="low")
         self.assertEqual(claude_cli.agent_settings()["effort"], "low")

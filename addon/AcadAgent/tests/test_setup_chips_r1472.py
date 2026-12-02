@@ -476,8 +476,9 @@ class TestSettingsRows(Base):
     def test_6b_setup_rows(self):
         w = setup_chips.settings_setup_rows(self.top)
         self.assertEqual(w.objectName(), "SuSettingsSetup")
-        self.assertEqual(w.findChild(QtWidgets.QLabel, "SuCaption").text(),
-                         "Changes here apply right away.")
+        # final review (settings-apply-caption): these rows are buttons; the
+        # caption sat on top of the engine form that Save writes
+        self.assertIsNone(w.findChild(QtWidgets.QLabel, "SuCaption"))
         self.assertEqual(w.findChild(QtWidgets.QPushButton, "SuOpenSetup").text(),
                          "Set up Prompt2Product…")
         self.assertFalse(w.findChild(QtWidgets.QPushButton,

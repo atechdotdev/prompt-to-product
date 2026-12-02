@@ -777,6 +777,11 @@ class TestPrivacyPerEngine(_Cfg):
         self.assertIn("~/.codex", body)
         self.assertNotIn("Anthropic", body)
         self.assertIn("does not stop the agent reading", body)
+        # final review (notice-not-updated): the style data goes here too
+        for needle in ("the style you chose", "the text you want on the front",
+                       "who it is for", "your own words", "mood pictures"):
+            self.assertIn(needle, body)
+        self.assertNotIn("Agent Settings", body)
         self.assertTrue(settings.acknowledge_privacy())
         self.assertTrue(settings.privacy_acknowledged())
         engine.select("cursor")
