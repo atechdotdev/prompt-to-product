@@ -1,51 +1,77 @@
 # Board and module GLBs
 
 The real Atech models with their materials (black shells, PCBs, gold pins,
-clear lids, emissive LEDs, the lit screen), as studio.atech.dev shows them.
-`acadagent/board_look.py` draws them in the 3D view, shifted onto the
-library STLs by the offsets there. The STLs remain what every fit check
-measures.
+clear lids, the white 14-port board), the same release studio.atech.dev
+draws. `acadagent/board_look.py` draws them in the 3D view, shifted onto the
+library STLs by the offsets there, and at rest as studio shows them: blank
+displays, the knob's lit sector not drawn, unlit white grid LEDs. The STLs
+remain what every fit check measures.
 
-## Modules (from the atech-module-simready dataset)
+## Board, USB-C and the modules with Atech CAD: renders release v1.15
 
-Every module except `usb-c.glb` comes from the
+`frame-2.glb` (14-port board), `usb-c.glb`, and button, led-grid,
+temp-sensor, orientation-sensor, distance-sensor, dc-motor, screen, speaker,
+knob, microphone, big-screen and camera are the files of
+[`atechdotdev/atech-module-renders` release v1.15](https://github.com/atechdotdev/atech-module-renders/releases/tag/v1.15)
+(asset `atech_module_glb.zip`, sha256
+19cc1b36a9df7e6647ae14bec06a36d29724bea8f9cdd99c5643419372c5a8d3, folder
+`atech_3d_pkg/glb_plain/`), copied unchanged by
+`projects/vendor_renders.py`. `RELEASE.json` records the tag, the zip's
+sha256 and each file's sha256, size and triangle count;
+`python3 projects/vendor_renders.py --check` compares the files here with it.
+
+Studio serves the same release (its `backend/p2p/assets/hw/models.json`
+records the same zip sha256) in the `glb_meshopt` variant. `glb_plain` is the
+same geometry and materials without meshopt compression, which
+`board_look.py` does not decode.
+
+One release, whole: never one model from one tag and another from the next.
+To take a newer tag, set `TAG` and `ASSET_SHA256` in the script, compare the
+new files' bounding boxes and `atech_ports.measure_board()` with the old
+ones, and run it.
+
+Changed against the files here before (v1.7, and v1.5 for the board and
+USB-C), MEASURED 2026-12-02:
+
+- Every bounding box is equal to 0.01 mm, and `measure_board()` gives the
+  same 14 ports and the same GLB-to-STL offset. No fit geometry changed.
+- The 14-port board's top is white inside its black frame, with black port
+  numbers (it was near-black). The dc-motor's shaft is steel (it shared the
+  pins' gold).
+- The displays carry twelve flipbook frames (`screen_f0`…`screen_f11`), the
+  grid LEDs one material each (`led_0`…`led_8`, shipped lit in colours), the
+  knob a lit ring sector (`ring_lit`). `board_look.py` draws all of these at
+  rest.
+- Normals and animations were corrected or added in several models; neither
+  is read here.
+
+Not taken from the release: `micro-sd` (its header cannot be measured;
+`NOT_IMPORTED` in `projects/import_simready.py` says why),
+`motherboard-10port` (this app builds on the 14-port board) and `co2-sensor`
+(see below).
+
+## Derived modules (from the atech-module-simready dataset)
+
+pir, scd40-air-quality, robot-arm, stepper-motor, soil-sensor, load-cell and
+power-jack: Atech had no CAD of these modules when they were imported. The
 [atech-module-simready](https://huggingface.co/datasets/atechdev/atech-module-simready)
 dataset (Atech, CC BY 4.0), revision
-`0ba167be220e32f61f1fdcada519a65fc7e366e0`, through
-`projects/import_simready.py`. `models/SIMREADY.json` records, per module,
-the dataset asset, its visual source, and the sha256 of the STL and GLB
-written here.
+`0ba167be220e32f61f1fdcada519a65fc7e366e0`, builds each from an Atech module
+shell (button, temp-sensor or screen) plus placeholder parts, and
+`projects/import_simready.py` wrote these GLBs from the dataset's own meshes:
+plain float32 with no quantization, the shell's materials taken from its GLB
+by name, and the MJCF colours for the placeholder parts. They are not Atech
+CAD of these modules, and `presets.yaml` says so (`derived`).
+`models/SIMREADY.json` records, per module, the dataset asset, its visual
+source, and the sha256 of the STL and GLB here.
 
-- **Atech CAD** (button, led-grid, temp-sensor, orientation-sensor,
-  distance-sensor, dc-motor, screen, speaker, knob, microphone): the dataset
-  is built from release v1.7 of `atechdotdev/atech-module-renders`
-  (`atech_module_glb.zip`, sha256
-  5a6c1de589ec9be4211e997dec2cef61928203f382eba685dd00e4973bcd8c62, folder
-  `atech_3d_pkg/glb_plain/`). These GLBs are that release's files, copied
-  unchanged after checking each one's sha256 against the one the dataset
-  records as its visual source. Compared with v1.5, only `knob.glb` (it now
-  has pins, so the knob can be seated) and `screen.glb` (blank display)
-  changed.
-- **Atech CAD, added 2026-10-28** (big-screen, camera): the same release's
-  files, each checked against the sha256 the dataset records as its visual
-  source. The SDK has no driver for them yet. `micro-sd.glb` is in the
-  release and the dataset but not here: its header cannot be measured
-  (`NOT_IMPORTED` in the import script says why).
-- **Derived** (pir, scd40-air-quality, robot-arm, stepper-motor,
-  soil-sensor, load-cell, power-jack): Atech has no CAD of these modules.
-  The dataset builds each from an Atech module shell (button, temp-sensor
-  or screen) plus placeholder parts, and the import writes
-  these GLBs from the dataset's own meshes. They use plain float32 with no
-  quantization, the shell's materials taken from its GLB by name, and the
-  MJCF colours for the placeholder parts. They are not Atech CAD of these
-  modules, and `presets.yaml` says so (`derived`).
+**The CO2 sensor differs from studio.** Release v1.15 has Atech's own CAD of
+it (`co2-sensor.glb`, 19.5 x 10.44 x 19.72 mm), and studio draws that. Here
+`scd40_air_quality` is still the derived model (19.5 x 10.64 x 19.5 mm):
+taking the real one means a new STL, a measured header and a new fit check
+of every design that uses the module.
 
-## Board and USB-C
-
-`frame-2.glb` (14-port board) and `usb-c.glb` are from release v1.5 of
-`atechdotdev/atech-module-renders` (asset `atech_module_glb.zip`, sha256
-4a3112ef2da51cec3b1c85adec407db8912563198524f372dd1cde6cef080e81). Both are
-byte-identical in v1.7. The dataset has no USB-C module.
+## Frame
 
 Units: metres, +y up, footprint centre at the origin, the outer
 (board-edge) face toward -z.

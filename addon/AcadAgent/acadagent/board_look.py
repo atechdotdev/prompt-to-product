@@ -1,7 +1,8 @@
 """board_look - the Atech board and modules in the 3D view as studio.atech.dev
-draws them: the real models (atech-module-renders GLBs) with their own
-materials - black shells, navy PCBs, gold pins, clear lids, lit LEDs, the
-"Atech" screen - instead of single-colour STL blocks.
+draws them: the real models (atech-module-renders GLBs, the release studio
+serves) with their own materials - black shells, navy PCBs, gold pins, clear
+lids, the white board - instead of single-colour STL blocks, and AT REST as
+studio shows them: blank displays and unlit grid LEDs (REST_* below).
 
 DISPLAY ONLY. Every board and module object keeps its STL mesh: check(),
 the fit tests, export and the agent all measure that mesh, exactly as
@@ -27,9 +28,12 @@ port + 0.15, y = -2.54, z = 10.0; a table entry that breaks it is a red
 flag (tests/test_board_look.py).
   * Every module but usbc comes from the atech-module-simready dataset
     (models/SIMREADY.json): projects/import_simready.py writes its STL from
-    the dataset's meshes WITH this rule, and its GLB is the renders v1.7
-    file the dataset was built from (sha256 checked), so GLB and STL are
-    the same triangles and the rule holds exactly - except dc_motor and
+    the dataset's meshes WITH this rule. The dataset was built from renders
+    v1.7; the GLB drawn is the same model in renders v1.15, the release
+    studio serves (projects/vendor_renders.py, models/glb/RELEASE.json).
+    Between the two only materials, normals and animations changed
+    (MEASURED 2026-12-02: every bounding box equal to 0.01 mm), so GLB and
+    STL are the same shape and the rule holds - except dc_motor and
     speaker, whose STLs keep their old library frame (LIBRARY_FRAME there:
     scripts and saved projects place them by it); the speaker's STL frame
     differs in y (its body hangs below the board plane).
@@ -38,8 +42,9 @@ flag (tests/test_board_look.py).
     exists) have no renders GLB; the import writes one from the same
     dataset meshes. power_jack plugs into one port but its housing is two
     cells long, footprint centred like the screen's: the two-cell rule.
-  * usbc is not in the dataset: its STL and GLB are still the v1.5 pair,
-    MEASURED 2026-10-20 (median nearest-vertex 0.03-0.12 mm), z = 9.875.
+  * usbc is not in the dataset: its STL is the v1.5 one, MEASURED
+    2026-10-20 against the v1.5 GLB (median nearest-vertex 0.03-0.12 mm),
+    z = 9.875; the v1.15 GLB drawn now has the same bounding box.
 The board's offset is the one atech_ports measures from the same GLB
 (measure_board()["offset_glb_to_stl"]), so board and housings agree.
 
@@ -53,6 +58,7 @@ Setting: BaseApp/Preferences/Mod/AcadAgent/StudioLook (default on).
 """
 import json
 import os
+import re
 import struct
 
 import numpy as np
@@ -76,7 +82,7 @@ SLUG = {
     "robot_arm": "robot-arm", "stepper_motor": "stepper-motor",
     "soil_sensor": "soil-sensor", "load_cell": "load-cell",
     "power_jack": "power-jack",
-    # Atech CAD (renders v1.7), added with dataset 0ba167be
+    # Atech CAD, added with dataset 0ba167be
     "big_screen": "big-screen", "camera": "camera",
 }
 #: GLB frame -> STL frame, mm (see the module docstring). The board's comes
@@ -95,6 +101,20 @@ OFFSETS_MM = {
 #: Board materials not drawn: under the central cover, invisible from
 #: outside (atech_ports.HIDDEN_MATERIALS, measured by ray casting there).
 BOARD_HIDDEN = ("grey", "satin")
+
+#: AT REST. The release ships parts lit and moving (the website's "in action"
+#: look); studio shows them at rest and lights a part only while its emulator
+#: drives it (studio's frontend/src/lib/viewer/meshload.js, atRest). The same
+#: rules here, since nothing in this app drives them:
+#:   * the display's flipbook frames screen_f1..f11 and the knob's lit ring
+#:     sector (node ring_lit) are not drawn;
+#:   * frame screen_f0 stays, blanked to an unlit black panel (without it the
+#:     glossy panel beneath would show);
+#:   * the grid LEDs led_0..led_8 are unlit white packages.
+#: The knob's ring LEDs (material led_ring) stay as authored.
+REST_HIDDEN_NODE = re.compile(r"^(screen_f(?!0$)\d+|ring_lit)$")
+REST_BLANK_MATERIAL = "screen_f0"
+REST_UNLIT_MATERIAL = re.compile(r"^led_[0-8]$")
 
 _CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16,
        5125: np.uint32, 5126: np.float32}
@@ -128,7 +148,9 @@ def glb_path(module, base=None):
 def read_glb(path):
     """The GLB as drawing data: {"materials": [glTF material dicts],
     "images": {index: bytes}, "prims": [(material index, positions (n,3)
-    float mm in the GLB frame, triangles (m,3) int, uv (n,2) or None)]}.
+    float mm in the GLB frame, triangles (m,3) int, uv (n,2) or None)],
+    "paths": [the node names from the scene root down to the primitive's
+    node, one tuple per primitive]}.
     Supports what the renders use: KHR_mesh_quantization (normalized
     integer attributes) and node transforms; anything else that is
     REQUIRED is refused."""
@@ -184,11 +206,12 @@ def read_glb(path):
         M[:3, 3] = n.get("translation", [0, 0, 0])
         return M
 
-    prims = []
+    prims, paths = [], []
 
-    def walk(ni, parent):
+    def walk(ni, parent, path=()):
         n = js["nodes"][ni]
         M = parent @ node_mat(n)
+        path = path + (n.get("name") or "",)
         if "mesh" in n:
             for pr in js["meshes"][n["mesh"]]["primitives"]:
                 if pr.get("mode", 4) != 4:
@@ -200,8 +223,9 @@ def read_glb(path):
                        if "indices" in pr else np.arange(len(pos)))
                 uv = acc(at["TEXCOORD_0"]) if "TEXCOORD_0" in at else None
                 prims.append((pr.get("material", -1), pos, idx.reshape(-1, 3), uv))
+                paths.append(path)
         for c in n.get("children", []):
-            walk(c, M)
+            walk(c, M, path)
 
     scene = js["scenes"][js.get("scene", 0)]
     for ni in scene["nodes"]:
@@ -211,7 +235,7 @@ def read_glb(path):
         if "bufferView" in im:
             images[i] = view(im["bufferView"])[0]
     return {"materials": js.get("materials") or [], "images": images,
-            "textures": js.get("textures") or [], "prims": prims}
+            "textures": js.get("textures") or [], "prims": prims, "paths": paths}
 
 
 # ------------------------------------------------------------------ colour
@@ -266,6 +290,35 @@ def coin_material(m):
             "transparency": transparency, "texture": None, "uv_transform": None}
 
 
+def rest_material(m):
+    """glTF material `m` as the part looks at rest (see REST_*): the blanked
+    display and the unlit grid LEDs get a changed copy, every other
+    material is returned as it is."""
+    name = m.get("name") or ""
+    blank = name == REST_BLANK_MATERIAL
+    if not blank and not REST_UNLIT_MATERIAL.match(name):
+        return m
+    out = {k: v for k, v in m.items() if k not in ("emissiveTexture", "emissiveFactor")}
+    pb = dict(out.get("pbrMetallicRoughness") or {})
+    alpha = (pb.get("baseColorFactor") or [1, 1, 1, 1])[3:4] or [1.0]
+    pb["baseColorFactor"] = ([0.0, 0.0, 0.0] if blank else [1.0, 1.0, 1.0]) + list(alpha)
+    if blank:
+        pb.pop("baseColorTexture", None)
+    out["pbrMetallicRoughness"] = pb
+    ext = {k: v for k, v in (out.get("extensions") or {}).items()
+           if k != "KHR_materials_emissive_strength"}
+    if ext:
+        out["extensions"] = ext
+    else:
+        out.pop("extensions", None)
+    return out
+
+
+def rest_hidden(path):
+    """True when a node on `path` (root .. node) is not drawn at rest."""
+    return any(REST_HIDDEN_NODE.match(n or "") for n in path)
+
+
 # ------------------------------------------------------------------ scene
 # NOTHING Coin is shared or cached. Only the decoded drawing data is cached
 # (_DATA: plain lists and the texture's PNG bytes); every object gets its
@@ -290,13 +343,16 @@ def prepare(data, offset, hidden=()):
     """`data` (read_glb) as plain drawing data, no Coin: {"offset": (x, y,
     z), "parts": [{"look": coin_material, "points": [[x, y, z], ...],
     "index": [i, j, k, -1, ...], "uv": [[u, v], ...] or None, "png": bytes
-    or None}]}. This is what is cached; scenes are built from it."""
+    or None}]}. This is what is cached; scenes are built from it. Parts
+    are drawn AT REST (REST_*), as studio draws them."""
     parts = []
     mats = data["materials"]
-    for mi, pos, tri, uv in data["prims"]:
+    paths = data.get("paths") or [()] * len(data["prims"])
+    for (mi, pos, tri, uv), path in zip(data["prims"], paths):
         m = mats[mi] if 0 <= mi < len(mats) else {}
-        if m.get("name") in hidden:
+        if m.get("name") in hidden or rest_hidden(path):
             continue
+        m = rest_material(m)
         tri = _clean(pos, tri)
         if not len(tri):
             continue

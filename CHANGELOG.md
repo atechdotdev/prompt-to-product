@@ -7,6 +7,30 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### The board and modules look as they do in studio (R1609)
+
+- **The same models as studio.atech.dev.** The 14-port board, the USB-C
+  module and the twelve modules with Atech CAD are now the files of renders
+  release v1.15, the release studio draws (they were v1.7, and v1.5 for the
+  board and USB-C). The board's top is white inside its black frame, with
+  black port numbers; the motor's shaft is steel.
+- **Parts are shown at rest, as in studio.** Displays are blank, the grid
+  LEDs are unlit white, and the knob's lit ring sector is not drawn. The
+  release ships these lit and moving for the website; studio lights a part
+  only while its emulator drives it, and nothing drives them here.
+- **Nothing a fit check measures changed.** Every model's bounding box is
+  equal to 0.01 mm and the board's 14 ports are measured at the same places.
+  The STLs are untouched.
+- `projects/vendor_renders.py` takes one release whole and records each
+  file's sha256 in `models/glb/RELEASE.json`; `--check` compares the files
+  with it. Before and after, as the app colours the parts (an offline
+  preview, not a picture of the app):
+  [`docs/screenshots/models/renders_v115_before_after.png`](docs/screenshots/models/renders_v115_before_after.png).
+- Not the same as studio yet: the **CO2 sensor**. Studio draws Atech's own
+  CAD of it; here it is still the stand-in built from a button shell,
+  because taking the real one changes the mesh the fit checks measure.
+  The micro-SD module and the 10-port board are not in this app.
+
 ### A style for every project (R1401-R1408)
 
 Designs came out looking alike: a cream or graphite rounded box, coral

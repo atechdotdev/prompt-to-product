@@ -338,6 +338,9 @@ for g in "$ARTIFACTS"/models/glb/*.glb; do
 done
 [[ -f "$ARTIFACTS/models/glb/SOURCE.md" ]] \
   && install -m 0644 "$ARTIFACTS/models/glb/SOURCE.md" "$AA/data/models/glb/SOURCE.md"
+# which renders release the GLBs are (projects/vendor_renders.py)
+[[ -f "$ARTIFACTS/models/glb/RELEASE.json" ]] \
+  && install -m 0644 "$ARTIFACTS/models/glb/RELEASE.json" "$AA/data/models/glb/RELEASE.json"
 install -m 0644 "$ASSEMBLY_MD" "$AA/docs/ATECH_ASSEMBLY.md"
 # Every mesh presets.yaml names must be present — a module the library lists
 # but cannot load is the failure the Modules page shows as a broken card.
