@@ -81,6 +81,9 @@ class _Ws(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.ws, True)
         self._saved = []
         self.addCleanup(self._restore)
+        # the helpers' refusals another test module left in this process
+        # (./check clears them before each run)
+        self.patch(S, "REFUSED", [])
 
     def _restore(self):
         for obj, name, val in reversed(self._saved):
@@ -185,6 +188,50 @@ class CheckWiring(_Ws):
         # STYLE-2's anchor still holds: _style_facts directly before _scorecard
         self.assertEqual(names[names.index("_scorecard") - 1], "_style_facts")
 
+    def test_refusals_are_note_lines(self):
+        # review fix (silent-style-helper-failures): a refused S.surface /
+        # S.edges reaches ./check's output as a NOTE, never a failure
+        import types
+        look = types.ModuleType("atech_look")
+        look._REFUSED = [("skin_pattern", "offset, arc joins: Null shape - the input "
+                                          "was kept unchanged"),
+                         ("facet", "size 20.0 mm is outside 2-12 mm - the input was "
+                                   "kept unchanged")]
+        self.patch(S, "REFUSED", [("S.surface", "skin_pattern: offset, arc joins: Null "
+                                                "shape - pass core=")])
+        saved = sys.modules.get("atech_look")
+        sys.modules["atech_look"] = look
+        try:
+            r = self.res()
+            self.check._style_note(r)            # no style.json: the lines still come
+        finally:
+            if saved is None:
+                sys.modules.pop("atech_look", None)
+            else:
+                sys.modules["atech_look"] = saved
+        notes = [n for n in r["notes"] if n.startswith("style: ")]
+        self.assertEqual(notes, [
+            "style: S.surface did not do its job: skin_pattern: offset, arc joins: Null "
+            "shape - pass core=",
+            "style: facet did not do its job: size 20.0 mm is outside 2-12 mm - the "
+            "input was kept unchanged"])       # skin_pattern's own row is said once
+        self.assertEqual([x["helper"] for x in r["style_refused"]], ["S.surface", "facet"])
+        self.assertEqual(r["problems"], [])
+        self.assertEqual(r["warnings"], [])
+
+    def test_sabotage_without_the_refusal_lines_nothing_is_said(self):
+        self.patch(S, "REFUSED", [("S.edges", "chamfer_safe(r=2) failed")])
+        self.patch(self.check, "_style_refusals", lambda res: None)
+        r = self.res()
+        self.check._style_note(r)
+        self.assertFalse([n for n in r["notes"] if n.startswith("style: ")])
+
+    def test_refusals_cleared_before_each_run(self):
+        self.patch(S, "REFUSED", [("S.edges", "x")])
+        sys.modules["atech_style"] = S
+        self.check._reset_details()
+        self.assertEqual(S.REFUSED, [])
+
     def test_sabotage_without_the_hook_no_note(self):
         self.style()
         self.patch(self.check, "_style_note", lambda res: None)
@@ -222,11 +269,11 @@ class RealCheck(unittest.TestCase):
     """check.py on a tiny model.py: the NOTE lines it prints."""
 
     @staticmethod
-    def run_check(style, body='S.color("body")'):
+    def run_check(style, body='S.color("body")', model=None):
         ws = tempfile.mkdtemp(prefix="r1405-fc-")
         try:
             with open(os.path.join(ws, "model.py"), "w", encoding="utf-8") as fh:
-                fh.write(MODEL % body)
+                fh.write(model if model is not None else MODEL % body)
             if style is not None:
                 F.write_style(ws, style)
             env = dict(os.environ, ATECH_CHECK_SCRIPT=os.path.join(ws, "model.py"),
@@ -274,6 +321,56 @@ class RealCheck(unittest.TestCase):
         self.assertFalse([n for n in self.plain.get("notes", [])
                           if n.startswith("STYLE note")])
         self.assertNotIn("STYLE note", self.plain_out)
+
+
+#: the review's product: the style helpers as the prompt names them
+REVIEW_MODEL = u'''import Part
+import atech_cad as cad
+S = cad.style()
+body = S.edges(Part.makeBox(90, 60, 50, cad.V((-45, -30, 4))))
+body = S.surface(body)
+pts = [(x, y, 4) for x in (-33, 33) for y in (-20, 20)]
+%s
+body = cad.text(body, S.mark(), (0, -30, 35), (0, -1, 0), 8, depth=0.6, mode="deboss",
+                up=(0, 0, 1), font=S.font)
+o = doc.addObject("Part::Feature", "Body")
+o.Shape = body
+o.ViewObject.ShapeColor = S.color("secondary")
+'''
+FUSED = "body = S.feet(pts, h=4, d=10, body=body)"
+APART = '''for i, f in enumerate(S.feet(pts, h=4, d=10)):
+    p = doc.addObject("Part::Feature", "Foot_%d" % i)
+    p.Shape = f'''
+
+
+@unittest.skipIf(FC is None, "bundled freecadcmd not found")
+class RealCheckReview(unittest.TestCase):
+    """The review's fixes through the real check.py on a workshop product:
+    fused style feet pass, a refused S.surface and a wrong colour role are
+    NOTE lines, the edge verdict is right (sabotage: the feet as parts of
+    their own fail the joint gate)."""
+
+    @classmethod
+    def setUpClass(cls):
+        style = {"v": 1, "preset": "workshop"}
+        cls.fused, cls.fused_out = RealCheck.run_check(style, model=REVIEW_MODEL % FUSED)
+        cls.apart, _ = RealCheck.run_check(style, model=REVIEW_MODEL % APART)
+
+    def test_fused_feet_pass(self):
+        self.assertEqual(self.fused.get("problems"), [], self.fused_out[-3000:])
+        self.assertTrue(self.fused.get("ok"))
+
+    def test_refused_surface_and_wrong_role_are_notes(self):
+        out = self.fused_out
+        self.assertIn("NOTE style: S.surface did not do its job: skin_pattern:", out)
+        self.assertIn("NOTE   unknown colour role 'secondary': the body colour was used", out)
+        self.assertIn("NOTE   edges: chamfered, as the style asks", out)
+        for p in self.fused.get("problems", []) + self.fused.get("warnings", []):
+            self.assertNotIn("style", p.lower())
+
+    def test_sabotage_feet_apart_fail(self):
+        self.assertTrue([p for p in self.apart.get("problems", []) if "Foot_" in p],
+                        self.apart.get("problems"))
 
 
 # ------------------------------------------------------------------ brief

@@ -212,7 +212,8 @@ def workspace_style(workspace):
 
 def style_block(workspace, levels=False):
     """R1404: the {style} block of the system prompt (atech_style.
-    prompt_block, at most 900 characters), or "" for no style."""
+    prompt_block, at most atech_style.BLOCK_MAX characters), or "" for no
+    style."""
     S = _style_module()
     st = workspace_style(workspace)
     if S is None or st is None:
@@ -1643,7 +1644,7 @@ dimension.
 
 HELPERS: import atech_cad as cad
 Each raises CadError with the fix instead of returning a broken shape, and
-returns a SHAPE (never a tuple) unless its line says otherwise.
+returns a SHAPE unless its docstring says otherwise.
 {helpers}
 hole / counterbore / countersink: `at` is the centre ON the entry face,
 `axis` the drilling direction INTO the material ('-Z' from a top face).

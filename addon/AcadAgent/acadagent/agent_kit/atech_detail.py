@@ -2223,7 +2223,9 @@ def inlay(shape, outline, depth=None, flange=0.8):
 def foot(d, h, style='dome', at=(0, 0, 0)):
     """A rubber foot d across and h tall, its flat top at `at` pressed to the case bottom, hanging down (-Z); 'dome' has a rounded tread, 'cylinder' a small chamfer.
 
-    A separate body touching the case (colour it cad.color("rubber")).
+    Seat it >= 1 mm deep in a recess of the case, or fuse it in with
+    cad.fuse_one: a foot that only touches the case fails ./check's joint
+    gate (colour a separate one cad.color("rubber")).
     R1403, the style feet (each still hangs from `at`, with a flat tread):
     'bun' a squashed ball cut flat, 'cone' narrowing to 0.6 d, 'pad' a flat
     disc with a 0.4 mm chamfer, 'leg' tapering to 0.7 d (tilt it yourself

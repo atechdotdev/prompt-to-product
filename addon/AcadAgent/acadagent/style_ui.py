@@ -1767,14 +1767,15 @@ class StyleSheetDialog(QtWidgets.QDialog):
     def set_drawing(self, path):
         """Use the PNG at `path` as the motif ("My drawing")."""
         try:
-            dst = os.path.join(self.staging(), "my_drawing.png")
+            name = _S().DRAWING_FILE        # the one name the kit traces
+            dst = os.path.join(self.staging(), name)
             img = QtGui.QImage(path)
             if img.isNull() or not img.save(dst, "PNG"):
                 return False
         except OSError:
             return False
         per = self._d.setdefault("personal", {})
-        per["drawing"] = "my_drawing.png"
+        per["drawing"] = name
         per["motif"] = "drawing"
         return True
 

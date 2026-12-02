@@ -333,10 +333,11 @@ fit, port, print or ./check rule.
   splayed legs about a fifth of its height.
 - Form: rounded edges: S.edges(body), r = S.radius(size) (0.12 x the smallest
   size, at least 1.5 mm); a contrast band 8 mm tall at the split; flutes on
-  the band (S.surface); slot louvres in grilles; S.feet: splayed legs.
+  the band (S.surface); slot louvres in grilles; body = S.feet(pts,body=body):
+  splayed legs.
 - Colour: S = cad.style(); every ShapeColor = S.color(role): body #2F7F86,
   second #EFE6D2, accent #C8102E (touch points), trim chrome, lens smoked. Not
-  the seed's colours, materials or lettering.
+  the seed's colours.
 - Lettering: font=S.font, upper case; the front mark is S.mark("ATECH").
 - Details: about 18, each with a job.
 """
@@ -344,15 +345,16 @@ fit, port, print or ./check rule.
 SAMPLE_B = """\
 STYLE, the user's choice: it beats your taste and the seed's look, never a
 fit, port, print or ./check rule.
-- Character: cute, puffy, cheerful (Sweet and bubbly).
-- Form: rounded edges: S.edges(body), r = S.radius(size) (0.38 x the smallest
-  size, at least 2.5 mm); the split is a colour change; round holes in
-  grilles; S.feet: round bun feet.
+- Character: cute, puffy, cheerful (Sweet and bubbly); a big round head or top
+  over a smaller body, squat and wide.
+- Form: rounded edges: S.edges(body), r = S.radius(size); the split is a
+  colour change; round holes in grilles; body = S.feet(pts,body=body): round
+  bun feet.
 - Colour: S = cad.style(); every ShapeColor = S.color(role): body #F4A6B7,
   second #FFF3D6, accent #7FD1B9 (touch points), trim #B9A7E0, lens frosted.
-  Not the seed's colours, materials or lettering.
-- Lettering: font=S.font, lower case; the front mark is S.mark("ATECH"), the
-  owner's text "MIA".
+  Not the seed's colours.
+- Lettering: font=S.font, lower case; the front mark S.mark("ATECH") gives
+  "MIA".
 - It is for my daughter Mia: make it theirs.
 - Motif: cad.motif("star", size), inlaid, one hero detail.
 - Details: about 18, each with a job.
@@ -370,9 +372,11 @@ class TestBlock(Case):
     def test_sample_b_golden(self):
         t = S.prompt_block(F.STYLE_B)
         self.assertEqual(t, SAMPLE_B)
-        self.assertEqual(len(t), 882)          # 945 before the proportion went
+        # review fix: the numbers go first, the silhouette clause stays
+        self.assertEqual(len(t), 884)
+        self.assertIn(S.PRESETS["bubbly"]["proportion"], " ".join(t.split()))
         full = S._block(S.normalize(F.STYLE_B))
-        self.assertEqual(len(full), 945)
+        self.assertEqual(len(full), 928)
 
     def test_cap_table(self):
         worst = 0
@@ -385,14 +389,14 @@ class TestBlock(Case):
                     t = S.prompt_block(d, levels=levels)
                     worst = max(worst, len(t))
                     with self.subTest(pid=pid, levels=levels):
-                        self.assertLessEqual(len(t), 900)
+                        self.assertLessEqual(len(t), S.BLOCK_MAX)
                         self.assertIn("S.color(role)", t)
                         self.assertIn("STYLE, the user's choice", t)
                         if d is w:
                             self.assertIn('"' + "W" * 24 + '"', t)  # never dropped
                             self.assertIn('cad.motif("flower"', t)
                             self.assertIn("mood_3.jpg", t)
-        self.assertEqual(worst, 893)
+        self.assertEqual(worst, 893)                 # under the cap, S.BLOCK_MAX
 
     def test_sabotage_without_the_cap_it_is_over(self):
         self.assertGreater(len(S.prompt_block(F.style_worst("retro"), limit=10 ** 6)), 900)
@@ -712,7 +716,7 @@ class TestStudio(Case):
 
 
 # ---------------------------------------------------------- stdlib only
-STDLIB = {"colorsys", "datetime", "glob", "importlib", "json", "os", "random", "re",
+STDLIB = {"colorsys", "datetime", "glob", "importlib", "json", "math", "os", "random", "re",
           "textwrap"}
 
 
@@ -738,6 +742,107 @@ class TestStdlibOnly(Case):
         with open(p, "w", encoding="utf-8") as fh:
             fh.write("import json\n\ndef f():\n    from PySide6 import QtCore\n")
         self.assertIn("PySide6", imports_of(p) - STDLIB)
+
+
+# ------------------------------------------------------ review fixes
+class ReviewFixes(Case):
+    """The final review's style findings (each test fails on the code
+    before the fix)."""
+
+    PERSONAL = {"text": "MIA", "for": "my daughter Mia", "motif": "star"}
+
+    def test_silhouette_clause_stays_when_personalised(self):
+        # cap-drops-proportion-first: sample B dropped it in 7-8 of 8 presets
+        for pid in S.PRESET_IDS:
+            for d in (dict(F.STYLE_B, preset=pid),
+                      {"preset": pid, "personal": dict(self.PERSONAL),
+                       "mood": ["mood_1.jpg"], "note": "must survive drops"}):
+                for levels in (True, False):
+                    t = S.prompt_block(d, levels=levels)
+                    with self.subTest(pid=pid, levels=levels, note="note" in d):
+                        self.assertIn(S.PRESETS[pid]["proportion"], " ".join(t.split()))
+                        self.assertLessEqual(len(t), S.BLOCK_MAX)
+                        if "note" in d:
+                            self.assertIn("must survive drops", t)
+
+    def test_drop_order_numbers_first_note_last(self):
+        self.assertEqual(S.DROP_ORDER[0], "numbers")
+        self.assertEqual(S.DROP_ORDER[-1], "note")
+        self.assertLess(S.DROP_ORDER.index("for"), S.DROP_ORDER.index("proportion"))
+
+    def test_feet_line_names_the_fuse(self):
+        # style-feet-fail-check: a foot that only touches fails ./check
+        for pid in S.PRESET_IDS:
+            t = " ".join(S.prompt_block({"preset": pid}).split())
+            with self.subTest(pid=pid):
+                if S.FOOT_STYLE.get(S.PRESETS[pid]["feet"]):
+                    self.assertIn("body = S.feet(pts,body=body)", t)
+        self.assertIn("never add them as parts", S.Style.feet.__doc__)
+
+    def test_accent_differs_from_body_and_second(self):
+        # safety-palette-accent: Safety's accent was its second colour
+        for pid in S.PRESET_IDS:
+            for pal in S.PRESETS[pid]["palettes"]:
+                with self.subTest(pid=pid, palette=pal["name"]):
+                    self.assertNotEqual(pal["accent"], pal["second"])
+                    self.assertNotEqual(pal["accent"], pal["body"])
+
+    def test_one_drawing_name(self):
+        # my-drawing-name-mismatch: the UI saved my_drawing.png, the kit
+        # traced style_drawing.png
+        self.assertEqual(S.DRAWING_FILE, "style_drawing.png")
+        with open(os.path.join(ADDON, "acadagent", "style_ui.py"), encoding="utf-8") as fh:
+            ui = fh.read()
+        self.assertNotIn("my_drawing.png", ui)
+        self.assertIn("DRAWING_FILE", ui)
+        with open(os.path.join(KIT, "atech_look.py"), encoding="utf-8") as fh:
+            look = fh.read()
+        motif = look[look.index("\ndef motif("):]
+        self.assertNotIn("style_drawing.png", motif.split('"""', 2)[2])
+        self.assertIn("outline_from_image(_drawing_name(drawing), size)", motif)
+
+    def test_unknown_role_is_named(self):
+        # wrong-role-silent: S.color("secondary") gave the body colour
+        # with nothing in the STYLE note
+        d = tempfile.mkdtemp(prefix="r1401-role-")
+        self.addCleanup(shutil.rmtree, d, True)
+        F.write_style(d, F.STYLE_RETRO)
+        res = F.canned_res()
+        res["style_unknown"] = ["secondary"]
+        lines = S.check_lines(res, d)
+        self.assertIn("  unknown colour role 'secondary': the body colour was used (the "
+                      "roles are body, second, accent, trim, lens)", lines)
+        del res["style_unknown"]
+        self.assertFalse([x for x in S.check_lines(res, d) if "unknown colour" in x])
+        S.UNKNOWN.clear()
+        st = S.Style(F.STYLE_RETRO)
+        self.assertEqual(st.color("secondary"), st.color("body"))
+        self.assertIn("secondary", S.UNKNOWN)
+        st.color("accent")
+        st.color("#123456")
+        self.assertEqual(S.UNKNOWN, {"secondary"})
+        S.UNKNOWN.clear()
+
+    def test_edge_verdict_by_length(self):
+        # style-edge-verdict-wrong: the verdict counted every edge of every
+        # detail; check.py now measures the main forms by length
+        d = tempfile.mkdtemp(prefix="r1401-edges-")
+        self.addCleanup(shutil.rmtree, d, True)
+        row = {"round": 2, "sharp": 40, "chamfer": 0, "facet": 0,
+               "round_mm": 900.0, "sharp_mm": 120.0, "chamfer_mm": 0.0, "facet_mm": 0.0}
+        F.write_style(d, F.STYLE_RETRO)
+        f = S.facts({"style_edges": {"Body": row}}, d)["edges"]
+        self.assertTrue(f["ok"])                 # 40 short sharp edges, 900 mm round
+        self.assertIn("  edges: rounded, as the style asks (900 of 1020 mm of main outer "
+                      "edge round)", S.check_lines({"style_edges": {"Body": row}}, d))
+        F.write_style(d, {"preset": "workshop"})
+        plain = dict(row, round_mm=0.0, sharp_mm=520.0)
+        self.assertFalse(S.facts({"style_edges": {"Box": plain}}, d)["edges"]["ok"])
+        self.assertIn("  edges: 520 of 520 mm of main outer edge sharp, with no chamfer; "
+                      "the style is chamfered (S.edges)",
+                      S.check_lines({"style_edges": {"Box": plain}}, d))
+        ch = dict(row, round_mm=0.0, sharp_mm=60.0, chamfer_mm=1000.0)
+        self.assertTrue(S.facts({"style_edges": {"Box": ch}}, d)["edges"]["ok"])
 
 
 if __name__ == "__main__":

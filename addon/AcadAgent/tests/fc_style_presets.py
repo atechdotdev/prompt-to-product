@@ -118,6 +118,13 @@ def preset(pid):
         far = [f.distToShape(Part.Vertex(V(*q)))[0] for f, q in zip(feet, PTS)]
         if max(far) > 0.05:
             bad.append("feet: %.2f mm from their point" % max(far))
+        # review fix: every tread flat at z - h (a splayed leg went 0.64 mm
+        # below it), every top 0.5 mm into the body (a fuse shares volume)
+        lo = [f.BoundBox.ZMin - (q[2] - 8) for f, q in zip(feet, PTS)]
+        hi = [f.BoundBox.ZMax - q[2] for f, q in zip(feet, PTS)]
+        if max(abs(x) for x in lo) > 0.05 or max(hi) > 0.55 or min(hi) < 0.3:
+            bad.append("feet: treads %s mm off z - h, tops %s mm over the point" % (
+                ["%.2f" % x for x in lo], ["%.2f" % x for x in hi]))
         if p["feet"] == "leg":
             bad += leg_problems(feet, atech_style.LEG_SPLAY)
     m = S.motif(12)

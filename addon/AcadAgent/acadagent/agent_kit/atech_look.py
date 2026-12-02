@@ -43,6 +43,18 @@ RING_EDGE = 2.0         # ring_text: the letters stay this far inside the edge
 #: glyphs 0.54-0.72 s, a traced picture 0.00-0.22 s)
 BUDGET = {"skin_pattern": 12.0, "facet": 4.0, "tiers": 2.0, "chamfer_body": 2.0,
           "ring_text": 4.0, "outline_from_image": 3.0, "motif": 1.0}
+#: skin_pattern: the most dimples one call cuts. MEASURED (review, a vase
+#: r 40): 792 dimples took 43 s own time, 360 about 18 s, 91 up to 10 s on a busy
+#: machine; the booleans grow with the count. A default pitch grows to fit; an
+#: explicit pitch or count that needs more is refused at once.
+DIMPLES_MAX = 80
+#: the number of dimples the last skin_pattern call made (a test hook)
+_LAST_COUNT = [None]
+
+
+class _TooMany(Exception):
+    """skin_pattern: the pattern asked for needs more cutters than the
+    budget allows (refused before any boolean)."""
 
 # ------------------------------------------------------------------ fonts
 #: d.4: a key -> candidate paths under App.getHomePath(), first that exists.
@@ -191,6 +203,13 @@ def _num(x, what, lo=None):
     return v
 
 
+#: Review fix: (helper, reason) of every refusal this run, so ./check can
+#: name a pattern or facet that silently did nothing (a NOTE line, never a
+#: failure). check.py clears it before each run.
+_REFUSED = []
+_REFUSED_MAX = 50
+
+
 class _Run(object):
     """One helper call: its own-time budget, its printed line, its reason."""
 
@@ -209,6 +228,8 @@ class _Run(object):
     def refuse(self, why, give_back):
         _cad()._LAST_REASON[0] = "%s: %s" % (self.name, why)
         kept = "the input was kept unchanged" if give_back is not None else "nothing was built"
+        if len(_REFUSED) < _REFUSED_MAX:
+            _REFUSED.append((self.name, "%s - %s" % (why, kept)))
         print("%s: %s - %s (%.2f s)" % (self.name, why, kept, time.time() - self.t0))
         return give_back
 
@@ -340,7 +361,7 @@ def _surface_points(body, z0, z1, a0, a1, rows, per_row):
     return pts
 
 
-def _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count):
+def _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count, rout=None):
     cx, cy = _axis_of(body)
     bb = body.BoundBox
     R = 0.5 * math.hypot(bb.XLength, bb.YLength) + 5.0
@@ -365,12 +386,29 @@ def _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count):
             w = Part.Face(Part.makePolygon([c0, p1, p2, c0]))
             tools.append(w.extrude(V((0, 0, z1 - z0))))
         return tools
-    # dimples
+    # dimples. Review fix: around the body's real outer radius (the rays'
+    # `rout`), not the bounding box's half-diagonal, and at most DIMPLES_MAX
+    explicit = pitch is not None or count is not None
     pitch = pitch or 8.0
-    rows = max(1, int(round((z1 - z0) / pitch)))
-    if count is None:
-        count = max(3, int(round(span * (R - 5.0) / pitch)))
-    count = int(count)
+    circ = span * (rout if rout else R - 5.0)
+
+    def layout(pt):
+        r_ = max(1, int(round((z1 - z0) / pt)))
+        c_ = int(count) if count is not None else max(3, int(round(circ / pt)))
+        return r_, c_
+    rows, count_ = layout(pitch)
+    if rows * count_ > DIMPLES_MAX:
+        if explicit:
+            need = pitch * math.sqrt(rows * count_ / float(DIMPLES_MAX))
+            raise _TooMany("pitch %g mm needs %d dimples (%d rows x %d), more than the "
+                           "%d one call can cut within its %.0f s budget: use pitch >= "
+                           "%.1f, a smaller count or a zone such as 'band'"
+                           % (pitch, rows * count_, rows, count_, DIMPLES_MAX,
+                              BUDGET["skin_pattern"], need))
+        while rows * count_ > DIMPLES_MAX:
+            pitch *= max(1.02, math.sqrt(rows * count_ / float(DIMPLES_MAX)))
+            rows, count_ = layout(pitch)
+    count = count_
     if count < 1 or count > 200:
         raise CadError("skin_pattern: count must be 1..200, got %r" % count)
     dia = 0.7 * pitch
@@ -381,6 +419,7 @@ def _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count):
         # the pole on the face normal: the sphere's seam and poles stay out
         # of the skin it cuts
         tools.append(Part.makeSphere(rs, c, n))
+    _LAST_COUNT[0] = len(tools)
     return tools
 
 
@@ -442,8 +481,11 @@ def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count
     zone: '' (the whole side), band, grip, front, base, top, or (z0, z1).
     depth (default 0.8 mm) must leave a 1.2 mm wall (measured by rays from
     the axis). core: the body's smooth inner part when you have it (a
-    profile_body(..., inset=depth)); otherwise it is offset here. Never
-    soften the pattern's edges afterwards. Budget 12 s own time."""
+    profile_body(..., inset=depth)); otherwise it is offset here (on a
+    hollow body pass core=, or pattern it before cad.hollow). Never
+    soften the pattern's edges afterwards. Budget 12 s own time; dimples
+    at most DIMPLES_MAX (80): a default pitch grows to fit, an explicit
+    pitch or count that needs more is refused."""
     run = _Run("skin_pattern")
     if kind not in ("flutes", "ribs", "dimples"):
         raise CadError("skin_pattern: kind must be 'flutes', 'ribs' or 'dimples', got %r"
@@ -464,14 +506,19 @@ def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count
         wall, _r = _wall_rays(body, z0, z1, a0, a1)
     except Exception as exc:                            # noqa: BLE001
         return run.refuse("the wall could not be measured (%s)" % exc, body)
+    outs = [runs[-1][1] for _o, _d, runs in _r if runs]
+    rout = sum(outs) / len(outs) if outs else None
     if wall is None:
         return run.refuse("no wall met the rays from the axis in that zone", body)
     if depth > wall - MIN_WALL + 1e-6:
         return run.refuse("depth %.2f mm leaves less than %.1f mm of the %.2f mm wall "
                           "(use depth <= %.2f)" % (depth, MIN_WALL, wall,
                                                    max(0.0, wall - MIN_WALL)), body)
+    _LAST_COUNT[0] = None
     try:
-        cutters = _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count)
+        cutters = _cutters(body, kind, z0, z1, a0, a1, depth, pitch, count, rout)
+    except _TooMany as exc:
+        return run.refuse(str(exc), body)
     except CadError:
         raise
     except Exception as exc:                            # noqa: BLE001
@@ -500,6 +547,9 @@ def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count
                 continue
             skin = body.cut(c)
             raw = skin.common(comp)
+            if run.over():                              # review fix: inside the work too
+                why.append("own-time budget %.0f s used up" % run.budget)
+                break
             tools = _outer_tools(body, raw, depth)
             if not tools:
                 why.append("%s: the cutters met no outer skin" % label)
@@ -512,6 +562,9 @@ def skin_pattern(body, kind, zone=None, core=None, depth=None, pitch=None, count
             if not _solid_ok(res, n0):
                 why.append("%s: the result is invalid or not %d solid" % (label, n0))
                 continue
+            if run.over():
+                why.append("own-time budget %.0f s used up" % run.budget)
+                break
             removed = body.Volume - res.Volume
             if not 0.5 * tv <= removed <= 1.5 * tv:
                 why.append("%s: removed %.1f mm3, the cutters hold %.1f mm3"
@@ -566,6 +619,25 @@ def facet(body, size, core=None, t=None):
         t = _num(t, "facet: t", 0)
         if t < MIN_WALL:
             return run.refuse("wall t %.2f mm is under %.1f mm" % (t, MIN_WALL), body)
+    n = len(body.Solids)
+    if n > 1:
+        # review fix: each solid is faceted on its own (it took only the
+        # first and dropped the rest without a word)
+        if t is not None or core is not None:
+            return run.refuse("%d solids: a hollow facet takes one solid (facet each "
+                              "part on its own)" % n, body)
+        parts = []
+        for k, so in enumerate(body.Solids):
+            if run.over():
+                return run.refuse("own-time budget %.0f s used up at solid %d of %d"
+                                  % (run.budget, k + 1, n), body)
+            p = facet(so, size)
+            if p is so or _cad()._LAST_REASON[0]:
+                return run.refuse("solid %d of %d could not be faceted (%s)"
+                                  % (k + 1, n, _cad()._LAST_REASON[0]), body)
+            parts.append(p)
+        res = Part.makeCompound(parts)
+        return run.done(res, "%d solids, %d flat faces about %g mm" % (n, len(res.Faces), size))
     try:
         solid = body.Solids[0]
         outer = Part.Solid(solid.OuterShell) if len(solid.Shells) > 1 else solid
@@ -1075,12 +1147,25 @@ _MOTIFS = {"star": _motif_star, "heart": _motif_heart, "bolt": _motif_bolt,
            "flower": _motif_flower}
 
 
-def motif(name, size, ws=None):
-    """A flat motif Face about `size` mm across, centred on the origin in XY: star, heart, bolt, leaf, moon, drop, flower, or "drawing" (the user's style_drawing.png traced); None and a reason when it cannot be made.
+def _drawing_name(name=None):
+    """The drawing's file name: `name` when it is a plain PNG name, else
+    atech_style.DRAWING_FILE (style_drawing.png)."""
+    import re
+    m = _style_mod()
+    default = getattr(m, "DRAWING_FILE", None) or "style_drawing.png"
+    if isinstance(name, str) and re.match(r"^[A-Za-z0-9_-]{1,40}\.png$", name):
+        return name
+    return default
+
+
+def motif(name, size, ws=None, drawing=None):
+    """A flat motif Face about `size` mm across, centred on the origin in XY: star, heart, bolt, leaf, moon, drop, flower, or "drawing" (the user's drawing traced); None and a reason when it cannot be made.
 
         f = cad.motif("star", 12)
         tool = f.extrude(V((0, 0, 1.0)))          # inlay or deboss <= 1.2 mm
-    Place it with .rotate / .translate (or atech_detail.inlay)."""
+    Place it with .rotate / .translate (or atech_detail.inlay). drawing:
+    the picture's file name in the workspace (S.motif passes the style's
+    own); default atech_style.DRAWING_FILE, style_drawing.png."""
     run = _Run("motif")
     size = _num(size, "motif: size", 0)
     if size < 4.0:
@@ -1091,7 +1176,7 @@ def motif(name, size, ws=None):
         try:
             if ws:
                 os.environ["ATECH_STYLE_WS"] = ws
-            return outline_from_image("style_drawing.png", size)
+            return outline_from_image(_drawing_name(drawing), size)
         finally:
             if ws:
                 if prev is None:

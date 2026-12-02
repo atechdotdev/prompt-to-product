@@ -383,6 +383,7 @@ class StyleBlock(_Prompts):
     def test_no_restyle_in_the_style_lines(self):
         texts = [S.LEVEL3_SOFT, S.LEVEL7, S.LEVEL9, S.SEED_LINE, S.EDIT_L1[1],
                  S.EDIT_L3_RADIUS_HARD, S.EDIT_L3_RADIUS_FACET, S.EDIT_L3_SEEDED[1],
+                 S.EDIT_L3_SEEDED_HEAD[1], S.EDIT_L3_SEEDED_FILLET[1],
                  S.EDIT_L3_GATE[1], build.HW_MODULE_POINTER]
         for t in texts:
             self.assertNotIn("restyle", t.lower())
@@ -407,6 +408,8 @@ class LevelWording(unittest.TestCase):
                  S.EDIT_L1_COLOUR[0]: (None, "toy_car.py"),     # STYLE-6
                  S.EDIT_L3_RADIUS_OLD: (None,),
                  S.EDIT_L3_SEEDED[0]: ("toy_car.py",),
+                 S.EDIT_L3_SEEDED_HEAD[0]: ("toy_car.py",),       # review fix
+                 S.EDIT_L3_SEEDED_FILLET[0]: ("toy_car.py",),
                  S.EDIT_L3_GATE[0]: (None, "toy_car.py")}
         seen = set()
         for pid in self.HARD + self.SOFT:
@@ -436,9 +439,15 @@ class LevelWording(unittest.TestCase):
                 t = lv.level_text(3, seed=seed, style=self.style(pid))
                 with self.subTest(preset=pid, seed=seed):
                     for gone in ("RADIUS HIERARCHY", "round it through",
-                                 "no sharp or faceted visible edge"):
+                                 "no sharp or faceted visible edge",
+                                 # review fix: the seed's fillets are not "done",
+                                 # and the gate no longer asks for highlights
+                                 "already filleted", "highlights run on",
+                                 "new fillet goes in"):
                         self.assertNotIn(gone, t)
-                    self.assertEqual(t.count("S.edges"), 2)
+                    self.assertEqual(t.count("S.edges"), 3 if seed else 2)
+                    if seed:
+                        self.assertIn("fillet=None", t)
                     self.assertNotIn(S.LEVEL3_SOFT, t)
                     self.assertIn("Shape the surfaces and smooth the edges".upper(), t)
         facet = lv.level_text(3, style=self.style("faceted"))
@@ -638,6 +647,26 @@ class Budget(_Prompts):
                    real(d, limit=900, levels=levels) * 3)
         lvl = self.levels(F.style_worst("bubbly"), moods=3)
         self.assertGreater(len(lvl), BUDGET)
+
+
+class ReviewFixes(_Prompts):
+
+    def test_short_card_makes_no_tuple_claim(self):
+        # card-tuple-claim: the 24-character card cuts "returns (lower,
+        # upper)", so "never a tuple unless its line says otherwise" was false
+        lvl = _flat(self.levels(F.style_worst("retro"), moods=3))
+        self.assertIn("cad.split(", lvl)
+        self.assertNotIn("into (lower, upper)", lvl)
+        self.assertNotIn("never a tuple", lvl)
+        self.assertIn("returns a SHAPE unless its docstring says otherwise", lvl)
+
+    def test_any_capped_block_fits_the_budget(self):
+        # budget: any block up to the cap fits, not only the worst sample
+        for pid in S.PRESET_IDS:
+            with_block = len(self.levels(F.style_worst(pid), moods=3))
+            block = len(S.prompt_block(S.load(self.ws_path), levels=True))
+            with self.subTest(preset=pid):
+                self.assertLessEqual(with_block - block + S.BLOCK_MAX, BUDGET)
 
 
 if __name__ == "__main__":

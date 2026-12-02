@@ -27,6 +27,7 @@ import datetime
 import glob
 import importlib
 import json
+import math
 import os
 import random
 import re
@@ -51,10 +52,21 @@ LENSES = ("frosted", "smoked", "clear")
 MOTIFS = ("", "star", "heart", "bolt", "leaf", "moon", "drop", "flower", "drawing")
 WHERE = ("auto", "front", "top", "back", "base")
 SET_BY = ("user", "taste", "surprise", "words", "restyle", "eval")
+#: The file name of the user's own drawing (the "My drawing" motif): the
+#: style sheet saves it under this name and cad.motif("drawing") traces it.
+DRAWING_FILE = "style_drawing.png"
 
 #: Every role and method the build's Style objects were asked for. check.py
 #: copies it into res["style_used"]; it is never cleared.
 USED = set()
+#: Colour roles S.color was asked for that are not a role, a material or a
+#: '#rrggbb' value (the body colour was used): check.py names them.
+UNKNOWN = set()
+#: (helper, reason) for each S.edges / S.surface / S.feet / S.motif call
+#: that left its shape unchanged (or only part done): check.py prints one
+#: NOTE line each (never a failure) and clears it before each run.
+REFUSED = []
+REFUSED_MAX = 30
 
 #: A stdlib copy of the atech_detail.MATERIALS rows the palettes and HOUSE
 #: use, {name: ((r, g, b), transparency)}. test_style_core_r1401 compares
@@ -138,7 +150,7 @@ _preset("workshop", "Workshop tool", "Chamfered, screwed, tough",
         "balanced", "blocky and planted, sides drafted 3 to 5 degrees, nothing ornamental",
         "",
         (("Concrete", "#8A8D8F", "#2B2D2F", "#FF6A13", "brushed_alu", "clear"),
-         ("Safety", "#F2B705", "#2B2D2F", "#2B2D2F", "brushed_alu", "clear"),
+         ("Safety", "#F2B705", "#2B2D2F", "#C8102E", "brushed_alu", "clear"),
          ("Field", "#55613B", "#2B2D2F", "#E8E2D0", "brushed_alu", "smoked")))
 _preset("toy", "Chunky toy", "Primary colours, fat parts",
         # R1401: the spec's row had bubbly's form on all five form keys; a
@@ -239,9 +251,11 @@ DETAIL_WORDS = {
     "minimal": "about 12, each with a job; leave out what does not earn its place",
     "balanced": "about 18, each with a job",
     "rich": "about 25, each with a job"}
-#: The cap's drop order (prompt_block): first the proportion clause, last
-#: the numbers in brackets on the Form line.
-DROP_ORDER = ("proportion", "detail", "for", "note", "numbers")
+#: The cap's drop order (prompt_block): first the numbers in brackets on
+#: the Form line (S.radius and S.edges apply them anyway), then the generic
+#: Details line and "It is for"; the look-defining proportion clause and
+#: the user's own words go last.
+DROP_ORDER = ("numbers", "detail", "for", "proportion", "note")
 
 LEVEL3_SOFT = "STYLE: the style is rounded, so no sharp or faceted visible edge."
 LEVEL7 = ("STYLE: the CMF recipe IS the style palette: body, second, accent "
@@ -277,9 +291,21 @@ EDIT_L3_SEEDED = ("crown, draft or round it through the\n"
                   "  seed's own outline and fillet numbers",
                   "crown or draft it, and give its edges the\n"
                   "  style's S.edges through the seed's own outline numbers")
-EDIT_L3_GATE = ("no sharp or faceted visible edge,",
-                "the style's crisp edges and planes are meant (S.edges breaks "
-                "them, nothing rounds them away),")
+#: Review fix: a seeded hard style was told the seed's fillets were done,
+#: and S.edges cannot chamfer an already rounded body.
+EDIT_L3_SEEDED_HEAD = (
+    "- The seed's surfaces are already filleted. Verify against the GATE; change only\n"
+    "  what fails it.",
+    "- The seed's main forms are filleted; the style's are not: drop the seed's\n"
+    "  fillets (fillet=None in its cad.profile_body calls, no cad.soften on the\n"
+    "  body), then body = S.edges(body) before any cut. Verify the rest against\n"
+    "  the GATE.")
+EDIT_L3_SEEDED_FILLET = ("so a new fillet goes in", "so the new edges go in")
+EDIT_L3_GATE = ("no sharp or faceted visible edge, every main surface has crown or "
+                "draft, and the highlights run on without a break.",
+                "the style's crisp edges and planes are meant (S.edges made "
+                "them, nothing rounds them away), one even chamfer or facet "
+                "size on the main masses, and no round main edge is left.")
 
 #: ΔRGB (Euclidean, 0-1 values) within which a part colour is on palette.
 ON_PALETTE = 0.06
@@ -867,17 +893,23 @@ def _block(s, drop=(), levels=False):
                                 ZONE_WORDS[s["surface_zone"]])).strip()
                     + " (S.surface)")
     bits.append(GRILLE_WORDS[s["grille"]] + " in grilles")
-    bits.append("S.feet: " + FEET_WORDS[s["feet"]])
+    # review fix: a foot that only touches fails ./check, so the call that
+    # fuses them is named (+22 characters, paid by the Colour line's -24)
+    bits.append(("body = S.feet(pts,body=body): " if FOOT_STYLE.get(s["feet"])
+                 else "S.feet: ") + FEET_WORDS[s["feet"]])
     lines.append("- Form: " + "; ".join(bits) + ".")
     lines.append("- Colour: S = cad.style(); every ShapeColor = S.color(role): "
                  "body %s, second %s, accent %s (touch points), trim %s, lens %s. "
-                 "Not the seed's colours, materials or lettering."
+                 "Not the seed's colours."
                  % (pal["body"], pal["second"], pal["accent"], pal["trim"],
                     pal["lens"]))
-    let = "- Lettering: font=S.font, %s case; the front mark is S.mark(\"ATECH\")" \
-        % s["case"]
+    # review fix: S.mark gives the owner's text (11 characters shorter than
+    # ', the owner's text "..."', for the feet's call on the Form line)
+    let = "- Lettering: font=S.font, %s case; the front mark %s S.mark(\"ATECH\")" \
+        % (s["case"], "" if per.get("text") else "is")
+    let = let.replace("mark  S.", "mark S.")
     if per.get("text"):
-        let += ', the owner\'s text "%s"' % per["text"]
+        let += ' gives "%s"' % per["text"]
     lines.append(let + ".")
     if per.get("for") and "for" not in drop:
         lines.append("- It is for %s: make it theirs." % per["for"])
@@ -898,7 +930,13 @@ def _block(s, drop=(), levels=False):
     return "\n".join(out) + "\n"
 
 
-def prompt_block(d, limit=900, levels=False):
+#: The block's cap (spec: 900). Review fix: any block up to the cap can
+#: occur, and the R601 prompt budget had room for 894 characters (the
+#: worst sample was 893), so the cap is that room.
+BLOCK_MAX = 894
+
+
+def prompt_block(d, limit=BLOCK_MAX, levels=False):
     """The {style} block of the system prompt, at most `limit` characters
     when it can be (parts are dropped in DROP_ORDER); "" for None or an
     unreadable file. levels=True leaves out the Details line (LEVEL 1
@@ -957,7 +995,8 @@ def level_edits(d):
         if not is_soft(s):
             radius = EDIT_L3_RADIUS_FACET if s["edges"] == "facet" \
                 else EDIT_L3_RADIUS_HARD
-            out[3] = ((EDIT_L3_RADIUS_OLD, radius), EDIT_L3_SEEDED, EDIT_L3_GATE)
+            out[3] = ((EDIT_L3_RADIUS_OLD, radius), EDIT_L3_SEEDED_HEAD,
+                      EDIT_L3_SEEDED, EDIT_L3_SEEDED_FILLET, EDIT_L3_GATE)
         return out
     except Exception:                                  # noqa: BLE001
         return {}
@@ -1175,14 +1214,24 @@ def facts(res, ws=None):
             out["palette"] = None
         se = res.get("style_edges")
         if isinstance(se, dict):
-            rnd = sum(int(v.get("round") or 0) for v in se.values()
-                      if isinstance(v, dict))
-            shp = sum(int(v.get("sharp") or 0) for v in se.values()
-                      if isinstance(v, dict))
+            rows = [v for v in se.values() if isinstance(v, dict)]
+            # review fix: check.py measures the main forms' convex edges by
+            # length, with chamfers and facets apart ("_mm" keys); an older
+            # record has only round / sharp counts
+            mm = bool(rows) and all("round_mm" in v for v in rows)
+
+            def total(key):
+                return sum(float(v.get(key + ("_mm" if mm else "")) or 0) for v in rows)
+            rnd, shp, chf, fac = (total(k) for k in ("round", "sharp", "chamfer", "facet"))
             soft = is_soft(s)
-            tot = rnd + shp
-            ok = None if tot == 0 else ((rnd if soft else shp) * 2 >= tot)
-            out["edges"] = {"round": rnd, "sharp": shp, "soft": soft, "ok": ok}
+            tot = rnd + shp + chf + fac
+            good = rnd if soft else (chf + fac if mm else shp)
+            ok = None if tot <= 0 else (good * 2 >= tot)
+            if not mm:
+                rnd, shp = int(rnd), int(shp)
+            out["edges"] = {"round": rnd, "sharp": shp, "chamfer": chf, "facet": fac,
+                            "unit": "mm" if mm else "edges", "kind": s.get("edges"),
+                            "soft": soft, "ok": ok}
         else:
             out["edges"] = None
         want = (s.get("personal") or {}).get("text") or ""
@@ -1210,6 +1259,31 @@ def facts(res, ws=None):
         return out
     except Exception:                                  # noqa: BLE001
         return {}
+
+
+#: the hard styles' edge words in the STYLE note
+_HARD_WORD = {"chamfer": "chamfered", "sharp": "crisp with a fine chamfer",
+              "facet": "faceted"}
+
+
+def _edge_line(e):
+    """The STYLE note's edges line from length-weighted edge facts."""
+    tot = e["round"] + e["sharp"] + e["chamfer"] + e["facet"]
+    if e["soft"]:
+        if e["ok"]:
+            return ("  edges: rounded, as the style asks (%d of %d mm of main outer "
+                    "edge round)" % (e["round"], tot))
+        return ("  edges: %d of %d mm of main outer edge sharp or chamfered; the "
+                "style is rounded (S.edges)" % (tot - e["round"], tot))
+    word = _HARD_WORD.get(e.get("kind"), "crisp")
+    if e["ok"]:
+        return ("  edges: %s, as the style asks (%d of %d mm of main outer edge "
+                "chamfered or faceted)" % (word, e["chamfer"] + e["facet"], tot))
+    if e["round"] >= e["sharp"]:
+        return ("  edges: %d of %d mm of main outer edge round; the style is %s "
+                "(S.edges)" % (e["round"], tot, word))
+    return ("  edges: %d of %d mm of main outer edge sharp, with no chamfer; the "
+            "style is %s (S.edges)" % (e["sharp"], tot, word))
 
 
 def check_lines(res, ws=None):
@@ -1253,6 +1327,8 @@ def check_lines(res, ws=None):
             lines.append("  edges: CANNOT DETERMINE (no edge record)")
         elif e["ok"] is None:
             lines.append("  edges: CANNOT DETERMINE (no outer edge measured)")
+        elif e.get("unit") == "mm":
+            lines.append(_edge_line(e))
         elif e["soft"]:
             tot = e["round"] + e["sharp"]
             lines.append("  edges: rounded, as the style asks (%d of %d outer edges "
@@ -1286,6 +1362,12 @@ def check_lines(res, ws=None):
             if roles and never:
                 t += " (%s never asked)" % ", ".join(never)
             lines.append(t)
+        unknown = res.get("style_unknown") if isinstance(res, dict) else None
+        if isinstance(unknown, (list, tuple)) and unknown:
+            names = ", ".join(_short(str(u)) for u in list(unknown)[:5])
+            lines.append("  unknown colour role%s %s: the body colour was used (the "
+                         "roles are %s)" % ("" if len(unknown) == 1 else "s", names,
+                                           ", ".join(ROLES)))
         return lines
     except Exception:                                  # noqa: BLE001
         return []
@@ -1317,6 +1399,35 @@ def _set_reason(reason):
     print(reason)
 
 
+def _last_reason():
+    cad = _kit("atech_cad")
+    try:
+        return cad._LAST_REASON[0] if cad is not None else None
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
+def _clear_reason():
+    cad = _kit("atech_cad")
+    try:
+        if cad is not None:
+            cad._LAST_REASON[0] = None
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
+def _refused(helper, why):
+    """Record that `helper` (S.edges, S.surface, ...) did not do its job,
+    for ./check's NOTE lines. Never raises."""
+    try:
+        why = " ".join(str(why).split())[:300]
+        row = (helper, why)
+        if why and row not in REFUSED and len(REFUSED) < REFUSED_MAX:
+            REFUSED.append(row)
+    except Exception:                                  # noqa: BLE001
+        pass
+
+
 def _xyz(p):
     try:
         if hasattr(p, "x"):
@@ -1332,6 +1443,10 @@ def _xyz(p):
 FOOT_STYLE = {"bun": "bun", "leg": "leg", "skid": "skid", "pad": "pad",
               "cone": "cone", "plinth": "dome"}
 LEG_SPLAY = 12.0
+#: Style.feet: how far (mm) each foot reaches up into the body above its
+#: point, so fusing it shares volume (a face touch fails ./check's joint
+#: gate when the foot is a separate part)
+FOOT_STUB = 0.5
 
 
 class Style(object):
@@ -1385,6 +1500,8 @@ class Style(object):
                     rgb = tuple(float(c) for c in row["ShapeColor"][:3])
             if rgb is None:
                 self._problem("unknown colour role %s" % _short(role))
+                if len(UNKNOWN) < 20:
+                    UNKNOWN.add(str(role)[:24])
                 rgb = _value_rgb(self.palette.get("body")) or _value_rgb(HOUSE["body"])
             return tuple(float(c) for c in rgb)
         except Exception:                              # noqa: BLE001
@@ -1428,38 +1545,58 @@ class Style(object):
         """`shape` with the style's edge language: rounded (atech_detail.
         soften), chamfered (cad.chamfer_safe), crisp (a 0.4 mm chamfer) or
         faceted (cad.facet, then 0.8 mm chamfers). On any failure it
-        returns `shape` unchanged, with the reason in cad.last_reason()."""
+        returns `shape` unchanged, with the reason in cad.last_reason()
+        (./check names it in a NOTE). A chamfer or facet style needs a body
+        built WITHOUT fillets (no fillet=, no cad.soften): a rounded body
+        has no edge left to chamfer."""
         try:
             USED.add("edges")
             e = self.data.get("edges")
+            _clear_reason()
             if e == "fillet":
                 det = _kit("atech_detail")
                 bb = shape.BoundBox
                 size = min(bb.XLength, bb.YLength, bb.ZLength)
-                return det.soften(shape, self.radius(size), edges)
+                out = det.soften(shape, self.radius(size), edges)
+                why = _last_reason()
+                if why and "no sharp edges" not in why:
+                    _refused("S.edges", why)
+                return out
             cad = _kit("atech_cad")
-            if e == "chamfer":
-                return cad.chamfer_safe(shape, float(self.data.get("chamfer") or 0.4),
-                                        edges)
-            if e == "sharp":
-                return cad.chamfer_safe(shape, 0.4, edges)
+            why = None
             if e == "facet":
                 look = _kit("atech_look")
                 if look is None:
                     _set_reason("style edges: cad.facet is not in this kit "
                                 "(the shape was kept unchanged)")
+                    _refused("S.edges", _last_reason())
                     return shape
-                out = look.facet(shape, float(self.data.get("facet") or 5.0))
-                return cad.chamfer_safe(out, 0.8, edges)
-            return shape
+                faceted = look.facet(shape, float(self.data.get("facet") or 5.0))
+                why = _last_reason()
+                out = cad.chamfer_safe(faceted, 0.8, edges)
+            elif e in ("chamfer", "sharp"):
+                size = float(self.data.get("chamfer") or 0.4) if e == "chamfer" else 0.4
+                out = cad.chamfer_safe(shape, size, edges)
+            else:
+                return shape
+            why = why or _last_reason()
+            if why:
+                if "no suitable edges" in why:
+                    why += (" - the body is already rounded: build it without fillet= "
+                            "or cad.soften, then S.edges(body)")
+                _refused("S.edges", why)
+            return out
         except Exception as exc:                       # noqa: BLE001
             _set_reason("style edges failed: %s (the shape was kept unchanged)"
                         % (" ".join(str(exc).split()) or type(exc).__name__))
+            _refused("S.edges", _last_reason())
             return shape
 
     def surface(self, body, core=None, zone=None, depth=None):
         """`body` with the style's surface pattern (flutes, ribs, dimples)
-        through cad.skin_pattern; "none" returns `body`."""
+        through cad.skin_pattern; "none" returns `body`. On a hollow body
+        pass core= (its smooth inner part), or call it before cad.hollow.
+        On failure it returns `body` unchanged (./check names why)."""
         try:
             USED.add("surface")
             kind = self.data.get("surface")
@@ -1469,13 +1606,23 @@ class Style(object):
             if look is None:
                 _set_reason("style surface: cad.skin_pattern is not in this kit "
                             "(the shape was kept unchanged)")
+                _refused("S.surface", _last_reason())
                 return body
-            return look.skin_pattern(body, kind, zone=zone or
-                                     self.data.get("surface_zone") or None,
-                                     core=core, depth=depth)
+            _clear_reason()
+            out = look.skin_pattern(body, kind, zone=zone or
+                                    self.data.get("surface_zone") or None,
+                                    core=core, depth=depth)
+            why = _last_reason()
+            if why and out is body:
+                if core is None and "core" in why:
+                    why += (" - pass core= (the body's smooth inner part, about 0.8 mm "
+                            "in), or on a hollow body call S.surface before cad.hollow")
+                _refused("S.surface", why)
+            return out
         except Exception as exc:                       # noqa: BLE001
             _set_reason("style surface failed: %s (the shape was kept unchanged)"
                         % (" ".join(str(exc).split()) or type(exc).__name__))
+            _refused("S.surface", _last_reason())
             return body
 
     def mark(self, default="ATECH"):
@@ -1491,44 +1638,76 @@ class Style(object):
         except Exception:                              # noqa: BLE001
             return "ATECH"
 
-    def feet(self, points, h=4.0, d=None):
-        """A foot per point (atech_detail.foot, hanging down from it) in the
-        style's foot shape; [] for ring / none feet. Legs splay 12 degrees
-        away from the centre of `points`. Failures are skipped."""
+    def feet(self, points, h=4.0, d=None, body=None):
+        """The style's feet, one per point (x, y, z) on the body's underside: each tread ends flat at z - h and each foot reaches 0.5 mm up into the body; fuse them in with body = S.feet(points, body=body), never add them as parts of their own (./check fails a foot that only touches).
+
+        Without body= it returns the list of feet (fuse them yourself with
+        cad.fuse_one). Legs splay 12 degrees away from the centre of
+        `points`. Ring and none feet give [] (with body=: the body
+        unchanged). A foot that cannot be made is skipped and ./check
+        names it."""
         out = []
         try:
             USED.add("feet")
             kind = FOOT_STYLE.get(self.data.get("feet"))
-            if kind is None:
-                return []
             det = _kit("atech_detail")
-            if det is None:
-                return []
             pts = [q for q in (_xyz(p) for p in (points or ())) if q is not None]
-            if not pts:
-                return []
+            if kind is None or det is None or not pts:
+                return [] if body is None else body
+            hh = float(h) if _num(h) and h > 0 else 4.0
+            dd = float(d) if _num(d) and d > 0 else 10.0
             cx = sum(p[0] for p in pts) / len(pts)
             cy = sum(p[1] for p in pts) / len(pts)
-            dd = float(d) if _num(d) and d > 0 else 10.0
             for p in pts:
                 try:
-                    f = det.foot(dd, h, style=kind, at=p)
-                except Exception:                      # noqa: BLE001
+                    f = self._foot(det, kind, p, hh, dd, cx, cy)
+                except Exception as exc:               # noqa: BLE001
+                    _refused("S.feet", "a foot at (%g, %g, %g) could not be made: %s"
+                             % (p[0], p[1], p[2], " ".join(str(exc).split())[:120]))
                     continue
-                if kind == "leg":
-                    ux, uy = p[0] - cx, p[1] - cy
-                    n = (ux * ux + uy * uy) ** 0.5
-                    if n > 1e-9:
-                        try:
-                            app = _kit("FreeCAD")
-                            f.rotate(app.Vector(*p),
-                                     app.Vector(uy / n, -ux / n, 0), LEG_SPLAY)
-                        except Exception:              # noqa: BLE001
-                            pass
                 out.append(f)
-            return out
+            if body is None:
+                return out
+            if not out:
+                return body
+            try:
+                return _kit("atech_cad").fuse_one(body, *out)
+            except Exception as exc:                   # noqa: BLE001
+                _refused("S.feet", "the feet could not be fused into the body (%s); "
+                         "the body was kept without them"
+                         % " ".join(str(exc).split())[:160])
+                return body
         except Exception:                              # noqa: BLE001
-            return out
+            return out if body is None else body
+
+    @staticmethod
+    def _foot(det, kind, p, h, d, cx, cy):
+        """One foot of `kind` under point p: tread flat at p.z - h, top
+        FOOT_STUB above p.z."""
+        part = _kit("Part")
+        app = _kit("FreeCAD")
+        x, y, z = p
+        if kind != "leg":
+            return det.foot(d, h + FOOT_STUB, style=kind, at=(x, y, z + FOOT_STUB))
+        # a leg: its axis through p, tilted LEG_SPLAY degrees away from the
+        # centre, tapering to 0.7 d like atech_detail's; a ruled loft of
+        # two level circles, so the tread lies flat at z - h and the top at
+        # z + FOOT_STUB (a tilted cone cut level kept a loose bounding box)
+        ux, uy = x - cx, y - cy
+        n = (ux * ux + uy * uy) ** 0.5
+        ux, uy = (ux / n, uy / n) if n > 1e-9 else (0.0, 0.0)
+        k = math.tan(math.radians(LEG_SPLAY))
+        bot = app.Vector(x + ux * k * h, y + uy * k * h, z - h)
+        top = app.Vector(x - ux * k * FOOT_STUB, y - uy * k * FOOT_STUB, z + FOOT_STUB)
+        up = app.Vector(0, 0, 1)
+        f = part.makeLoft([part.Wire(part.makeCircle(0.35 * d, bot, up)),
+                           part.Wire(part.makeCircle(0.5 * d, top, up))], True, True)
+        if len(f.Solids) != 1 or not f.isValid():
+            raise ValueError("the leg is not one solid")
+        f = f.Solids[0]
+        if f.Volume < 0:
+            f.reverse()
+        return f
 
     def motif(self, size=12.0):
         """The owner's motif as a 2D face (cad.motif), or None."""
@@ -1540,6 +1719,14 @@ class Style(object):
             look = _kit("atech_look")
             if look is None:
                 return None
-            return look.motif(name, size, self.ws)
+            _clear_reason()
+            if name == "drawing":
+                drawing = (self.data.get("personal") or {}).get("drawing") or DRAWING_FILE
+                out = look.motif(name, size, self.ws, drawing=drawing)
+            else:
+                out = look.motif(name, size, self.ws)
+            if out is None and _last_reason():
+                _refused("S.motif", _last_reason())
+            return out
         except Exception:                              # noqa: BLE001
             return None

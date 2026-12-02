@@ -860,6 +860,11 @@ def _reset_details():
     ac = sys.modules.get("atech_cad")
     if ac is not None and hasattr(ac, "reset_details"):
         ac.reset_details()
+    # review fix: and the style helpers' refusals (the style NOTE lines)
+    for mod, attr in (("atech_style", "REFUSED"), ("atech_look", "_REFUSED")):
+        rows = getattr(sys.modules.get(mod), attr, None)
+        if isinstance(rows, list):
+            del rows[:]
 
 
 def _reset_fea():
@@ -2006,11 +2011,60 @@ def _rgb_of(rec):
     return None
 
 
-def _edge_counts(shape, deadline, now):
-    """{"round", "sharp"} over the outer edges >= STYLE_EDGE_MIN_MM long: an
-    edge is round when its two faces' normals at its middle differ by at
-    most STYLE_ROUND_DEG (tangent: a fillet's boundary). None past the
-    deadline."""
+#: review fix: an edge whose faces turn by more than STYLE_ROUND_DEG and
+#: up to this is a chamfer's (a 45 degree chamfer turns 45 on each side);
+#: more is a plain sharp edge
+STYLE_CHAMFER_DEG = 60.0
+#: mm the decor boxes (lettering, surface patterns) are grown by
+STYLE_DECOR_GROW = 1.0
+
+
+def _decor_boxes():
+    """The world boxes of the lettering and surface patterns model.py made
+    (atech_detail._TEXTS, atech_look._PATTERNS): their edges are details the
+    style asks for, not the main forms' edges."""
+    out = []
+    for mod, attr in (("atech_detail", "_TEXTS"), ("atech_look", "_PATTERNS")):
+        for e in list(getattr(sys.modules.get(mod), attr, None) or []):
+            try:
+                b = [float(q) for q in e["box"]]
+            except (TypeError, ValueError, KeyError):
+                continue
+            if len(b) == 6:
+                out.append(b)
+    return out
+
+
+def _in_boxes(p, boxes):
+    g = STYLE_DECOR_GROW
+    return any(b[0] - g <= p.x <= b[3] + g and b[1] - g <= p.y <= b[4] + g and
+               b[2] - g <= p.z <= b[5] + g for b in boxes)
+
+
+def _convex(e, f1, n1, n2, p):
+    """True when the material angle at edge e is under 180 degrees (an
+    outer edge, not the floor of a groove or a letter): the direction in
+    f1 away from the edge points against f2's normal."""
+    t = e.tangentAt(0.5 * (e.FirstParameter + e.LastParameter))
+    d = n1.cross(t)
+    if d.Length < 1e-9:
+        return True
+    d.normalize()
+    step = min(0.2, 0.05 * e.Length)
+    u, v = f1.Surface.parameter(p + d * step)
+    if not f1.isPartOfDomain(u, v):
+        d = d * -1
+    return n2.dot(d) < 1e-6
+
+
+def _edge_counts(shape, deadline, now, boxes=()):
+    """{"round", "sharp", "chamfer", "facet"} (counts) and the same keys
+    with "_mm" (lengths) over the main forms' outer edges >=
+    STYLE_EDGE_MIN_MM long: convex edges only, and none inside the decor
+    `boxes`. By the turn of the two faces' normals at the edge's middle:
+    at most STYLE_ROUND_DEG is "round" (a fillet's tangent boundary), or
+    "facet" when both faces are flat; up to STYLE_CHAMFER_DEG "chamfer";
+    more "sharp". None past the deadline."""
     import Part
     edges = []
     for so in shape.Solids:
@@ -2018,23 +2072,38 @@ def _edge_counts(shape, deadline, now):
     if len(edges) > STYLE_EDGES_MAX:
         step = len(edges) / float(STYLE_EDGES_MAX)
         edges = [edges[int(i * step)] for i in range(STYLE_EDGES_MAX)]
-    out = {"round": 0, "sharp": 0}
+    keys = ("round", "sharp", "chamfer", "facet")
+    out = dict([(k, 0) for k in keys] + [(k + "_mm", 0.0) for k in keys])
     lim = math.cos(math.radians(STYLE_ROUND_DEG))
+    lim_ch = math.cos(math.radians(STYLE_CHAMFER_DEG))
     for e in edges:
         if now() > deadline:
             return None
         try:
+            p = e.valueAt(0.5 * (e.FirstParameter + e.LastParameter))
+            if boxes and _in_boxes(p, boxes):
+                continue                                # lettering, a pattern
             faces = []
             for f in shape.ancestorsOfType(e, Part.Face):
                 if not any(f.isSame(g) for g in faces):
                     faces.append(f)
             if len(faces) < 2:
                 continue                                # a seam
-            p = e.valueAt(0.5 * (e.FirstParameter + e.LastParameter))
             n = [f.normalAt(*f.Surface.parameter(p)) for f in faces[:2]]
-            out["round" if n[0].dot(n[1]) >= lim else "sharp"] += 1
+            cos = n[0].dot(n[1])
+            if cos < lim and not _convex(e, faces[0], n[0], n[1], p):
+                continue                                # a groove's floor
+            if cos >= lim:
+                flat = all("Plane" in type(f.Surface).__name__ for f in faces[:2])
+                k = "facet" if flat else "round"
+            else:
+                k = "chamfer" if cos >= lim_ch else "sharp"
+            out[k] += 1
+            out[k + "_mm"] += float(e.Length)
         except Exception:                               # noqa: BLE001
             continue
+    for k in keys:
+        out[k + "_mm"] = round(out[k + "_mm"], 1)
     return out
 
 
@@ -2066,11 +2135,25 @@ def _style_facts(res, doc, view, ends):
         now = atech_clock.now
     except Exception:                                   # noqa: BLE001
         now = time.time
+    st = sys.modules.get("atech_style")
+    if st is None:
+        try:
+            import atech_style as st
+        except Exception:                               # noqa: BLE001
+            st = None
+    try:
+        # review fix: only the STYLE note reads the edges - no style.json,
+        # no measure (it took up to 3 s on every check)
+        ws = os.path.dirname(res.get("script") or "") or None
+        styled = st is not None and st.load(ws) is not None
+    except Exception:                                   # noqa: BLE001
+        styled = True
     try:
         deadline = now() + STYLE_EDGES_BUDGET_S
-        edges = {}
-        for o in parts:
-            got = _edge_counts(o.Shape, deadline, now)
+        edges = {} if styled else None
+        boxes = _decor_boxes() if styled else []
+        for o in parts if styled else []:
+            got = _edge_counts(o.Shape, deadline, now, boxes)
             if got is None:
                 edges = None
                 break
@@ -2079,16 +2162,11 @@ def _style_facts(res, doc, view, ends):
             res["style_edges"] = edges
     except Exception:                                   # noqa: BLE001
         res.pop("style_edges", None)
-    st = sys.modules.get("atech_style")
-    if st is None:
-        try:
-            import atech_style as st
-        except Exception:                               # noqa: BLE001
-            st = None
     used = getattr(st, "USED", None)
     if used is not None:
         try:
             res["style_used"] = sorted(str(x) for x in used)
+            res["style_unknown"] = sorted(str(x) for x in getattr(st, "UNKNOWN", ()))
         except Exception:                               # noqa: BLE001
             pass
 
@@ -2126,6 +2204,36 @@ def _style_note(res):
         return
     if lines:
         res.setdefault("notes", []).extend(str(x) for x in lines)
+    _style_refusals(res)
+
+
+def _style_refusals(res):
+    """Review fix: one NOTE line per style or look helper that left its
+    shape unchanged (S.edges, S.surface, S.feet, S.motif; cad.skin_pattern,
+    cad.facet, ... called directly), kept in res["style_refused"]. The
+    helpers never raise, so without this the agent never learnt why.
+    Never a problem or a warning; with or without a style.json."""
+    rows = []
+    try:
+        for mod, attr in (("atech_style", "REFUSED"), ("atech_look", "_REFUSED")):
+            for r in list(getattr(sys.modules.get(mod), attr, None) or []):
+                helper, why = str(r[0]), " ".join(str(r[1]).split())
+                # a look helper inside S.surface / S.edges is said once
+                if mod == "atech_look" and any(why.split(" - ")[0] in w
+                                               for _h, w in rows):
+                    continue
+                if (helper, why) not in rows:
+                    rows.append((helper, why))
+    except Exception:                                   # noqa: BLE001
+        return
+    if not rows:
+        return
+    res["style_refused"] = [{"helper": h, "why": w} for h, w in rows]
+    notes = res.setdefault("notes", [])
+    for h, w in rows[:12]:
+        notes.append("style: %s did not do its job: %s" % (h, w[:300]))
+    if len(rows) > 12:
+        notes.append("style: %d more helper calls did not do their job" % (len(rows) - 12))
 
 
 def _turn_guard(ws, before):

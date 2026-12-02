@@ -44,6 +44,9 @@ STYLE_CASES = ("style", "style_feet_leg")
 #: sha1 of build.helper_card() at af4d5f0 (61 lines, 11661 chars)
 CARD_SHA1 = "43061a99fae7a2d4309f1fca8e6e74dfd8a54b25"
 
+EDGE_KEYS = {"round", "sharp", "chamfer", "facet", "round_mm", "sharp_mm", "chamfer_mm",
+             "facet_mm"}
+
 LOOK_ALL = ["style", "skin_pattern", "facet", "tiers", "chamfer_body", "ring_text",
             "outline_from_image", "motif", "FONTS", "font_file"]
 
@@ -95,9 +98,12 @@ def shape_problems(res):
         if not isinstance(se, dict):
             bad.append("style_edges is not a dict")
         for k, v in (se.items() if isinstance(se, dict) else []):
-            if not (isinstance(k, str) and isinstance(v, dict) and set(v) == {"round", "sharp"}
-                    and all(isinstance(v[x], int) and not isinstance(v[x], bool)
-                            for x in v)):
+            # review fix: chamfer and facet counts and the lengths ("_mm")
+            # may come with round and sharp
+            if not (isinstance(k, str) and isinstance(v, dict)
+                    and {"round", "sharp"} <= set(v) <= EDGE_KEYS
+                    and all(isinstance(v[x], int if not x.endswith("_mm") else (int, float))
+                            and not isinstance(v[x], bool) for x in v)):
                 bad.append("style_edges %r: %r" % (k, v))
     if "style_used" in res:
         su = res["style_used"]
@@ -279,6 +285,30 @@ class FcKit(unittest.TestCase):
 
 @unittest.skipIf(FC is None, "bundled freecadcmd not found")
 @unittest.skipUnless(HAVE_STYLE, "atech_style.py (STYLE-1) is not in the kit")
+class StyleFixes(unittest.TestCase):
+    """fc_style_fixes.py: the final review's kit fixes (feet that fuse and
+    stand on z - h, recorded refusals, facet of a compound, the dimple cap
+    and budget, the drawing's one name, the edge verdict by length)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.out = run_fc(os.path.join(HERE, "fc_style_fixes.py"))
+
+    def test_every_case(self):
+        rows = dict(re.findall(r"^CASE (\S+) (PASS|FAIL) ", self.out, re.M))
+        want = ["refused_surface", "refused_edges", "facet_compound", "dimples_default",
+                "dimples_too_many", "drawing_name", "edges_verdict_rounded",
+                "edges_verdict_chamfer"] + ["feet_" + p for p in
+                                            ("bubbly", "retro", "workshop", "toy", "faceted",
+                                             "deco", "nordic", "organic")]
+        self.assertEqual(sorted(rows), sorted(want), self.out[-3000:])
+        self.assertEqual({k: v for k, v in rows.items() if v != "PASS"}, {},
+                         self.out[-3000:])
+        self.assertIn("FC_STYLE_FIXES_OK", self.out)
+
+
+@unittest.skipIf(FC is None, "bundled freecadcmd not found")
+@unittest.skipUnless(HAVE_STYLE, "atech_style.py (STYLE-1) is not in the kit")
 class StylePresets(unittest.TestCase):
     """fc_style_presets.py: atech_style's Style methods (edges, surface,
     feet, motif, radius) through atech_look on real shapes for every
@@ -418,9 +448,12 @@ class CheckFacts(unittest.TestCase):
 
     def test_shape(self):
         for res in (self.styled, self.plain):
-            for key in ("part_colours", "texts", "style_edges", "style_used"):
+            for key in ("part_colours", "texts", "style_used"):
                 self.assertIn(key, res)
             self.assertEqual(shape_problems(res), [])
+        self.assertIn("style_edges", self.styled)
+        # review fix (style-facts-always): no style.json, no edge measure
+        self.assertNotIn("style_edges", self.plain)
 
     def test_facts_are_not_problems(self):
         for p in self.styled.get("problems", []) + self.styled.get("warnings", []):
