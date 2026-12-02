@@ -7,6 +7,97 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### A style for every project (R1401-R1408)
+
+Designs came out looking alike: a cream or graphite rounded box, coral
+keys, a dot grille and "ATECH" on the front. The agent's instructions asked
+for that look, and there was no place to ask for another.
+
+- **Pick a look.** Under the prompt on Home, in a bar above the chat box and
+  in a Style window: eight looks (Sweet and bubbly, Retro radio, Workshop
+  tool, Chunky toy, Low-poly neon, Art deco, Calm and simple, From nature),
+  "Agent's choice", and "Surprise me". Each look has its own edges (round,
+  chamfered, sharp or faceted), surface (flutes, ribs, dimples, facets,
+  tiers), feet, lettering font and three colour sets.
+- **Make it yours.** A text for the front (a name, up to 24 letters) takes
+  the place of "ATECH"; a small symbol or your own drawing; who it is for;
+  mood pictures, which are read for mood and colour and not copied. "Make
+  this my taste" keeps a look as your default for new projects.
+- **A colour change is free.** The model reads its colours from the
+  project's style, so a new colour set redraws it at once with no agent
+  reply. A change of form is one more agent reply, and the button says so.
+- **The agent follows the style.** The style is in its instructions on
+  every turn, the design levels ask for that look (a crisp or faceted look
+  no longer fails the "no sharp edge" step), and it is told not to keep the
+  seeded example's colours and lettering. The instructions also got
+  shorter: about 40,100 characters before, 31,300 at most now, inside the
+  32,000 limit that had been broken since R600.
+- **Look check.** In quality mode the design stops once after the first
+  rough shape and shows it: Go on, Change the style, or Tell it what to
+  change. It goes on by itself after 90 s; a switch in Settings turns the
+  stop off.
+- **New shapes for the agent.** Flutes, ribs and dimples that follow a
+  curved body, a low-poly outside over a smooth inside, stepped tiers, more
+  foot shapes, eight named fonts, a name round a wheel or rim, and a
+  drawing turned into an outline. Each checks its own result; when one
+  cannot do its job the check says so and the build goes on.
+- The style travels in the project file and comes back with undo.
+
+### A cleaner, more even app (R1540-R1575)
+
+- **Dark mode can be read.** Labels, check boxes and radio buttons of plain
+  windows were black on the dark theme (contrast 1.1 to 1); they follow the
+  theme now.
+- **Every window fits a 1280 x 720 screen.** Settings (it was "Agent
+  Settings") is now pages that scroll, with a page for your style.
+- **One look for buttons and text.** The brand fonts (Inter and Geist Mono)
+  now ship with the app, so text no longer falls back to the desktop's
+  font. Buttons come in four kinds and three sizes everywhere. A test
+  counts stray colours and sizes per file and lets the counts only go down.
+- **Less to look at.** The sidebar head is three rows (134 px, was 186).
+  Home has one main button, "Start"; "Make it" stays the name of the
+  product window. The view bar has 11 controls in groups (it had more than 20); every
+  tool and shortcut is still there.
+- **Clear notices.** "AI engine not found" and "not signed in" are one short
+  text, the command with a Copy button, and one main action.
+- **Ctrl+K** opens a list of commands you can search.
+- Wording: one name per feature, the right shortcut names per system, no
+  file names on cards.
+
+### After the review: fixes, and fifteen more examples (R1599-R1603)
+
+A last review of the whole round by seven readers, each finding checked by
+a second one, found these. All are fixed.
+
+- **The app no longer writes or reads through a link in a chat folder.** A
+  design script cannot leave its sandbox, but it can write its own chat
+  folder. The look check saved its picture there by name, and saving a
+  project copied files from there; a link left in the folder could make the
+  app overwrite, or copy into the project file, a file outside it.
+- **Fifteen more examples build again** inside the port rules (R1600): air
+  monitor, arm dock, ball launcher, cloud lamp, coffee scale, desk fan, desk
+  organizer, desk robot, filament dry box, focus cube, follower counter,
+  fortune ball, hydration coaster, key hook and macro pad. Each keeps its
+  modules and parts. 36 examples still fail `./check`; they are named in
+  [`docs/CAD_WORKFLOW_MERGE.md`](docs/CAD_WORKFLOW_MERGE.md).
+- **Drawing sheets cannot freeze the app.** Each sheet is drawn in its own
+  process and stopped when its time is up. A part with 797 faces blocked
+  Make it for over 150 s; the pack now takes at most about 10 s and names
+  the part it left out.
+- **The style tools hold up in a real check.** A product written the way
+  the agent is taught failed `./check` in all three looks tried, because
+  its feet only touched the body; it passes now. The check says when a
+  style tool could not do its job, and its edge line tells round,
+  chamfered, faceted and plain sharp apart.
+- Unchecked check boxes and radio buttons could not be seen in dark mode.
+  Settings no longer undoes what the setup window just set. A restyle no
+  longer throws away what you had typed. The update check box starts
+  unticked. The notice before the first message names the style data and is
+  shown once more.
+- The mesh tool's notices credit the libraries built into it. The release
+  script publishes the newest release with `latest.json`. CI runs the
+  design counts and the round's style and window tests.
+
 ### How strong it is, how it drives, drawing sheets and mesh cuts (R1500-R1539)
 
 What Gustav's own tools did by hand, the app now does on its own
@@ -41,7 +132,7 @@ nothing of this was tried on macOS; the toy car example does not build at
 this commit (the port rules), so the drive check was proven on its rear
 axle built alone.
 
-### Style: tested with the real agent, and a user guide (STYLE-6, R1409, R1411)
+### Style: tested with the real agent, and a user guide (R1409, R1411)
 
 - **Style test runs.** The test harness can now run an item with a style
   (a look, or a look with your own text and symbol), with design levels
@@ -106,7 +197,7 @@ with no notice left in the chat; skipping the sign-in leaves the doctor at
 1. The installer ran once for real in an Ubuntu 24.04 container (exit 0,
 14.2 s). Not tried: a real sign-in, a real desktop menu, macOS and Windows.
 
-### The UI is measured, and the last review findings are fixed (R1590, UI-6)
+### The UI is measured, and the last review findings are fixed (R1590)
 
 - **UI numbers.** `tools/ui_shots/ui_numbers.py` measures the pictures
   `grab_ui.py` takes: every window fits the screen, every text measures at

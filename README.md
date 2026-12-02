@@ -47,6 +47,13 @@ modules that sit where they really go.
 
 - **Describe it, get a real model.** The agent writes, builds and measures
   every part, and you can ask for changes in the same chat.
+- **Give it your style.** Pick a look before you start (Sweet and bubbly,
+  Retro radio, Workshop tool, Low-poly neon and four more, or let the agent
+  choose), a colour set, a text for the front such as a name, and a small
+  symbol or your own drawing. The agent designs in that look, a colour
+  change later redraws the model at once with no agent reply, and the
+  design stops once after the first rough shape so you can say if the look
+  is right. See [`docs/STYLE.md`](docs/STYLE.md).
 - **Start from one of 24 example projects**, each a complete build around real
   Atech modules: a toy car, desk robot, RC tank, 4WD rover, self-balancing
   robot, robot arm dock, room air monitor, motion night light, smart
@@ -63,6 +70,12 @@ modules that sit where they really go.
   ordering. **Make the product pack** saves everything in one folder: print
   files, STEP, parts list, assembly steps, electrical report, firmware and a
   one-page `product.html`.
+- **Know if it holds, and get drawings.** For a part that carries a load
+  (a hook, a clip, a bracket), the agent states the load and the check
+  works out the stress with the CalculiX solver that comes with FreeCAD;
+  the result is an estimate, written in plain words in the product pack.
+  A car gets its speed and the slope it tips on. The pack and Share also
+  hold a drawing sheet per printed part, with its sizes and a hole table.
 - **An electrical engineer suite.** Rule checks with fixes, a block
   schematic, the 14-port map, a 5 V power budget against your supply, a
   bring-up checklist, and the firmware: Check, Build, **Run without a board**
@@ -426,9 +439,11 @@ chat message:
   (`./check`) prints, measurements included. The agent is started with that
   folder as its only working folder.
 
-The style you pick, the text you ask for on the front, and any mood
-pictures you add are sent to the AI engine with your request, like the rest
-of the chat.
+The style you pick, the text you ask for on the front, who it is for, your
+own words about the look, and any mood pictures you add are sent to the AI
+engine with your request, like the rest of the chat. The notice before your
+first message says so too; if you accepted an earlier notice, you see it
+once more.
 
 Claude Code also includes what it adds to any session, such as the chat
 folder's path and the name of your operating system. What Anthropic does with
@@ -459,7 +474,7 @@ update by itself: **Download** opens the file in your browser.
 | the list of agent builds you accepted, and which chat belongs to which document | `~/.local/share/Prompt2Product/v1-1/AcadAgent/`, `.../agent/sessions.json` |
 | the design script of every document the agent built into | inside that `.FCStd` file, wherever you save it |
 | Settings (engine, model, budget, `claude` path, the update check) | `~/.config/acadagent/settings.json` |
-| your style default and the looks you used last | `~/.config/acadagent/taste.json` |
+| your style default and the last looks you used, with their front text | `~/.config/acadagent/taste.json` |
 | app preferences (theme, layout) | `~/.config/Prompt2Product/` and `~/.config/Atech/` |
 | your fit test results, per printer and filament | `~/Documents/Atech Products/fit_user.json` (a copy goes into each chat folder, so the agent's check can read it) |
 | cache | `~/.cache/Prompt2Product/` |
