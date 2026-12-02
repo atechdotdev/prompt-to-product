@@ -267,7 +267,7 @@ def flow1():
           bs[0].Placement)
     occ = ap.occupied(doc)
     joints = {n: getattr(o, "AtechJoint", "") for n, o in occ.items()}
-    check("f1.modules_on_ports", sorted(occ) == [1, 6, 7, 14]
+    check("f1.modules_on_ports", sorted(occ) == [6, 7, 8, 14]
           and joints[7] == "cable" and joints[6] != "cable", joints)
     fa = intent.get("fitted_after") or []
     res = ap.check(doc, fitted_after=fa)
@@ -509,7 +509,7 @@ def flow6(doc):
           [o.Label for o in parts if getattr(o, "AtechCableModule", None)])
     res = measure.measure("fit", [], doc)
     labels = {r.get("label") for r in res.get("margins") or []}
-    want = {"motherboard", "button_p6", "light_p14", "usbc_p1", "dc_motor_7"}
+    want = {"motherboard", "button_p6", "light_p14", "usbc_p8", "dc_motor_7"}
     check("f6.fit_rows", want <= labels, sorted(labels))
     words = measure.describe(res)
     check("f6.fit_described", bool(words), str(words)[:200])
@@ -535,7 +535,7 @@ def flow6(doc):
     m = doc.getObject("dc_motor_7")
     clen = round(ap.cables_of(doc, m)[0].AtechCableLength, 1)
     check("f6.bom_hardware", kinds.count("Board") == 1 and mods == {
-        "usbc_p1": "1", "button_p6": "6", "dc_motor_7": "7", "light_p14": "14"}, hwr)
+        "usbc_p8": "8", "button_p6": "6", "dc_motor_7": "7", "light_p14": "14"}, hwr)
     check("f6.bom_cable", len(cab) == 1 and cab[0]["ports"] == "7"
           and cab[0]["length_mm"] == clen and "DC Motor" in cab[0]["name"], cab)
     csv = export_tools.bom_csv(b)

@@ -6,24 +6,26 @@ ARCHETYPE: ball launcher
 
 How it is built (R1030):
   * STAGE A - hardware, shell, every working-face opening, fasteners:
-    the board FLAT on standoffs in the base, shifted so the distance
-    sensor SEATED on port 4 sits right under the throat: it looks straight
+    the board FLAT on standoffs in the base, turned half round so port 8
+    (the USB-C port) is at its back edge, and shifted so the distance
+    sensor SEATED on port 11 sits right under the throat: it looks straight
     up the ball path (an open window in the elbow, the throat, the hopper)
-    and sees each ball drop; USB-C SEATED on 7, its mouth in a pocket with a
-    liner in the back wall. The ball path is ONE part, the Chute: a 45 mm
-    throat from the hopper's collar (a sleeve 0.2 mm round it), a round
-    elbow, a launch tube falling 6 deg to a nozzle 18 mm out of the drum.
-    Two dc_motor (N20) CABLED from 6 and 14 stand upright either side of
+    and sees each ball drop; USB-C SEATED on 8, its mouth in a pocket with a
+    liner in the back wall. Port 12 (reset) stays empty. The ball path is
+    ONE part, the Chute: a 45 mm throat from the hopper's collar (a sleeve
+    0.2 mm round it), a round elbow, a launch tube falling 6 deg to a
+    nozzle 18 mm out of the drum.
+    Two dc_motor (N20) CABLED from 9 and 1 stand upright either side of
     the tube, shaft up, in rib frames under two closed guard cans; a
     flywheel with a stretched-on rubber tyre on each shaft bites 1.45 mm
     into the ball through a slot in the tube (only the tyre reaches the
     bore: no finger reaches a wheel from the hopper, 150 mm up the throat).
     Three legs pin the Chute into bosses on the floor. The start key's
-    button (9) and the screen (1 + 2) are CABLED up behind the throat (the
+    button (6) and the screen (13 + 14) are CABLED up behind the throat (the
     screen's pins down, both ribbons straight risers) - the key under the
     deck behind the hopper, the screen in the back wall facing the owner;
-    the speaker (10 + 11) CABLED to the right wall, pins up, firing through
-    a grille insert; two lights (5, 13) CABLED over the guard cans into a
+    the speaker (4 + 5) CABLED to the right wall, pins up, firing through
+    a grille insert; two lights (10, 2) CABLED over the guard cans into a
     frosted ring round the mouth, carried by ribs and light pipes on the
     ring itself. The drum is ONE revolved outline (recessed plinth, 45 deg
     step, reveal groove, rolled deck) hollowed by the same outline WALL in,
@@ -60,6 +62,12 @@ Safety (honest): a finger can still reach the tyres 30 mm inside the
 mouth - the firmware spins the wheels only for the second after the ToF
 sees a ball drop, and a real product would add a flap or interlock.
 MEASURED (R1030, 2026-11-20): ./check CHECK PASS, run_seconds 15 s, wall 77 s; every RESTYLE end CHECK PASS.
+PORT RULES (2026-11-29): the board turned half round and every module moved
+to the port at the same place on the turned board (USB-C 7 -> 8, ToF 4 -> 11,
+motors 6, 14 -> 9, 1, key 9 -> 6, screen 1 + 2 -> 13 + 14, speaker 10 + 11
+-> 4 + 5, lights 5, 13 -> 10, 2): every module, ribbon and opening within
+0.2 mm of where it was, ./check CHECK PASS, 0 electrical errors; every
+RESTYLE end CHECK PASS.
 """
 import math
 import time
@@ -75,7 +83,7 @@ INTENT = {"board": "flat", "fitted_after": [
     "Bezel", "Grille", "Screen_Lens", "Start_Key", "Ball", "Band",
     "Foot_1", "Foot_2", "Foot_3", "Foot_4", "Screw_1", "Screw_2", "Screw_3", "Screw_4", "Screw_5"],
     # the big start key presses the button module under the deck
-    "covers": {"Start_Key": "button_9"}}
+    "covers": {"Start_Key": "button_6"}}
 # the tyres are stretched onto their hubs; the ball is a prop resting in the hopper
 INTENDED_OVERLAPS = [("Flywheel_L", "Tyre_L"), ("Flywheel_R", "Tyre_R"), ("Hopper", "Ball")]
 REVIEW_CLOSEUPS = ["Light_Ring", "Hopper", "Start_Key"]
@@ -123,7 +131,7 @@ RING_IN, RING_OUT = 29.0, 56.5  # the frosted light ring round the mouth
 LIGHT_OFF = (24.0, 36.0)        # each light from the mouth centre (x, up)
 KEY_D = 30.0           # the big start key
 SCREEN_X, SCREEN_DZ = -20.0, 44.0   # the screen in the back wall: its centre x, and its depth under the deck
-KEY_XY = (0.0, 62.0)            # start key centre (port 9), on the deck behind the hopper
+KEY_XY = (0.0, 62.0)            # start key centre (port 6), on the deck behind the hopper
 SPK_C = (85.0, 0.0, 62.0)       # the speaker, firing out of the right side
 SCREW = "M2.5"
 SCREW_R, SCREW_ANG = 89.0, (0, 100, 170, 235, 305)
@@ -134,26 +142,28 @@ COLOURS = {"Base": "graphite", "Shell": "orange", "Hopper": "#3b3f45", "Chute": 
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
-FLAT = Rotation(Vector(1, 0, 0), 90)
+# the board lies flat, turned half round so port 8 (the USB-C port) is at
+# the back edge, facing the back wall
+FLAT = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(1, 0, 0), 90))
 board = ap.board_object(doc)
 board.Placement = Placement(Vector(), FLAT)
 _b = ap.bbox(board)
-# x -9.35..50.65, y -50..70: port 4 (the ToF) lands right under the throat
+# x -9.35..50.65, y -50..70: port 11 (the ToF) lands right under the throat
 board.Placement = Placement(Vector(-9.35 - _b.XMin, 70.0 - _b.YMax, L - _b.ZMin), FLAT)
 BB = ap.bbox(board)
 PT = L + 2.5
 H_TOP = Z_OUT + HOPPER_H               # deck top
 DECK_U = H_TOP - WALL                  # deck underside
-tof = ap.seat(doc, "distance_sensor", 4)   # looks straight up the throat
-usb = ap.seat(doc, "usbc", 7)               # back centre, mouth +Y
-# the flywheel motors: CABLED from 6 and 14, upright, shaft up, one each
+tof = ap.seat(doc, "distance_sensor", 11)  # looks straight up the throat
+usb = ap.seat(doc, "usbc", 8)               # back centre, mouth +Y
+# the flywheel motors: CABLED from 9 and 1, upright, shaft up, one each
 # side of the launch tube (the shaft sits 0.57 / 0.25 off the box centre)
 SHAFT_OFF = (0.57, 0.25)
 SX = BALL_D / 2 - SQUEEZE + WHEEL_R    # shaft x: the tyre bites SQUEEZE into the ball
 MZ = PT + MOTOR_LIFT + 24.15
-mot_l, mot_l_rib = ap.cable(doc, "dc_motor", 6, ap.module_placement(
+mot_l, mot_l_rib = ap.cable(doc, "dc_motor", 9, ap.module_placement(
     "dc_motor", (-SX - SHAFT_OFF[0], Y_W - SHAFT_OFF[1], MZ), face="+X", cable="-Z"))
-mot_r, mot_r_rib = ap.cable(doc, "dc_motor", 14, ap.module_placement(
+mot_r, mot_r_rib = ap.cable(doc, "dc_motor", 1, ap.module_placement(
     "dc_motor", (SX - SHAFT_OFF[0], Y_W - SHAFT_OFF[1], MZ), face="+X", cable="-Z"))
 MB = ap.bbox(mot_r)
 SHAFT_TIP = MB.ZMax
@@ -165,37 +175,37 @@ Z_E = Z_W + abs(Y_W) * math.tan(math.radians(SLOPE))   # ... and in the elbow un
 DIR = V(0, -math.cos(math.radians(SLOPE)), -math.sin(math.radians(SLOPE)))
 E = V(0, 0, Z_E)
 Z_M = Z_E - R_BODY * math.tan(math.radians(SLOPE))     # the mouth's centre at the drum's face
-# the screen: CABLED from 1 + 2 into the back wall, facing out the back
+# the screen: CABLED from 13 + 14 into the back wall, facing out the back
 # (the owner reads the throw count from behind), pins down: both ribbons
 # rise straight up behind the board and the throat
 SCR_Z = H_TOP - SCREEN_DZ
 _sy = math.sqrt((R_BODY - WALL) ** 2 - (abs(SCREEN_X) + 19.75) ** 2) - 0.5 - 4.82
-scr, scr_rib = ap.cable(doc, "screen", (1, 2), ap.module_placement(
+scr, scr_rib = ap.cable(doc, "screen", (14, 13), ap.module_placement(
     "screen", (SCREEN_X, _sy, SCR_Z), face="+Y", cable="-Z"),
-    via={1: [(-22, 62, 40), (SCREEN_X - 10, _sy - 9, 95), (SCREEN_X - 10, _sy - 3.55, SCR_Z - 40)],
-         2: [(-15, 42, 36), (SCREEN_X + 10, _sy - 9, 110), (SCREEN_X + 10, _sy - 3.55, SCR_Z - 40)]},
+    via={14: [(-22, 62, 40), (SCREEN_X - 10, _sy - 9, 95), (SCREEN_X - 10, _sy - 3.55, SCR_Z - 40)],
+         13: [(-15, 42, 36), (SCREEN_X + 10, _sy - 9, 110), (SCREEN_X + 10, _sy - 3.55, SCR_Z - 40)]},
     smooth=True)
-# the start key: CABLED from 9 up under the deck behind the hopper
+# the start key: CABLED from 6 up under the deck behind the hopper
 KEY_FB = DECK_U - 0.1 - 0.8            # the key's flange underside (flange 0.8, 0.1 under the deck)
 KEY_MT = KEY_FB - 1.2                  # the button module's top: 1 mm of travel
-key, key_rib = ap.cable(doc, "button", 9, ap.module_placement(
+key, key_rib = ap.cable(doc, "button", 6, ap.module_placement(
     "button", (KEY_XY[0], KEY_XY[1], KEY_MT - 5.02), face="+Z", cable="+X"),
     via=[(58, 59, 40), (52, 60, 110), (KEY_XY[0] + 36, KEY_XY[1], H_TOP - 38)], smooth=True)
-# the speaker: CABLED from 10 + 11, firing out of the right side, pins down
-spk, spk_rib = ap.cable(doc, "speaker", (10, 11), ap.module_placement(
-    "speaker", SPK_C, face="+X", cable="+Z"), via={10: [(60, 40, 40), (70, 12, SPK_C[2] + 38)],
-                                                    11: [(60, 20, 40), (70, -8, SPK_C[2] + 38)]}, smooth=True)
-# two lights behind the frosted ring over the mouth: CABLED from 5 and 13,
+# the speaker: CABLED from 4 + 5, firing out of the right side, pins down
+spk, spk_rib = ap.cable(doc, "speaker", (5, 4), ap.module_placement(
+    "speaker", SPK_C, face="+X", cable="+Z"), via={5: [(60, 40, 40), (70, 12, SPK_C[2] + 38)],
+                                                   4: [(60, 20, 40), (70, -8, SPK_C[2] + 38)]}, smooth=True)
+# two lights behind the frosted ring over the mouth: CABLED from 10 and 2,
 # each riser outside the launch tube, over the flywheel guards, down into the light
 LZ = Z_M + LIGHT_OFF[1]
 _xo = LIGHT_OFF[0] + 9.75
 LY = -math.sqrt((R_BODY - WALL) ** 2 - _xo ** 2) + 0.5 + 4.77     # 0.5 mm behind the wall
 LTOP = LZ + 9.75 + 14.5 + 22.0
-light_l, light_l_rib = ap.cable(doc, "light", 5, ap.module_placement(
+light_l, light_l_rib = ap.cable(doc, "light", 10, ap.module_placement(
     "light", (-LIGHT_OFF[0], LY, LZ), face="-Y", cable="+Z"),
     via=[(-28, -20, 30), (-34, -21, 80), (-33, -24, LTOP - 18), (-27, -60, LTOP), (-LIGHT_OFF[0], LY + 5, LTOP)],
     smooth=True)
-light_r, light_r_rib = ap.cable(doc, "light", 13, ap.module_placement(
+light_r, light_r_rib = ap.cable(doc, "light", 2, ap.module_placement(
     "light", (LIGHT_OFF[0], LY, LZ), face="-Y", cable="+Z"),
     via=[(58, -21, 40), (57, -22, 80), (50, -26, LTOP - 18), (30, -60, LTOP), (LIGHT_OFF[0], LY + 5, LTOP)],
     smooth=True)

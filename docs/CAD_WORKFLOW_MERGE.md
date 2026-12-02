@@ -168,8 +168,23 @@ R1250, R1230-R1240, R1270, the rest.
   are not affected.
 - ~~The two projects the app ships with break the port rules~~ Done on
   28 Nov 2026: see "The two default projects, rebuilt" below.
-- The examples' port placements (52 of 64, from the port rules commit).
-  The user asked to fix only the two default projects for now.
+- The examples' port placements (52 of 64 broke the port rules after the
+  port rules commit). The two default projects were fixed on 28 Nov 2026.
+  15 more examples were fixed on 29 Nov 2026, each laid out again within
+  the rules with the same modules: air_monitor, arm_dock, ball_launcher,
+  cloud_lamp, coffee_scale, desk_fan, desk_organizer, desk_robot,
+  filament_dryer, focus_cube, follower_counter, fortune_ball,
+  hydration_coaster, key_hook and macro_pad. 35 still break the rules and
+  fail `./check`: balance_bot, cat_wand, debug_duck, dice_tower,
+  drawing_bot, drum_pad, handheld_console, hype_button, metronome,
+  mini_arcade, mole_bop, motion_light, music_box, on_air_sign,
+  parking_sensor, pet_feeder, photo_frame, photo_turntable, piggy_bank,
+  pill_box, plant_pal, puppy_bot, rc_tank, retro_camera, rover,
+  smart_planter, smart_speaker, star_projector, starter_jar, tea_steeper,
+  theremin, tiny_tv, toy_car, video_doorbell and vinyl_stand. One more,
+  sesame_atech, keeps the rules but fails `./check` for another reason:
+  its screen's ribbon bends 0.3 mm round, tighter than a ribbon can. So
+  36 of the 64 examples fail `./check` today.
 - ~~`./check` can miss a ribbon that runs through a wall~~ Done on
   28 Nov 2026: see "Cables that ran through walls" below.
 - Turn the R1250 / R1260 lines into gates. Measured so far: the first-layer

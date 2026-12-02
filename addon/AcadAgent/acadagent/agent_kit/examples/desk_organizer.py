@@ -7,17 +7,19 @@ ARCHETYPE: organizer
 
 How it is built (R720):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
-    board LANDSCAPE_UP in the front display block (modules facing the
-    front, -Y): the screen (10, 11) behind a smoked lens in a recessed
-    black bezel tray (its back is the mask with the screen window, for the
-    time and the temperature), temp_humidity (14) in a sealed chamber
-    behind a slot vent (away from the board's heat), the button (6) under
-    a key cap below it, USB-C (7) in a pocket with a liner in the left
-    side. The body is ONE tray: a footprint (a rounded rectangle) as the
-    plinth, the display block on its front left, three pen cups of
-    different heights behind the block and a phone dock on the right (a
-    side section along X: a low front lip, a tilted phone slot, a tall
-    back rest) - fused, hollowed as ONE core open below (the plinth, the
+    board LANDSCAPE_UP, turned end for end, in the front display block
+    (modules facing the front, -Y), so that port 8 - the USB-C port: it
+    takes the USB-C module only, and that module no other port - is its
+    left end: the screen (4, 5) behind a smoked lens in a recessed black
+    bezel tray (its back is the mask with the screen window, for the time
+    and the temperature), temp_humidity (1) in a sealed chamber behind a
+    slot vent (away from the board's heat), the button (9) under a key cap
+    below it, USB-C (8) in a pocket with a liner in the left side; port
+    12 (the reset port) is left empty. The body is ONE tray: a footprint
+    (a rounded rectangle) as the plinth, the display block on its front
+    left, three pen cups of different heights behind the block and a
+    phone dock on the right (a side section along X: a low front lip, a
+    tilted phone slot, a tall back rest) - fused, hollowed as ONE core open below (the plinth, the
     block round the electronics, the dock with a wall kept round its slot
     and its cable tunnel) and split low into the fixed Base (it carries
     posts under the board and a plate behind it) and the Shell; five
@@ -60,7 +62,7 @@ INTENT = {"board": "upright", "fitted_after": [
     "Shell", "Bezel", "Lens", "Key", "Rubber_1", "Rubber_2", "Rubber_3", "Rubber_4",
     "Screw_1", "Screw_2", "Screw_3", "Screw_4", "Screw_5"],
     # the key cap presses the button through its opening (a declared cover)
-    "covers": {"Key": "button_p6"}}
+    "covers": {"Key": "button_p9"}}
 REVIEW_CLOSEUPS = ["Lens", "Key", "Shell"]
 
 
@@ -114,16 +116,20 @@ COLOURS = {"Shell": "#ece6da", "Base": "graphite", "Bezel": "matte_black", "Lens
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
+# landscape, modules to the front (-Y), turned end for end (180 degrees
+# about Y): ports 6-1 along the top (6 at the left), 14-9 along the
+# bottom (14 at the left), 8 - the USB-C port - the left end, 7 the right
 LANDSCAPE_UP = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(0, 1, 0), -90))
+TURNED = Rotation(Vector(0, 1, 0), 180).multiply(LANDSCAPE_UP)
 board = ap.board_object(doc)
-board.Placement = Placement(Vector(), LANDSCAPE_UP)
+board.Placement = Placement(Vector(), TURNED)
 _b = ap.bbox(board)
-board.Placement = Placement(Vector(BX0 - _b.XMin, 0, BZ0 - _b.ZMin), LANDSCAPE_UP)
-BB = ap.bbox(board)                             # x 12..132, z 16..76, modules face -Y
-scr = ap.seat(doc, "screen", (10, 11))          # top row, left of centre: behind the lens
-th = ap.seat(doc, "temp_humidity", 14)          # top row, right: behind the vent
-key = ap.seat(doc, "button", 6)                 # bottom row, right: under the sensor
-usb = ap.seat(doc, "usbc", 7)                   # left end, mouth -X
+board.Placement = Placement(Vector(BX0 - _b.XMin, 0, BZ0 - _b.ZMin), TURNED)
+BB = ap.bbox(board)                             # x 12..132, z 24..84, modules face -Y
+scr = ap.seat(doc, "screen", (4, 5))            # top row, left of centre: behind the lens
+th = ap.seat(doc, "temp_humidity", 1)           # top row, right: behind the vent
+key = ap.seat(doc, "button", 9)                 # bottom row, right: under the sensor
+usb = ap.seat(doc, "usbc", 8)                   # left end, mouth -X (port 8: the USB-C port)
 tick("hardware")
 
 
@@ -238,7 +244,7 @@ PLATE_Y = BB.YMax + 0.1
 plate = box(BX0 + 10, BB.XMax - 10, PLATE_Y + 1.0, PLATE_Y + 6.0, FOOT + WALL - 0.5, BB.ZMax - 6)
 pads = [box(x, x + 6, PLATE_Y, PLATE_Y + 1.5, z, z + 8)
         for x in (BX0 + 12, BX0 + 57, BX0 + 102) for z in (BZ0 + 8, BZ0 + 44)]
-# (clear of the button's column: it slides down out of port 6)
+# (clear of the button's column: it slides down out of port 9)
 posts = [box(x, x + 8, 0.6, PLATE_Y + 6.0, FOOT + WALL - 0.5, BZ0 - 0.1) for x in (BX0 + 14, BX0 + 70)]
 base = cad.fuse_one(base, plate, *pads, *posts)
 # five M2.5 screws from below into bosses hanging from the shell (the

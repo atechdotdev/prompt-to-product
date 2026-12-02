@@ -7,19 +7,21 @@ ARCHETYPE: filament dry box
 How it is built (R1030):
   * STAGE A - hardware, shell, every working-face opening, fasteners: ONE
     1 kg spool (200 x 70) stands on four 608 bearings in a 225 x 84 x 220
-    chamber. Under the chamber, a plinth holds the board LANDSCAPE_UP
-    behind its front wall (modules face the front, the PCB 10 mm back so
-    the USB-C clears the front corner): the screen (10, 11) behind a
-    smoked lens in a black bezel with a tunnel back to the screen
-    (humidity, temperature and filament left), the status light (13)
-    behind a frosted light pipe, USB-C (7) in a pocket with a liner in the
-    left side. Both sensors are CABLED straight up from the two ends of
-    the top row (twist-free) and lie face-up under the chamber floor
-    between ribs: the ToF distance sensor (14) under the spool's axis
-    looks up through a stepped glass window between the rollers at the
+    chamber. Under the chamber, a plinth holds the board landscape behind
+    its front wall, turned so port 8 is its left end (modules face the
+    front, the PCB 10 mm back so the USB-C clears the front corner): the
+    screen (4, 5) behind a smoked lens in a black bezel with a tunnel back
+    to the screen (humidity, temperature and filament left), the status
+    light (2) behind a frosted light pipe, USB-C (8: the USB-C port takes
+    the USB-C module only, and that module no other port) in a pocket with
+    a liner in the left side; port 12 (the reset port) is left empty.
+    Both sensors are CABLED straight up from the two ends of the top row
+    (twist-free) and lie face-up under the chamber floor between ribs:
+    the ToF distance sensor (1) under the spool's axis looks up through
+    a stepped glass window between the rollers at the
     underside of the wound filament - the spool rides on its flange rims,
     so its axis never moves and the distance gives the wound radius (the
-    filament left); the temp / humidity sensor (9) at the far left, under
+    filament left); the temp / humidity sensor (6) at the far left, under
     a slot vent in the chamber's corner, where the chamber air rises past
     the spool's rim (it reads the chamber, not the room). The spool is
     drawn see-through (a clear spool, translucent filament): ./check's
@@ -72,6 +74,11 @@ Screws: ONE type, 10 x M3 x 10 countersunk + 10 M3 heat-set inserts;
 bought: 4 x 608 bearings, 2 x 8 mm headed pins with e-clips, a PC4-M10
 coupler, a 2 m silicone cord (1.5 mm), about 150 g of silica beads.
 MEASURED (R1030, 2026-11-20): ./check CHECK PASS, run_seconds 15 s, wall 45 s (37-60 s; 195 s once on a saturated machine); every RESTYLE end CHECK PASS.
+PORT RULES (2026-11-29): the board was turned half a turn so the USB-C
+module moved from port 7 to port 8 in the same place; every module, opening
+and ribbon is where it was (the same MARGIN and OPEN lines). ./check CHECK
+PASS, 0 electrical errors, run_seconds 25 s, wall 101 s on a busy machine;
+all ten RESTYLE ends CHECK PASS.
 """
 import math
 import time
@@ -136,22 +143,27 @@ COLOURS = {"Base_Plate": "matte_black", "Base_Shell": "#ff6b1a", "Chamber": "#3a
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
+# landscape, modules to the front (-Y), then turned half a turn about the
+# front axis so port 8 - the USB-C port - is the LEFT end, by the left
+# side: ports 1-6 along the top (6 at the left, 1 at the right, x 0),
+# 9-14 along the bottom, 7 the right end
 LANDSCAPE_UP = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(0, 1, 0), -90))
+TURNED = Rotation(Vector(0, 1, 0), 180).multiply(LANDSCAPE_UP)
 board = ap.board_object(doc)
-board.Placement = Placement(V(), LANDSCAPE_UP)
+board.Placement = Placement(V(), TURNED)
 _b = ap.bbox(board)
-board.Placement = Placement(V(-110.0 - _b.XMin, BY, ZB - _b.ZMin), LANDSCAPE_UP)   # x -110..10, z 8..68
+board.Placement = Placement(V(-110.0 - _b.XMin, BY, ZB - _b.ZMin), TURNED)   # x -110..10, z 8..68
 BB = ap.bbox(board)
-scr = ap.seat(doc, "screen", (10, 11))        # top row, left: the readout
-led = ap.seat(doc, "light", 13)               # top row: the status light
-usb = ap.seat(doc, "usbc", 7)                 # left end, mouth -X
+scr = ap.seat(doc, "screen", (4, 5))          # top row, left: the readout (5 + 6 does not seat a screen)
+led = ap.seat(doc, "light", 2)                # top row: the status light
+usb = ap.seat(doc, "usbc", 8)                 # left end, mouth -X (port 8: the USB-C port)
 # the sensors: straight up out of the top row's two ends, face up under
 # the chamber floor (twist-free: face +Z x cable -Y runs along the row)
 SY = BY + 24.0
 SZC = BB.ZMax + SZ + 9.54 / 2
-th, th_rib = ap.cable(doc, "temp_humidity", 9, ap.module_placement(
+th, th_rib = ap.cable(doc, "temp_humidity", 6, ap.module_placement(
     "temp_humidity", (-100.0, SY, SZC), face="+Z", cable="-Y"))
-tof, tof_rib = ap.cable(doc, "distance_sensor", 14, ap.module_placement(
+tof, tof_rib = ap.cable(doc, "distance_sensor", 1, ap.module_placement(
     "distance_sensor", (0.0, SY, SZC), face="+Z", cable="-Y"))
 tick("hardware")
 

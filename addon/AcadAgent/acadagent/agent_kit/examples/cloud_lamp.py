@@ -12,10 +12,13 @@ How it is built (R990):
     under the cloud hears nothing (./check casts its rays straight up and
     the cloud is in the way); the mode key (6) sits under a cap at the
     front left, a status light (5) glows through a little frosted bolt
-    window beside it, USB-C (7) is in a pocket in the back wall. The
-    cloud's light is CABLED from port 3: its ribbon leaves the board's left
-    edge, loops up through the deck and climbs INSIDE the hollow lightning
-    bolt (its width runs front to back, so it only ever bends over its flat
+    window beside it, USB-C (8, the board's USB-C port) is in a pocket in
+    the front wall, between the key and the mic. Port 8 is on the board's
+    front edge, so the socket faces the front; turning the board to put it
+    at the back would move port 3, and with it the bolt, off this side
+    (port 12, the reset port, would be under the bolt). The cloud's light
+    is CABLED from port 3: its ribbon leaves the board's left edge, loops
+    up through the deck and climbs INSIDE the hollow lightning bolt (its width runs front to back, so it only ever bends over its flat
     side, with each zig of the bolt; waypoints hug the knee's two inside
     corners) to a cradle on the bolt's top flange, where the LED grid
     faces along the cloud. The bolt is one extruded zigzag outline (two
@@ -49,7 +52,7 @@ recessed black plinth (the base floats); 16 microphone pin-hole grille
 (3.6 % of the mic's face open); 17 a raised ring round the grille; 18 mode
 key cap; 19 raised ring round the key; 20 "MODE" legend; 21 frosted mini
 bolt window over the status light; 22 "ATECH" debossed on the deck;
-23 USB-C pocket with a liner in the back; 24 rubber ring foot; 25 "ATECH
+23 USB-C pocket with a liner in the front; 24 rubber ring foot; 25 "ATECH
 CL-1" under the base; 26 four countersunk screws from below.
 Inside: the light's ribbon hidden in the bolt's channel, a light cradle
 (two cheeks) on the flange, the mic seal ring, board standoffs and edge
@@ -57,6 +60,10 @@ fences, a rib onto the board's spine, insert bosses.
 Materials: frosted cloud, toy-yellow bolt and star, graphite shell, black
 plinth floor, frosted bolt window, graphite key, rubber ring, chrome screws.
 MEASURED (R990, 2026-11-16): ./check CHECK PASS, run_seconds 14 s, wall 26-39 s; every RESTYLE end CHECK PASS.
+MEASURED (port rules, 2026-11-29): USB-C moved from 7 (back) to 8 (front);
+./check CHECK PASS, 0 electrical errors, run_seconds 18 s, wall 74 s on a
+busy machine; every opening's ray count as before (USB-C mouth 100 %);
+BASE_R 76 and 104 CHECK PASS.
 """
 import math
 import time
@@ -139,7 +146,7 @@ BB = ap.bbox(board)
 CX, CY = (BB.XMin + BB.XMax) / 2, (BB.YMin + BB.YMax) / 2   # the base's axis
 mic = ap.seat(doc, "microphone", (13, 14))            # front right: in front of the cloud
 key = ap.seat(doc, "button", 6)                        # front left
-usb = ap.seat(doc, "usbc", 7)                          # back, mouth +Y
+usb = ap.seat(doc, "usbc", 8)                          # front middle, mouth -Y
 status = ap.seat(doc, "light", 5)                      # under the frosted mini bolt
 PCB0 = L - 2.5
 CLOUD_Z = DECK + BOLT_H                                # the cloud's flat underside
@@ -387,8 +394,8 @@ shell = cad.opening_for(shell, cap, clearance=0.25, chamfer=0.4, axis="+Z")
 cap = cad.fuse_one(cap, cyl(3.0, (kx, ky, kz + 0.16), key_z - (kz + 0.16) + 0.5))
 ub = ap.bbox(usb)
 uz = L + 5.9
-pocket = cad.rounded_box(18, BASE_R, 10, 3, at=(CX - 9, ub.YMax + 1.3, uz - 5), edges="y")
-liner = cad.cut(cad.rounded_box(22, BASE_R, 14, 4, at=(CX - 11, ub.YMax + 0.25, uz - 7), edges="y")
+pocket = cad.rounded_box(18, BASE_R, 10, 3, at=(CX - 9, ub.YMin - 1.3 - BASE_R, uz - 5), edges="y")
+liner = cad.cut(cad.rounded_box(22, BASE_R, 14, 4, at=(CX - 11, ub.YMin - 0.25 - BASE_R, uz - 7), edges="y")
                 .common(cyl(BASE_R - DECK_T + 1.0, (CX, CY, 0), DECK)), pocket)
 shell = cad.fuse_one(cad.cut(shell, pocket), liner)
 shell = cad.socket_opening(shell, usb, margin=1.5)

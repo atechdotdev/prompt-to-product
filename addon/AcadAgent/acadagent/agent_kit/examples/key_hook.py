@@ -17,10 +17,11 @@ How it is built (R1030):
     out. The top row holds the screen (10, 11: weather, "everyone is
     home") behind a smoked lens and the PIR (13) behind an OPEN round
     window, both in one black display band; the PIR wakes the screen when
-    someone walks by. USB-C is cabled straight out of the left end (7) to
-    the slab's left flank (pocket + liner), the cable runs down a channel
-    in the oak plate and leaves at the bottom. Ports 8, 9, 12 and 14 stay
-    empty (8 and 12: reserved by the firmware). The slab: one rounded box,
+    someone walks by. USB-C is cabled straight out of the right end (8:
+    the USB-C port takes the USB-C module only, and that module no other
+    port) to the slab's right flank (pocket + liner), the cable runs down
+    a channel in the oak plate and leaves at the bottom. Ports 7, 9, 12
+    and 14 stay empty (12: the reset port, a button only). The slab: one rounded box,
     hollowed with a sharp core, split FRONT / BACK just behind the board
     (the back is fixed: board ledges and standoffs, holder ribs round each
     sensor); four M3 screws from the wall side, through the oak plate and
@@ -46,7 +47,7 @@ rib on each; 17-19 three frosted name tags, raised, glowing; 20-22 the
 names debossed in them; 23 black display band; 24 smoked screen lens;
 25 the PIR's open round window; 26 its flared mouth; 27 black sensor strip
 with three open slots; 28 "WELCOME HOME" legend; 29 USB-C pocket with liner
-in the left flank; 30 the cable channel down the plate; 31 "ATECH" on the
+in the right flank; 30 the cable channel down the plate; 31 "ATECH" on the
 plate's chin; 32-33 two key bunches on the lit hooks (a ring resting on
 the saddle, a brass key, a leather fob - props, not printed).
 Inside: two keyhole slots and four countersunk screws in the plate's back,
@@ -58,6 +59,11 @@ frosted name tags (two lit warm: those two are home), matte black display
 band and sensor strip, smoked screen lens, chrome screws; props: brass
 keys, teal and tan leather fobs.
 MEASURED (R1030, 2026-11-20): ./check CHECK PASS, run_seconds 9 s, wall 34 s; every RESTYLE end CHECK PASS.
+MEASURED (port rules, 2026-11-29): the USB-C moved from 7 (left) to 8
+(right), its pocket, liner, holder plates and the plate's cable channel
+mirrored with it; ./check CHECK PASS, 0 electrical errors (1 before), the
+socket mouth open 169 of 169 rays as before (run_seconds 23 s on a busy
+machine).
 """
 import math
 import time
@@ -136,9 +142,9 @@ for p, x in ((1, 10.0), (3, 50.0), (5, 90.0)):
     tofs.append(t)
 scr = ap.seat(doc, "screen", (10, 11))           # top row, x 20..60
 pir = ap.seat(doc, "pir", 13)                    # top row, x 80..100
-XI0 = X0 + WALL
-usb, _urb = ap.cable(doc, "usbc", 7, ap.module_placement(
-    "usbc", (XI0 + 1.0 + 19.75 / 2, -5.1, BZ + 30.0), face="-Y", cable="+X"))   # mouth -X
+XI1 = X1 - WALL
+usb, _urb = ap.cable(doc, "usbc", 8, ap.module_placement(
+    "usbc", (XI1 - 1.0 - 19.75 / 2, -5.1, BZ + 30.0), face="-Y", cable="-X"))   # mouth +X
 tick("hardware")
 
 
@@ -278,13 +284,13 @@ SX0, SX1 = HOOKS[0] - 16.0, HOOKS[-1] + 16.0
 front, strip = insert(front, yslab(SX1 - SX0, 18.0, 6.0, CX, TZ, YF - 1, YF + WALL + 1))
 strip = cad.fuse_one(strip, yslab(SX1 - SX0, 18.0, 6.0, CX, TZ, YF - 0.8, YF + 0.5))
 strip = cad.cut(strip, [yslab(14.0, 10.0, 2.0, centre(t)[0], TZ, YF - 2, YF + WALL + 2) for t in tofs])
-# USB-C on the left flank: a pocket brings the wall to 0.25 mm off the
+# USB-C on the right flank: a pocket brings the wall to 0.25 mm off the
 # socket mouth, then the measured opening; holder plates over and under it
 ub = ap.bbox(usb)
 uy, uz = -5.9, (ub.ZMin + ub.ZMax) / 2
-pocket = xprism(uy - 4.5, uy + 4.5, uz - 6.5, uz + 6.5, X0 - 5, ub.XMin - 1.3, 3)
-liner = cad.cut(xprism(YF + WALL - 0.4, uy + 6.5, uz - 8.0, uz + 8.0, ub.XMin - 0.25, XI0 - 0.5, 3.0), pocket)
-usb_hold = [box(XI0 - 0.5, ub.XMax - 4.0, ub.YMin + 0.8, ub.YMax - 0.8, z0, z1)
+pocket = xprism(uy - 4.5, uy + 4.5, uz - 6.5, uz + 6.5, ub.XMax + 1.3, X1 + 5, 3)
+liner = cad.cut(xprism(YF + WALL - 0.4, uy + 6.5, uz - 8.0, uz + 8.0, ub.XMax + 0.25, XI1 + 0.5, 3.0), pocket)
+usb_hold = [box(ub.XMin + 4.0, XI1 + 0.5, ub.YMin + 0.8, ub.YMax - 0.8, z0, z1)
             for z0, z1 in ((ub.ZMax + 0.3, ub.ZMax + 2.0), (ub.ZMin - 2.0, ub.ZMin - 0.3))]
 front = cad.fuse_one(cad.cut(front, pocket), liner, *usb_hold)
 front = cad.socket_opening(front, usb, margin=1.5)
@@ -331,10 +337,10 @@ for i, nm in enumerate(NAMES):
     tags[i] = cad.text(tags[i], " ".join(nm), (HOOKS[i], YF - 1.0, (tb.ZMin + tb.ZMax) / 2), (0, -1, 0), 5.0,
                        depth=0.5, mode="deboss")
 # the tray: two drain slots in its floor; the cable channel down the plate's
-# left wing, from the USB-C socket to the plate's bottom edge
+# right wing, from the USB-C socket to the plate's bottom edge
 plate = cad.cut(plate, [box(x - 20.0, x + 20.0, TY0 + 12.0, TY0 + 15.0, ZT - 1, ZT + FLOOR_T + 1)
                         for x in (CX - 0.25 * WIDTH, CX + 0.25 * WIDTH)])
-plate = cad.cut(plate, box(X0 - 7.0, X0 - 1.5, YB - 1.0, YB + 3.0, -1.0, uz))
+plate = cad.cut(plate, box(X1 + 1.5, X1 + 7.0, YB - 1.0, YB + 3.0, -1.0, uz))
 plate = cad.text(plate, "ATECH", (CX, YB, PB / 2), (0, -1, 0), 4.0, depth=0.4, mode="deboss")
 # two keyholes in the plate's back (blind: the wall screw's head goes in
 # the round hole, the plate drops onto it; the head runs in a pocket)

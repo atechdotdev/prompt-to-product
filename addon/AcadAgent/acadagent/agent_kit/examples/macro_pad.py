@@ -14,9 +14,12 @@ How it is built (R620):
     front of the dial; the knob (13, 14) at the back-right inside a round
     DIAL CROWN that rises out of the deck, its cap flush with the crown's
     rim (only a module's working face may look out) and a frosted ring
-    over its 12 LEDs in the well's floor; USB-C (7) in a pocket in the left
-    end. Everything is built in a LOCAL frame (the deck flat, z up from
-    the front-bottom edge) and tilted back ALPHA as one Placement - the
+    over its 12 LEDs in the well's floor; USB-C (8: the USB-C port takes
+    the USB-C module only, and that module no other port) in a pocket in
+    the right end, between the status light and the knob; port 7 (the
+    left end) and port 12 (the reset port) are left empty. Everything is
+    built in a LOCAL frame (the deck flat, z up from the front-bottom
+    edge) and tilted back ALPHA as one Placement - the
     deck leans toward the hand like a keyboard and the foot stands flat.
     The body is a rounded plan extruded and cut by the leaning foot plane
     (every face a plane or a cylinder), hollowed with its own core, split
@@ -32,7 +35,7 @@ flanges and plungers; 5 "1" / "2" legends; 6 smoked label window in a
 recessed black bezel; 7 frosted status strip; 8 round dial crown rising
 out of the deck; 9 the dial's cap flush in its well; 10 frosted ring over
 the knob's LED ring; 11 brushed bezel in the crown's rim; 12 rolled crown
-foot; 13 USB-C pocket with liner in the left end; 14 parting-line reveal;
+foot; 13 USB-C pocket with liner in the right end; 14 parting-line reveal;
 15 grip groove along the front; 16 "ATECH" on the deck; 17 slot vents
 under the base; 18 "ATECH MP-2" under the base; 19 five countersunk
 screws from below; 20 four rubber feet. Inside: 21 board pads; 22 end
@@ -44,6 +47,10 @@ black bezel, frosted strip and dial ring, brushed dial bezel, chrome
 screws, rubber feet.
 MEASURED (R620, 2026-10-26): ./check CHECK PASS - see test_kit_examples_r500
 (R500_TIMINGS line).
+MEASURED (2026-11-29, the port rules): the USB-C module moved from port 7
+(left end) to port 8 (right end), its pocket and liner with it, and the
+right end's back screw from y 4 to y 24 (clear of the module); ./check
+CHECK PASS, 0 electrical errors, the same 141 x 114 x 58 mm and 2 plates.
 """
 import math
 import time
@@ -88,7 +95,7 @@ CROWN = (27.0, 22.5)             # the dial crown's foot / rim radius (a cone: i
 DISH_R = 19.0                    # the well round the knob (finger room round the 12 mm cap)
 RING_R = (5.6, 15.5)             # the frosted ring over the knob's LED ring (LEDs at r 11..13)
 KEY = (17.5, 26.0)               # the big keys, x by y (19.5 mm pitch: a 1.5 mm web between)
-KEY_FWD = 5.0                    # each key's centre this far in front of its button (the USB-C sits behind key 1)
+KEY_FWD = 5.0                    # each key's centre this far in front of its button (toward the hand)
 LABEL = (34.0, 18.0)             # the smoked label window (the active area 25.6 x 13.5)
 STRIP = (44.0, 12.0)             # the frosted status strip over the light
 BEZEL, RECESS = 2.5, 1.0
@@ -120,7 +127,7 @@ scr = ap.seat(doc, "screen", (9, 10))         # the label screen: back-left
 key1 = ap.seat(doc, "button", 1)              # the big keys, in front of the screen
 key2 = ap.seat(doc, "button", 2)
 led = ap.seat(doc, "light", 5)                # the status light, in front of the dial
-usb = ap.seat(doc, "usbc", 7)                 # left end, mouth -X
+usb = ap.seat(doc, "usbc", 8)                 # right end, mouth +X (port 8: the USB-C port)
 tick("hardware")
 
 
@@ -197,7 +204,8 @@ def floor_z(x, y):
 
 
 # the fixed base holds the board: pads 0.1 mm under it (0.5 mm into the
-# floor), fences off its ends - the left one split round the USB-C module
+# floor), fences off its ends - each split round the middle (the USB-C
+# module leaves the right end there)
 UNDER = BB.ZMin - 0.1
 pads = [box(x - 4, x + 4, y - 4, y + 4, floor_z(x, y + 4) - 0.5, UNDER)
         for x in (BB.XMin + 10, 0.0, BB.XMax - 10) for y in (-22.0, 22.0)]
@@ -214,7 +222,7 @@ top = cad.fuse_one(top, *[box(x - 2, x + 2, -6, 6, SPINE_Z + 0.2, Z_TOP - WALL +
 # ends and behind the screen (no screw through the board, a module or a
 # slide corridor)
 SX = BB.XMax + 0.6 + 2.8                      # off the board's ends: the insert sleeve 0.6 mm clear of the keys
-SCREWS = [(-SX, -24.0), (-SX, 24.0), (SX, -24.0), (SX, 4.0), (-40.0, (SB.YMax + Y1) / 2)]
+SCREWS = [(-SX, -24.0), (-SX, 24.0), (SX, -24.0), (SX, 24.0), (-40.0, (SB.YMax + Y1) / 2)]
 screws = []
 for x, y in SCREWS:
     zb = -(y - Y0) * TAN_A                     # the foot's outer face under the screw
@@ -288,7 +296,7 @@ dial_bezel = top.common(reb)
 top = cad.cut(top, reb)
 dial_bezel = cad.soften(dial_bezel, 0.5, [e for e in dial_bezel.Edges if e.BoundBox.ZMin > z_rim - 1e-3
                                           and e.BoundBox.XLength > 2 * CROWN[1] - 0.5])
-# USB-C in the left end: a pocket brings the wall to 0.25 mm off the mouth
+# USB-C in the right end: a pocket brings the wall to 0.25 mm off the mouth
 uy, uz = (UB.YMin + UB.YMax) / 2, Z_PCB + 5.9
 
 
@@ -297,8 +305,8 @@ def xprism(y0, y1, z0, z1, x0, x1, r):
     return Part.Face(w).extrude(V(x1 - x0, 0, 0))
 
 
-pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, -X1 - 5, UB.XMin - 1.3, 3)
-liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, UB.XMin - 0.25, -X1 - 2, 4), pocket)
+pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, UB.XMax + 1.3, X1 + 5, 3)
+liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, UB.XMax + 0.25, X1 - 2, 4), pocket)
 top = cad.fuse_one(cad.cut(top, pocket), liner.common(skin))
 tick("stage A")
 

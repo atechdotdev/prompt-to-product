@@ -12,8 +12,9 @@ How it is built (R940):
     (11 + 12 would centre it, but the SDK reserves port 12), a copper
     coffee-drop badge over the empty port 12, the TARE key (11), the status
     light (10) under a frosted dot, the TIMER key (9); the load-cell
-    amplifier (load_cell, 1) at the back right, USB-C (7) in a pocket with
-    a liner in the right side. The slab
+    amplifier (load_cell, 1) at the back right, USB-C (8: the USB-C port
+    takes the USB-C module only, and that module no other port) at the
+    left end, in a pocket with a liner in the left side. The slab
     is a rounded plan extruded (planes and cylinders only), hollowed with
     its own core and split low into the fixed Base (pads and fences under
     the board) and the Top; six M4 screws from below into heat-set insert
@@ -39,7 +40,7 @@ under it; 5 chamfered platform rim; 6 silicone heat pad flush in a 4 mm
 rim; 7 a centring ring in the pad for the dripper; 8 drip groove in the
 deck round the platform; 9 smoked display window; 10 recessed black bezel;
 11 TARE key; 12 TIMER key; 13 "TARE" / "TIMER" legends; 14 frosted status
-dot; 15 copper coffee-drop badge, embossed 0.5 mm; 16 USB-C pocket with liner in the right
+dot; 15 copper coffee-drop badge, embossed 0.5 mm; 16 USB-C pocket with liner in the left
 side; 17 parting-line reveal round the slab; 18 graphite base; 19 "ATECH
 CS-1" mark under it; 20 six countersunk screws from below; 21 two more
 holding the load cell; 22 four rubber feet. Inside: 23 the bar load cell
@@ -53,6 +54,10 @@ aluminium load cell, chrome screws, rubber feet.
 Screws: ONE type, M4 countersunk (6 x M4 x 10 case, 2 x M4 x 16 platform,
 2 x M4 x 12 load cell) + 6 M4 heat-set inserts.
 MEASURED (R940, 2026-11-10): ./check CHECK PASS, model build 12.8 s (./check wall 45 s); RESTYLE sweep 10/10 ends CHECK PASS.
+PORT RULES (2026-11-29): the USB-C module moved from port 7 (right end) to
+port 8 (left end), its pocket and liner with it; nothing else moved.
+./check CHECK PASS, 0 electrical errors, the USB-C mouth 169 of 169 rays
+out; RESTYLE sweep 10/10 ends CHECK PASS.
 """
 import math
 import time
@@ -119,7 +124,7 @@ tare = ap.seat(doc, "button", 11)             # front, right of the screen
 timer = ap.seat(doc, "button", 9)             # front right
 led = ap.seat(doc, "light", 10)               # between the keys: status dot
 cell = ap.seat(doc, "load_cell", 1)           # back right: the amplifier, next to the bar's fixed end
-usb = ap.seat(doc, "usbc", 7)                 # right end, mouth +X
+usb = ap.seat(doc, "usbc", 8)                 # left end, mouth -X (port 8: the USB-C port)
 tick("hardware")
 
 BB, SB, KT, KM, LB, CB, UB = [ap.bbox(o) for o in (board, scr, tare, timer, led, cell, usb)]
@@ -266,7 +271,7 @@ bezel, window = insert(bezel, zbox(WINDOW[0], WINDOW[1], 3.0, sx, sy, Z_TOP - WA
 lx, ly, _lz = centre(LB)
 top, dot = insert(top, cyl(DOT_D / 2, (lx, ly, Z_TOP - WALL - 1), WALL + 2))
 dot = cad.fuse_one(dot, cyl(DOT_D / 2 - 0.5, (lx, ly, LB.ZMax + 0.5), (Z_TOP - WALL + 0.5) - (LB.ZMax + 0.5)))
-# USB-C in the right end: a pocket brings the wall to 0.25 mm off the mouth
+# USB-C in the left end: a pocket brings the wall to 0.25 mm off the mouth
 uy, uz = (UB.YMin + UB.YMax) / 2, Z_PCB + 5.9
 
 
@@ -275,8 +280,8 @@ def xprism(y0, y1, z0, z1, x0, x1, r):
     return Part.Face(w).extrude(V(x1 - x0, 0, 0))
 
 
-pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, UB.XMax + 1.3, X1 + 5, 3)
-liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, UB.XMax + 0.25, X1 + 2, 4), pocket)
+pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, -X1 - 5, UB.XMin - 1.3, 3)
+liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, -X1 - 2, UB.XMin - 0.25, 4), pocket)
 top = cad.fuse_one(cad.cut(top, pocket), liner.common(skin))
 top = cad.socket_opening(top, usb, margin=1.5)
 tick("stage A")
