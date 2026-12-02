@@ -178,6 +178,44 @@ words must take room from somewhere else.
 
 Round 2's car_retro did not get far enough to show whether this helps.
 
+## Round 3: the three cars, after the toy car was fixed (2 Dec 2026)
+
+The seeded toy car follows the port rules since R1605, so the three car
+items were run once more, each to the end of design level 1 (`--max-level
+1`, real agent, three at a time):
+
+![The three cars: no style, Retro radio, Sweet and bubbly](screenshots/style/cars_r3.png)
+
+Left to right: no style, Retro radio (Teal), Sweet and bubbly (Candy, with
+the text MIA asked for).
+
+| item | built, check | palette (share of area) | style colours used | free recolour | cost, time |
+|---|---|---|---|---|---|
+| car_none | yes, PASS | no style to judge against | none | - | $6.01, 32 min |
+| car_retro | yes, PASS | 90 % (PASS; the four black tyres are off it) | body, second, accent, trim, lens | PASS (to Walnut, no agent reply) | $6.95, 29 min |
+| car_bubbly_mia | yes, PASS | 100 % (PASS) | body, second, trim, lens | PASS (to Lemon, no agent reply) | $7.14, 36 min |
+
+What a person sees: three different cars. With no style the agent drew a
+boxy green off-roader with a cream hardtop. Retro radio gave a low teal
+coupe with chrome grille bars, cream lamps and tube bumpers. Sweet and
+bubbly gave a pink rounded car with a bubble dome and lilac tyres. The
+mean colour of the two styled cars differs by 0.63; each differs from the
+unstyled one by 0.16 and 0.68.
+
+What level 1 does not show yet:
+
+- **The name.** "MIA" is not on the bubbly car at level 1. Lettering comes
+  at a later design level; no run went that far, so it is not known from
+  these runs that the name appears.
+- **Edges.** Both styled cars count as "not yet in the style's edges" (about
+  870 round to 1000 sharp). The edge language is level 3's job.
+- Every item still shows the seed's `Body_Shell` to `Screw` overlap of
+  0.057 mm3 in the harness's own overlap measure. `./check` passes.
+
+So: the style reaches the agent, sets the colours and the kind of shape at
+the first level, and a colour change is free. Whether the later levels
+finish the look (edges, surface, the name) needs one full nine-level run.
+
 ## What to do next
 
 1. Make the seeded examples pass `./check` again (port 8 for USB-C, and
@@ -186,5 +224,5 @@ Round 2's car_retro did not get far enough to show whether this helps.
 2. Then run car_none, car_retro and car_bubbly_mia again at level 1 and
    compare them with `style_compare`. That is the run this page could not
    do.
-3. Pass `ATECH_ARTIFACTS` into the sandbox by its real path, so a library
+3. (Done in R1602.) Pass `ATECH_ARTIFACTS` into the sandbox by its real path, so a library
    behind a symbolic link works.

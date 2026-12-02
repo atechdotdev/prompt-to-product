@@ -147,7 +147,10 @@ check runs on it (about 0.08 m/s, tips at 65 degrees to the side).
   [`docs/STYLE_EVAL.md`](docs/STYLE_EVAL.md). The workshop wall hook
   passed every measure; the cars could not be measured, because the
   seeded toy car failed `./check` (USB-C on port 7) and each agent spent
-  its level 1 turn on the hardware. The toy car is fixed in R1605.
+  its level 1 turn on the hardware. The toy car is fixed in R1605, and
+  the three cars were then run: three clearly different cars, the two
+  styled ones 90 % and 100 % on their colour sets, a colour change free
+  on both. The name asked for is not on the car at level 1.
 - **Level 1 in a styled chat** now asks for `S.color(role)` on every part.
 - **User guide.** [`docs/STYLE.md`](docs/STYLE.md): where to pick a style,
   the eight looks, the style sheet, what a change costs, the look check.
