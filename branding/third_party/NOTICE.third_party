@@ -170,8 +170,26 @@ manifold3d (Python wheel, Linux app only)
             manifold3d-3.5.5-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
             (sha256 6c242777e90ddc90d61a6846562b2356d87b03ea04a9b2035b534124fdffb733,
             pinned in branding/extras.lock)
-  licence   Apache-2.0, (c) the Manifold authors (its AUTHORS file names
-            Emmett Lalish, Chun Kit Lam, Geoff deRosenroll and Google LLC)
+  licence   Manifold itself: Apache-2.0, (c) the Manifold authors (its AUTHORS
+            file names Emmett Lalish, Chun Kit Lam, Geoff deRosenroll and
+            Google LLC). The .so also contains other libraries (below), each
+            under its own licence.
+  contains  statically, linked into the .so (its strings name them; it needs
+            no libnanobind, libtbb or Clipper2 library at run time):
+            - nanobind (the Python binding), BSD-3-Clause,
+              Copyright (c) 2022 Wenzel Jakob <wenzel.jakob@epfl.ch>, All
+              rights reserved. Text: third_party/LICENSE.nanobind (nanobind's
+              LICENSE, this copy from nanobind 3.1.0; the nanobind version
+              inside the wheel is not stated)
+            - Clipper2 (2D polygon clipping and offsetting), BSL-1.0
+              (Boost Software License 1.0), (c) Angus Johnson,
+              https://github.com/AngusJohnson/Clipper2. BSL-1.0 asks for no
+              notice in copies that are only machine code; it is named here
+              as a credit.
+            - oneTBB 2022.3.0 (parallel work; the version string inside the
+              .so), Apache-2.0, (c) Intel Corporation,
+              https://github.com/uxlfoundation/oneTBB. Text: the same
+              Apache-2.0 text as third_party/LICENSE.manifold3d.
   installed usr/lib/p2p-extras/ in the Linux app only: the wheel's
             manifold3d.cpython-311-x86_64-linux-gnu.so and manifold3d.pyi,
             unmodified, and MANIFEST.sha256 (their hashes, written by Atech)
@@ -179,4 +197,8 @@ manifold3d (Python wheel, Linux app only)
             agent_kit/atech_mesh.py), run in a separate process of the
             image's own Python, never inside FreeCAD
   licence text usr/share/doc/@DOC_NAME@/third_party/LICENSE.manifold3d
-               (the wheel's dist-info/licenses/LICENSE)
+               (the wheel's dist-info/licenses/LICENSE, Apache-2.0; also
+               covers oneTBB) and
+               usr/share/doc/@DOC_NAME@/third_party/LICENSE.nanobind
+               (nanobind, BSD-3-Clause). The wheel ships no licence file for
+               nanobind, Clipper2 or oneTBB.

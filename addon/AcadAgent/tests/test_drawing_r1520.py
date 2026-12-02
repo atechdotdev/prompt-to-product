@@ -219,6 +219,163 @@ class Plain(unittest.TestCase):
         self.assertEqual(p.stdout.strip(), "False False", p.stderr[-2000:])
 
 
+def fake_shape(**kinds):
+    """A stand-in for a Part shape: Faces whose Surface class names are
+    the keyword names (Plane=6, Sphere=44), and exportBrep."""
+    faces = []
+    for name, n in kinds.items():
+        cls = type(name, (), {})
+        faces += [type("Face", (), {"Surface": cls()})() for _i in range(n)]
+
+    class Shape(object):
+        Faces = faces
+
+        def exportBrep(self, path):
+            with open(path, "w") as fh:
+                fh.write("brep stand-in\n")
+    return Shape()
+
+
+#: a stand-in freecadcmd: sleeps (the slow projection) or draws at once
+FAKE_FC = """#!%s
+import json, re, sys, time
+run = open(sys.argv[1]).read()
+job = json.load(open(re.findall(r"_child_main\\((.*)\\)", run)[0].strip("'\\"")))
+if %r:
+    time.sleep(60)
+with open(job["out"], "w") as fh:
+    fh.write("<svg>%%s</svg>" %% job["label"])
+print("ATECH_DRAW_CHILD_OK", flush=True)
+"""
+
+
+class TimeLimits(unittest.TestCase):
+    """The pack never blocks past its budget: the cost limit (decided
+    before any projection, used when no freecadcmd can draw in a child),
+    each part's kill time, and the child that is killed (a stand-in
+    freecadcmd, so no FreeCAD is needed)."""
+
+    def test_cost_counts_freeform_faces(self):
+        self.assertEqual(D.cost(fake_shape(Plane=3, Cylinder=4, Cone=1)), (8, 0))
+        self.assertEqual(D.cost(fake_shape(Plane=3, Sphere=44, OffsetSurface=2,
+                                           SurfaceOfRevolution=1, Cylinder=1)), (51, 47))
+
+    def test_measured_parts_against_the_limit(self):
+        # face kinds as measured (2026-12-02), and their seconds for three views
+        fast = (fake_shape(Plane=6, Cylinder=12, Sphere=8),            # rounded box, 0.03 s
+                fake_shape(Plane=6, Cylinder=60),                       # 60 holes, 0.5 s
+                fake_shape(Plane=163, Cylinder=42),                     # 40 flutes, 0.25 s
+                fake_shape(Plane=6, BSplineSurface=2))                  # a key, 0.2 s
+        slow = (fake_shape(Plane=3, Sphere=44, OffsetSurface=2,        # dimpled vase, 97 s
+                           SurfaceOfRevolution=1, Cylinder=1),
+                fake_shape(Plane=3, Sphere=792, Cylinder=2),           # over 150 s
+                fake_shape(Plane=115, OffsetSurface=29, SurfaceOfRevolution=1,
+                           Cylinder=1))                                 # 28 flutes, 6 s
+        for s in fast:
+            self.assertFalse(D.too_detailed(s), D.cost(s))
+        for s in slow:
+            self.assertTrue(D.too_detailed(s), D.cost(s))
+
+    def test_limit_edges(self):
+        self.assertFalse(D.too_detailed(fake_shape(Plane=6, Torus=D.FREEFORM_CAP)))
+        self.assertTrue(D.too_detailed(fake_shape(Plane=6, Torus=D.FREEFORM_CAP + 1)))
+        self.assertFalse(D.too_detailed(fake_shape(Plane=D.FACE_CAP)))
+        self.assertTrue(D.too_detailed(fake_shape(Plane=D.FACE_CAP + 1)))
+
+    def test_kill_times(self):
+        # budget 10 s from t=0, hard limit 13 s
+        self.assertEqual(D._until(1.0, 10.0, 13.0, 0), 13.0)       # the last part: the grace too
+        self.assertEqual(D._until(1.0, 10.0, 13.0, 1), 9.5)        # leaves 0.5 s for the next
+        self.assertEqual(D._until(1.0, 10.0, 13.0, 11), 4.5)       # 11 waiting: 5.5 s for them
+        self.assertEqual(D._until(9.0, 10.0, 13.0, 11), 11.0)      # the floor, 2 s
+        self.assertEqual(D._until(12.0, 10.0, 13.0, 3), 13.0)      # never past the hard limit
+
+    def test_without_a_child_the_limit_decides_before_projecting(self):
+        keep = D.sheet_svg
+        D.sheet_svg = lambda *a, **k: self.fail("projected a part over the limit")
+        try:
+            with self.assertRaises(D.TooDetailed):
+                D._draw(fake_shape(Sphere=44), "Dimpled", "", (1, 1), 0.0, None)
+        finally:
+            D.sheet_svg = keep
+
+    def _fake_fc(self, slow):
+        import stat
+        import tempfile
+        d = tempfile.mkdtemp(prefix="atech-fake-fc-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        fc = os.path.join(d, "freecadcmd")
+        with open(fc, "w") as fh:
+            fh.write(FAKE_FC % (sys.executable, slow))
+        os.chmod(fc, os.stat(fc).st_mode | stat.S_IXUSR)
+        return fc
+
+    def _own_temp(self):
+        import tempfile
+        d = tempfile.mkdtemp(prefix="atech-own-temp-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        keep = tempfile.tempdir
+        tempfile.tempdir = d
+        self.addCleanup(setattr, tempfile, "tempdir", keep)
+        return d
+
+    @unittest.skipIf(sys.platform == "win32", "a shell-script stand-in")
+    def test_a_slow_child_is_killed_at_its_time(self):
+        import time
+        fc = self._fake_fc(slow=True)
+        own = self._own_temp()
+        t = time.monotonic()
+        with self.assertRaises(D.TooLong):
+            D._sheet_in_child(fake_shape(Sphere=44), "Dimpled", "", (1, 1), 1.0, fc)
+        wall = time.monotonic() - t
+        self.assertLess(wall, 4.0)          # sabotage: no kill -> 60 s
+        self.assertEqual(os.listdir(own), [])
+
+    @unittest.skipIf(sys.platform == "win32", "a shell-script stand-in")
+    def test_a_quick_child_returns_the_sheet(self):
+        fc = self._fake_fc(slow=False)
+        own = self._own_temp()
+        svg = D._sheet_in_child(fake_shape(Plane=6), "Box", "", (1, 1), 30.0, fc)
+        self.assertEqual(svg, "<svg>Box</svg>")
+        self.assertEqual(os.listdir(own), [])
+
+    @unittest.skipIf(sys.platform == "win32", "a shell-script stand-in")
+    def test_write_sheets_names_the_part_it_stopped(self):
+        """A pack of a slow part and a quick one: the slow one is stopped
+        and named in "skipped" (Share's 'No drawing sheet for ...' note),
+        the quick one is written, and the whole call stays inside budget +
+        DRAW_GRACE_S."""
+        import tempfile
+        import time
+        out = tempfile.mkdtemp(prefix="atech-sheets-")
+        self.addCleanup(__import__("shutil").rmtree, out, True)
+
+        class Obj(object):
+            def __init__(self, label, shape):
+                self.Label, self.Shape = label, shape
+        slow_fc, quick_fc = self._fake_fc(slow=True), self._fake_fc(slow=False)
+        own = self._own_temp()
+        keep = (D._freecadcmd, D._solids, D._sheet_in_child)
+        real = D._sheet_in_child
+
+        def pick(shape, label, product, sheet, timeout_s, fc):
+            return real(shape, label, product, sheet, timeout_s,
+                        slow_fc if label == "Dimpled" else quick_fc)
+        D._freecadcmd, D._solids, D._sheet_in_child = (lambda: "fc"), (lambda objs: objs), pick
+        try:
+            t = time.monotonic()
+            r = D.write_sheets([Obj("Dimpled", fake_shape(Sphere=44)),
+                                Obj("Second", fake_shape(Plane=6))],
+                               os.path.join(out, "drawings"), budget_s=2.5)
+            wall = time.monotonic() - t
+        finally:
+            D._freecadcmd, D._solids, D._sheet_in_child = keep
+        self.assertEqual(r["skipped"], [("Dimpled", "took too long")])
+        self.assertEqual(r["written"], ["drawings/Second.svg"])
+        self.assertLess(wall, 2.5 + D.DRAW_GRACE_S)
+        self.assertEqual(os.listdir(own), [])
+
+
 try:
     import test_agent_kit as tak
     FC = tak.FC

@@ -1,4 +1,4 @@
-# Style with the real agent (STYLE-6)
+# Style with the real agent (R1409, R1411)
 
 Does the agent follow the style a person picks? This page holds the real-agent
 runs of 2026-11-29, what `style_compare` measured on them, and what the
@@ -79,7 +79,7 @@ technical reason.
 | round 2 | hook_workshop | built, check PASS, 3 of 3 checks | 1558 s | $8.02 |
 
 Each run record names the add-on file it loaded (`acadagent_file`): the
-work package's own `acadagent/build.py`, not an installed copy.
+checkout's own `acadagent/build.py`, not an installed copy.
 
 ## Results
 
@@ -135,7 +135,7 @@ there is no such result on this computer.
 
 ![The 3/4 view of every item](screenshots/style/style_runs_r1_r2.png)
 
-*Looked at by: the STYLE-6 work package agent, 2026-11-29.*
+*Looked at on 2026-11-29.*
 
 - **The three cars do not look different, and the styled ones have no more
   character.** There is no car to look at: every car picture shows the Atech

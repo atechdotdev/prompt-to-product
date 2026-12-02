@@ -436,7 +436,9 @@ def _passthrough_env():
     out = {}
     lib = (os.environ.get("ATECH_ARTIFACTS") or "").strip()
     if lib:
-        out["ATECH_ARTIFACTS"] = os.path.abspath(os.path.expanduser(lib))
+        # realpath, like the bind (extra_path): a path through a symbolic
+        # link does not exist inside the sandbox, so every ./check failed
+        out["ATECH_ARTIFACTS"] = os.path.realpath(os.path.expanduser(lib))
     # The user's imported parts (projects/user_parts.py): the child's home is
     # a scratch folder, so it is told where they are; build._child_path binds
     # the folder read-only.

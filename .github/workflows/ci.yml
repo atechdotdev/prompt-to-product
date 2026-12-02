@@ -61,6 +61,21 @@ jobs:
       - name: Agent kit (FreeCAD parts skip without freecadcmd)
         working-directory: addon/AcadAgent/tests
         run: python -m unittest -v test_agent_kit
+      - name: Design-system lint ratchet, style, drawing and mesh tests (no Qt)
+        # The lint ratchet (a count may go down, never up: CONTRIBUTING.md)
+        # and the pure tests of R1401-R1592. None needs FreeCAD; the
+        # freecadcmd classes of test_drawing_r1520 and test_extras_r1530
+        # skip here. MEASURED 2026-12-02 on a `git archive HEAD` tree with
+        # Python 3.11 and nothing installed (no PySide6, no numpy), env -i,
+        # empty HOME, no freecadcmd on PATH: every module OK.
+        working-directory: addon/AcadAgent/tests
+        run: >
+          python -m unittest -v
+          test_style_lint_r1552 test_contrast_roles_r1554 test_style_prompt_r1404
+          test_style_robust_r1402 test_knowledge_r1535 test_mesh_refs_r1531
+          test_ui_shots_frame_r1544 test_drawing_r1520 test_extras_r1530
+      - name: Brand token sync (stdlib only)
+        run: python brand/tools/test_sync_frontend_r1557.py
       - name: Install PySide6 for the Qt tests
         run: |
           sudo apt-get update
@@ -83,6 +98,31 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           ATECH_SDK_CATALOG: snapshot
         run: python -m unittest -v test_wiring_view_r962
+      - name: Style and UI rounds R1401-R1592 (offscreen Qt)
+        # One process per module, like the other Qt steps. MEASURED
+        # 2026-12-02 on a `git archive HEAD` tree with Python 3.11,
+        # PySide6 6.8.3 and numpy only, env -i, empty HOME, no freecadcmd
+        # on PATH: every module OK (test_ui_numbers_r1590 skips its 6
+        # Pillow checks, test_style_ui_r1407 one check that needs a style
+        # font installed on the machine).
+        working-directory: addon/AcadAgent/tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          status=0
+          for m in test_style_core_r1401 test_style_persist_r1406 test_style_ui_r1407 \
+                   test_look_gate_r1408 test_entry_kinds_r1410 test_style_wiring_r1411 \
+                   test_dark_text_r1540 test_fit_screen_r1541 test_settings_layout_r1542 \
+                   test_ui_slots_r1543 test_components_r1551 test_fonts_r1553 \
+                   test_sidebar_head_r1560 test_home_slots_r1561 test_viewbar_groups_r1562 \
+                   test_engine_notice_r1570 test_wording_r1571 test_small_fixes_r1572 \
+                   test_module_pills_r1575 test_command_palette_r1580 test_ui_numbers_r1590 \
+                   test_slots_wired_r1591 test_ui6_fixes_r1592; do
+            echo "::group::$m"
+            python -m unittest -v "$m" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       - name: Chat robustness (real panel, fake claude, offscreen Qt)
         working-directory: addon/AcadAgent/tests
         env:
@@ -151,6 +191,10 @@ jobs:
           python3 branding/tests/test_repo_urls.py
           python3 branding/tests/test_latest_json.py
           python3 branding/tests/test_apprun_doctor.py
+          python3 branding/tests/test_publish_release.py
+          python3 branding/tests/test_no_leftovers.py
+          python3 branding/tests/test_third_party_fonts_r1553.py
+          python3 branding/tests/test_ci_steps.py
       - name: Version (no Qt)
         working-directory: addon/AcadAgent/tests
         run: python -m unittest -v test_version_r1450

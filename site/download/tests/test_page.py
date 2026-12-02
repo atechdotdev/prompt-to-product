@@ -292,6 +292,26 @@ class Markup(unittest.TestCase):
             self.assertNotIn("Preview", text, p)
         self.assertIn('href="%s"' % RELEASES, _read(INDEX))
 
+    def test_needs_does_not_turn_away_pay_per_use(self):
+        """The setup offers a Claude plan, an Anthropic Console account that
+        pays per use, Codex and Cursor: "Before you start" must not say a
+        Claude plan is the only way, and latest.json's requires.agent
+        neither."""
+        page = _read(INDEX)
+        sec = re.search(r'<section id="needs".*?</section>', page, re.S).group(0)
+        self.assertNotRegex(sec, r"You need a Claude plan")
+        for word in ("Claude plan", "pays per use", "Codex", "Cursor"):
+            self.assertIn(word, sec)
+        sys.path.insert(0, os.path.join(REPO, "branding"))
+        try:
+            import latest_json
+        finally:
+            sys.path.pop(0)
+        with open(SAMPLE, encoding="utf-8") as fh:
+            agent = json.load(fh)["requires"]["agent"]
+        self.assertEqual(agent, latest_json.REQUIRES["agent"])
+        self.assertIn("pays per use", agent)
+
     def test_sample_is_a_valid_latest_json(self):
         sys.path.insert(0, os.path.join(REPO, "branding"))
         try:

@@ -13,6 +13,8 @@ fails, stop and fix it before you go on.
 python3 branding/tests/test_repo_urls.py
 python3 branding/tests/test_latest_json.py        # prints LATEST_JSON_TESTS_OK
 python3 branding/tests/test_release_meta.py
+python3 branding/tests/test_publish_release.py    # prints PUBLISH_RELEASE_TESTS_OK
+python3 branding/tests/test_no_leftovers.py       # prints NO_LEFTOVERS_TESTS_OK
 bash branding/tests/test_install.sh
 node --test site/download/tests/download.test.js  # name the file, not the folder
 ```
@@ -70,6 +72,25 @@ Then check that the stable link shows the new version:
 ```bash
 curl -sL https://github.com/atechdotdev/prompt-to-product/releases/latest/download/latest.json
 ```
+
+The app's update check and the download page see only the release that
+GitHub marks as "Latest". GitHub never marks a draft or a prerelease as
+"Latest". So the new release must be published (not a draft), must not be a
+prerelease, must carry `latest.json`, and must be the one with the "Latest"
+label on the Releases page.
+
+### Publishing by hand instead
+
+`branding/publish_release.sh` publishes a release from a build on your own
+computer. It builds `latest.json` with `branding/latest_json.py` the same way
+the CI release does, checks it, adds it to `SHA256SUMS` and uploads it with the
+AppImage. It publishes the release as the latest release, never as a
+prerelease. Run it once without `--execute` and read what it prints.
+
+A release made this way has only the Linux AppImage. The CI build does not
+add the Mac disk images to a release that already exists, so Mac users get no
+file from it. Use the tag and the CI draft (steps 2 to 5) when the release
+must reach Mac users.
 
 ## 6. The website download page
 
@@ -133,7 +154,10 @@ Mac, run it once, tick it.
   absent on macOS.
 - [ ] **Fonts** (UI). Open Settings and the Home page. The log has no
   "Inter styles missing" line, and headings are semibold, not regular (the
-  font grouping under CoreText, build_macos.sh's font step).
+  font grouping under CoreText). The fonts come with the addon, in
+  `Contents/Resources/Mod/AcadAgent/acadagent/fonts/`, and `style.py`
+  (`load_fonts`) loads them when the app starts. build_macos.sh has no
+  font step of its own.
 - [ ] **Style fonts** (Style). verify_tree prints `style fonts  8 of 8 found`.
   The style font keys are not verified on macOS.
 - [ ] **Finder and the key names** (UI). The menus say "Show in Finder", and

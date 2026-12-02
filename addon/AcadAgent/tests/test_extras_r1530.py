@@ -11,7 +11,9 @@
                     exits 2
   TestBundling      build_appimage.sh section 3e before 3d and the licence
                     in EXTRA_LICENSES; build_macos.sh untouched; the
-                    verify_tree rows; NOTICE, CREDITS, .gitignore
+                    verify_tree rows; NOTICE, CREDITS, .gitignore; the
+                    libraries linked into the .so (nanobind, Clipper2,
+                    oneTBB) credited, LICENSE.nanobind shipped
   TestSandboxHooks  sandbox._extras_dir: a dev extras folder outside the
                     FreeCAD tree is named to the child (ATECH_P2P_EXTRAS) and
                     bound read-only, never put on its sys.path; inside the
@@ -55,6 +57,14 @@ PIN = {"platform": "linux-x86_64",
        "sha256": "6c242777e90ddc90d61a6846562b2356d87b03ea04a9b2035b534124fdffb733",
        "size": 1340657}
 SO = "manifold3d.cpython-311-x86_64-linux-gnu.so"
+#: libraries linked into the wheel's .so (measured: its strings, and ldd
+#: needs no shared copy of them) and what NOTICE must say of each
+STATIC_LIBS = {"nanobind": ("nanobind", "BSD-3-Clause"),
+               "Clipper2": ("Clipper2", "BSL-1.0"),
+               "oneTBB": ("oneTBB", "2022.3.0", "Apache-2.0")}
+#: a byte string in the .so that shows each one is inside
+STATIC_MARKERS = {"nanobind": b"nanobind", "Clipper2": b"Clipper2Lib",
+                  "oneTBB": b"oneTBB: VERSION"}
 
 
 def read(path):
@@ -248,6 +258,55 @@ class TestBundling(unittest.TestCase):
         self.assertIn("Apache-2.0", credits[i + 1])
         self.assertIn("LICENSE.manifold3d", credits[i + 1])
         self.assertIn("dist/extras/", read(os.path.join(REPO, ".gitignore")).splitlines())
+
+    def test_static_libraries_are_credited(self):
+        """The wheel's .so has nanobind (BSD-3-Clause), Clipper2 (BSL-1.0)
+        and oneTBB (Apache-2.0) linked in; the wheel ships no notice for
+        them. nanobind's licence asks for its notice in the documentation
+        of a binary copy, so its text ships as LICENSE.nanobind."""
+        notice = read(os.path.join(BRANDING, "third_party", "NOTICE.third_party"))
+        tail = notice[notice.rindex("\n\n"):]
+        for want in STATIC_LIBS.values():
+            for w in want:
+                self.assertIn(w, tail)
+        self.assertIn("LICENSE.nanobind", tail)
+        self.assertIn("Wenzel Jakob", tail)
+        credits = [ln for ln in read(os.path.join(REPO, "CREDITS.md")).splitlines()
+                   if ln.startswith("| **manifold3d**")]
+        self.assertEqual(len(credits), 1)
+        for w in ("nanobind", "BSD-3-Clause", "Clipper2", "BSL-1.0", "oneTBB",
+                  "LICENSE.nanobind"):
+            self.assertIn(w, credits[0])
+        s = read(os.path.join(BRANDING, "build_appimage.sh"))
+        m = re.search(r"EXTRA_LICENSES=\(([^)]*)\)", s)
+        self.assertIn("LICENSE.nanobind", m.group(1).split())
+        lic = read(os.path.join(BRANDING, "third_party", "LICENSE.nanobind"))
+        self.assertIn("Copyright (c) 2022 Wenzel Jakob", lic)
+        self.assertIn("Redistributions in binary form must reproduce", lic)
+        self.assertIn('"third_party/LICENSE.nanobind"',
+                      read(os.path.join(BRANDING, "verify_tree.py")))
+
+    def test_every_library_found_in_the_so_is_credited(self):
+        """When the unpacked .so is at hand: each library whose marker is
+        in its bytes must be named in NOTICE (a newer pin that links in
+        something else then fails here)."""
+        so = None
+        for d in ((os.environ.get("ATECH_P2P_EXTRAS") or "").strip(),
+                  os.path.join(REPO, "dist", "extras", "linux-x86_64")):
+            p = os.path.join(d, "manifold3d", SO) if d else ""
+            if p and os.path.isfile(p):
+                so = p
+                break
+        if so is None:
+            self.skipTest("the manifold3d .so is not unpacked here (branding/fetch_extras.py)")
+        with open(so, "rb") as fh:
+            data = fh.read()
+        notice = read(os.path.join(BRANDING, "third_party", "NOTICE.third_party"))
+        tail = notice[notice.rindex("\n\n"):]
+        found = [name for name, marker in STATIC_MARKERS.items() if marker in data]
+        self.assertEqual(sorted(found), sorted(STATIC_MARKERS))
+        for name in found:
+            self.assertIn(name, tail)
 
 
 class TestSandboxHooks(unittest.TestCase):

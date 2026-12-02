@@ -314,7 +314,8 @@ say "stylesheets + theme" "AtechLight/Dark.qss, Atech Overlay.qss, $PRODUCT Ligh
 AA="$RES/Mod/AcadAgent"
 rm -rf "$AA"
 tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
-    --exclude='.*_cache' --exclude='*.pyc' --exclude='.DS_Store' -cf - AcadAgent \
+    --exclude='.*_cache' --exclude='*.pyc' --exclude='.DS_Store' --exclude='*.orig' \
+    --exclude='*.rej' -cf - AcadAgent \
   | tar -C "$RES/Mod" -xf -
 say "addon bundled" "Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l | tr -d ' ') py files, no tests/caches)"
 install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)

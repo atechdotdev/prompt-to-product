@@ -138,7 +138,10 @@ for dp, dns, fns in os.walk(addon):
     for d in dns:
         if d in ("tests", "__pycache__") or d.endswith("_cache"):
             junk.append(os.path.relpath(os.path.join(dp, d), home))
-row("no dev files", "tests/, caches", not junk,
+    for f in fns:
+        if f.endswith((".orig", ".rej")):           # leftovers of a patch or merge
+            junk.append(os.path.relpath(os.path.join(dp, f), home))
+row("no dev files", "tests/, caches, .orig/.rej", not junk,
     "FAIL (%s)" % ", ".join(sorted(junk)[:3]), key="dev-files")
 
 # ------------------------------------------- the addon, from the image only
@@ -458,6 +461,11 @@ def _extras_rows():
     row("doc", "third_party/LICENSE.manifold3d",
         os.path.isfile(os.path.join(doc_dir, "third_party", "LICENSE.manifold3d")),
         "FAIL (missing)", key="doc:third_party/LICENSE.manifold3d")
+    # nanobind (BSD-3-Clause) is linked into the manifold3d .so: its licence
+    # asks for the notice in the documentation of a binary copy
+    row("doc", "third_party/LICENSE.nanobind",
+        os.path.isfile(os.path.join(doc_dir, "third_party", "LICENSE.nanobind")),
+        "FAIL (missing)", key="doc:third_party/LICENSE.nanobind")
 
 
 _extras_rows()

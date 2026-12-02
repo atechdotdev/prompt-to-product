@@ -646,7 +646,7 @@ chat folder, load 5-8 on 24 cores; `test_gustav_e2e_r1539`):
 | toy car's rear axle, two DC motor modules | 0.08 m/s on 48 mm wheels at 30 rpm (30 / 60 x pi x 0.048 = 0.075); tips at 72 degrees to the side, 68 forward |
 | p2p_make's pack of the bracket | `strength.md` with both headings, `strength/hook-load.png`, `drawings/Bracket.svg`; no MPa, layer, MEASURE, torque or long dash in the page |
 | the same pack from a chat folder with no strength results | no `strength.md` |
-| a 60,024-triangle mesh cut in the sandbox (GUS-4) | one valid solid; 25-52 s at load 8-37, the second time from the cache |
+| a 60,024-triangle mesh cut in the sandbox (R1530) | one valid solid; 25-52 s at load 8-37, the second time from the cache |
 | 200 random mesh booleans, 5 more seeds of 1000 | no crash, worst volume error 4.4e-14 |
 
 **Known limits.**

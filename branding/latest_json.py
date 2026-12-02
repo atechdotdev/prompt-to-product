@@ -49,7 +49,7 @@ KINDS = {"macos": "dmg", "linux": "appimage"}
 REQUIRES = {
     "macos": "macOS 11 or later",
     "linux": "Linux on a 64-bit Intel or AMD processor (x86_64), with a desktop",
-    "agent": "Claude Code, with a Claude plan that includes it",
+    "agent": "an AI engine such as Claude Code (a Claude plan, or an Anthropic Console account that pays per use)",
 }
 NOTARY = {"accepted": True, "skipped": False}
 

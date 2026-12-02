@@ -11,11 +11,21 @@ landscape SVG per part (it opens in any browser), with
                     the view that looks along it
     a title block   part, product, scale, mm, date, sheet n of N
 
-How (measured in the design step, scratchpad gustav-scratch/draw_proto.py):
-TechDraw.projectEx works without a window. Its 2D frame turns for a side
-direction, so the part is turned into a fixed view frame first and always
-projected along +Z. projectEx is one C++ call: a part cannot be stopped
-half way, so a time budget only stops the next part from starting.
+How: TechDraw.projectEx works without a window. Its 2D frame turns for a
+side direction, so the part is turned into a fixed view frame first and
+always projected along +Z.
+
+Time: projectEx is one C++ call that cannot be stopped half way, and one
+part can take minutes (measured: a vase with 44 dimples, 51 faces, 97 s;
+skin_pattern dimples on a cylinder, 797 faces, more than 10 minutes). So each
+sheet is drawn by freecadcmd in a child process (_sheet_in_child) that is
+killed when time is up. The budget decides whether a part may start; a
+started part may run until the budget plus DRAW_GRACE_S, then it is killed
+and listed as "took too long". While other parts still wait, a part must
+leave them some of the budget (_until). So a pack never blocks
+for longer than its budget plus DRAW_GRACE_S and the child's clean-up.
+Without a freecadcmd the sheet is drawn in this process, and only a part
+under the cost limit (too_detailed: measured on real parts) is drawn.
 
     sheet_svg(shape, label, product="", sheet=(1, 1), date=None) -> str
     hole_rows(shape) -> [{"id", "d", "axis", "count", "through", "at"}]
@@ -30,14 +40,44 @@ the pure parts (scale, names, hole grouping) run in any Python.
 """
 import datetime
 import html
+import json
 import math
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 
 DRAW_BUDGET_S = 20.0      # Share and p2p_make
 PACK_DRAW_BUDGET_S = 10.0  # the Make it pack (runs on the GUI thread)
+#: a part started inside the budget may run this much longer; then its
+#: child is killed. The child's own start is 0.15 s on Linux (measured).
+DRAW_GRACE_S = 3.0
+#: while other parts wait, a part leaves this much of the budget for each
+#: of them (a simple part takes 0.2 to 0.4 s in its child, measured), and
+#: gets at least PART_FLOOR_S (_until)
+PART_RESERVE_S = 0.5
+PART_FLOOR_S = 2.0
+#: the cost limit, used only when no freecadcmd can draw in a child: a part
+#: with more faces than FACE_CAP, or more than FREEFORM_CAP faces that are
+#: not plane, cylinder or cone, is not drawn ("too detailed to draw").
+#: Measured (2026-12-02, the three views and the holes, one core, Linux):
+#: with 8 freeform faces or fewer every part took 0.2 s or less (a box with
+#: every edge rounded, a vase, the weather station's keys); with 30 or
+#: more, 1.8 s to more than 150 s (the weather station's front 1.8 s and
+#: foot 8.9 s; a vase with 28 flutes 6 s; a cylinder with 50 sphere dimples
+#: 5.7 s, with 100 18.7 s; a vase with 44 dimples 97 s; skin_pattern
+#: dimples on a cylinder, 792 spheres, more than 150 s). Plane and
+#: cylinder faces are cheap: 40 flutes on a cylinder (205 faces) 0.25 s, a
+#: 60-hole plate 0.5 s.
+FACE_CAP = 300
+FREEFORM_CAP = 16
+_PLAIN_SURFACES = ("Plane", "Cylinder", "Cone")
+#: the child's marker line, and its own alarm past the parent's limit
+_CHILD_MARK = "ATECH_DRAW_CHILD_OK"
+_CHILD_ALARM_S = 5
 MAX_SHEETS = 12
 HIDDEN_CAP = 400          # hidden edges per view above this: hidden lines dropped, the view says "hidden lines left out"
 SCALES = (5, 2, 1, 0.5, 0.2, 0.1, 0.05)
@@ -569,6 +609,156 @@ def _title_block(label, product, s, sheet, date):
     return out
 
 
+# ------------------------------------------------------------------ time
+class TooLong(Exception):
+    """The child drawing a sheet was killed: its time was up."""
+
+
+class TooDetailed(Exception):
+    """Drawn in this process, the part is over the cost limit."""
+
+
+def cost(shape):
+    """(faces, freeform faces) of a shape: a freeform face is any face
+    that is not a plane, cylinder or cone (spheres, tori, B-splines,
+    offset and revolved surfaces), which is what makes projectEx slow."""
+    faces = list(shape.Faces)
+    free = 0
+    for f in faces:
+        try:
+            if type(f.Surface).__name__ not in _PLAIN_SURFACES:
+                free += 1
+        except Exception:                                 # noqa: BLE001
+            free += 1
+    return len(faces), free
+
+
+def too_detailed(shape):
+    """True when the part is over the cost limit (FACE_CAP faces or
+    FREEFORM_CAP freeform faces)."""
+    n, free = cost(shape)
+    return n > FACE_CAP or free > FREEFORM_CAP
+
+
+def _freecadcmd():
+    """The freecadcmd that draws in a child (sandbox.find_freecadcmd), or
+    None."""
+    try:
+        from . import sandbox
+        return sandbox.find_freecadcmd()
+    except Exception as exc:                              # noqa: BLE001
+        _log("freecadcmd: %r" % (exc,))
+        return None
+
+
+def _kill(p):
+    try:
+        from . import proc_util
+        import signal
+        proc_util.signal_group(p, getattr(signal, "SIGKILL", 9))
+    except Exception:                                     # noqa: BLE001
+        try:
+            p.kill()
+        except Exception:                                 # noqa: BLE001
+            pass
+
+
+_RUNNER = """import importlib.util, sys
+spec = importlib.util.spec_from_file_location("atech_drawing_child", %r)
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+mod._child_main(%r)
+"""
+
+
+def _sheet_in_child(shape, label, product, sheet, timeout_s, fc):
+    """sheet_svg drawn by `fc` (freecadcmd) in a child process. Raises
+    TooLong when the child had to be killed after timeout_s, RuntimeError
+    when it failed, OSError when it could not start."""
+    d = tempfile.mkdtemp(prefix="atech-draw-")
+    try:
+        brep = os.path.join(d, "part.brep")
+        shape.exportBrep(brep)
+        out = os.path.join(d, "sheet.svg")
+        job = os.path.join(d, "job.json")
+        with open(job, "w", encoding="utf-8") as fh:
+            json.dump({"brep": brep, "label": str(label), "product": str(product or ""),
+                       "sheet": list(sheet), "out": out,
+                       "alarm": int(math.ceil(max(0.0, timeout_s))) + _CHILD_ALARM_S}, fh)
+        run = os.path.join(d, "run.py")
+        with open(run, "w", encoding="utf-8") as fh:
+            fh.write(_RUNNER % (os.path.abspath(__file__), job))
+        env = dict(os.environ, HOME=d, TMPDIR=d, QT_QPA_PLATFORM="offscreen")
+        if sys.platform == "darwin":
+            env["FREECAD_USER_HOME"] = d
+        p = subprocess.Popen([fc, run], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, env=env, cwd=d,
+                             start_new_session=True)
+        try:
+            text, _e = p.communicate(timeout=max(0.01, float(timeout_s)))
+        except subprocess.TimeoutExpired:
+            _kill(p)
+            try:
+                p.communicate(timeout=5)
+            except Exception:                             # noqa: BLE001
+                pass
+            raise TooLong()
+        text = text.decode("utf-8", "replace")
+        if _CHILD_MARK not in text.splitlines() or not os.path.isfile(out):
+            tail = [ln for ln in text.splitlines() if ln.strip()][-3:]
+            raise RuntimeError("the drawing child failed (exit %s): %s"
+                               % (p.returncode, " | ".join(tail)))
+        with open(out, encoding="utf-8") as fh:
+            return fh.read()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def _child_main(job_path):
+    """In the child (freecadcmd): draw the job's sheet into its "out"
+    file and print _CHILD_MARK. Its own alarm ends it even when the parent
+    is gone."""
+    with open(job_path, encoding="utf-8") as fh:
+        job = json.load(fh)
+    try:
+        import signal
+        if hasattr(signal, "alarm"):
+            signal.signal(signal.SIGALRM, signal.SIG_DFL)
+            signal.alarm(int(job.get("alarm") or 60))
+    except Exception:                                     # noqa: BLE001
+        pass
+    import Part
+    shape = Part.Shape()
+    shape.read(job["brep"])
+    svg = sheet_svg(shape, job["label"], job["product"], sheet=tuple(job["sheet"]))
+    _write(job["out"], svg)
+    print(_CHILD_MARK, flush=True)
+
+
+def _until(wall, budget_end, hard, waiting):
+    """When a part's child is killed. The last part may run to `hard`
+    (the budget plus DRAW_GRACE_S). While `waiting` parts still wait, the
+    part must leave PART_RESERVE_S of the budget for each of them (it gets
+    PART_FLOOR_S at least), so one very detailed part cannot leave the
+    others no time."""
+    if waiting <= 0:
+        return hard
+    return min(hard, max(wall + PART_FLOOR_S, budget_end - PART_RESERVE_S * waiting))
+
+
+def _draw(shape, label, product, sheet, until, fc):
+    """One sheet's SVG text: in a child killed at `until` (time.monotonic)
+    when fc is set, else in this process under the cost limit."""
+    if fc:
+        try:
+            return _sheet_in_child(shape, label, product, sheet, until - time.monotonic(), fc)
+        except OSError as exc:
+            _log("child for %s did not start: %r" % (label, exc))
+    if too_detailed(shape):
+        raise TooDetailed()
+    return sheet_svg(shape, label, product, sheet=sheet)
+
+
 # ------------------------------------------------------------------ the folders
 def parts(doc):
     """The parts that get a sheet: export_tools.agent_parts (the agent's
@@ -624,12 +814,15 @@ def _write(path, text):
 def write_sheets(objs, folder, product="", budget_s=DRAW_BUDGET_S, progress=None):
     """One sheet per part into folder (made when the first sheet is
     written). Parts are the printed solids of objs (not a modelled screw or
-    nut), sorted by Label; above MAX_SHEETS the rest are skipped. The
-    budget only stops a new part from starting; it counts own time (_now).
-    progress(text) is called before each part. Returns {"written":
-    ["drawings/<Part>.svg", ...], "skipped": [(label, why)], "seconds":
-    wall seconds}."""
+    nut), sorted by Label; above MAX_SHEETS the rest are skipped. No part
+    starts once budget_s has passed (wall time, or own time _now); a
+    started part is killed at budget_s + DRAW_GRACE_S. progress(text) is
+    called before each part. Returns {"written": ["drawings/<Part>.svg",
+    ...], "skipped": [(label, why)], "seconds": wall seconds}; why is "took
+    too long", "too detailed to draw", "could not be drawn" or "more than
+    12 parts"."""
     t0, w0 = _now(), time.monotonic()
+    hard = w0 + budget_s + DRAW_GRACE_S
     written, skipped, late = [], [], []
     try:
         items = _solids(objs)
@@ -639,16 +832,24 @@ def write_sheets(objs, folder, product="", budget_s=DRAW_BUDGET_S, progress=None
     draw, rest = items[:MAX_SHEETS], items[MAX_SHEETS:]
     names = file_names([o.Label for o in draw])
     sub = os.path.basename(os.path.normpath(folder)) or "drawings"
+    fc = _freecadcmd() if draw and budget_s > 0 else None
     for i, (o, name) in enumerate(zip(draw, names)):
-        if _now() - t0 >= budget_s:
+        if _now() - t0 >= budget_s or time.monotonic() - w0 >= budget_s:
             skipped.append((o.Label, "took too long"))
             continue
         _say(progress, "Drawing %d of %d: %s" % (i + 1, len(draw), o.Label))
         try:
-            svg = sheet_svg(o.Shape, o.Label, product, sheet=(i + 1, len(draw)))
+            until = _until(time.monotonic(), w0 + budget_s, hard, len(draw) - 1 - i)
+            svg = _draw(o.Shape, o.Label, product, (i + 1, len(draw)), until, fc)
             os.makedirs(folder, exist_ok=True)
             _write(os.path.join(folder, name + ".svg"), svg)
             written.append("%s/%s.svg" % (sub, name))
+        except TooLong:
+            _log("sheet %s: stopped, out of time" % o.Label)
+            skipped.append((o.Label, "took too long"))
+        except TooDetailed:
+            _log("sheet %s: over the cost limit %r" % (o.Label, cost(o.Shape)))
+            skipped.append((o.Label, "too detailed to draw"))
         except Exception as exc:                          # noqa: BLE001
             _log("sheet %s: %r" % (o.Label, exc))
             skipped.append((o.Label, "could not be drawn"))
@@ -663,8 +864,11 @@ def pack_extra(doc, product="", budget_s=PACK_DRAW_BUDGET_S, progress=None):
     The writers share one deadline that starts at the first writer call: a
     writer called after it writes nothing (write_pack then leaves the file
     out of the list) and removes that part's sheet of an earlier pack in the
-    same folder, so an old drawing is never listed as this pack's. Parts are
-    numbered in the order write_pack calls the writers (sorted paths)."""
+    same folder, so an old drawing is never listed as this pack's. A part
+    started before the deadline is killed at the deadline plus
+    DRAW_GRACE_S, so all the writers together block for at most budget_s
+    + DRAW_GRACE_S and a child's clean-up. Parts are numbered in the order
+    write_pack calls the writers (sorted paths)."""
     try:
         draw = _solids(parts(doc))[:MAX_SHEETS]
     except Exception as exc:                              # noqa: BLE001
@@ -672,7 +876,7 @@ def pack_extra(doc, product="", budget_s=PACK_DRAW_BUDGET_S, progress=None):
         return {}
     names = file_names([o.Label for o in draw])
     pairs = sorted(zip(draw, names), key=lambda p: os.path.join("drawings", p[1] + ".svg"))
-    clock = {"deadline": None}
+    clock = {"deadline": None, "wall": None, "hard": None, "fc": None}
     out = {}
 
     def drop(path):
@@ -684,16 +888,28 @@ def pack_extra(doc, product="", budget_s=PACK_DRAW_BUDGET_S, progress=None):
 
     for i, (o, name) in enumerate(pairs):
         def writer(path, o=o, i=i):
-            now = _now()
+            now, wall = _now(), time.monotonic()
             if clock["deadline"] is None:
                 clock["deadline"] = now + budget_s
-            if now >= clock["deadline"]:
+                clock["wall"] = wall + budget_s
+                clock["hard"] = wall + budget_s + DRAW_GRACE_S
+                clock["fc"] = _freecadcmd() if budget_s > 0 else None
+            if now >= clock["deadline"] or wall >= clock["wall"]:
                 _log("sheet %s: out of time" % o.Label)
                 drop(path)
                 return
             _say(progress, "Drawing %d of %d: %s" % (i + 1, len(pairs), o.Label))
             try:
-                _write(path, sheet_svg(o.Shape, o.Label, product, sheet=(i + 1, len(pairs))))
+                until = _until(time.monotonic(), clock["wall"], clock["hard"],
+                               len(pairs) - 1 - i)
+                _write(path, _draw(o.Shape, o.Label, product, (i + 1, len(pairs)),
+                                   until, clock["fc"]))
+            except TooLong:
+                _log("sheet %s: stopped, out of time" % o.Label)
+                drop(path)
+            except TooDetailed:
+                _log("sheet %s: over the cost limit %r" % (o.Label, cost(o.Shape)))
+                drop(path)
             except Exception as exc:                      # noqa: BLE001
                 _log("sheet %s: %r" % (o.Label, exc))
                 drop(path)

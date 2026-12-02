@@ -293,7 +293,7 @@ say "theme" "$PRODUCT Light + Dark -> share/Gui/Stylesheets/parameters/"
 AA="$ROOT/usr/Mod/AcadAgent"
 rm -rf "$AA"
 tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
-    --exclude='.*_cache' --exclude='*.pyc' -cf - AcadAgent \
+    --exclude='.*_cache' --exclude='*.pyc' --exclude='*.orig' --exclude='*.rej' -cf - AcadAgent \
   | tar -C "$ROOT/usr/Mod" -xf -
 say "addon bundled" "usr/Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l) py files, no tests/caches)"
 install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)
@@ -596,7 +596,7 @@ EXTRA_LICENSES=(LICENSE.Coin3D LICENSE.SoQt LICENSE.PCL LICENSE.Xerces-C
                 LICENSE.zstd LICENSE.LGPL-3.0 LICENSE.GPL-3.0
                 LICENSE.type2-runtime LICENSE.squashfuse LICENSE.libfuse-LGPL-2.1
                 LICENSE.musl LICENSE.FreeType-FTL
-                LICENSE.manifold3d)
+                LICENSE.manifold3d LICENSE.nanobind)
 for f in "${EXTRA_LICENSES[@]}"; do
   [[ -s "$HERE/third_party/$f" ]] || fail "branding/third_party/$f missing"
   install -m 0644 "$HERE/third_party/$f" "$DOC/third_party/$f"

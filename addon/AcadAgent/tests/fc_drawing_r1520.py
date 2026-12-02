@@ -14,7 +14,11 @@ progress once per part; the pack writers share one deadline, a writer
 out of time removes an earlier pack's sheet, and the pack numbers the
 parts in the order write_pack draws them (sorted paths); above 12
 parts the rest are skipped; a bought screw gets no sheet; a big example
-with a short budget starts no part after it; the Make it window's extras()
+with a short budget starts no part after it; a dimpled vase made by
+atech_look.skin_pattern (97 s of projection, measured) is stopped at the
+budget in write_sheets and in the pack and the small box next to it is
+still drawn, and without a freecadcmd the cost limit skips it before any
+projection, and no child folder is left; the Make it window's extras()
 has the drawings and its note says which part is drawn; Share has a
 drawings/ folder in its list and zip; p2p_make's pack has drawings that
 parse. Sabotages measured once by hand: HIDDEN_CAP = 99999 fails the 60
@@ -63,6 +67,97 @@ def view(root, name):
         if g.get("class") == "view" and g.get("data-view") == name:
             return g
     return None
+
+
+def dimpled_vase(App, Part, V):
+    """A hollow vase with dimples cut by the look kit (atech_look)."""
+    kit = os.path.join(ADDON, "acadagent", "agent_kit")
+    if kit not in sys.path:
+        sys.path.insert(0, kit)
+    import atech_look
+    prof = [(22, 0), (27, 20), (30, 45), (27, 70), (21, 90), (20, 100)]
+    sp = Part.BSplineCurve()
+    sp.interpolate([V(r, 0, z) for r, z in prof])
+    w = Part.Wire([Part.makeLine(V(0, 0, 0), V(22, 0, 0)), sp.toShape(),
+                   Part.makeLine(V(20, 0, 100), V(0, 0, 100)),
+                   Part.makeLine(V(0, 0, 100), V(0, 0, 0))])
+    vase = Part.Face(w).revolve(V(0, 0, 0), V(0, 0, 1), 360).cut(
+        Part.makeCylinder(17, 110, V(0, 0, 2.5)))
+    return atech_look.skin_pattern(vase, "dimples", zone="band", pitch=12)
+
+
+def dimpled_checks(App, Part, V, drawing, tmp):
+    """A dimpled part next to a small box: the sheets stop at the budget.
+    The children's folders go to a private temp folder, checked empty."""
+    priv = os.path.join(tmp, "own-temp")
+    os.makedirs(priv)
+    keep_tmp = tempfile.tempdir
+    tempfile.tempdir = priv
+    try:
+        _dimpled_checks(App, Part, V, drawing, tmp)
+    finally:
+        tempfile.tempdir = keep_tmp
+    check(os.listdir(priv) == [], "no child folder is left behind: %r" % os.listdir(priv))
+
+
+def _dimpled_checks(App, Part, V, drawing, tmp):
+    t = time.monotonic()
+    shape = dimpled_vase(App, Part, V)
+    n, free = drawing.cost(shape)
+    check(n > 40 and free > drawing.FREEFORM_CAP and drawing.too_detailed(shape),
+          "the dimpled vase is over the cost limit: %d faces, %d freeform (made in %.1f s)"
+          % (n, free, time.monotonic() - t))
+    ddoc = App.newDocument("Dimpled")
+    a = ddoc.addObject("Part::Feature", "Dimpled")
+    a.Shape = shape
+    b = ddoc.addObject("Part::Feature", "Second")
+    b.Shape = Part.makeBox(10, 10, 10)
+    budget = 5.0
+    limit = budget + drawing.DRAW_GRACE_S + 2.0
+    check(drawing._freecadcmd() is not None, "a freecadcmd draws in a child")
+    t = time.monotonic()
+    r = drawing.write_sheets([a, b], os.path.join(tmp, "dimpled", "drawings"), "x",
+                             budget_s=budget)
+    wall = time.monotonic() - t
+    print("FC_DRAWING info dimpled write_sheets, budget %g s: %.2f s wall, %r"
+          % (budget, wall, r), flush=True)
+    check(wall < limit and r["written"] == ["drawings/Second.svg"]
+          and r["skipped"] == [("Dimpled", "took too long")],
+          "dimpled: write_sheets stops at the budget (%.2f s < %.1f s) and draws the box"
+          % (wall, limit))
+    ex = drawing.pack_extra(ddoc, "x", budget_s=budget)
+    pk = os.path.join(tmp, "dimpled-pack")
+    os.makedirs(os.path.join(pk, "drawings"))
+    t = time.monotonic()
+    for k in sorted(ex):
+        ex[k][1](os.path.join(pk, k))
+    wall = time.monotonic() - t
+    got = sorted(os.listdir(os.path.join(pk, "drawings")))
+    print("FC_DRAWING info dimpled pack, budget %g s: %.2f s wall, %r" % (budget, wall, got),
+          flush=True)
+    check(wall < limit and got == ["Second.svg"],
+          "dimpled: the pack writers stop at the budget (%.2f s < %.1f s): %r"
+          % (wall, limit, got))
+    # the last part alone may use the grace too, never more
+    t = time.monotonic()
+    r = drawing.write_sheets([a], os.path.join(tmp, "dimpled1", "drawings"), "x", budget_s=1.0)
+    wall = time.monotonic() - t
+    check(wall < 1.0 + drawing.DRAW_GRACE_S + 2.0 and r["skipped"] == [("Dimpled", "took too long")],
+          "dimpled alone: killed at budget + grace (%.2f s)" % wall)
+    # no freecadcmd: drawn here, the cost limit decides before projectEx
+    keep = drawing._freecadcmd
+    drawing._freecadcmd = lambda: None
+    try:
+        t = time.monotonic()
+        r = drawing.write_sheets([a, b], os.path.join(tmp, "dimpled2", "drawings"), "x",
+                                 budget_s=budget)
+        wall = time.monotonic() - t
+    finally:
+        drawing._freecadcmd = keep
+    check(wall < 2.0 and r["written"] == ["drawings/Second.svg"]
+          and r["skipped"] == [("Dimpled", "too detailed to draw")],
+          "dimpled, no freecadcmd: too detailed to draw, decided before projecting (%.2f s)"
+          % wall)
 
 
 def main():
@@ -269,8 +364,12 @@ def main():
         check(len(rw["written"]) + len(rw["skipped"]) == n_solid and late and rw["written"],
               "weather station: every part written or skipped (%d + %d of %d)"
               % (len(rw["written"]), len(rw["skipped"]), n_solid))
-        check(starts and max(starts) < 2.0 and len(starts) == len(rw["written"]),
-              "weather station: no part started after the 2 s budget: %r" % (starts,))
+        # a part started inside the budget is drawn, or stopped by budget +
+        # DRAW_GRACE_S at the latest (then it is one of the "took too long")
+        check(starts and max(starts) < 2.0 and len(rw["written"]) <= len(starts)
+              and rw["seconds"] < 2.0 + drawing.DRAW_GRACE_S + 1.0,
+              "weather station: no part started after the 2 s budget, %.2f s in all: %r"
+              % (rw["seconds"], starts))
         print("FC_DRAWING info weather station %d printed parts, %d written in %.2fs, skipped %r"
               % (n_solid, len(rw["written"]), rw["seconds"], rw["skipped"]))
         t = time.monotonic()
@@ -278,6 +377,19 @@ def main():
         print("FC_DRAWING info weather station, Share budget: %d written in %.2fs (wall %.2fs), "
               "skipped %r" % (len(rfull["written"]), rfull["seconds"], time.monotonic() - t,
                               rfull["skipped"]))
+
+        # ---- a dimpled part never blocks past the budget (the GUI-thread
+        # Make it pack). MEASURED 2026-12-02, one core, Linux: this vase
+        # (atech_look.skin_pattern dimples, band, pitch 12: 51 faces, 44 of
+        # them spheres) took 96.6 s for the three projections, so BEFORE the
+        # child process write_sheets and the pack blocked for about 97 s
+        # whatever their budget (skin_pattern dimples on a cylinder, 797
+        # faces: killed after 150 s here, more than 10 minutes for the
+        # reviewer). AFTER: the dimpled part is stopped 0.5 s before the
+        # budget ends so the box is still drawn: this vase with a 5 s
+        # budget 4.6 s; the 797-face cylinder and a box 9.9 s for the
+        # pack's 10 s budget and 19.9 s for Share's 20 s (wall time).
+        dimpled_checks(App, Part, V, drawing, tmp)
 
         # ---- p2p_make's pack (headless) has drawings that parse
         from PySide6 import QtWidgets
