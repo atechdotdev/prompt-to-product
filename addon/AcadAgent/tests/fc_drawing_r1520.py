@@ -104,7 +104,8 @@ def _dimpled_checks(App, Part, V, drawing, tmp):
     t = time.monotonic()
     shape = dimpled_vase(App, Part, V)
     n, free = drawing.cost(shape)
-    check(n > 40 and free > drawing.FREEFORM_CAP and drawing.too_detailed(shape),
+    # 39 faces since R1603 caps the dimples a pattern makes (it was over 40)
+    check(n > 30 and free > drawing.FREEFORM_CAP and drawing.too_detailed(shape),
           "the dimpled vase is over the cost limit: %d faces, %d freeform (made in %.1f s)"
           % (n, free, time.monotonic() - t))
     ddoc = App.newDocument("Dimpled")
