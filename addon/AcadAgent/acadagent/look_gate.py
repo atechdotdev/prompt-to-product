@@ -200,6 +200,35 @@ def _redo_count(state):
 
 
 # ------------------------------------------------------------------ picture
+def _place(tmp, dst):
+    """Move the file `tmp` to `dst` without ever writing through a link at
+    `dst` (R1599). A rename replaces a link; when the two folders are on
+    different disks the old entry is removed and a new file is made that
+    refuses to open a link."""
+    try:
+        os.replace(tmp, dst)
+        return
+    except OSError:
+        pass
+    try:
+        if os.path.islink(dst) or os.path.isfile(dst):
+            os.unlink(dst)
+        flags = (os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                 | getattr(os, "O_NOFOLLOW", 0))
+        fd = os.open(dst, flags, 0o644)
+        with os.fdopen(fd, "wb") as out, open(tmp, "rb") as src:
+            while True:
+                chunk = src.read(1 << 16)
+                if not chunk:
+                    break
+                out.write(chunk)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
 def take_picture(ws, n, view=True):
     """The card's picture: the 3D view captured into <ws>/lookgate_<n>.png;
     if that fails (or `view` is False: the 3D view shows another
@@ -209,9 +238,14 @@ def take_picture(ws, n, view=True):
     if view:
         try:
             from . import capture
-            capture.capture(path=os.path.join(ws, name), width=PICTURE_W,
-                            height=PICTURE_H, view_name="Isometric", fit=True,
-                            restore=True)
+            # R1599: the design script can write the chat folder, so it can
+            # leave a link under this name. The picture is captured into the
+            # app's own session folder and then put in place, never written
+            # through whatever is at <ws>/lookgate_<n>.png.
+            tmp = capture.capture(path=None, width=PICTURE_W,
+                                  height=PICTURE_H, view_name="Isometric",
+                                  fit=True, restore=True)
+            _place(tmp, os.path.join(ws, name))
             return name
         except Exception as exc:                       # noqa: BLE001
             _log("picture not captured: %r" % (exc,))

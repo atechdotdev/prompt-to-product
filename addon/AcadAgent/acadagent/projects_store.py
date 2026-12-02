@@ -66,6 +66,7 @@ that FreeCAD does not:
 Never raises out of an observer slot: a failed bookkeeping step costs a
 chat its history, never the user's save.
 """
+import stat
 import contextlib
 import json
 import os
@@ -798,6 +799,15 @@ def serialize_transcript(snap):
             "last_text": str((snap or {}).get("last_text") or "")}
 
 
+def _lmtime(path):
+    """The entry's own change time (a link is not followed); 0 when it
+    cannot be read, so a dangling link never stops a save."""
+    try:
+        return os.lstat(path).st_mtime
+    except OSError:
+        return 0.0
+
+
 def pack_chat(transcript, ws=None, pid=None):
     """{member name: bytes} for the file: chat.json, intent.json and the
     images the transcript shows or the workspace holds (capped)."""
@@ -805,18 +815,35 @@ def pack_chat(transcript, ws=None, pid=None):
     files, total = {}, 0
 
     def add(src, name):
+        # R1599: the design script can write the chat folder, so a file
+        # there may be a link to anything the person can read. Only a
+        # regular file is ever copied into the project file, and it is
+        # opened so that a link is refused.
         nonlocal total
-        try:
-            size = os.path.getsize(src)
-        except OSError:
-            return None
-        if size > MAX_EMBED_FILE or total + size > MAX_EMBED_TOTAL:
-            return None
         if name in files:
             return name
-        with open(src, "rb") as fh:
-            files[name] = fh.read()
-        total += size
+        try:
+            fd = os.open(src, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+        except OSError:
+            return None
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or os.path.islink(src):
+                return None
+            size = st.st_size
+            if size > MAX_EMBED_FILE or total + size > MAX_EMBED_TOTAL:
+                return None
+            with os.fdopen(os.dup(fd), "rb") as fh:
+                data = fh.read(MAX_EMBED_FILE + 1)
+        except OSError:
+            return None
+        finally:
+            os.close(fd)
+        if len(data) > MAX_EMBED_FILE:
+            return None
+        files[name] = data
+        total += len(data)
         return name
 
     for e in tr["entries"]:
@@ -831,7 +858,7 @@ def pack_chat(transcript, ws=None, pid=None):
                 add(os.path.join(ws, name), name)
         imgs = sorted((n for n in os.listdir(ws)
                        if n.lower().endswith(CHAT_FILE_EXT)),
-                      key=lambda n: -os.path.getmtime(os.path.join(ws, n)))
+                      key=lambda n: -_lmtime(os.path.join(ws, n)))
         for n in imgs:
             add(os.path.join(ws, n), n)
     meta = {"v": CHAT_VERSION, "id": pid, "saved": int(time.time()),

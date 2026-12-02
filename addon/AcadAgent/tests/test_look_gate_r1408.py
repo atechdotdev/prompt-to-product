@@ -284,6 +284,12 @@ class TestTheCard(LookGateBase):
                  restore=True, **_k):
             self.assertEqual((width, height, view_name, fit, restore),
                              (960, 720, "Isometric", True, True))
+            # R1599: the gate never hands a name in the chat folder to the
+            # capture; it asks for a file of the app's own (path None).
+            self.assertIsNone(path)
+            import tempfile
+            fd, path = tempfile.mkstemp(suffix=".png")
+            os.close(fd)
             img = QtGui.QImage(width, height, QtGui.QImage.Format_RGB32)
             img.fill(QtGui.QColor(10, 20, 30))
             img.save(path)
