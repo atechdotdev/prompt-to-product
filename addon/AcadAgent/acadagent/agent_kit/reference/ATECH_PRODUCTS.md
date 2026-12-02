@@ -69,7 +69,7 @@ gates. MEASURED times: ./check of the example with the review sheet off
 
 | Category | Start from this example | Board | Seated modules | Cabled modules | The example's silhouette | The example's hero element |
 |---|---|---|---|---|---|---|
-| vehicle (car, truck, rover) | `examples/toy_car.py` | FLAT under the floor, nose at port 8 | dc_motor 1 + 9 (rear axle), usbc 7 (tail) | dc_motor 5 + 13 (front axle, in chassis saddles), headlights 6 + 14, distance_sensor 8 in the nose | a low wedge: length 1.56 x the width, height 0.55 x the width, arches cut into haunches over the wheels, a lofted cabin narrower than the body | the face: 2 lenses in bezels + grille with the ToF lens, 60 mm wide or more |
+| vehicle (car, truck, rover) | `examples/toy_car.py` | FLAT under the floor, turned half round: port 8 (USB-C) at the tail, port 7 at the nose | dc_motor 14 + 6 (rear axle), usbc 8 (tail) | dc_motor 9 + 1 (front axle, in chassis saddles), headlights 11 + 3, distance_sensor 7 in the nose | a low wedge: length 1.56 x the width, height 0.55 x the width, arches cut into haunches over the wheels, a lofted cabin narrower than the body | the face: 2 lenses in bezels + grille with the ToF lens, 60 mm wide or more |
 | tank / tracked vehicle | `examples/rc_tank.py` (R413, CHECK PASS, ./check 26 s MEASURED) | FLAT under the deck, nose at port 8 | dc_motor 1 + 9 (rear sprockets), usbc 7 (rear plate) | distance_sensor 8 and headlights 6 + 14 in the glacis (the car's routes), each held by ribs | length >= 1.5 x the width over the tracks (MEASURED 1.64), two tracks the full length | turret on a pinned ring with a barrel; belts, tread pads, road wheels, sprockets, idlers |
 | robot / character / pet | `examples/desk_robot.py` | LANDSCAPE_UP in the torso, modules face -Y | speaker 1-2 (belly), button 3, microphone 4-5, usbc 8 (right side) | screen 10-11 up a wide neck into the head, its ribbons swinging 20 mm right to the middle | torso depth / width >= 0.6 with a crowned belly; head >= 40 % of the height, wider than deep | the head: a visor >= 35 mm wide with a raised bezel (the example: 100 x 60) and a neck collar |
 | speaker / radio / round gadget | `examples/smart_speaker.py` (TALL = True for a column) | FLAT on the puck's axis | speaker 11-12, microphone 4-5, buttons 2 + 3, usbc 7, lights 1/6/8/9/14 | - | puck: height >= 0.4 x the diameter (the example 0.44); column: height >= 1.2 x the diameter | the top: grille + frosted light ring over every light, 100 mm across |
@@ -241,7 +241,8 @@ Route rules (MEASURED):
   y -131.4 (rc_tank.py, MEASURED R500). toy_car.py (R700) has front
   motors under that route: its ToF sits at PCB top + 14 with
   `cable="+Z"`, the ribbon over the motors.
-- **Headlights from FLAT ports 6/14 facing -Y** (`cable="-Z"`): one
+- **Headlights from the FLAT ports nearest the nose facing -Y** (`cable="-Z"`;
+  ports 6/14 on a board that is not turned, 11/3 in toy_car.py): one
   waypoint keeps the ribbon off the floor. Centre (30 -+ 34, -132, PCB
   top + 24) with `via=[(-3, -118, 24)]` / `[(63, -118, 24)]` ran z
   13.9..38.9; without the via it sagged to z 8.5 (MEASURED).
@@ -380,19 +381,20 @@ All hardware blocks pass `./check`. "Product" sizes are the stack + 2 x
 ### 7.1 "a toy car" - FLAT, nose -Y (examples/toy_car.py, CHECK PASS)
 ```python
 R = 24.0; L = R - 10.14                                # wheel radius; PCB top (shaft = PCB top + 10.14)
-board.Placement = Placement(Vector(0, 0, L), FLAT)
-mot_l = ap.seat(doc, "dc_motor", 1); mot_r = ap.seat(doc, "dc_motor", 9)   # rear axle, shafts out
-usb = ap.seat(doc, "usbc", 7)                                              # tail, mouth +Y
+# the board turned half round about Z, so port 8 (the USB-C port) is at the tail
+board.Placement = Placement(Vector(60, -120, L), Rotation(Vector(0, 0, 1), 180).multiply(FLAT))
+mot_l = ap.seat(doc, "dc_motor", 14); mot_r = ap.seat(doc, "dc_motor", 6)  # rear axle, shafts out
+usb = ap.seat(doc, "usbc", 8)                                              # tail, mouth +Y
 # R700: a motor per wheel - the front pair is the rear pair moved up the
-# wheelbase, CABLED from ports 5 and 13 (moved() = the placement + (0, dy, 0))
-mot_fl, _ = ap.cable(doc, "dc_motor", 5, moved(mot_l, -WHEELBASE), via=lane(...))
-mot_fr, _ = ap.cable(doc, "dc_motor", 13, moved(mot_r, -WHEELBASE), via=lane(...))
-eye, eye_rib = ap.cable(doc, "distance_sensor", 8, ap.module_placement(
+# wheelbase, CABLED from ports 9 and 1 (moved() = the placement + (0, dy, 0))
+mot_fl, _ = ap.cable(doc, "dc_motor", 9, moved(mot_l, -WHEELBASE), via=lane(...))
+mot_fr, _ = ap.cable(doc, "dc_motor", 1, moved(mot_r, -WHEELBASE), via=lane(...))
+eye, eye_rib = ap.cable(doc, "distance_sensor", 7, ap.module_placement(
     "distance_sensor", (30, -131.4 - NOSE, L + 14), face="-Y", cable="+Z"),
     via=lane(...))                                            # behind the grille's ToF lens
-head_l, hl_rib = ap.cable(doc, "light", 6, ap.module_placement(
+head_l, hl_rib = ap.cable(doc, "light", 11, ap.module_placement(
     "light", (-1, -132 - NOSE, L + 14), face="-Y", cable="-Z"), via=lane(...))
-head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
+head_r, hr_rib = ap.cable(doc, "light", 3, ap.module_placement(
     "light", (61, -132 - NOSE, L + 14), face="-Y", cable="-Z"), via=lane(...))
 # NOSE = 34: the hood and wheelbase stretched so the car is 1.56 x as long
 # as it is wide (R610: the haunches reach the tyres' outer faces)
@@ -405,7 +407,10 @@ head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
   the top. `lane(*corners)` in toy_car.py turns a corner polyline into
   vias 1.5 mm apart: a few far-apart vias let the ribbon loop 15-30 mm
   past them. A lane that drifts sideways while it descends tilts the
-  ribbon (12 deg here) - keep each leg in one plane.
+  ribbon (12 deg here) - keep each leg in one plane. A lane never twists:
+  the ribbon bends over its flat side, and where it must turn across its
+  width the turn is at least 14.6 mm round (toy_car.py uses 16.5, with
+  true arcs at the corners).
 - **Product:** 137 W x 215 L x 76 H (bumpers included). A LOW coupe
   (R610 - the 4x4 tub read as "a box on wheels"): ONE spline body
   (`cad.profile_body`, spline side and plan) - a wedge side (the nose

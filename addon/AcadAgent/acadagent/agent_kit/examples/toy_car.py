@@ -6,16 +6,18 @@ ARCHETYPE: vehicle
 
 How it is built (R270, resculpted R610):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
-    board FLAT under the floor, nose at the port-8 end (-Y), its height set
-    by the wheel radius (shaft centre = PCB top + 10.14); a dc_motor per
-    wheel, each driving it directly through a soft-square hole: ports 1
-    and 9 seated (rear), ports 5 and 13 CABLED (front - R700: the rear pair
-    moved up the wheelbase, each in two U-saddles on the chassis floor); the
-    headlights and the ToF CABLED to the nose (ap.cable), each held by two
-    ribs down from the hood; every ribbon on its own lane (lane(): the
+    board FLAT under the floor, TURNED (R1600) so port 8 - the USB-C port,
+    which takes the USB-C module only - is at the tail (+Y) and port 7 at
+    the nose (-Y); its height set by the wheel radius (shaft centre = PCB
+    top + 10.14); a dc_motor per wheel, each driving it directly through a
+    soft-square hole: ports 14 and 6 seated (rear), ports 9 and 1 CABLED
+    (front - R700: the rear pair moved up the wheelbase, each in two
+    U-saddles on the chassis floor); the headlights (11, 3) and the ToF (7)
+    CABLED to the nose (ap.cable), each held by two ribs down from the
+    hood; every ribbon on its own lane, flat, never twisted (lane(): the
     motors' over the board and the front motors, the headlights' under
-    them, the ToF's over the top); USB-C on port 7 in a pocket in the
-    rounded tail.
+    them, the ToF's over the top); USB-C on port 8 in a pocket in the
+    rounded tail; port 12 (the reset port) stays empty.
     R610: the body is ONE sculpted surface (cad.profile_body with SPLINE
     side and plan outlines): a wedge side - a low rounded nose rising
     along the hood to a flat shoulder line, a rear deck falling to a
@@ -62,6 +64,8 @@ smoked glass, clear lenses, chrome bezels and screws, red tail lights,
 rubber tyres, aluminium rims.
 MEASURED (R610, 2026-10-26): see test_kit_examples_r270 (TIMINGS line).
 R700 (2026-10-27): four motors - ./check 142 s here (110 s with two).
+R1600 (2026-12-02): the port rules - board turned, USB-C on 8, the
+ribbons re-laid flat; the same 27 parts, 137.5 x 214.6 x 76.0 mm.
 """
 import time
 import Part
@@ -149,10 +153,12 @@ COLOURS = {"Chassis": "graphite", "Body_Shell": "toy_yellow", "Hardtop": "matte_
 FLAT = Rotation(Vector(1, 0, 0), 90)
 board = ap.board_object(doc)
 L = R - 10.14                     # PCB top: shaft centre 10.14 above it = R
-board.Placement = Placement(Vector(0, 0, L), FLAT)     # nose -Y (port 8 end)
-mot_l = ap.seat(doc, "dc_motor", 1)                    # rear wheels
-mot_r = ap.seat(doc, "dc_motor", 9)
-usb = ap.seat(doc, "usbc", 7)                          # rear, mouth +Y
+# R1600: the board is TURNED (180 deg about Z, x 0..60, y -120..0 as
+# before) so port 8, the USB-C port, is at the tail and port 7 at the nose
+board.Placement = Placement(Vector(60, -120, L), Rotation(Vector(0, 0, 1), 180).multiply(FLAT))
+mot_l = ap.seat(doc, "dc_motor", 14)                   # rear wheels (left, -X)
+mot_r = ap.seat(doc, "dc_motor", 6)                    # (right, +X)
+usb = ap.seat(doc, "usbc", 8)                          # rear, mouth +Y
 mb = ap.bbox(mot_l)
 SHAFT_Y = (mb.YMin + mb.YMax) / 2                      # rear axle, measured
 FRONT_Y = SHAFT_Y - WHEELBASE
@@ -162,10 +168,16 @@ EYE_Y, LAMP_Y = -131.4 - NOSE, -132.0 - NOSE           # the nose modules' centr
 def lane(*corners, step=1.5):
     """R700: the via list for ap.cable - the polyline through corners
     (x, y, z, r), its two ends the ribbon's lead points, each corner
-    rounded at r, sampled every `step` mm and 0.5 mm from each end.
+    rounded by a circular arc that leaves each leg r from the corner (a
+    right-angle corner: radius r), sampled every `step` mm and 0.5 mm
+    from each end.
     MEASURED: a few far-apart vias let the ribbon's spline (OCCT scales
     its end tangents) loop 15-30 mm past them; points this dense keep it
-    within 0.1 mm of the path."""
+    within 0.1 mm of the path. R1600: arcs, not the old quadratic corners
+    - a ribbon bending across its width needs 14.6 mm of radius
+    everywhere (atech_ports R1300), and a quadratic corner is 0.71 r
+    round at its middle."""
+    import math
     P = [V(*c[:3]) for c in corners]
     rr = [0.0] + [float(c[3]) for c in corners[1:-1]] + [0.0]
     for i in range(len(P) - 1):                       # two corners share a leg
@@ -176,8 +188,20 @@ def lane(*corners, step=1.5):
     pts = [P[0]]
     for i in range(1, len(P) - 1):
         a, p, b = P[i - 1], P[i], P[i + 1]
-        p0, p1 = p + (a - p).normalize() * rr[i], p + (b - p).normalize() * rr[i]
-        pts += [p0 * (1 - t) ** 2 + p * (2 * t * (1 - t)) + p1 * t * t for t in [k / 8.0 for k in range(9)]]
+        u1, u2 = (a - p).normalize(), (b - p).normalize()
+        p0, p1 = p + u1 * rr[i], p + u2 * rr[i]
+        half = 0.5 * math.acos(max(-1.0, min(1.0, u1.dot(u2))))
+        if rr[i] <= 0 or half > math.radians(89.5):   # no corner to round
+            pts.append(p)
+            continue
+        c = p + (u1 + u2).normalize() * (rr[i] / math.cos(half))
+        e0, e1 = p0 - c, p1 - c
+        ang = math.acos(max(-1.0, min(1.0, e0.dot(e1) / (e0.Length * e1.Length))))
+        n = max(8, int(math.ceil(ang * e0.Length / 0.25)))
+        for j in range(n + 1):
+            t = j / float(n)
+            w0, w1 = math.sin((1 - t) * ang) / math.sin(ang), math.sin(t * ang) / math.sin(ang)
+            pts.append(c + e0 * w0 + e1 * w1)
     pts.append(P[-1])
     clean = [pts[0]]
     for q in pts[1:]:
@@ -195,19 +219,25 @@ def mx(c):
 
 # R700: a dc_motor per wheel. The front pair is the rear pair moved up the
 # wheelbase (shaft on the front axle, its end out into the wheel), CABLED
-# from ports 5 and 13 (the SDK reserves 8 and 12), each in a chassis
-# saddle. The ribbons keep to their own layers (MEASURED, each lane
+# from ports 9 and 1 (8 is the USB-C port, 12 the reset port), each in a
+# chassis saddle. The ribbons keep to their own layers (MEASURED, each lane
 # probed against the others): the motors' over the board and the front
 # motors' tops, down into the gap between the motors to the sockets; the
-# headlights' under the front motors (a tunnel between the saddles); the
-# ToF's up its riser between the board and the motors, over the top.
+# headlights' (ports 11 and 3) low over the board's edge and under the
+# front motors (a tunnel between the saddles); the ToF's (port 7) up its
+# riser between the board and the motors, over the top.
+# R1600 (atech_ports R1300: a ribbon bends over its flat side, and one
+# that runs through itself is refused): every lane keeps its ribbon flat -
+# each bend over the flat side, or across the width no tighter than 14.6
+# mm (the motors' and headlights' wide turns) - so none twists at all
+# (MEASURED: the old lanes twisted 90 deg inside 3-4 mm corners; their
+# lofts came out 16-92 % short, or inside out).
 # PLUG: measured - where each ribbon's straight lead out of its port ends
 # (the board does not move with the knobs); PZ: the plugs' and the motor
 # sockets' pin height
-PLUG = {5: (-3.28, -90.1), 6: (-3.23, -110.0), 8: (30.0, -123.23), 13: (63.23, -90.0), 14: (63.23, -110.0)}
+PLUG = {9: (-3.23, -110.0), 11: (-3.23, -70.0), 7: (30.0, -123.23), 1: (63.23, -110.0), 3: (63.23, -70.0)}
 PZ = L + 1.27
-OVER = mb.ZMax + 4.5              # the motor ribbons over the front motors' tops
-TUN = mb.ZMin - 2.2               # the headlight ribbons under them
+TUN = mb.ZMin - 2.2               # the headlight ribbons under the front motors
 YB, YF = mb.YMax - WHEELBASE, mb.YMin - WHEELBASE      # the front motors' back / front faces
 
 
@@ -217,32 +247,42 @@ def moved(o, dy):
     return p
 
 
+# the motors': out of the plug, up a riser, over to the middle and round
+# two wide turns (16.5 mm: a flat ribbon turning across its width needs
+# 14.6) forward over the front motor, down into the gap between the
+# motors (x 28 and 32) and back onto the socket - flat all the way, no twist
 m_lead = (mb.XMax + 3.14, FRONT_Y, PZ)                 # measured: each socket's lead, 3.14 out
-m_mid = [(-7.5, PLUG[5][1], PZ, 3), (-7.5, PLUG[5][1], PZ + 14, 3), (8.5, PLUG[5][1], PZ + 14, 10),
-         (8.5, FRONT_Y, OVER, 10), (m_lead[0] + 5.2, FRONT_Y, OVER, 3), (m_lead[0] + 5.2, FRONT_Y, PZ, 3)]
-mot_fl, mfl_rib = ap.cable(doc, "dc_motor", 5, moved(mot_l, -WHEELBASE),
-                           via=lane(PLUG[5] + (PZ,), *m_mid, m_lead))
-mot_fr, mfr_rib = ap.cable(doc, "dc_motor", 13, moved(mot_r, -WHEELBASE),
-                           via=lane(PLUG[13] + (PZ,), *[mx(c) for c in m_mid], mx(m_lead)))
+ZR, XD, RT = mb.ZMax + 3.0, 28.0, 16.5
+m_mid = [(XD - RT - 4 - RT - 4, PLUG[9][1], PZ, 2), (XD - RT - 4 - RT - 4, PLUG[9][1], ZR, 2),
+         (XD - RT - 4, PLUG[9][1], ZR, RT), (XD - RT - 4, FRONT_Y, ZR, RT),
+         (XD, FRONT_Y, ZR, 2), (XD, FRONT_Y, PZ, 2)]
+mot_fl, mfl_rib = ap.cable(doc, "dc_motor", 9, moved(mot_l, -WHEELBASE),
+                           via=lane(PLUG[9] + (PZ,), *m_mid, m_lead))
+mot_fr, mfr_rib = ap.cable(doc, "dc_motor", 1, moved(mot_r, -WHEELBASE),
+                           via=lane(PLUG[1] + (PZ,), *[mx(c) for c in m_mid], mx(m_lead)))
 # R700: the ToF looks out of the grille 6 mm lower (EYE_Z 14), its ribbon
-# out of its top (+Z) - under it the front motors' ribbons come together
+# out of its top (+Z): up its riser between the board and the front
+# motors, forward over the motor ribbons' last legs, down onto it - in one
+# plane (x 30), so it never twists
 eye_lead = (30.0, EYE_Y + 3.5, L + EYE_Z + 12.89)      # measured, 3.14 over its socket
-RY = (PLUG[8][1] + YB) / 2 - 0.5                       # the riser, between the board and the motors
-eye, eye_rib = ap.cable(doc, "distance_sensor", 8, ap.module_placement(
+RY = (PLUG[7][1] + YB) / 2 - 0.5                       # the riser, between the board and the motors
+OVER = ZR + 8.5                                        # its run forward, over the motor ribbons
+eye, eye_rib = ap.cable(doc, "distance_sensor", 7, ap.module_placement(
     "distance_sensor", (30, EYE_Y, L + EYE_Z), face="-Y", cable="+Z"),
-    via=lane(PLUG[8] + (PZ,), (30, RY, PZ, 4), (30, RY, OVER + 7, 5), (30, eye_lead[1], OVER + 7, 3), eye_lead))
+    via=lane(PLUG[7] + (PZ,), (30, RY, PZ, 4), (30, RY, OVER, 5), (30, eye_lead[1], OVER, 3), eye_lead))
+# the headlights': out of the plug, up a short riser, back over the board
+# and round one wide turn onto the lamp's line, down behind the front
+# motor into the tunnel between its saddles, up into the lamp - flat, no twist
 l_lead = (30 - HL, LAMP_Y + 3.5, L + LAMP_Z - 12.89)  # measured, 3.14 under its socket
-# up and back over its plug, round onto the lamp's line, down under the
-# motor: every leg in one plane, so the ribbon reaches the tunnel flat
-# (MEASURED: a lane drifting 7 mm sideways on its way down tilted it 12 deg
-# there, into the motor)
-l_mid = [(-14, PLUG[6][1], PZ, 3), (-14, PLUG[6][1], PZ + 7, 3), (l_lead[0], PLUG[6][1], PZ + 7, 9),
-         (l_lead[0], -122, PZ + 7, 6), (l_lead[0], YB + 1.25, TUN, 6), (l_lead[0], l_lead[1], TUN, 3)]
-head_l, hl_rib = ap.cable(doc, "light", 6, ap.module_placement(
-    "light", (30 - HL, LAMP_Y, L + LAMP_Z), face="-Y", cable="-Z"), via=lane(PLUG[6] + (PZ,), *l_mid, l_lead))
-head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
+ZL = L + 6.6                      # over the plugs on the board's edge
+l_mid = [(l_lead[0] - RT - 4, PLUG[11][1], PZ, 2), (l_lead[0] - RT - 4, PLUG[11][1], ZL, 2),
+         (l_lead[0], PLUG[11][1], ZL, RT), (l_lead[0], YB + 3.75, ZL, 2), (l_lead[0], YB + 3.75, TUN, 2),
+         (l_lead[0], l_lead[1], TUN, 2)]
+head_l, hl_rib = ap.cable(doc, "light", 11, ap.module_placement(
+    "light", (30 - HL, LAMP_Y, L + LAMP_Z), face="-Y", cable="-Z"), via=lane(PLUG[11] + (PZ,), *l_mid, l_lead))
+head_r, hr_rib = ap.cable(doc, "light", 3, ap.module_placement(
     "light", (30 + HL, LAMP_Y, L + LAMP_Z), face="-Y", cable="-Z"),
-    via=lane(PLUG[14] + (PZ,), *[mx(c) for c in l_mid], mx(l_lead)))
+    via=lane(PLUG[3] + (PZ,), *[mx(c) for c in l_mid], mx(l_lead)))
 LZ = ap.bbox(head_l).ZMin + ap.bbox(head_l).ZLength / 2
 tick("hardware")
 

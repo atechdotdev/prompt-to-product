@@ -78,7 +78,10 @@ a second one, found these. All are fixed.
   monitor, arm dock, ball launcher, cloud lamp, coffee scale, desk fan, desk
   organizer, desk robot, filament dry box, focus cube, follower counter,
   fortune ball, hydration coaster, key hook and macro pad. Each keeps its
-  modules and parts. 36 examples still fail `./check`; they are named in
+  modules and parts. The **toy car** follows (R1605): its board is turned
+  half round so the USB-C port is at the tail, and its five ribbons are
+  routed again so none twists. 35 examples still fail `./check`; they are
+  named in
   [`docs/CAD_WORKFLOW_MERGE.md`](docs/CAD_WORKFLOW_MERGE.md).
 - **Drawing sheets cannot freeze the app.** Each sheet is drawn in its own
   process and stopped when its time is up. A part with 797 faces blocked
@@ -128,9 +131,9 @@ features in the app").
 
 Known limits: the strength results do not travel inside the project file
 (they come back after the agent's next check on the other computer);
-nothing of this was tried on macOS; the toy car example does not build at
-this commit (the port rules), so the drive check was proven on its rear
-axle built alone.
+nothing of this was tried on macOS. The drive check was first proven on the
+toy car's rear axle built alone; since R1605 the whole car builds and the
+check runs on it (about 0.08 m/s, tips at 65 degrees to the side).
 
 ### Style: tested with the real agent, and a user guide (R1409, R1411)
 
@@ -143,8 +146,8 @@ axle built alone.
   code, and a free colour change with no agent turn. Results:
   [`docs/STYLE_EVAL.md`](docs/STYLE_EVAL.md). The workshop wall hook
   passed every measure; the cars could not be measured, because the
-  seeded toy car fails `./check` (USB-C on port 7) and each agent spent
-  its level 1 turn on the hardware.
+  seeded toy car failed `./check` (USB-C on port 7) and each agent spent
+  its level 1 turn on the hardware. The toy car is fixed in R1605.
 - **Level 1 in a styled chat** now asks for `S.color(role)` on every part.
 - **User guide.** [`docs/STYLE.md`](docs/STYLE.md): where to pick a style,
   the eight looks, the style sheet, what a change costs, the look check.

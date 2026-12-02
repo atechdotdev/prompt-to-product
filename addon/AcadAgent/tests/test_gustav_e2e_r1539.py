@@ -26,8 +26,8 @@ With the bundled freecadcmd and bubblewrap (skipped otherwise):
     NOTE STRENGTH ... PASS after the picture, never a problem, CHECK PASS
     last; the second ./check is a cache hit; the bracket has no VEHICLE line
   - the real ./check of examples/toy_car.py prints a NOTE VEHICLE line whose
-    speed is rpm / 60 x pi x d. toy_car.py does not build at this commit
-    (port rules, the baseline knows it); then the rear axle of toy_car
+    speed is rpm / 60 x pi x d. If toy_car.py does not build (it did not
+    before R1605, under the port rules), the rear axle of toy_car
     (fc_vehicle_r1510's MINI_CAR: the same board, motors and wheel call) is
     checked instead, and the test says so
   - p2p_make's pack of the bracket, with that workspace, has strength.md

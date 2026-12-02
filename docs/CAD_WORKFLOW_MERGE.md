@@ -174,17 +174,19 @@ R1250, R1230-R1240, R1270, the rest.
   the rules with the same modules: air_monitor, arm_dock, ball_launcher,
   cloud_lamp, coffee_scale, desk_fan, desk_organizer, desk_robot,
   filament_dryer, focus_cube, follower_counter, fortune_ball,
-  hydration_coaster, key_hook and macro_pad. 35 still break the rules and
+  hydration_coaster, key_hook and macro_pad. toy_car was fixed on 2 Dec
+  2026 (board turned half round, USB-C on 8 at the tail, every ribbon
+  routed again without a twist). 34 still break the rules and
   fail `./check`: balance_bot, cat_wand, debug_duck, dice_tower,
   drawing_bot, drum_pad, handheld_console, hype_button, metronome,
   mini_arcade, mole_bop, motion_light, music_box, on_air_sign,
   parking_sensor, pet_feeder, photo_frame, photo_turntable, piggy_bank,
   pill_box, plant_pal, puppy_bot, rc_tank, retro_camera, rover,
   smart_planter, smart_speaker, star_projector, starter_jar, tea_steeper,
-  theremin, tiny_tv, toy_car, video_doorbell and vinyl_stand. One more,
+  theremin, tiny_tv, video_doorbell and vinyl_stand. One more,
   sesame_atech, keeps the rules but fails `./check` for another reason:
   its screen's ribbon bends 0.3 mm round, tighter than a ribbon can. So
-  36 of the 64 examples fail `./check` today.
+  35 of the 64 examples fail `./check` today.
 - ~~`./check` can miss a ribbon that runs through a wall~~ Done on
   28 Nov 2026: see "Cables that ran through walls" below.
 - Turn the R1250 / R1260 lines into gates. Measured so far: the first-layer
@@ -663,10 +665,11 @@ chat folder, load 5-8 on 24 cores; `test_gustav_e2e_r1539`):
 - Not tried on macOS: whether ccx and gmsh are in the app there, and
   whether the strength test runs headless. By design the answer is then
   "cannot determine", never a crash. manifold3d is not in the macOS app.
-- `examples/toy_car.py` does not build at this commit (USB-C on port 7,
-  the port rules). The drive check was proven on its rear axle built alone
-  (the same board, motors and wheel call). Tracks, casters and hubs
-  without a rim were not tried.
+- The drive check was first proven on the toy car's rear axle built alone.
+  Since 2 Dec 2026 `examples/toy_car.py` builds, and the check runs on the
+  whole car: about 0.08 m/s on 48 mm wheels, tips at 65 degrees to the
+  side and 67 forward. Tracks, casters and hubs without a rim were not
+  tried.
 - Lettering counts as part of the body unless the kit recorded where it
   is (cad.text does). The answer is then on the safe side.
 - A mesh cut has 30 s by default; a 60k-triangle mesh on a busy computer
