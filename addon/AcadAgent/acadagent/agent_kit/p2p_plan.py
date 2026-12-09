@@ -68,6 +68,9 @@ USBC = "usbc"
 USBC_ID = "power"
 USBC_PORT = 8
 RESET_PORT = 12
+#: The ports a module slides into from the board's ends, not its sides
+#: (docs/ATECH_ASSEMBLY.md).
+END_PORTS = (7, 8)
 
 #: Stock lengths of the Atech ribbon cable, mm. ONE PLACE: ./check, the
 #: parts list and the agent's text read it from here.
@@ -942,8 +945,12 @@ def assembly_steps(plan):
                 steps.append("Seat the %s (%s) in %s and run its cable to port "
                              "%s of the board." % (rec["module"], x, holder, port))
             else:
+                # docs/ATECH_ASSEMBLY.md: a module slides in parallel to the
+                # board, from its long side; ports 7 and 8 from its ends
+                end = any(p in END_PORTS for p in rec["ports"])
                 steps.append("Slide the %s (%s) into port %s of the board, from "
-                             "the side." % (rec["module"], x, port))
+                             "the %s." % (rec["module"], x, port,
+                                          "board's end" if end else "side"))
         done.append(x)
     return steps
 
