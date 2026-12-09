@@ -12,7 +12,8 @@ action button's labels and its busy state; a 4000 px mood picture is kept
 at 1600 px; letters the style's font cannot draw are left out; the privacy
 sentence; the sheet fits the screen; the taste folder; the UI strings; a
 style change mid-ladder survives a level rollback (sabotage: skip it); the
-Home hook in shell.start_from_prompt runs before the prompt is sent.
+Home hook in shell.start_project (R1710: the New project sheet's start;
+it was start_from_prompt) runs before the prompt is sent.
 The taste file is always a temp file (ATECH_TASTE_FILE).
 """
 import ast
@@ -950,7 +951,7 @@ class ShellHook(Base):
     def send_body(self, src):
         tree = ast.parse(src)
         for node in ast.walk(tree):
-            if isinstance(node, ast.FunctionDef) and node.name == "start_from_prompt":
+            if isinstance(node, ast.FunctionDef) and node.name == "start_project":
                 for sub in ast.walk(node):
                     if isinstance(sub, ast.FunctionDef) and sub.name == "send":
                         return ast.get_source_segment(src, sub)
@@ -984,7 +985,7 @@ class ShellHook(Base):
                 mock.patch.object(shell, "show_chat", lambda: panel), \
                 mock.patch.object(QtCore.QTimer, "singleShot",
                                   lambda _ms, fn: fn()):
-            shell.start_from_prompt("a lamp")
+            shell.start_project("a lamp")
         self.assertEqual(seen, [("a lamp", True)])
         self.assertEqual(S.load(ws)["preset"], "deco")
         self.assertIs(U.home_choice(), U.UNSET)

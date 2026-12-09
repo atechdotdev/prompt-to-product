@@ -71,8 +71,9 @@ class HomeCase(unittest.TestCase):
         opts = h.findChild(QtWidgets.QWidget, "HeroOptions")
         self.assertIsNotNone(opts)
         self.assertIs(h.style_slot.parentWidget(), opts)
-        self.assertIsNotNone(h.findChild(QtWidgets.QToolButton, "HomeHardwareSwitch"))
-        self.assertIs(h.home_hw.parentWidget(), opts, "beside the style chips")
+        # R1710: no build-mode switch on Home: the New project sheet asks it
+        self.assertIsNone(h.findChild(QtWidgets.QToolButton, "HomeHardwareSwitch"))
+        self.assertIsNone(h.home_hw)
         self.assertIsNone(h.findChild(QtWidgets.QLabel, "HeroKicker"))
         texts = [w.text() for w in h.findChildren(QtWidgets.QLabel)]
         self.assertFalse([t for t in texts if "READY TO PRINT" in t])
@@ -197,7 +198,7 @@ class TestNodocActions(unittest.TestCase):
                          _on_getting_started=3, _on_reference=4)
         acts = panel.AgentPanel._nodoc_actions(fake)
         self.assertEqual([a[0] for a in acts],
-                         ["New", "Open file…", "How it works", "Sample crane"])
+                         ["New…", "Open file…", "How it works", "Sample crane"])
         fake = mock.Mock(_crane_available=lambda: False,
                          _on_new_document=1, _on_open_file=2,
                          _on_getting_started=3)

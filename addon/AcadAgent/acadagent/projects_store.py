@@ -94,7 +94,10 @@ INTENT = "intent.json"
 #: R1406: the user's style (STYLE-1). CARRIED: the workspace files besides
 #: the images that travel in the file ("never overwrite" on unpack).
 STYLE = "style.json"
-CARRIED = (INTENT, STYLE)
+#: R1710: what the person chose in the New project sheet (p2p_setup): the
+#: project's own mode (CAD only or a working product) comes back with it.
+SETUP = "setup.json"
+CARRIED = (INTENT, STYLE, SETUP)
 #: Caps: a project file must not balloon because of captures.
 MAX_EMBED_FILE = 8 * 1024 * 1024
 MAX_EMBED_TOTAL = 24 * 1024 * 1024
@@ -941,6 +944,22 @@ def read_chat(path):
                 files[base] = data
     return {"transcript": serialize_transcript(tr), "files": files,
             "id": meta.get("id"), "saved": meta.get("saved")}
+
+
+def read_carried(path, name, limit=64 * 1024):
+    """R1710: one CARRIED file of a saved project, as bytes (None when the
+    file has none, it is larger than `limit`, or the zip cannot be read).
+    Reads that one member only, not the whole chat."""
+    if name not in CARRIED or not path:
+        return None
+    try:
+        with zipfile.ZipFile(path) as zf:
+            info = zf.getinfo(CHAT_FILES + name)
+            if info.file_size > limit:
+                return None
+            return zf.read(info)
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
 
 
 def read_doc_chat(doc):

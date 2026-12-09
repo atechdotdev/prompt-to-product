@@ -174,23 +174,24 @@ class TestBuildModeSwitch(Case):
         self.assertEqual([a.isChecked() for a in acts], [True, False])
         self.assertIn("Applies from your next message.", sw.toolTip())
 
-    def test_choice_saves_and_updates_sidebar_and_home(self):
+    def test_choice_saves_and_updates_the_sidebar(self):
+        # R1710: Home has no copy of the switch any more (the New project
+        # sheet asks it); with no project open the switch stores the setting.
         sets = self.fake_store(self.hw.CAD_ONLY)
         body = self.body("0")
         home = self.shell._S["overlay"].empty
-        side, hsw = body.hw_switch, home.home_hw
-        self.assertEqual(hsw.objectName(), "HomeHardwareSwitch")
-        before = {w: (w.text(), w.icon().cacheKey()) for w in (side, hsw)}
+        self.assertIsNone(home.home_hw)
+        self.assertIsNone(home.findChild(QtWidgets.QToolButton, "HomeHardwareSwitch"))
+        side = body.hw_switch
+        before = (side.text(), side.icon().cacheKey())
         self.pick(side, "CAD + electronics")
         self.assertEqual(sets, [self.hw.ELECTRONICS])
-        for w in (side, hsw):
-            self.assertNotEqual(w.text(), before[w][0], w.objectName())
-            self.assertIn(w.text(), ("CAD + electronics", "Electronics"))
-            self.assertNotEqual(w.icon().cacheKey(), before[w][1], w.objectName())
-            checked = [a.text() for a in w.menu().actions() if a.isChecked()]
-            self.assertEqual(checked, ["CAD + electronics"], w.objectName())
-        # and back, from Home's copy
-        self.pick(hsw, "Only CAD")
+        self.assertNotEqual(side.text(), before[0])
+        self.assertIn(side.text(), ("CAD + electronics", "Electronics"))
+        self.assertNotEqual(side.icon().cacheKey(), before[1])
+        checked = [a.text() for a in side.menu().actions() if a.isChecked()]
+        self.assertEqual(checked, ["CAD + electronics"])
+        self.pick(side, "Only CAD")
         self.assertEqual(sets, [self.hw.ELECTRONICS, self.hw.CAD_ONLY])
         self.assertEqual(side.text(), "Only CAD")
 

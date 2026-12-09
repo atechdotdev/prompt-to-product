@@ -12,6 +12,9 @@ the brief's acceptance criteria are the product's definition of done.
     markdown(b)                the brief for a person
     agent_text(b)              the BRIEF paragraph the agent reads
     save(b, folder) / load(folder)   <folder>/brief.json
+    setup(ws), apply_setup(b, s)     R1710: what the person chose in the
+                               New project sheet (setup.json, p2p_setup)
+                               is their own choice, never a question
 
 Plain words only, no model call: the brief is a reading of what the user
 wrote, never a guess dressed up as a fact. A thing the prompt does not say
@@ -563,6 +566,9 @@ def brief(prompt, ws=None):
         "quantity": quantity(text), "print_only": print_only,
         "character": character(ws),
     }
+    s = setup(ws)
+    if s is not None:
+        apply_setup(b, s)
     b["questions"] = questions(b, smart)
     b["acceptance"] = acceptance(b)
     return b
@@ -593,7 +599,79 @@ def questions(b, smart=True):
     if mods and not b["behaviours"]:
         q.append("What should it do? Say it as 'when ..., it ...' (e.g. 'when the button "
                  "is pressed, it plays a tune').")
-    return q
+    done = answered(b)
+    return [x for x in q if x not in done]
+
+
+# ------------------------------------------------------- R1710: the sheet
+def _setup_mod():
+    import importlib
+    import sys
+    if HERE not in sys.path:
+        sys.path.append(HERE)
+    return importlib.import_module("p2p_setup")
+
+
+def setup(ws):
+    """R1710: the New project sheet's form in the workspace (setup.json),
+    when the person went through the sheet; else None."""
+    if not ws:
+        return None
+    try:
+        s = _setup_mod().load(ws)
+    except Exception:                                   # noqa: BLE001
+        return None
+    return s if s and s.get("from_sheet") else None
+
+
+def apply_setup(b, s):
+    """R1710: what the person chose in the sheet goes into brief `b` as
+    their own choice, not a reading or a question: CAD only (a print), the
+    size, the modules, the printer and the material. Returns b."""
+    P = _setup_mod()
+    s = P.clean(s)
+    got = ["size"]
+    if s["mode"] == P.CAD:
+        b["print_only"] = True
+        b["modules"] = []
+        b["power"] = None
+        got.append("modules")
+    else:
+        b["print_only"] = False
+        got.append("modules")
+        if s["modules"] != P.AUTO:
+            mods = [{"module": m["module"], "count": m["count"],
+                     "why": "the person's choice"} for m in s["modules"]]
+            if not any(m["module"] in ("usbc", "power_jack") for m in mods):
+                mods.append({"module": "usbc", "count": 1, "why": "power and programming"})
+            b["modules"] = mods
+            picked = {m["module"] for m in mods}
+            b["without"] = [w for w in b.get("without") or [] if w not in picked]
+    mm = P.size_mm(s)
+    if mm:
+        b["size"] = {"max_mm": mm, "words": "the person's choice: %s" % P.size_words(s),
+                     "class": P.BRIEF_CLASS.get(s["size"]["kind"])}
+    pr = P.printer(s["printer"])
+    b["printer"] = {"key": s["printer"], "name": pr[0], "bed": list(pr[1])} if pr else None
+    b["material"] = s["material"]
+    if s["material"] != "PLA":
+        got.append("material")
+    b["setup"] = P.lines(s)
+    b["answered"] = got
+    return b
+
+
+def answered(b):
+    """R1710: the questions the sheet already answered."""
+    got = set(b.get("answered") or ())
+    out = set()
+    if "size" in got:
+        out.add(QUESTION_SIZE)
+    if "modules" in got:
+        out.add(QUESTION_MODULES)
+    if "material" in got:
+        out.add("Outdoors, PLA softens in the sun. Print in PETG or ASA?")
+    return out
 
 
 def acceptance(b):
@@ -823,6 +901,8 @@ def markdown(b):
         L += ["", "## What it does", ""]
         L += ["- When %s, it %s." % (r["when"], r["then"]) for r in b["behaviours"]]
     L += ["", "## Done when", ""] + ["- [ ] %s" % a["text"] for a in b["acceptance"]]
+    if b.get("setup"):
+        L += ["", "## The person's choices", ""] + ["- %s" % x for x in b["setup"]]
     if b["questions"]:
         L += ["", "## Still open", ""] + ["- %s" % q for q in b["questions"]]
     return "\n".join(L) + "\n"
@@ -858,6 +938,7 @@ def agent_text(b):
     if b["colours"]:
         L.append("- Colours: %s." % ", ".join(b["colours"]))
     L += ["- %s." % ln for ln in brief_lines(b)]
+    L += ["- The person's choice: %s" % x for x in b.get("setup") or ()]
     L.append("- Done when: %s." % "; ".join(a["text"] for a in b["acceptance"]))
     return "\n".join(L)
 

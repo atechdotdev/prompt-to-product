@@ -2667,7 +2667,7 @@ class AgentPanel(QtWidgets.QWidget):
         return self._crane_ok
 
     def _nodoc_actions(self):
-        acts = [("New", self._on_new_document),
+        acts = [("New…", self._on_new_document),       # R1710: the sheet
                 ("Open file…", self._on_open_file),
                 ("How it works", self._on_getting_started)]       # R1010
         if self._crane_available():
@@ -3258,6 +3258,14 @@ class AgentPanel(QtWidgets.QWidget):
         self.refresh_doc_pill()
 
     def _on_new_document(self):
+        """The welcome card's "New…". R1710: the New project sheet; an
+        empty document only when the sheet cannot open."""
+        try:
+            from . import shell
+            if shell.open_new_project("", parent=self.window()) is not None:
+                return
+        except Exception as exc:                       # noqa: BLE001
+            _log("new project sheet: %r" % (exc,))
         try:
             import FreeCAD
             FreeCAD.newDocument()

@@ -125,7 +125,7 @@ class TestProjectFile(Case):
 
     def test_contract_names(self):
         self.assertEqual(ps.STYLE, "style.json")
-        self.assertEqual(ps.CARRIED, ("intent.json", "style.json"))
+        self.assertEqual(ps.CARRIED, ("intent.json", "style.json", "setup.json"))
         self.assertEqual(ps._ENTRY_FIELDS["lookgate"],
                          ("level", "image", "choice", "seconds_left", "critic", "redo"))
 
