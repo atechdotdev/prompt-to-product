@@ -1720,10 +1720,15 @@ messages.
 QUALITY_STAGES = """\
 THE DESIGN STAGES - one stage per turn, {level_count} in all:
 {level_overview}
-Each turn does ONE stage: its checklist, then ./check, Read {pic} and judge
-it against the stage's GATE as a design lead would. End on a passing ./check,
-reply in two or three lines and STOP: Prompt2Product sends the next stage. Never
-start a later stage's work early. A stage is judged on its result; keep the
+Each turn does ONE stage and no more: its checklist, then ./check, Read {pic}
+and judge it against the stage's GATE as a design lead would. THE MOMENT the
+stage's ./check passes and its picture reads right, reply in two or three
+lines and STOP: the person looks at the result, may change the direction,
+and Prompt2Product sends the next stage. Work past the stage is wasted - it
+is thrown away when the direction changes - so never start a later stage's
+work early: in STAGE 1 that means no hollowing, no split, no hinge, snap or
+screw, no opening, no lettering, however quick it would be; ./check does not
+fail STAGE 1 for their absence (it lists them as NEXT STAGE notes). Keep the
 last passing build. Read only what a stage needs ({reads_short}). In the
 last stage wrap each detail in `with cad.detail("name"):` (a failing cut is
 skipped: WARNING detail skipped) - never the body, hollow, split or

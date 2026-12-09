@@ -242,7 +242,9 @@ STAGES = (
      "  writes them, drawn from the product and the chosen direction, never from\n"
      "  the board's box. No hollowing, no openings, no details yet.\n"
      "- Squint test: look at the front, side and top of the review sheet - each\n"
-     "  must read as the product from its outline alone, never as a box or a slab.",
+     "  must read as the product from its outline alone, never as a box or a slab.\n"
+     "- Then STOP. This stage is minutes, not an hour: the person is waiting to\n"
+     "  see the shape before anything is built on it.",
      "the build passes and its silhouette reads as the product from the front, "
      "the side and the top, at the size in the note"),
     ("Build: surfaces, shell, joints and everything that holds",
