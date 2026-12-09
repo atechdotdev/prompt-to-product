@@ -2000,9 +2000,9 @@ class HomeView(QtWidgets.QWidget):
             return None
         ref = weakref.ref(self)
 
-        def started(_doc):
+        def started(doc):
             me = ref()
-            if me is not None:
+            if me is not None and doc is not None:
                 try:
                     me.prompt.clear()
                 except RuntimeError:
