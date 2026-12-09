@@ -960,8 +960,33 @@ def _the(ns, nid):
 
 
 # ------------------------------------------------- the build against it
-def compare(plan, built):
+#: The file that says which stage of the design a chat is in, written by
+#: the app (read-only to the agent): {"stage": "form" | "build" | "finish"}.
+STAGE_FILE = ".atech_stage.json"
+STAGES = ("form", "build", "finish")
+
+
+def stage(folder):
+    """The design stage of the chat in `folder`, or None (no stage file:
+    the plan is held in full)."""
+    path = os.path.join(folder, STAGE_FILE)
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return None
+        with open(path, encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    st = got.get("stage") if isinstance(got, dict) else None
+    return st if st in STAGES else None
+
+
+def compare(plan, built, parts_to_come=False):
     """What model.py built against the plan.
+
+    parts_to_come: True in the first stage of a design (the form), where
+    the hardware must already be as planned but the printed parts are
+    still being drawn - a planned part with no body is then a note.
 
     built: {"modules": check.py's res["atech"]["modules"] ([{"module",
     "ports", "joint", "cables": [{"port", "length"}]}]), "parts": [labels
@@ -1037,7 +1062,7 @@ def compare(plan, built):
         n = sum(1 for x in labels if x == want or (
             x.startswith(want) and x[len(want):].isdigit()))
         if p["kind"] == "printed" and n < p["count"]:
-            probs.append(
+            (notes if parts_to_come else probs).append(
                 "PLAN: the plan has %s%s; model.py has %s. Label the bod%s %s%s."
                 % (p["name"], " x %d" % p["count"] if p["count"] > 1 else "",
                    "none" if n == 0 else "%d" % n,

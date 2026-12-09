@@ -1950,6 +1950,7 @@ def main():
     _measure_marks(res, code)                           # R1295
     _at("ports and cables")
     _atech_port_check(doc, res)
+    _plan(res, ws, ends)                                # R1721
     _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
@@ -3353,6 +3354,41 @@ def _explain_error(res, code):
     err = (res.get("error") or "").strip().splitlines()
     if err:
         _say("ERROR " + err[-1])
+
+
+def _plan(res, ws, ends):
+    """R1721: the build against the product plan (plan.json in the chat
+    folder, p2p_plan.compare): a planned module that is missing or on
+    other ports, a module the plan does not have, a planned printed part
+    with no body, and a ribbon longer than the stock cable reaches are
+    PROBLEMS. In the first stage of a design (p2p_plan.stage == "form")
+    the printed parts are still to come: a missing one is a NOTE there.
+    No plan.json: nothing is compared (an older chat, a hand-made
+    project). res["plan"]: {"problems", "notes", "stage"}."""
+    try:
+        import p2p_plan
+    except ImportError:
+        return
+    try:
+        plan = p2p_plan.load(ws)
+        if plan is None:
+            return
+        plan = p2p_plan.with_power(plan)        # the USB-C module is implied
+        st = p2p_plan.stage(ws)
+        # a plan the agent rewrote must still be a sound plan
+        bad = ["PLAN: %s%s" % (e["text"], " " + e["fix"] if e["fix"] else "")
+               for e in p2p_plan.errors(plan)]
+        built = {"modules": [m for m in (res.get("atech") or {}).get("modules") or []
+                             if not m.get("seeded")],
+                 "parts": [o.Label for o in ends if _designed(o)]}
+        probs, notes = p2p_plan.compare(plan, built, parts_to_come=(st == "form"))
+        probs = bad + probs
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("the plan could not be compared: %s" % exc)
+        return
+    res["plan"] = {"problems": probs, "notes": notes, "stage": st}
+    res["problems"].extend(probs)
+    res["notes"].extend(notes)
 
 
 def _atech_port_check(doc, res):

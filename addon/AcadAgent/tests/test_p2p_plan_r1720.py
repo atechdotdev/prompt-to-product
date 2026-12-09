@@ -383,6 +383,31 @@ class Compare(unittest.TestCase):
         self.assertIn("the plan has Wheel x 2; model.py has 1", joined)
         self.assertNotIn("Caster", joined, "a bought part needs no body")
 
+    def test_in_the_first_stage_a_part_still_to_come_is_a_note(self):
+        b = copy.deepcopy(self.built)
+        b["parts"] = ["Chassis"]
+        probs, notes = P.compare(self.plan, b, parts_to_come=True)
+        self.assertEqual(probs, [])
+        self.assertTrue(any("the plan has Body shell; model.py has none" in n
+                            for n in notes))
+        # the hardware is held to the plan from the first stage on
+        b["modules"] = b["modules"][1:]
+        probs, _n = P.compare(self.plan, b, parts_to_come=True)
+        self.assertEqual(len(probs), 1)
+
+    def test_the_stage_file(self):
+        import json as _json
+        d = tempfile.mkdtemp(prefix="atech-r1721-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        self.assertIsNone(P.stage(d))
+        for text, want in (('{"stage": "form"}', "form"), ('{"stage": "finish"}', "finish"),
+                           ('{"stage": "nonsense"}', None), ("not json", None),
+                           ("[1]", None)):
+            with open(os.path.join(d, P.STAGE_FILE), "w", encoding="utf-8") as fh:
+                fh.write(text)
+            self.assertEqual(P.stage(d), want, text)
+        self.assertEqual(_json.loads('{"stage": "form"}')["stage"], P.STAGES[0])
+
     def test_a_shape_only_plan_ignores_modules(self):
         plan = P.clean(car(mode="cad"))
         probs, _n = P.compare(plan, {"modules": [], "parts": [

@@ -110,6 +110,7 @@ IN_PROCESS_SETTING = "BuildInProcess"
 # R250: the helper files atech_cad re-exports (build.KIT_MODULES) and the
 # review sheet's code are kit files too - a model.py must not rewrite them.
 PROTECTED = ("check", "atech_cad.py", "atech_form.py", "atech_detail.py",
+             ".atech_stage.json",                      # R1721: the design stage
              "fit_user.json",                          # R1240: print results
              "review.py", "TRAPS.md", "examples",
              # R1401: build.KIT_READABLE, and the style the build is graded
