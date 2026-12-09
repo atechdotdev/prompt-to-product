@@ -244,7 +244,8 @@ PARTS - the tree of the product. Every part that is printed is a part with
 spring, a ball) is "bought"; "assembly" is a group other parts name as
 their "parent" (drive train, head). Few parts, each with a job; a housing
 that must open to take the hardware is at least two parts. "count" for
-identical parts (4 wheels).
+identical parts (4 wheels). A car has four wheels unless the person
+asks for another kind.
 JOINTS - how any two things hold together or move, by id: {joints}.
 Every part is joined to the rest; a part that moves has a moving joint
 (hinge, slider, axle, shaft).{joints_hw}
@@ -297,6 +298,8 @@ only the ones the person named, and no more than it needs.
   the board, so their shafts point out to the two sides on one line and
   the board lies flat between the wheels, across the product. Each wheel
   sits on its motor's shaft; the board's place is the axle's place.
+  A car still has four wheels: the two without a motor turn freely on
+  an axle of their own.
 - "part": the printed part the module sits in. "where": the place on the
   product its job needs (eyes where it looks, a motor at what it drives, a
   light where it shines, a button under a finger).

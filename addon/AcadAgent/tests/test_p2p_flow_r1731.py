@@ -55,6 +55,13 @@ class PlanTurn(unittest.TestCase):
         self.assertLess(len(t), 8000)
         cad = F.plan_system_prompt("/ws/chat", product=False)
         self.assertNotIn("dc_motor", cad)
+        # 2026-12-09 (Julius): the one product rule the planner is given -
+        # of six planned cars, four stood on two wheels and a caster
+        flat = " ".join(t.split())
+        self.assertIn("A car has four wheels unless the person asks", flat)
+        self.assertIn("the two without a motor turn freely on an axle", flat)
+        self.assertIn("A car has four wheels", " ".join(cad.split()))
+        self.assertNotIn("without a motor", cad)
         self.assertIn('"mode": "cad"', cad)
 
     def test_no_standing_example_product_in_the_planners_words(self):
