@@ -352,6 +352,69 @@ class ScrewLabels(unittest.TestCase):
         self.assertGreaterEqual(code.count("re.search(atech_geom.SCREW_RE"), 2)
 
 
+class Kept(unittest.TestCase):
+    """R1764/R1766: what the hardware calls keep between checks (the parts
+    of it that need no FreeCAD; cold against warm is measured on whole
+    models, see the plan's log)."""
+
+    def setUp(self):
+        import atech_hw as hw
+        import tempfile
+        self.hw = hw
+        self.d = tempfile.mkdtemp(prefix="atech-r1766-")
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+
+    def test_plain_results_come_back_as_they_were(self):
+        hw = self.hw
+        out = {"report": {"gap_mm": 0.9, "sides": ("+X", "-X"), "n": 3, "ok": True,
+                          "note": None}, "list": [1, 2.5, "a"], "none": None}
+        rec = hw._enc(out, "k", self.d, [0])
+        import json
+        back = hw._dec(json.loads(json.dumps(rec)), "k", self.d)
+        self.assertEqual(back, out)
+        self.assertIsInstance(back["report"]["sides"], tuple)
+
+    def test_what_cannot_be_kept_is_not(self):
+        hw = self.hw
+        with self.assertRaises(hw._NotKept):
+            hw._enc({"x": object()}, "k", self.d, [0])
+        with self.assertRaises(hw._NotKept):
+            hw._enc({1: "a key that is not text"}, "k", self.d, [0])
+
+    def test_a_plan_given_as_a_dict_keeps_nothing(self):
+        hw = self.hw
+        hw.use_plan(P.assign_ports(car())[0])
+        self.assertIsNone(hw._cache_path())
+        self.assertIsNone(hw._fixture_dir())
+        self.assertIsNone(hw._fixture_key("pocket", None, ("eyes",), {}))
+
+    def test_a_tests_sabotage_switch_turns_it_off(self):
+        hw = self.hw
+        ws = self.d
+        P.save(P.assign_ports(car())[0], ws)
+        hw.use_plan(ws)
+        self.assertEqual(hw._cache_path(), os.path.join(ws, hw.CACHE_FILE))
+        hw._SABOTAGE["pocket_shrink"] = 0.5
+        try:
+            self.assertIsNone(hw._cache_path())
+        finally:
+            hw._SABOTAGE.clear()
+        os.environ[hw.CACHE_OFF_ENV] = "1"
+        try:
+            self.assertIsNone(hw._cache_path())
+        finally:
+            os.environ.pop(hw.CACHE_OFF_ENV, None)
+
+    def test_arguments_are_told_apart(self):
+        f = self.hw._fp_arg
+        self.assertEqual(f((1.00004, "x", None, True)), [1.0, "x", None, True])
+        self.assertNotEqual(f(1.001), f(1.002))
+
+    def test_the_records_are_kept_small(self):
+        self.assertLessEqual(self.hw.FIXTURE_MAX, 60)
+        self.assertLessEqual(self.hw.CACHE_MAX, 200)
+
+
 class LeftOut(unittest.TestCase):
     """R1755: a module the assembly order leaves out goes on where it can."""
 

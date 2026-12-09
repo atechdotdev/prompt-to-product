@@ -46,8 +46,9 @@ was measured at each step. For the person using the app:
   one, routes the ribbon and measures it against the real 80 mm cable, and
   draws what holds the board and each module with the clearances that
   printed (Gustav's fit prints: 0.9 mm a side for a module pocket, 0.6 for
-  the board). A ribbon whose place did not change is not routed again at
-  the next check. Modules plug into the board unless their job is elsewhere:
+  the board). A ribbon or a holder that nothing changed for is not worked
+  out again at the next check. Modules plug into the board unless their
+  job is elsewhere:
   at most four on cables, never a two-port module; motors that drive
   wheels get ports that face each other; a two-port module only gets a
   pair of ports it seats on.
