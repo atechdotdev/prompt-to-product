@@ -203,7 +203,11 @@ FREECADCMD = os.environ.get(
 FC_BUILD = os.path.join(HERE, "fc_build.py")
 PROMPT_SETS = {"core": "prompts.json", "extra": "prompts_extra.json",
                "showcase": "prompts_showcase.json", "launch": "prompts_launch.json"}
-OUT_DIR = os.path.join(REPO, "docs", "verification", "eval")
+#: Where runs are written; $ATECH_EVAL_OUT puts them elsewhere (a run
+#: holds the agent's whole transcript: megabytes, and not for the repository
+#: unless it is a result to keep).
+OUT_DIR = os.environ.get("ATECH_EVAL_OUT") or os.path.join(
+    REPO, "docs", "verification", "eval")
 # R150: the Atech builders (atech_ports.py, atech_modules.py) live in
 # <repo>/projects, found by acadagent.projects from the addon at ../../projects;
 # a materialized addon tree carries them at the same revision.
