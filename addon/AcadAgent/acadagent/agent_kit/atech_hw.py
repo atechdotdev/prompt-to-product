@@ -1003,6 +1003,149 @@ ROUTE_TRIES = ((8.0, 4.0, 1.5, 14.0, True, 0), (11.0, 8.0, 3.5, 12.0, True, 0),
 LAUNCH = 6.0
 
 
+# ------------------------------------------------- R1764: mounts kept
+#: MEASURED 2026-12-09 on a car's Build step: 29 checks, 70 % of the step
+#: spent waiting on them, and in each check model.py ran 71 of its 94 s -
+#: 25 s of that in three hw.mount calls that found the same three routes
+#: again. A mount whose every input is as it was (the plan's module, the
+#: place, the board, what was already seated and cabled, keep_in, avoid)
+#: is laid again from the route found then, without the search and without
+#: measuring it again. Nothing is taken on trust that ./check does not
+#: test itself: a ribbon through a part is an OVERLAP there, a ribbon too
+#: long a CABLE problem.
+CACHE_FILE = ".atech_hw_cache.json"
+CACHE_MAX = 120
+CACHE_V = 1
+CACHE_OFF_ENV = "ATECH_HW_CACHE_OFF"
+_LAST = {}              # what the last successful _mount_at laid: via, length
+
+
+def _cache_path():
+    key = _STATE.get("key")
+    if not key or key[0] == "dict" or os.environ.get(CACHE_OFF_ENV):
+        return None
+    return os.path.join(os.path.dirname(key[0]), CACHE_FILE)
+
+
+def _cache_load():
+    path = _cache_path()
+    if not path or os.path.islink(path) or not os.path.isfile(path):
+        return {}
+    try:
+        import json
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) and data.get("v") == CACHE_V else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _cache_put(key, rec):
+    path = _cache_path()
+    if not path or key is None:
+        return
+    try:
+        import json
+        data = _cache_load()
+        rows = dict(data.get("mounts") or {})
+        rows.pop(key, None)
+        rows[key] = rec
+        while len(rows) > CACHE_MAX:
+            rows.pop(next(iter(rows)))
+        tmp = path + ".tmp"
+        if os.path.islink(path):
+            os.unlink(path)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"v": CACHE_V, "mounts": rows}, fh)
+        os.replace(tmp, path)
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
+def _fp_shape(sh):
+    """A cheap fingerprint of a shape: enough to know it is the same one."""
+    if sh is None:
+        return None
+    try:
+        bb = sh.BoundBox
+        return [round(float(sh.Volume), 1), round(float(sh.Area), 1),
+                round(bb.XMin, 2), round(bb.YMin, 2), round(bb.ZMin, 2),
+                round(bb.XMax, 2), round(bb.YMax, 2), round(bb.ZMax, 2), len(sh.Faces)]
+    except Exception:                                   # noqa: BLE001
+        return ["?", id(sh)]
+
+
+def _fp_place_full(pl):
+    q = pl.Rotation.Q
+    return [float(v) for v in (pl.Base.x, pl.Base.y, pl.Base.z) + tuple(q)]
+
+
+def _fp_place(pl):
+    q = pl.Rotation.Q
+    return [round(float(v), 4) for v in (pl.Base.x, pl.Base.y, pl.Base.z) + tuple(q)]
+
+
+def _mount_key(doc, m, mid, at, face, cable, via, keep_in, avoid, room, up, under_board):
+    """The fingerprint of everything a mount depends on, or None when it
+    cannot be taken (the mount is then done afresh)."""
+    try:
+        import hashlib
+        import json
+        ap = _ap()
+        bo = ap.board_object(doc, create=False)
+        there = []
+        for port, o in sorted(ap.occupied(doc).items()):
+            if getattr(o, "Label", None) == mid:
+                continue
+            there.append([int(port), str(getattr(o, "AtechModule", "")),
+                          str(getattr(o, "AtechJoint", "")), _fp_place(o.Placement)])
+        ribbons = sorted(
+            [str(getattr(o, "AtechCableModule", "")), int(getattr(o, "AtechCablePort", 0)),
+             round(float(getattr(o, "AtechCableLength", 0.0)), 2)]
+            for o in doc.Objects if "AtechCableModule" in getattr(o, "PropertiesList", ())
+            and getattr(doc.getObject(str(o.AtechCableModule)), "Label", None) != mid)
+        rec = {"v": CACHE_V, "code": int(os.path.getmtime(os.path.abspath(__file__))),
+               "module": m["module"], "ports": list(m["ports"]), "id": mid,
+               "choices": [list(c) for c in port_choices(doc, mid)],
+               "at": [round(float(v), 3) for v in at], "face": str(face),
+               "cable": cable, "up": up, "room": bool(room), "under": bool(under_board),
+               "via": [[round(float(c), 3) for c in pnt] for pnt in via] if via else None,
+               "keep_in": _fp_shape(keep_in), "avoid": [_fp_shape(a) for a in avoid or ()],
+               "board": _fp_place(bo.Placement) if bo is not None else None,
+               "there": there, "ribbons": ribbons, "reach": reach_mm()}
+        return hashlib.sha1(json.dumps(rec, sort_keys=True).encode("utf-8")).hexdigest()
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _mount_again(doc, m, mid, name, hit):
+    """Lay a mount again as `hit` (a cache record) says, or None when that
+    does not work any more (the caller then does it afresh)."""
+    import FreeCAD as App
+    ap = _ap()
+    try:
+        b, q = hit["pl"][:3], hit["pl"][3:]
+        pl = App.Placement(App.Vector(*b), App.Rotation(*q))
+        ports = [int(x) for x in hit["ports"]]
+        via = [tuple(pnt) for pnt in hit.get("via") or []]
+        mc = dict(m, ports=ports)
+        _unmount(doc, mid, name, [pl])
+        mod, cables = ap.cable(doc, name, _port_arg(mc), pl, via=via or None, label=mid,
+                               smooth=bool(via))
+        length = max(float(c.AtechCableLength) for c in cables)
+        if abs(length - float(hit["length"])) > 0.05 or length > reach_mm() + 1e-6:
+            ap.remove(doc, ports[0])
+            return None
+        if mod.Label != mid:
+            mod.Label = mid
+        m["ports"] = ports
+        _say("mount %s: as found before, nothing it depends on has changed (%.1f mm of "
+             "the %.0f mm reach)" % (_cable_words(m), length, reach_mm()))
+        return mod, cables
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
 def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
           room=True, up=None, under_board=True):
     """Place the plan's cabled module `mid` with its middle at `at` (world,
@@ -1056,14 +1199,25 @@ def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
     # stands; a cabled module takes the free port its ribbon reaches best
     # (the planned one when it is about as near), and the plan follows.
     _unmount(doc, mid, name, [pl for _cw, pl in places])
+    key = _mount_key(doc, m, mid, at, face, cable, via, keep_in, avoid, room, up,
+                     under_board)
+    hit = (_cache_load().get("mounts") or {}).get(key) if key else None
+    if hit:
+        got = _mount_again(doc, m, mid, name, hit)
+        if got is not None:
+            return got
     seats = _port_order(doc, m, mid, places)
     fails, far, first = [], None, None
     for mc in seats:
         here = []
         for cw, pl in places:
             try:
+                _LAST.clear()
                 res = _mount_at(doc, mc, mid, name, pl, at, via, keep_in, avoid, room,
                                 under_board, cw)
+                if key and "length" in _LAST:
+                    _cache_put(key, {"ports": list(mc["ports"]), "pl": _fp_place_full(pl),
+                                     "via": _LAST.get("via"), "length": _LAST["length"]})
             except ReachError as exc:
                 far = far or exc
                 here.append((cw, str(exc), "too far"))
@@ -1322,6 +1476,8 @@ def _mount_at(doc, m, mid, name, pl, at, via, keep_in, avoid, room, under_board,
             ap.remove(doc, m["ports"][0])
             _too_far(mid, m, ends, length, R, at, "", how)
         least = min(rows.values()) if rows else None
+        _LAST.update(length=round(length, 3),
+                     via=[[float(c) for c in pnt] for pnt in way] if way else None)
         _say("mount %s: pins toward %s, ribbon %s, %.1f mm of the %.0f mm reach (%s); %s; "
              "%.1f s" % (_cable_words(m), cable_word, how, length, R, "/".join(str(x) for x in
                                                      _kit("p2p_plan").CABLE_STOCK_MM)
