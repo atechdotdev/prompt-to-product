@@ -9,7 +9,7 @@ The plan is a route, not a contract: every phase ends with a measurement, and
 what the measurement shows may change the next phase. Changes are written into
 "Log and changes" at the bottom, with the date and the reason.
 
-## 0. Hand-over (2026-12-09, after R1764)
+## 0. Hand-over (2026-12-09, after R1772)
 
 What was asked for is in the brief. This is where it stands, goal by goal,
 with what each statement rests on. "Run" means: done here, on this Linux
@@ -26,7 +26,7 @@ computer. Nothing was pushed, and no GitHub Action ran.
 | G7 | Every choice before the agent starts; the run can be seen, paused, steered, resumed; the finish leads to Make it | Met in the scripted walk | `tools/ui_shots/surfaces/walk.py`: the real app offscreen with a stand-in engine, two walks, clean at two sizes in both themes. **Not driven by hand in a window, and `ui_numbers` was not rerun** |
 | G8 | Both paths work: CAD only, and the whole product | Met | cad4 and car6, each finished and passing |
 | G9 | Nothing new blocks Windows | Met as far as a lint can say | `test_posix_lint_r1750`: 58 POSIX-only places in 24 files, none added. Nothing was run on Windows or macOS |
-| G10 | No test that passed before fails | See the last log entry | The whole suite against the baseline of the untouched branch (3 701 tests, 60 failing there) |
+| G10 | No test that passed before fails | Met, with one test this machine now fails on both branches | The whole suite, run twice. On the untouched branch: 3 701 tests in 187 modules, 60 failing. On this branch (at R1770): **4 076 tests in 208 modules, 60 failing**. Test by test: the same 57 fail on both; 2 that failed there pass here (the toy car examples); 2 failed here that passed there: a lint of the new hardware kit that caught a number I had typed (fixed in R1772 and run again), and `test_style_kit_r1403`'s fluted vase, which has a 12 s limit of its own and takes 14.1 s here and 14.2 s on the untouched branch when the two are run back to back now (it took under 12 s there twelve hours earlier). The 21 new modules (375 tests) pass |
 
 ### Gustav's fit work: where it is used now
 
@@ -491,6 +491,26 @@ stay on the safe side of the half Julius set.
   caster, the speaker plugged in under a grille, eyes and a headlight in
   the nose on 72 mm of ribbon or less, a "GO" key over the button, the
   USB-C opening in the tail.
+- 2026-12-09, **the whole suite against the baseline** (phase 6). The
+  first run on this branch (at R1764) had 90 failing against the
+  baseline's 60: 32 tests in 15 modules that pass on the untouched branch.
+  Each was looked at (R1768 to R1770):
+
+  | What it was | Modules | What was done |
+  |---|---|---|
+  | Tests that pin the nine-level ladder's wording | 8 | They run the ladder behind `ATECH_LADDER=nine`; the three steps have their own tests and the walk |
+  | Tests that read `./check`'s every line (the agent now gets a digest) | 4 | `ATECH_CHECK_DIGEST=0 ./check` gives every line; the tests use it |
+  | **The digest hid what model.py itself printed** | found through the above | The digest carries the script's own last lines and the `hw:` lines (R1768) |
+  | **Two step texts spoke of minutes**, against R510 ("results, not how long it takes", Julius, 20 October) | 2 | Reworded; a test holds the three steps to the rule (R1769) |
+  | **The prompt named `cad.snap_strain_limit` as the call that places snap hooks** | 1 | `kit_snap_pair` passes the new helper over (R1770) |
+  | The prompt was 23 to 37 characters over its size budget | 1 | Two sentences shortened |
+  | Lists and hashes this round changed on purpose | 4 | The tests follow |
+
+  The second run (at R1770): 4 076 tests, 60 failing, as the baseline;
+  the comparison test by test is in the hand-over table. After it: R1771
+  (the strip follows at once when a turn starts) and R1772, with the
+  panel's and the hardware kit's tests run again (254 tests, all pass)
+  and both walks clean.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase

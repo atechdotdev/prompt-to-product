@@ -68,3 +68,6 @@ addon/AcadAgent/tests/eval/runs/
 docs/verification/eval/
 /result.json
 addon/AcadAgent/tests/gui/Unnamed*.FCStd
+# R1766: what the hardware calls keep between checks (beside a plan.json)
+.atech_hw_cache/
+.atech_hw_cache.json

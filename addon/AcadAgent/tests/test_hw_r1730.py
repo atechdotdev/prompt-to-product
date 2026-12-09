@@ -13,6 +13,9 @@ products in tests/data/hw_r1730/ go through the real ./check.
 import json
 import math
 import os
+# R1766: the hardware calls keep what they drew beside plan.json. Here the
+# plans are read from tests/data, which must stay as it is.
+os.environ["ATECH_HW_CACHE_OFF"] = "1"
 import re
 import shutil
 import subprocess
