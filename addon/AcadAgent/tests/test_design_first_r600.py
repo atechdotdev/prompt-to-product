@@ -31,6 +31,9 @@ RUN
 """
 import json
 import os
+# R1730: these tests pin the nine-level ladder, which the three stages
+# replaced as the default; it stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import shutil
 import subprocess
 import sys
@@ -52,10 +55,12 @@ PANEL_SUFFIX = 700
 DESIGN_FIRST = [
     ("design head", "1. DESIGN THE PRODUCT, NOT A CASE"),
     ("from the product", "Its silhouette, proportions, stance and character "
-                         "come from what it is and from the user's words"),
-    ("car", "A car is long and low with a wheel at each corner, arches over "
-            "them, a nose, a cabin and a tail"),
-    ("lamp", "a lamp has a base, an arm and a shade"),
+                         "come from what it is, from the user's words and "
+                         "from the direction they picked"),
+    # R1731: the sentences that said what a car and a lamp look like are
+    # gone (every car came out as that car); the rule that replaced them
+    ("this one", "do not draw the first one that comes to mind for its kind, "
+                 "draw THIS one"),
     ("inside", "The Atech board and modules live INSIDE and never set the "
                "outer shape"),
     ("pocket", "the hardware sets a minimum inner pocket, nothing more"),

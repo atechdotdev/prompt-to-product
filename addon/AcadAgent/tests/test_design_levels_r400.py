@@ -21,6 +21,9 @@ RUN
 """
 import json
 import os
+# R1730: these tests pin the nine-level ladder, which the three stages
+# replaced as the default; it stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import re
 import shutil
 import subprocess
