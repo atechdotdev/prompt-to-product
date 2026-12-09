@@ -303,10 +303,16 @@ HW_STAGE = {
         "  motor at what it drives, a light where it shines) - ask hw.reach first:\n"
         "  its ribbon is a real cable of a fixed length. Grow or reshape the\n"
         "  volume until all of it lies inside with wall to spare; never shrink the\n"
-        "  silhouette onto the board's box.",
+        "  silhouette onto the board's box. Call hw.mount WITHOUT keep_in= in this\n"
+        "  stage: the bodies are still solid, so where a ribbon runs does not\n"
+        "  count yet - only that each module is at its place and within reach.",
         "; every module of the plan is in place, inside the volume, each cable "
         "within its reach"),
-    2: ("\n- HOLD AND OPEN, with the hw.* calls: hw.board_cradle in the part that\n"
+    2: ("\n- RIBBONS INSIDE: once the shell is hollow, give every hw.mount\n"
+        "  keep_in=<the shell's inner volume>, so each ribbon is led inside it.\n"
+        "  When a ribbon finds no way, the place is too tight: give it room\n"
+        "  (move the module a little, raise the roof there) before anything else.\n"
+        "- HOLD AND OPEN, with the hw.* calls: hw.board_cradle in the part that\n"
         "  carries the board; hw.pocket for every cabled module; hw.motor_saddle\n"
         "  under a motor; an opening over every module's working face\n"
         "  (cad.opening_for; a key cap over a button, a lens over a light, a hole\n"
