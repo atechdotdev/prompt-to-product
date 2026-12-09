@@ -412,3 +412,53 @@ def build_message(prompt, questions=(), answers=None, direction=None):
         if direction.get("details"):
             out.append("Signature details: %s" % "; ".join(direction["details"]))
     return "\n".join(out)
+
+
+# ------------------------------------------------------------ run state
+#: The steps a person sees, in order: the plan, then the three stages.
+STEPS = ("Plan", "Form", "Build", "Finish")
+
+
+def run_state(workspace, planning=False):
+    """Where a product's run stands, for the chat's run header:
+    {"show", "steps", "current" (index into STEPS, or None), "done",
+    "waiting" (True: the plan is made and the person has not pressed
+    Build it)}. A chat without a plan shows no header ("show" False)
+    unless a plan turn is running now (`planning`)."""
+    out = {"show": False, "steps": list(STEPS), "current": None,
+           "done": False, "waiting": False}
+    if planning:
+        out.update(show=True, current=0)
+        return out
+    try:
+        plan = _kit("p2p_plan").load(workspace)
+    except Exception:                                   # noqa: BLE001
+        plan = None
+    if plan is None:
+        return out
+    out["show"] = True
+    try:
+        ladder = _kit("atech_levels").read(workspace)
+    except Exception:                                   # noqa: BLE001
+        ladder = None
+    if ladder:
+        out["current"] = max(1, min(len(STEPS) - 1, int(ladder["level"])))
+    elif os.path.isfile(os.path.join(workspace, "model.py")):
+        out["done"] = True
+    else:
+        out.update(current=0, waiting=True)
+    return out
+
+
+def minutes(seconds):
+    """A run's time as a person says it: "under a minute", "1 min",
+    "27 min", "1 h 5 min"."""
+    try:
+        m = int(float(seconds) // 60)
+    except (TypeError, ValueError):
+        return ""
+    if m < 1:
+        return "under a minute"
+    if m < 60:
+        return "%d min" % m
+    return "%d h %d min" % (m // 60, m % 60)

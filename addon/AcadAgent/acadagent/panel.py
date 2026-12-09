@@ -2195,6 +2195,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._doc_timer.timeout.connect(self.refresh_doc_pill)
         # R500: an undo of an agent build rolls the chat back with it.
         self._doc_timer.timeout.connect(self._check_undo)
+        self._doc_timer.timeout.connect(self._refresh_run)     # R1733
         self._doc_timer.start(800)
         # R93: a sandboxed build runs in its own process group; quitting
         # while one is in flight must not leave it running to its timeout.
@@ -2378,6 +2379,15 @@ class AgentPanel(QtWidgets.QWidget):
         rl.addWidget(self.btn_review, 0, QtCore.Qt.AlignVCenter)
         self.review_bar.hide()
         outer.addWidget(self.review_bar)
+
+        # R1733: the run header - Plan, Form, Build, Finish and the time
+        try:
+            from . import run_ui
+            self.run_header = run_ui.RunHeader(self, pad=PAD)
+            outer.addWidget(self.run_header)
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header: %r" % (exc,))
+            self.run_header = None
 
         # transcript
         self.scroll = QtWidgets.QScrollArea()
@@ -6111,7 +6121,41 @@ class AgentPanel(QtWidgets.QWidget):
                 if look_gate is not None and look_gate.enabled(self) and \
                         look_gate.show(self, self._cur) is not None:
                     return
+            if lvl is not None and self._pause_here(lvl):
+                return
             self._advance_level(lvl)
+
+    #: R1733: the notice when the person asked to pause after a step.
+    PAUSED_TITLE = "Paused after %s"
+    PAUSED_BODY = ("The step is built and checked. Look at it, measure it, or "
+                   "write what should be different; press Go on for the next "
+                   "step.")
+
+    def _pause_here(self, lvl):
+        """R1733: "Pause after this step" was ticked and another step
+        follows: hold it behind a notice with Go on. True when paused."""
+        head = getattr(self, "run_header", None)
+        try:
+            if head is None or not head.pause_wanted():
+                return False
+            count = build._levels().COUNT
+            if lvl >= count:
+                return False
+            head.clear_pause()
+            name = build._levels().LEVELS[lvl - 1][0].split(":", 1)[0]
+            state = self._cur
+
+            def go_on():
+                if self._busy or self._cur is not state:
+                    return
+                self._advance_level(lvl)
+            self.show_notice(self.PAUSED_TITLE % name, self.PAUSED_BODY,
+                             actions=[("Go on", go_on)])
+            self._refresh_run()
+            return True
+        except Exception as exc:                       # noqa: BLE001
+            _log("pause after step: %r" % (exc,))
+            return False
 
     def _advance_level(self, lvl):
         """R400: the ladder goes on after a clean level `lvl` (None: no
@@ -6223,6 +6267,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._busy = False
         self._set_sending(False)
         self.set_backend_state("idle")
+        self._refresh_run()             # R1733
         due, self._video_due = getattr(self, "_video_due", None), None
         if due is not None and not self._stopped:
             QtCore.QTimer.singleShot(800, functools.partial(self._video_after_build, due))
@@ -6284,7 +6329,38 @@ class AgentPanel(QtWidgets.QWidget):
         self._tick.start()
         self._on_tick()
 
+    def _refresh_run(self):
+        """R1733: draw the run header for the chat on screen."""
+        head = getattr(self, "run_header", None)
+        if head is None:
+            return
+        try:
+            # while a turn runs, its chat; else the chat on screen
+            state = self._cur if self._busy else (
+                self._docs.get(getattr(self, "_shown_key", None)) or self._cur)
+            ws = getattr(state, "ws", None)
+            if state is None or not ws:
+                head.refresh(None)
+                return
+            sent = getattr(self, "_last_send", None) or {}
+            planning = bool(self._busy and build.is_plan_turn(sent.get("text")))
+            rs = build._flow().run_state(ws, planning=planning)
+            t0 = getattr(state, "run_t0", None)
+            if rs.get("show") and t0 is None and self._busy:
+                t0 = state.run_t0 = time.monotonic()
+            if rs.get("done"):
+                if getattr(state, "run_s", None) is None and t0 is not None:
+                    state.run_s = time.monotonic() - t0
+                elapsed = getattr(state, "run_s", None)
+            else:
+                state.run_s = None
+                elapsed = (time.monotonic() - t0) if t0 is not None else None
+            head.refresh(rs, elapsed, busy=bool(self._busy))
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header refresh: %r" % (exc,))
+
     def _on_tick(self):
+        self._refresh_run()             # R1733
         if self._card is None:
             return
         self._check_stall()             # R184
