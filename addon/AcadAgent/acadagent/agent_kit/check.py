@@ -250,6 +250,165 @@ _EMIT_LOCK = threading.Lock()
 UNFINISHED_EXIT = 4     # R1330: the computer was too busy to finish in time
 
 
+# R1705: a report the agent can read. MEASURED on a saved car: ./check
+# printed 74.7 KB, one line of it 56 KB; the agent's CLI shows a command's
+# output only up to a size, and showed a 2 KB preview without the verdict
+# (12 of 41 checks in one saved run ended like that), so the agent read
+# the rest with more tool calls or went on without it.
+# With $ATECH_CHECK_DIGEST=1 (the agent's ./check sets it; a direct run,
+# the tests and Studio's own build do not) every line goes into
+# check_report.txt and the result into check_report.json, both in the chat
+# folder, and stdout carries a digest: the verdict first and last, every
+# problem in full, the warnings, the facts a design decision needs, the
+# pictures, and where the rest is.
+DIGEST_ENV = "ATECH_CHECK_DIGEST"
+REPORT_TXT = "check_report.txt"
+REPORT_JSON = "check_report.json"
+DIGEST_MAX = 7000           # characters on stdout, at most
+DIGEST_PROBLEM = 900        # one problem's text, at most
+DIGEST_WARNING = 400
+DIGEST_NOTE = 240
+DIGEST_WARNINGS = 8
+DIGEST_NOTES = 6
+#: Lines that go to the digest whole, in the order they were said.
+DIGEST_FACTS = ("TURN CLOCK", "ATECH module", "WIRING", "ELECTRICAL", "BRIEF",
+                "TIME ", "FLOATING")
+_LINES = []
+
+
+def _digest_on():
+    return os.environ.get(DIGEST_ENV) == "1"
+
+
+def _cut(text, n):
+    text = " ".join(str(text).split())
+    return text if len(text) <= n else text[:n - 1].rstrip() + "…"
+
+
+def _kind(line):
+    head = line.split(" ", 1)[0]
+    return head if head.isupper() else "other"
+
+
+def digest_text(payload, lines, reasons, max_chars=DIGEST_MAX):
+    """R1705: the digest of one check: a list of lines. Pure: `payload` is
+    the result dict, `lines` every report line, `reasons` what fails."""
+    unfinished = payload.get("unfinished")
+    problems = [str(p) for p in payload.get("problems") or []]
+    errors = [ln for ln in lines if ln.startswith("ERROR")]
+    warnings = [ln[len("WARNING "):] for ln in lines if ln.startswith("WARNING ")]
+    notes = [ln[len("NOTE "):] for ln in lines if ln.startswith("NOTE ")]
+    pictures = [ln for ln in lines if ln.startswith(("PNG ", "REVIEW "))]
+    if unfinished:
+        head = "CHECK UNFINISHED"
+    elif reasons:
+        n = len(reasons)
+        head = "CHECK FAIL - %d thing%s to fix" % (n, "" if n == 1 else "s")
+    else:
+        head = "CHECK PASS"
+    bits = []
+    if payload.get("seconds"):
+        bits.append("%.0f s" % payload["seconds"])
+    if warnings:
+        bits.append("%d warning%s" % (len(warnings), "" if len(warnings) == 1 else "s"))
+    out = [head + (" (%s)" % ", ".join(bits) if bits else "")]
+    out += errors
+    if not payload.get("ok") and not errors and payload.get("error"):
+        last = [ln for ln in str(payload["error"]).strip().splitlines() if ln.strip()]
+        if last:
+            out.append("ERROR " + _cut(last[-1], DIGEST_PROBLEM))
+    for i, p in enumerate(problems, 1):
+        out.append("PROBLEM %d: %s" % (i, _cut(p, DIGEST_PROBLEM)))
+
+    def block(n_warn, n_note):
+        rows = []
+        for w in warnings[:n_warn]:
+            rows.append("WARNING " + _cut(w, DIGEST_WARNING))
+        if len(warnings) > n_warn:
+            rows.append("WARNING (+%d more in %s)" % (len(warnings) - n_warn, REPORT_TXT))
+        size = payload.get("whole_size")
+        if size and payload.get("objects") is not None:
+            rows.append("SIZE %s mm overall, %d part%s" % (
+                " x ".join("%g" % round(v, 1) for v in size),
+                len(payload["objects"]), "" if len(payload["objects"]) == 1 else "s"))
+        first_print = True
+        for ln in lines:
+            if ln.startswith(DIGEST_FACTS):
+                rows.append(_cut(ln, 300))
+            elif ln.startswith("PRINT ") and first_print:
+                rows.append(_cut(ln, 300))
+                first_print = False
+        for nt in notes[:n_note]:
+            rows.append("NOTE " + _cut(nt, DIGEST_NOTE))
+        if len(notes) > n_note:
+            rows.append("NOTE (+%d more in %s)" % (len(notes) - n_note, REPORT_TXT))
+        for ln in pictures[:6]:
+            rows.append(_cut(ln, 170))
+        return rows
+    counts = {}
+    for ln in lines:
+        k = _kind(ln)
+        counts[k] = counts.get(k, 0) + 1
+    listed = ", ".join("%d %s" % (counts[k], k) for k in sorted(counts)
+                       if k not in ("other", "PROBLEM", "ERROR"))
+    where = ("REPORT %s holds every line of this check%s. Read or Grep it "
+             "when you need a number (MARGIN, OPEN, WALL, FIT, PRINT, JOINT); "
+             "%s is the same as data." % (
+                 REPORT_TXT, " (%s)" % listed if listed else "", REPORT_JSON))
+    if unfinished:
+        last = "CHECK UNFINISHED: %s" % unfinished
+    elif reasons:
+        last = "CHECK FAIL: %s" % _cut(reasons[0], 200)
+        if len(reasons) > 1:
+            last += " (+%d more, listed above)" % (len(reasons) - 1)
+    else:
+        last = "CHECK PASS"
+    for n_warn, n_note in ((DIGEST_WARNINGS, DIGEST_NOTES), (DIGEST_WARNINGS, 2),
+                           (4, 0), (2, 0), (0, 0)):
+        body = out + block(n_warn, n_note) + [where, last]
+        if sum(len(x) + 1 for x in body) <= max_chars:
+            return body
+    # still too long: the problems themselves are cut shorter
+    body = [out[0]] + [_cut(x, 320) for x in out[1:]] + [where, last]
+    while sum(len(x) + 1 for x in body) > max_chars and len(body) > 4:
+        body.pop(-3)
+    return body
+
+
+def _write_report(ws, name, text):
+    """Write a report file in the chat folder. Never through a link (the
+    script that was just built could have left one)."""
+    try:
+        path = os.path.join(ws, name)
+        tmp = path + ".tmp"
+        for p_ in (path, tmp):
+            if os.path.islink(p_):
+                os.unlink(p_)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
+
+
+def _emit_digest(payload, line, reasons, stream):
+    script = payload.get("script") or os.environ.get("ATECH_CHECK_SCRIPT") or ""
+    ws = os.path.dirname(script) if script else os.getcwd()
+    lines = list(_LINES)
+    if payload.get("unfinished"):
+        verdict = "CHECK UNFINISHED: %s" % payload["unfinished"]
+    else:
+        verdict = ("CHECK FAIL: %s" % "; ".join(reasons)) if reasons else "CHECK PASS"
+    wrote = _write_report(ws, REPORT_TXT, "\n".join(lines + [verdict]) + "\n")
+    wrote = _write_report(ws, REPORT_JSON, line + "\n") and wrote
+    body = digest_text(payload, lines, reasons)
+    if not wrote:
+        body.insert(-1, "REPORT could not be written to the chat folder; this "
+                        "digest is all there is.")
+    stream.write("\n".join(body) + "\n")
+
+
 def _emit(payload, code):
     """Print the one result line and leave. freecadcmd exits 0 even when a
     script raised, and sys.exit() loses stdout under FreeCAD, hence os._exit.
@@ -279,8 +438,18 @@ def _emit(payload, code):
     # __stdout__: the watchdog thread emits while model.py's print() is still
     # redirected into a buffer, where the line would be lost.
     stream = sys.__stdout__ or sys.stdout
-    stream.write("\n" + MARK + line + "\n")
     reasons = _fail_reasons(payload)
+    if _digest_on():
+        try:
+            _emit_digest(payload, line, reasons, stream)        # R1705
+        except Exception as exc:                        # noqa: BLE001
+            stream.write("CHECK REPORT failed to write (%s)\n" % exc)
+            stream.write(("CHECK FAIL: %s\n" % "; ".join(reasons))
+                         if reasons else "CHECK PASS\n")
+        stream.flush()
+        sys.stderr.flush()
+        os._exit(code)
+    stream.write("\n" + MARK + line + "\n")
     if payload.get("unfinished"):
         stream.write("CHECK UNFINISHED: %s" % payload["unfinished"])
     else:
@@ -328,10 +497,20 @@ _STAGE = {"stage": "starting", "model_done": False, "model_own0": None,
           "model_own_s": None, "model_limit_s": None}
 
 
+_STAGE_T = [None]           # (stage, wall time it began)
+_STAGE_S = {}               # stage -> wall seconds
+
+
 def _at(stage):
     """R1330: the stage the check is in (for the heartbeat and UNFINISHED).
     ATECH_R1330_SLOW_STAGE=<stage> (tests only; ./check's env -i never
     passes it) makes that stage take a minute, as a starved computer would."""
+    now = time.time()
+    if _STAGE_T[0] is not None:
+        # R1704: wall seconds per stage, for the report (stage_seconds)
+        prev, t0 = _STAGE_T[0]
+        _STAGE_S[prev] = round(_STAGE_S.get(prev, 0.0) + now - t0, 2)
+    _STAGE_T[0] = (stage, now)
     _STAGE["stage"] = stage
     if os.environ.get("ATECH_R1330_SLOW_STAGE") == stage:
         for _i in range(600):
@@ -1739,6 +1918,8 @@ def main():
         res["render_seconds"] = round(time.time() - t_r, 2)
     _at("strength")
     _strength(res, doc, ws)                            # R1500
+    _at("writing the report")
+    res["stage_seconds"] = dict(_STAGE_S)               # R1704
     res["seconds"] = round(time.time() - t0, 2)
     _say_summary(res)
     _emit(res, 0)
@@ -3400,6 +3581,9 @@ def _fitted_after(doc, res):
 
 
 def _say(line):
+    if _digest_on():
+        _LINES.append(line)             # R1705: said in the report file
+        return
     stream = sys.__stdout__ or sys.stdout
     stream.write(line + "\n")
 

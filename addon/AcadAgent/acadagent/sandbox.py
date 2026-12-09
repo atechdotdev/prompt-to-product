@@ -859,6 +859,11 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
         "ATECH_CHECK_PNG": os.path.join(ws, "check.png"),
         "ATECH_CHECK_TIMEOUT": str(timeout),
         "ATECH_CHECK_PATH": os.pathsep.join(extra),
+        # R1705: the agent gets a digest it can read whole; every line goes
+        # to check_report.txt / .json in the chat folder (check.py)
+        "ATECH_CHECK_DIGEST": "1",
+        # R1703: the freecadcmd the pair helpers start (atech_pairs)
+        "ATECH_CHECK_FC": fc,
     }
     if context:
         env["ATECH_CHECK_CONTEXT"] = os.path.realpath(context)
