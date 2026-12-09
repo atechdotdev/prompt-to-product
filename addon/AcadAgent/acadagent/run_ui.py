@@ -6,6 +6,11 @@ has a plan:
     Plan  >  Form  >  Build  >  Finish          12 min
     [ ] Pause after this step
 
+when the run stopped before its end (Stop, or the app was closed):
+
+    Plan  >  Form  >  Build  >  Finish
+    Stopped in Build.                           [ Go on ]
+
 and, when the last step is done:
 
     Plan  >  Form  >  Build  >  Finish          Done in 27 min
@@ -33,6 +38,11 @@ PAUSE_TIP = ("When this step has built, wait for you before the next one "
 WAITING = "Your turn: check the plan and press Build it"
 DONE = "Done in %s"
 DONE_PLAIN = "Done"
+#: R1744: a run that stopped before its end
+STOPPED = "Stopped in %s."
+STEP_BUILT = "%s is built. %s is next."
+GO_ON = "Go on"
+GO_ON_TIP = "Take the design up again where it stopped"
 #: R1738: the finished run's next step, always in reach
 NEXT = "Next: print it and put it together."
 MAKE = "Make it\u2026"
@@ -62,6 +72,7 @@ class RunHeader(QtWidgets.QFrame):
 
     pause_changed = QtCore.Signal(bool)
     make_it = QtCore.Signal()
+    go_on = QtCore.Signal()
 
     def __init__(self, parent=None, pad=14):
         super().__init__(parent)
@@ -109,6 +120,21 @@ class RunHeader(QtWidgets.QFrame):
         nrow.addWidget(self.make, 0, QtCore.Qt.AlignVCenter)
         self.next_row.hide()
         lay.addWidget(self.next_row)
+        # R1744: a stopped run
+        self.stop_row = QtWidgets.QWidget()
+        srow = QtWidgets.QHBoxLayout(self.stop_row)
+        srow.setContentsMargins(0, 2, 0, 0)
+        srow.setSpacing(8)
+        self.stopped = QtWidgets.QLabel("")
+        self.stopped.setObjectName("RunTime")
+        self.stopped.setWordWrap(True)
+        srow.addWidget(self.stopped, 1)
+        self.resume = style.button(GO_ON, "secondary", "sm", tip=GO_ON_TIP,
+                                   name="RunGoOn")
+        self.resume.clicked.connect(self.go_on.emit)
+        srow.addWidget(self.resume, 0, QtCore.Qt.AlignVCenter)
+        self.stop_row.hide()
+        lay.addWidget(self.stop_row)
         self.pause = QtWidgets.QCheckBox(PAUSE)
         self.pause.setObjectName("RunPause")
         self.pause.setToolTip(PAUSE_TIP)
@@ -126,10 +152,14 @@ class RunHeader(QtWidgets.QFrame):
         self.pause.setChecked(False)
         self.pause.blockSignals(False)
 
-    def refresh(self, state, elapsed_s=None, busy=False, makeable=True):
+    def refresh(self, state, elapsed_s=None, busy=False, makeable=True,
+                stopped=None):
         """Draw `state` (p2p_flow.run_state). elapsed_s: the run's seconds
         so far, or None when it is not known. makeable: False when the
-        finished design is not the one on screen (no Make it then)."""
+        finished design is not the one on screen (no Make it then).
+        stopped: None, or "work" (the step in work was interrupted) or
+        "built" (it is built and the next was never started): the run can
+        be taken up again with Go on."""
         if not state or not state.get("show"):
             self.hide()
             return
@@ -165,4 +195,15 @@ class RunHeader(QtWidgets.QFrame):
         self.pause.setVisible(not done and not waiting and cur is not None
                               and cur >= 1 and not last)
         self.next_row.setVisible(done and not busy and bool(makeable))
+        can = bool(stopped) and not busy and not done and not waiting \
+            and cur is not None and cur >= 1
+        if can:
+            name = self._names[cur]
+            if stopped == "built" and cur + 1 < len(self._names):
+                self.stopped.setText(STEP_BUILT % (name, self._names[cur + 1]))
+            else:
+                self.stopped.setText(STOPPED % name)
+        self.stop_row.setVisible(can)
+        if can:
+            self.pause.hide()
         self.show()

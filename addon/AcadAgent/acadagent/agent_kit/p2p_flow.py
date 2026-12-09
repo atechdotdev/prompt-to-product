@@ -482,12 +482,11 @@ def save_choice(workspace, answers, direction, number=None):
     return rec
 
 
-def build_message(prompt, questions=(), answers=None, direction=None):
-    """The first build turn's message: the person's request, what they
-    answered, and the direction to design in."""
+def chosen_lines(questions=(), answers=None, direction=None):
+    """What the person answered and the direction they picked, as the
+    lines a build message carries."""
     answers = answers or {}
-    out = [_text(prompt, 6000)]
-    rows = []
+    out, rows = [], []
     for q in questions or ():
         a = _text(answers.get(q["id"]) or q.get("default"), 200)
         if a:
@@ -509,7 +508,36 @@ def build_message(prompt, questions=(), answers=None, direction=None):
             out.append("Proportions: %s" % direction["proportions"])
         if direction.get("details"):
             out.append("Signature details: %s" % "; ".join(direction["details"]))
+    return out
+
+
+def build_message(prompt, questions=(), answers=None, direction=None):
+    """The first build turn's message: the person's request, what they
+    answered, and the direction to design in."""
+    out = [_text(prompt, 6000)]
+    out += chosen_lines(questions, answers, direction)
     out += ["", START_NOW]
+    return "\n".join(out)
+
+
+#: R1744: a run taken up again (after Stop, or after the app was closed):
+#: the session may be a new one, so the message says where the work stands
+#: and repeats what the person chose.
+RESUME_NOTE = (
+    "Go on with this step where the work stopped. model.py and the other "
+    "files in this folder are as they were left: Read model.py, run ./check "
+    "to see where it stands, then finish the step. Do not start over.")
+
+
+def resume_lines(workspace):
+    """The head of a resume message: RESUME_NOTE and what the person chose
+    (from the record of this chat)."""
+    rec = load_record(workspace)
+    out = [RESUME_NOTE]
+    out += chosen_lines(clean_questions(rec.get("questions")),
+                        rec.get("answers") if isinstance(rec.get("answers"), dict) else {},
+                        rec.get("direction") if isinstance(rec.get("direction"), dict)
+                        else None)
     return "\n".join(out)
 
 

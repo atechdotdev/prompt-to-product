@@ -2385,6 +2385,7 @@ class AgentPanel(QtWidgets.QWidget):
             from . import run_ui
             self.run_header = run_ui.RunHeader(self, pad=PAD)
             self.run_header.make_it.connect(self._run_make_it)     # R1738
+            self.run_header.go_on.connect(self._run_go_on)         # R1744
             outer.addWidget(self.run_header)
         except Exception as exc:                       # noqa: BLE001
             _log("run header: %r" % (exc,))
@@ -4445,6 +4446,10 @@ class AgentPanel(QtWidgets.QWidget):
         # again exactly as it was (_resume_last), a design step included
         self._last_send = {"text": text, "state": state, "fix": fix,
                            "title": title}
+        try:
+            state.run_wait = None       # R1744: a turn runs; nothing waits
+        except Exception:                               # noqa: BLE001
+            pass
         view = self._take_view_question(state, fix)        # R500
         try:
             doc = self._active_document() if state is None else None
@@ -6130,9 +6135,11 @@ class AgentPanel(QtWidgets.QWidget):
                 except Exception as exc:               # noqa: BLE001
                     _log("look gate not loaded: %r" % (exc,))
                     look_gate = None
-                if look_gate is not None and look_gate.enabled(self) and \
-                        look_gate.show(self, self._cur) is not None:
-                    return
+                if look_gate is not None and look_gate.enabled(self):
+                    gate = look_gate.show(self, self._cur)
+                    if gate is not None:
+                        self._cur.run_wait = gate       # R1744
+                        return
             if lvl is not None and self._pause_here(lvl):
                 return
             self._advance_level(lvl)
@@ -6161,8 +6168,9 @@ class AgentPanel(QtWidgets.QWidget):
                 if self._busy or self._cur is not state:
                     return
                 self._advance_level(lvl)
-            self.show_notice(self.PAUSED_TITLE % name, self.PAUSED_BODY,
-                             actions=[("Go on", go_on)])
+            state.run_wait = self.show_notice(         # R1744
+                self.PAUSED_TITLE % name, self.PAUSED_BODY,
+                actions=[("Go on", go_on)])
             self._refresh_run()
             return True
         except Exception as exc:                       # noqa: BLE001
@@ -6368,9 +6376,96 @@ class AgentPanel(QtWidgets.QWidget):
                 state.run_s = None
                 elapsed = (time.monotonic() - t0) if t0 is not None else None
             head.refresh(rs, elapsed, busy=bool(self._busy),
-                         makeable=bool(rs.get("done")) and self._makeable())
+                         makeable=bool(rs.get("done")) and self._makeable(),
+                         stopped=None if self._busy else self._run_stopped(state))
         except Exception as exc:                       # noqa: BLE001
             _log("run header refresh: %r" % (exc,))
+
+    # ------------------------------------------- R1744: a stopped run
+    @staticmethod
+    def _level_built(ws, lvl):
+        """True when step `lvl` in `ws` is built and passed and nothing was
+        changed since: its checkpoint is model.py as it stands."""
+        try:
+            kept = _read_regular(os.path.join(ws, LEVEL_CKPT_MODEL % lvl))
+            return kept is not None and kept == _read_regular(
+                os.path.join(ws, build.SCRIPT))
+        except Exception:                               # noqa: BLE001
+            return False
+
+    def _wait_notice(self, sent, *args, **kw):
+        """A notice whose action carries the run on (Resume): shown, and
+        kept as what the run waits for, so the run header does not offer a
+        second way on beside it."""
+        n = self.show_notice(*args, **kw)
+        try:
+            st = (sent or {}).get("state") or self._cur
+            if st is not None:
+                st.run_wait = n
+        except Exception:                               # noqa: BLE001
+            pass
+        return n
+
+    def _run_waits(self, state):
+        """True while something on screen already waits for the person and
+        will carry the run on itself: the pause notice, the look check, a
+        notice with Resume."""
+        w = getattr(state, "run_wait", None)
+        if w is None:
+            return False
+        try:
+            return bool(w.isVisible())
+        except RuntimeError:                            # the widget is gone
+            return False
+
+    def _run_stopped(self, state):
+        """None, or how the run of `state` stands when it stopped before
+        its end and nothing else waits to carry it on: "work" (the step in
+        work was interrupted), "built" (it is built; the next never
+        started)."""
+        try:
+            ws = getattr(state, "ws", None)
+            if not ws or self._run_waits(state):
+                return None
+            lvl = self._ladder_level(ws)
+            if lvl is None:
+                return None
+            return "built" if self._level_built(ws, lvl) else "work"
+        except Exception as exc:                       # noqa: BLE001
+            _log("run stopped: %r" % (exc,))
+            return None
+
+    def _run_go_on(self):
+        """R1744: "Go on" in the run header: the step that was interrupted
+        is taken up again (build.resume_message: where the work stands,
+        what the person chose, the step's text), or the next one starts
+        when the step was already built."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        state = self._docs.get(getattr(self, "_shown_key", None)) or self._cur
+        how = self._run_stopped(state) if state is not None else None
+        if how is None:
+            return False
+        try:
+            ws = state.ws
+            if how == "built":
+                msg = build.next_level(ws)
+                if not msg:                 # it was the last step
+                    self._refresh_run()
+                    return False
+            else:
+                msg = build.resume_message(ws)
+            if not msg:
+                return False
+            self._attempt = 0
+            ok = bool(self._send_claude(msg, state=state, title=self._level_title(msg)))
+            self._refresh_run()
+            return ok
+        except Exception as exc:                       # noqa: BLE001
+            _log("run go on: %r" % (exc,))
+            return False
 
     def _makeable(self):
         """R1738: True when the document on screen holds parts the agent
@@ -7446,7 +7541,7 @@ class AgentPanel(QtWidgets.QWidget):
         detail = msg if len(msg) < 2000 else msg[-2000:]
         if kind == claude_cli.OFFLINE:
             cli = engine.cli(eng)
-            self.show_notice(
+            self._wait_notice(sent,
                 "No internet connection",
                 "%s could not reach %s. Check the connection, then press "
                 "Resume. The design so far is kept."
@@ -7456,7 +7551,7 @@ class AgentPanel(QtWidgets.QWidget):
         if kind == getattr(claude_cli, "LIMIT", None):
             cli = engine.cli(eng)
             when = claude_cli.limit_reset(msg)
-            self.show_notice(
+            self._wait_notice(sent,
                 "The usage limit of your AI plan is reached",
                 "%s says the plan it runs on has no usage left right now%s. "
                 "Nothing is lost: the design so far is kept. Press Resume "
@@ -7466,7 +7561,7 @@ class AgentPanel(QtWidgets.QWidget):
             return
         if kind == getattr(claude_cli, "OVERLOADED", None):
             cli = engine.cli(eng)
-            self.show_notice(
+            self._wait_notice(sent,
                 "The AI service is busy",
                 "%s answered that it cannot take the request right now. "
                 "This usually passes in a few minutes. The design so far is "
@@ -7474,7 +7569,7 @@ class AgentPanel(QtWidgets.QWidget):
                 actions=[("Resume", resume)], detail=detail)
             return
         if kind == getattr(claude_cli, "SESSION", None):
-            self.show_notice(
+            self._wait_notice(sent,
                 "The agent lost its place in this chat",
                 "The AI engine no longer has this conversation. The design "
                 "is safe in the project. Resume starts a fresh conversation "

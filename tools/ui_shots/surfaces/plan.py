@@ -133,9 +133,15 @@ def build_run_header_done(ctx):
                              "waiting": False}, elapsed_s=27 * 60)
 
 
+def build_run_header_stopped(ctx):
+    return _run_header(ctx, {"show": True, "current": 2, "done": False,
+                             "waiting": False}, stopped="work")
+
+
 SURFACES = [
     ("plan_card", build_plan_card),
     ("plan_card_built", build_plan_card_built),
     ("run_header_work", build_run_header_work),
     ("run_header_done", build_run_header_done),
+    ("run_header_stopped", build_run_header_stopped),
 ]

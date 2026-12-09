@@ -143,6 +143,37 @@ class Header(unittest.TestCase):
                             "waiting": False})
             self.assertTrue(self.h.next_row.isHidden(), cur)
 
+    def test_a_stopped_run_offers_go_on(self):
+        # R1744
+        work = {"show": True, "current": 2, "done": False, "waiting": False}
+        got = []
+        self.h.go_on.connect(lambda: got.append(1))
+        self.h.refresh(work, stopped="work")
+        self.assertFalse(self.h.stop_row.isHidden())
+        self.assertEqual(self.h.stopped.text(), "Stopped in Build.")
+        self.assertTrue(self.h.pause.isHidden(), "nothing runs: nothing to pause")
+        self.h.resume.click()
+        self.assertEqual(got, [1])
+        self.h.refresh(work, stopped="built")
+        self.assertEqual(self.h.stopped.text(), "Build is built. Finish is next.")
+        self.h.refresh({"show": True, "current": 3, "done": False, "waiting": False},
+                       stopped="built")
+        self.assertEqual(self.h.stopped.text(), "Stopped in Finish.")
+
+    def test_no_go_on_while_it_works_waits_or_is_done(self):
+        work = {"show": True, "current": 2, "done": False, "waiting": False}
+        self.h.refresh(work, busy=True, stopped="work")
+        self.assertTrue(self.h.stop_row.isHidden())
+        self.assertFalse(self.h.pause.isHidden())
+        self.h.refresh(work)
+        self.assertTrue(self.h.stop_row.isHidden())
+        self.h.refresh({"show": True, "current": 0, "done": False, "waiting": True},
+                       stopped="work")
+        self.assertTrue(self.h.stop_row.isHidden())
+        self.h.refresh({"show": True, "current": None, "done": True, "waiting": False},
+                       stopped="work")
+        self.assertTrue(self.h.stop_row.isHidden())
+
     def test_the_pause_switch(self):
         self.h.refresh({"show": True, "current": 1, "done": False, "waiting": False},
                        busy=True)

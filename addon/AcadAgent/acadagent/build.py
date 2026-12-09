@@ -801,6 +801,29 @@ def take_resume(workspace):
     return False
 
 
+def resume_message(workspace):
+    """R1744: the message that takes a stopped run up again - the running
+    step's text, headed by where the work stands and what the person chose
+    (p2p_flow.resume_lines) - or None when no design steps run in
+    `workspace`. It ends as a level message does (atech_levels.TURN_TAIL),
+    so start_levels keeps the steps."""
+    try:
+        lv = _levels()
+        state = lv.read(workspace)
+        if state is None:
+            return None
+        kw = dict(_level_values(workspace))
+        kw["seed"] = state.get("seed")
+        arch = state.get("archetype")
+        kw["archetype"] = arch if isinstance(arch, str) else None
+        kw["style"] = lv.load_style(workspace)
+        text = untimed(lv.level_message(state["level"], **kw))
+        return "%s\n\n%s" % (_flow().resume_lines(workspace), text)
+    except Exception as exc:                           # noqa: BLE001
+        _log("resume_message: %r" % (exc,))
+        return None
+
+
 def next_level(workspace):
     """R400: after a level built cleanly, the message for the next level
     (the ladder advances), or None when no ladder runs or it is done."""
