@@ -780,11 +780,29 @@ def full_order(plan):
     left = [n for n in ns if n not in order]
     rank = {"part": 0, "board": 1, "module": 2}
     left.sort(key=lambda n: (rank[ns[n][0]], n))
+    mods = {m["id"]: m for m in plan["modules"]}
+    late = [n for n in left if ns[n][0] == "module"]
+    left = [n for n in left if n not in late]
     while left:
         pick = next((n for n in left if not order or near.get(n, set()) & set(order)),
                     left[0])
         order.append(pick)
         left.remove(pick)
+    # R1755: a module the order leaves out goes on where it can: one that
+    # plugs into the board right after the board (and the modules already
+    # there), one on a cable after the board and the part that holds it.
+    # MEASURED: the USB-C module, which the planner never lists, was put
+    # last - after the body that closes the product - and the assembly
+    # check rightly said it could not get in.
+    for n in late:
+        m = mods.get(n) or {}
+        after = [BOARD_ID] + ([m.get("part")] if m.get("link") == "cable" else [])
+        at = [order.index(a) for a in after if a in order]
+        pos = max(at) + 1 if at else len(order)
+        while pos < len(order) and ns[order[pos]][0] == "module" \
+                and (mods.get(order[pos]) or {}).get("link") == "board":
+            pos += 1
+        order.insert(pos, n)
     return order
 
 
@@ -802,8 +820,11 @@ def _order_problems(plan, ns):
         return out
     missing = [n for n in ns if n not in given]
     if missing:
-        out.append(_p(WARNING, "assembly", "The assembly order leaves out %s; "
-                      "they were put at the end." % ", ".join(sorted(missing)), ""))
+        only_power = missing == [USBC_ID]
+        if not only_power:              # the USB-C module is added for the planner
+            out.append(_p(WARNING, "assembly", "The assembly order leaves out %s; "
+                          "they were put where they can go on." % ", ".join(
+                              sorted(missing)), ""))
     near = {}
     for a, b, _t in edges(plan):
         near.setdefault(a, set()).add(b)

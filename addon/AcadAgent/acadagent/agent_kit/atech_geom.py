@@ -1386,9 +1386,13 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                 continue
             try:
                 ba, bb = box(a), box(b)
+                # R1755: an empty body has no box, and asking raises
+                # ("Invalid bounding box argument"). MEASURED: it ended
+                # the whole check as a checker crash in the second stage
+                # of a car; the empty body is reported as "no solid".
+                if not ba.intersect(bb):
+                    continue
             except Exception:                           # noqa: BLE001
-                continue
-            if not ba.intersect(bb):
                 continue
             # R270: an unchanged pair (both fingerprints, both labels) is
             # not measured again - the boolean is most of a repeat ./check

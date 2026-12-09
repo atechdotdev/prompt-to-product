@@ -221,5 +221,40 @@ class PlanFollows(unittest.TestCase):
         self.assertNotIn("plan.json", cable[0])
 
 
+class LeftOut(unittest.TestCase):
+    """R1755: a module the assembly order leaves out goes on where it can."""
+
+    def order(self, assembly, **change):
+        d = car(assembly=assembly, **change)
+        plan = P.assign_ports(d)[0]
+        return P.full_order(plan), plan
+
+    def test_the_usbc_module_goes_on_right_after_the_board_and_its_modules(self):
+        order, plan = self.order(["chassis", "board", "motor_rl", "motor_rr", "body",
+                                  "eyes", "lamp_l", "lamp_r", "wheel", "caster"])
+        self.assertLess(order.index("power"), order.index("body"))
+        self.assertEqual(order[:5], ["chassis", "board", "motor_rl", "motor_rr", "power"])
+        # the planner never lists it: no warning for that alone
+        self.assertEqual([p["text"] for p in P.problems(plan)
+                          if "leaves out" in p["text"]], [])
+
+    def test_a_cabled_module_goes_on_after_the_part_that_holds_it(self):
+        order, plan = self.order(["chassis", "board", "motor_rl", "motor_rr", "power",
+                                  "body", "lamp_l", "lamp_r", "wheel", "caster"])
+        self.assertEqual(order.index("eyes"), order.index("body") + 1)
+        self.assertTrue(any("leaves out eyes" in p["text"] for p in P.problems(plan)))
+
+    def test_a_plugged_in_module_goes_on_with_the_others(self):
+        order, _plan = self.order(["chassis", "board", "motor_rl", "power", "body",
+                                   "eyes", "lamp_l", "lamp_r", "wheel", "caster"])
+        self.assertLess(order.index("motor_rr"), order.index("body"))
+        self.assertGreater(order.index("motor_rr"), order.index("board"))
+
+    def test_an_order_that_names_everything_is_kept(self):
+        full = ["chassis", "board", "motor_rl", "motor_rr", "power", "body", "eyes",
+                "lamp_l", "lamp_r", "wheel", "caster"]
+        self.assertEqual(self.order(full)[0], full)
+
+
 if __name__ == "__main__":
     unittest.main()
