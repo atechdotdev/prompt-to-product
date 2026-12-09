@@ -35,7 +35,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDON = os.path.join(REPO, "addon", "AcadAgent")
 #: what a model may bring along from its chat folder
 CARRY = ("model.py", "intent.json", "style.json", "brief.json", "BRIEF.md",
-         "project.yaml", "fit_user.json")
+         "project.yaml", "fit_user.json", "plan.json")
 STAGES = ("run_seconds", "overlap_seconds", "joints_seconds",
           "floating_seconds", "face_open_seconds", "gears_seconds",
           "archetype_seconds", "fastening_seconds", "holders_seconds",

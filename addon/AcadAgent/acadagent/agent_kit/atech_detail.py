@@ -1845,6 +1845,17 @@ def pilot_depth(d, reach):
     return min(reach, 4.0 * d + 1.0)
 
 
+def boss_od(d):
+    """R1730: a screw boss's outer diameter for an M`d` screw, the FIT
+    table's boss_od_rule, max(2.5 d, 5.0) (it was 2.2 d here while the
+    prompt and the table said 2.5 d)."""
+    try:
+        import atech_fit
+        return atech_fit.boss_od(d)
+    except ImportError:
+        return max(2.5 * float(d), 5.0)
+
+
 #: R1220: heat-set insert lengths screw_boss(kind="insert") assumes when
 #: insert_len is not given (common short brass inserts; not measured)
 INSERT_LEN = {2.0: 3.0, 2.5: 4.0, 3.0: 4.0}
@@ -1874,7 +1885,8 @@ def screw_boss(case, at, axis='-Z', size='M3', h=None, ribs=4, rib_len=None,
     wider boss (pocket + 3.2). For a lid that is opened often.
 
     The height is MEASURED along `axis` from `at` to the first material
-    (the floor); h, when given, must reach it. OD = 2.2 x d; the pilot is
+    (the floor); h, when given, must reach it. OD = max(2.5 d, 5.0), the
+    FIT table's boss_od_rule (boss_od, R1730); the pilot is
     the THREAD-FORMING pilot, about 0.85 x d (M2 1.7, M2.5 2.1, M3 2.5 -
     pilot_d; R444: a pilot of d gave the thread nothing to cut), so
     cad.screw's shank reaches into the boss wall: ./check reads that as
@@ -1906,7 +1918,7 @@ def screw_boss(case, at, axis='-Z', size='M3', h=None, ribs=4, rib_len=None,
     if kind not in ("tap", "insert"):
         raise CadError("screw_boss: kind must be 'tap' (the screw cuts its thread) or "
                        "'insert' (a heat-set insert pocket), got %r" % (kind,))
-    od = 2.2 * d
+    od = boss_od(d)
     if kind == "insert":
         ins_d = insert_d(d)
         ins_len = INSERT_LEN.get(d, 1.5 * d) if insert_len is None \
@@ -2006,7 +2018,7 @@ def screw_through(lid, case, at, size='M3', ribs=4, rib_len=None):
     # the handheld at LENGTH 290, 0.26 mm3 of Front in Back)
     u, v, _n = _frame(a)
     inner = lid_t
-    for rr in (0.25 * 2.2 * d, 0.5 * 2.2 * d + 0.1):
+    for rr in (0.25 * boss_od(d), 0.5 * boss_od(d) + 0.1):
         for k in range(8):
             q = p + (u * math.cos(2 * math.pi * k / 8) + v * math.sin(2 * math.pi * k / 8)) * rr
             run = _first_run(lid, q - a * BACK, a)

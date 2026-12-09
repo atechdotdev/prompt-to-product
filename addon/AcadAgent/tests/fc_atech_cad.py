@@ -503,13 +503,18 @@ def t_wedge():
 def t_snap_fit_pair():
     # S61: a 60 x 40 x 30 box, 2 mm walls and floor, a flat 3 mm lid on it.
     # Closed forms, worked by hand: wall 2 -> engage min(1, 0.8*2) = 1.0,
-    # hook depth hd = 1.0 + 0.2 = 1.2, lead-in ramp = 1.2 / tan 30 =
-    # 2.078461; beam length min(10, 30 - 2 - ramp - 0.4 - 1) = 10.
+    # which bends the 10 mm beam of 1.2 by 1.5 x 1.2 x 1.0 / 100 = 1.8 %,
+    # over the FIT table's 1.5 % for PLA: R1730 holds the default hook to
+    # the table, engage = 0.015 x 100 / (1.5 x 1.2) = 0.8333, hook depth
+    # hd = 0.8333 + 0.2, lead-in ramp = hd / tan 30; beam length
+    # min(10, 30 - 2 - ramp - 0.4 - 1) = 10.
     # Window (through the 2 mm wall): 8.4 x 2 x (ramp + 0.4) each.
-    # Hook below the plate: 8 x (1.2 (10 + ramp) + 1.2 ramp / 2) each.
-    ramp = 1.2 / math.tan(math.radians(30))
+    # Hook below the plate: 8 x (1.2 (10 + ramp) + hd ramp / 2) each.
+    eng = 0.015 * 100.0 / (1.5 * 1.2)
+    hd = eng + 0.2
+    ramp = hd / math.tan(math.radians(30))
     win = 8.4 * 2.0 * (ramp + 0.4)
-    hook = 8.0 * (1.2 * (10.0 + ramp) + 0.5 * 1.2 * ramp)
+    hook = 8.0 * (1.2 * (10.0 + ramp) + 0.5 * hd * ramp)
 
     def pair(turn=None):
         case = Part.makeBox(60, 40, 30).cut(Part.makeBox(56, 36, 30, cad.V((2, 2, 2))))
@@ -562,9 +567,20 @@ def t_snap_fit_pair():
     msg = raises(cad.snap_fit_pair, shallow, Part.makeBox(60, 40, 3, cad.V((0, 0, 6))))
     check("snap_fit_pair: a 6 mm deep case is too shallow",
           msg is not None and "too shallow" in msg, msg)
-    msg = raises(cad.snap_fit_pair, case, lid, max_strain=0.01)
+    msg = raises(cad.snap_fit_pair, case, lid, max_strain=0.01, engage=1.0)
     check("snap_fit_pair: strain 1.5 x 1.2 x 1.0 / 100 = 1.8 % > max_strain 1 % raises",
           msg is not None and "1.80%" in msg, msg)
+    # R1730: the same 1.0 engagement asked for against the table's PLA
+    # limit (the default) is refused too; max_strain=None keeps 1.0
+    msg = raises(cad.snap_fit_pair, case, lid, engage=1.0)
+    check("snap_fit_pair: engage 1.0 (1.8 %) over the table's PLA 1.5 % raises by default",
+          msg is not None and "1.80%" in msg and "1.50%" in msg, msg)
+    c5, l5 = cad.snap_fit_pair(case, lid, count=4, max_strain=None)
+    hd1 = 1.2
+    ramp1 = hd1 / math.tan(math.radians(30))
+    check("snap_fit_pair max_strain=None: the old 1.0 engagement, no limit",
+          near(l5.Volume - lid.Volume, 4 * 8.0 * (1.2 * (10.0 + ramp1) + 0.5 * hd1 * ramp1)),
+          l5.Volume - lid.Volume)
     # a lid with a lip inside the walls: the lip is cut back round each beam
     lip = Part.makeBox(55.6, 35.6, 5.5, cad.V((2.2, 2.2, 25))).cut(
         Part.makeBox(51.6, 31.6, 6, cad.V((4.2, 4.2, 24.9))))

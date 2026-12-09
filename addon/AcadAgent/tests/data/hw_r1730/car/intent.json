@@ -1,0 +1,14 @@
+{
+ "board": "flat",
+ "fitted_after": [
+  "Body",
+  "Screw_1",
+  "Screw_2",
+  "Screw_3",
+  "Screw_4",
+  "Rim_L",
+  "Tyre_L",
+  "Rim_R",
+  "Tyre_R"
+ ]
+}
