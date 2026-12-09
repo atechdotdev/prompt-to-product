@@ -104,9 +104,13 @@ class _Mode(unittest.TestCase):
 QUALITY_ELEMENTS = [
     ("design first", "1. DESIGN THE PRODUCT, NOT A CASE"),
     ("silhouette from the product", "Its silhouette, proportions, stance and "
-                                    "character come from what it is and from "
-                                    "the user's words"),
-    ("car words", "A car is long and low with a wheel at each corner"),
+                                    "character come from what it is, from the "
+                                    "user's words and from the direction they "
+                                    "picked"),
+    # R1731: no shape per kind of product (the "car words" made every car
+    # the same car)
+    ("this one, not its kind", "do not draw the first one that comes to mind "
+                               "for its kind, draw THIS one"),
     ("draw first", "Draw the product first"),
     ("fit section", "2. FIT"),
     ("detail section", "3. DETAIL AND FINISH"),

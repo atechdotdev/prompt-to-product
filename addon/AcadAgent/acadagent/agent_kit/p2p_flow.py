@@ -59,16 +59,114 @@ def is_plan_turn(request):
     return isinstance(request, str) and request.rstrip().endswith(PLAN_TAIL)
 
 
-def plan_message(prompt, choices="", style=""):
+#: R1739: starting points for the three directions. Asked the same thing
+#: twice, the planner gives the same three ideas in the same order (measured
+#: 2026-12-09: "a small box ... for my earbuds" gave a pebble first in four
+#: plan turns of four, and four builds of one 70 x 50 x 30 pebble). So each
+#: plan turn is handed three of these, drawn by a number that is kept: the
+#: design differs from run to run, the hardware plan does not, and the same
+#: number gives the same draw. Shapes only - nothing here names a product,
+#: a module or a mechanism.
+LENSES = (
+    ("pebble", "one soft continuous mass, like a stone worn by water; no flat face but the base"),
+    ("facets", "flat planes meeting in clear edges, like a cut gem or folded sheet"),
+    ("tall", "tall and slender: height dominates over a small footprint"),
+    ("low", "low and wide: it hugs the table, far wider than it is high"),
+    ("creature", "a creature: it has a stance and something like a face that looks at you"),
+    ("tool", "a tool: honest and technical, with ribs, visible fasteners and a place to grip"),
+    ("furniture", "a piece of furniture: a body carried on legs or a separate base"),
+    ("stepped", "stacked or stepped volumes, like a small building with a clear ground line"),
+    ("retro", "a retro appliance: generous rounded corners, a band round the middle, one "
+              "dial-like feature"),
+    ("cut", "one plain solid with a single bold diagonal slice or scoop taken out of it"),
+    ("twin", "two clearly separate volumes joined by a neck or a bridge"),
+    ("wedge", "a wedge: it leans, one end low and one end high"),
+    ("drum", "round in plan: a drum, a disc or a short cylinder with a flat top"),
+    ("capsule", "a capsule: straight sides and full round ends, one unbroken band"),
+    ("frame", "an open frame: slats, struts or gaps, so that the inside shows through"),
+    ("shell", "a thin curved shell over what is inside, like a helmet or a beetle's back"),
+    ("ribbed", "a plain body wrapped in ribs or fins, and the ribs make the outline"),
+    ("lopsided", "asymmetric on purpose: one side heavier, taller or longer than the other"),
+    ("chunky", "chunky like a toy: oversized features, thick edges, big radii"),
+    ("teardrop", "streamlined: long, and tapering to one end like a drop pulled by the wind"),
+    ("bricks", "built of blocks like building bricks, with stepped edges"),
+    ("monolith", "a monolith: one calm slab or tower with a single feature on it"),
+    ("found", "an outline borrowed from nature: a leaf, a shell, a seed pod, a bone"),
+    ("arch", "an arch or a bridge: it stands on two feet with open space under it"),
+)
+LENS_HEAD = ("STARTING POINTS FOR THE DIRECTIONS (drawn for this run, so that no two "
+             "runs give the same three):")
+LENS_TAIL = ("Direction a starts from the first, b from the second, c from the third. "
+             "A starting point shapes the silhouette and the proportions, nothing "
+             "else: the plan, the modules and how it works stay what the product "
+             "needs. Where one does not suit this product, or fights the look the "
+             "person chose, bend it until it does - the three must still differ.")
+
+
+def new_seed():
+    """A number for one plan's draw (kept in the record)."""
+    import random
+    return random.SystemRandom().randrange(1, 1000000)
+
+
+def draw_lenses(seed, n=None):
+    """The starting points number `seed` draws: [(key, text)], n of them
+    (DIRECTIONS by default), all different. The same number, the same
+    draw - on every machine and Python (no hash, no global state)."""
+    import random
+    n = DIRECTIONS if n is None else int(n)
+    rng = random.Random(int(seed))
+    return rng.sample(list(LENSES), min(n, len(LENSES)))
+
+
+def lens_block(seed):
+    """The lines of a plan message that give the run its starting points."""
+    rows = draw_lenses(seed)
+    return "\n".join([LENS_HEAD] + ["%s. %s" % ("abcdefgh"[i], text)
+                                    for i, (_key, text) in enumerate(rows)]
+                     + [LENS_TAIL])
+
+
+def save_seed(workspace, seed):
+    """Keep the plan's number in the app's record."""
+    rec = load_record(workspace)
+    rec["seed"] = int(seed)
+    _save_record(workspace, rec)
+    return rec
+
+
+def plan_seed(workspace, env=None):
+    """The number of this chat's plan: ATECH_PLAN_SEED when set (a test, a
+    repeat), else the one in the record (a plan made again keeps its
+    draw), else a new one. Kept in the record."""
+    env = os.environ if env is None else env
+    seed = None
+    try:
+        seed = int(env.get("ATECH_PLAN_SEED") or "")
+    except ValueError:
+        seed = None
+    if seed is None:
+        try:
+            seed = int(load_record(workspace).get("seed"))
+        except (TypeError, ValueError):
+            seed = new_seed()
+    save_seed(workspace, seed)
+    return seed
+
+
+def plan_message(prompt, choices="", style="", seed=None):
     """The message that starts the plan turn. choices: the New project
     sheet's choices as text (p2p_setup.agent_text); style: the chosen
-    look, as text."""
+    look, as text; seed: the number that draws the directions' starting
+    points (None: none are given)."""
     out = [_text(prompt, 6000)]
     if choices:
         out += ["", "THE PERSON'S CHOICES (already made; do not ask them again):",
                 choices.strip()]
     if style:
         out += ["", "THE LOOK THEY CHOSE:", style.strip()]
+    if seed is not None:
+        out += ["", lens_block(seed)]
     out += ["", PLAN_TAIL]
     return "\n".join(out)
 

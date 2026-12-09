@@ -589,7 +589,15 @@ def plan_message(workspace, request):
             style_words = S.summary(st) or ""
     except Exception as exc:                           # noqa: BLE001
         _log("plan_message style: %r" % (exc,))
-    return _flow().plan_message(request, choices, style_words)
+    # R1739: three starting points for the directions, drawn by a number
+    # kept with the chat (ATECH_PROMPT_OFF "lenses" turns them off)
+    seed = None
+    try:
+        if "lenses" not in prompt_off():
+            seed = _flow().plan_seed(workspace)
+    except Exception as exc:                           # noqa: BLE001
+        _log("plan_message seed: %r" % (exc,))
+    return _flow().plan_message(request, choices, style_words, seed=seed)
 
 
 def ask_first(workspace):
@@ -2491,6 +2499,7 @@ ribbon leaves. Never move a cabled module or the board after cable()."""
 # measured together). ATECH_PROMPT_OFF="edit_draft,final_check" restores
 # the round-4 text of those parts; unset, every change is on.
 PROMPT_CHANGES = ("plan",               # R1732: the plan turn first
+                  "lenses",             # R1739: drawn starting points for the directions
                   "edit_draft",         # S42: extend the draft with Edit
                   "intent_with_draft",  # S42: intent.json written with it
                   "final_check",        # S43: never end on an unchecked edit

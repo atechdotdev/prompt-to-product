@@ -1342,9 +1342,22 @@ def run_plan(item, root, res, extra, run_number=0):
     st = extra.get("style")
     if isinstance(st, dict):
         style_words = st.get("label") or st.get("preset") or ""
-    msg = F.plan_message(item["prompt"], item.get("choices") or "", style_words)
+    # R1739: the directions' starting points, by a number that is recorded:
+    # the item's own ("plan_seed"), $ATECH_PLAN_SEED, or a new one per run
+    seed = item.get("plan_seed")
+    if not isinstance(seed, int):
+        try:
+            seed = int(os.environ.get("ATECH_PLAN_SEED") or "")
+        except ValueError:
+            seed = F.new_seed()
+    if os.environ.get("ATECH_EVAL_LENSES") == "0":
+        seed = None
+    msg = F.plan_message(item["prompt"], item.get("choices") or "", style_words,
+                         seed=seed)
     prod = production_argv(root, None, msg, **extra)
     ws = prod["workspace"]
+    if seed is not None:
+        F.save_seed(ws, seed)
     effort = os.environ.get("ATECH_EVAL_PLAN_EFFORT") or eval_effort() or PLAN_EFFORT
     for key in ("first", "resume"):
         prod[key] = with_model(with_effort(prod[key], effort), eval_model())
@@ -1386,7 +1399,9 @@ def run_plan(item, root, res, extra, run_number=0):
     number = pick if isinstance(pick, int) else run_number
     direction = F.pick_direction(proposal["directions"], number)
     F.save_choice(ws, {}, direction, number)
-    res["plan"] = {"name": proposal["plan"].get("name"),
+    res["plan"] = {"seed": seed,
+                   "lenses": [k for k, _t in F.draw_lenses(seed)] if seed is not None else [],
+                   "name": proposal["plan"].get("name"),
                    "modules": [(m["id"], m["module"], m["ports"], m["link"])
                                for m in proposal["plan"]["modules"]],
                    "parts": [p["name"] for p in proposal["plan"]["parts"]],
