@@ -604,6 +604,36 @@ def ask_first(workspace):
         return True
 
 
+#: R1735: the thinking effort of a turn, by what the turn is for. MEASURED
+#: on a hinged box, claude-opus-5-5: at "high" the first stage read helpers
+#: and thought for 5 to 11 minutes before its first write; at "medium", with
+#: the first write asked for first, the stage was done in 92 s (first write
+#: at 17 s, 5 checks). The plan and the form are decisions about shape and
+#: content, quick to judge by eye; the build and the finish are where a
+#: wrong step costs a failed check.
+STAGE_EFFORT = {"plan": "medium", 1: "medium", 2: "high", 3: "high"}
+
+
+def stage_effort(workspace, request=None):
+    """R1735: the effort for this turn - STAGE_EFFORT for a plan turn and
+    for a stage of the three-stage ladder; None for anything else (the
+    mode's default then applies). Call after system_prompt(), which
+    starts the ladder."""
+    try:
+        if is_plan_turn(request):
+            return STAGE_EFFORT["plan"]
+        lv = _levels()
+        if lv.nine():
+            return None
+        state = lv.read(workspace)
+        if not state:
+            return None
+        return STAGE_EFFORT.get(int(state["level"]))
+    except Exception as exc:                           # noqa: BLE001
+        _log("stage_effort: %r" % (exc,))
+        return None
+
+
 def workspace_plan(workspace):
     """R1731: the product plan of this chat (p2p_plan.load), or None."""
     try:
@@ -721,7 +751,11 @@ def start_levels(workspace, request, atech, doc=None):
     seed = None
     if new and atech and quality_mode():
         seed = seed_model(workspace, request, doc)
-    if new and atech and levels_on():
+    # R1735: a product with a plan is designed in stages whether or not it
+    # has electronics (MEASURED: a shape-only run built stage 1 and stopped,
+    # because the ladder only started for Atech products)
+    staged = atech or (not _levels().nine() and workspace_plan(workspace) is not None)
+    if new and staged and levels_on():
         try:
             # R432/R600: the archetype's advisory design note rides in the
             # marker, so every driver of the ladder (panel, run_eval) shows

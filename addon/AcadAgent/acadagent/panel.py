@@ -4346,6 +4346,17 @@ class AgentPanel(QtWidgets.QWidget):
             return sp, engine.cli().agent_kwargs(ws)        # R870
         agent = dict(claude_cli.agent_settings(), ws=ws,
                      allowed=claude_cli.CHECK_ALLOW)
+        # R1735: the effort follows the stage (plan and form: medium; build
+        # and finish: high) unless the person chose one in Settings or the
+        # environment names one
+        try:
+            own = (cfgmod.load().get("agent_effort") or "").strip()
+            env = (os.environ.get("ATECH_AGENT_EFFORT") or "").strip()
+            staged = None if (own or env) else build.stage_effort(ws, text)
+            if staged:
+                agent["effort"] = staged
+        except Exception as exc:                       # noqa: BLE001
+            _log("stage effort: %r" % (exc,))
         return sp, agent
 
     def _turn_images(self, ws):

@@ -251,6 +251,26 @@ class Instructions(unittest.TestCase):
         self.assertNotIn("A car is long and low", t)
         self.assertIn("check_report.txt", t)
 
+    def test_a_shape_only_product_with_a_plan_is_staged_too(self):
+        cad = dict(CAR, mode="cad")
+        P.save(P.clean(cad), self.ws)
+        t = self.build.system_prompt(self.ws, request="a hinged box", atech=False)
+        self.assertIn("STAGE 1 of 3 - FORM", t)
+        self.assertEqual(P.stage(self.ws), "form")
+        self.assertNotIn("hw.seat_all", t)
+
+    def test_the_effort_follows_the_stage(self):
+        self.assertEqual(self.build.stage_effort(self.ws, F.plan_message("a lamp")),
+                         "medium")
+        self.assertIsNone(self.build.stage_effort(self.ws, "a lamp"))
+        P.save(P.assign_ports(CAR)[0], self.ws)
+        self.build.system_prompt(self.ws, request="a small car", atech=True)
+        self.assertEqual(self.build.stage_effort(self.ws, "a small car"), "medium")
+        L.advance(self.ws)
+        self.assertEqual(self.build.stage_effort(self.ws, "x"), "high")
+        L.advance(self.ws)
+        self.assertEqual(self.build.stage_effort(self.ws, "x"), "high")
+
     def test_a_chat_without_a_plan_is_told_so(self):
         t = self.build.system_prompt(self.ws, request="a small car", atech=True)
         self.assertIn("No plan.json in this chat", t)
