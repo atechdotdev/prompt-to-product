@@ -155,8 +155,7 @@ class Panel(unittest.TestCase):
         self.assertEqual(self.sent, [])
         me, state = self.stand_in(ws)
         state.run_wait = types.SimpleNamespace(isHidden=lambda: False)
-        self.assertIsNone(me._run_stopped(state))
-        self.assertFalse(me._run_go_on())
+        self.assertIsNone(me._run_stopped(state), "the strip offers nothing beside it")
         # the notice was closed: the header is the way on again
         state.run_wait = types.SimpleNamespace(isHidden=lambda: True)
         self.assertEqual(me._run_stopped(state), "work")
@@ -165,6 +164,55 @@ class Panel(unittest.TestCase):
             raise RuntimeError("deleted")
         state.run_wait = types.SimpleNamespace(isHidden=gone)
         self.assertEqual(me._run_stopped(state), "work")
+
+    def test_go_on_pressed_on_a_notice_that_held_the_run(self):
+        # R1757: a step that ended without passing shows a notice with Go
+        # on; pressing it takes the step up again (the notice no longer
+        # waits)
+        ws = workspace(self, level=2)
+        me, state = self.stand_in(ws)
+        state.run_wait = types.SimpleNamespace(isHidden=lambda: False)
+        self.assertTrue(me._run_go_on())
+        self.assertIsNone(state.run_wait)
+        self.assertTrue(self.sent[0][0].startswith(F.RESUME_NOTE))
+        self.assertIn("STAGE 2 of 3", self.sent[0][0])
+
+    def test_a_step_that_did_not_pass_keeps_its_work(self):
+        ws = workspace(self, level=2, model="work = 'in progress'\n")
+        self.P.save_level_checkpoint(ws, 1)
+        with open(os.path.join(ws, "model.py"), "w", encoding="utf-8") as fh:
+            fh.write("work = 'stage two, eight problems left'\n")
+        me, state = self.stand_in(ws)
+        shown = []
+        me.show_notice = lambda title, body, actions=None, detail=None: (
+            shown.append((title, body, actions)) or types.SimpleNamespace(
+                isHidden=lambda: False))
+        me._refresh_run_soon = lambda: None
+        me._turn_failed = True
+        for name in ("STEP_STOPPED_TITLE", "STEP_STOPPED_BODY"):
+            setattr(me, name, getattr(self.P.AgentPanel, name))
+        me._step_stopped = types.MethodType(self.P.AgentPanel._step_stopped, me)
+        me._level_rollback = types.MethodType(self.P.AgentPanel._level_rollback, me)
+        self.assertTrue(me._level_rollback("still failing after 5 fixes"))
+        title, body, actions = shown[0]
+        self.assertEqual(title, "Build is not finished")
+        self.assertIn("Nothing is thrown away", body)
+        self.assertEqual(actions[0][0], "Go on")
+        with open(os.path.join(ws, "model.py"), encoding="utf-8") as fh:
+            self.assertIn("eight problems left", fh.read(), "the work was rolled back")
+        self.assertEqual(L.read(ws)["level"], 2, "the run left its step")
+        self.assertIsNotNone(state.run_wait)
+        self.assertFalse(me._turn_failed)
+
+    def test_the_nine_level_ladder_still_rolls_back(self):
+        ws = workspace(self, level=2)
+        me, state = self.stand_in(ws)
+        me._step_stopped = types.MethodType(self.P.AgentPanel._step_stopped, me)
+        os.environ["ATECH_LADDER"] = "nine"
+        try:
+            self.assertFalse(me._step_stopped(state, 2, "x"))
+        finally:
+            os.environ.pop("ATECH_LADDER", None)
 
     def test_a_chat_without_steps_is_not_stopped(self):
         ws = workspace(self, level=None)

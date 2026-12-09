@@ -199,6 +199,35 @@ def module(mid):
         mid, ", ".join(m["id"] for m in p["modules"]) or "none"))
 
 
+def part_id(name, p=None):
+    """The plan id a part is meant by: `name` itself when it is an id of
+    the plan (a part, a module or "board"), else the id of the part whose
+    name or label it is ("Chassis", "Body shell", "Body_Shell" for the
+    part "body"; a numbered label such as "Wheel_2" for "wheel"). None
+    stays None; a name that is nothing of the plan comes back as it is
+    (the caller says what the plan has). R1757, MEASURED: the builder
+    wrote hw.clear(doc, chassis, "Chassis") for the part "chassis" and
+    lost two checks to it."""
+    if name is None:
+        return None
+    P = _kit("p2p_plan")
+    p = p or plan()
+    ids = [q["id"] for q in p["parts"]] + [m["id"] for m in p["modules"]] + [P.BOARD_ID]
+    text = str(name)
+    if text in ids:
+        return text
+    low = {i.lower(): i for i in ids}
+    if text.lower() in low:
+        return low[text.lower()]
+    want = P.norm_label(text)
+    for q in p["parts"]:
+        lab = P.norm_label(q["name"])
+        if want == lab or want == P.norm_label(q["id"]) or (
+                want.startswith(lab) and want[len(lab):].isdigit()):
+            return q["id"]
+    return text
+
+
 def order(p=None):
     """The plan's whole assembly order (p2p_plan.full_order)."""
     return _kit("p2p_plan").full_order(p or plan())
@@ -209,6 +238,7 @@ def part_labels(pid, p=None):
     Screw_4 for a part with a count."""
     P = _kit("p2p_plan")
     p = p or plan()
+    pid = part_id(pid, p)
     for q in p["parts"]:
         if q["id"] == pid:
             base = P.label_for(q["name"])
@@ -2049,6 +2079,7 @@ def stop_wall(doc, mid, part=None, rib=None):
     if obj.AtechModule == "dc_motor":
         raise HwError("hw.stop_wall: a dc_motor's outboard face carries its shaft: "
                       "hw.motor_saddle(doc, ...)'s strap holds it")
+    part = part_id(part)
     if part is not None and mid is not None:
         if _before(part, mid):
             raise HwError("hw.stop_wall: %s goes in before %s in the plan's order, so a "
@@ -2164,6 +2195,7 @@ def keepout(doc, part=None, length=None):
     seq = order(p)
     ids = objects(doc)
     by_name = {o.Name: k for k, o in ids.items()}
+    part = part_id(part, p)
     if part is not None and part not in seq:
         raise PlanError("hw.keepout: \"%s\" is not in the plan's order (%s)" % (
             part, ", ".join(seq)))

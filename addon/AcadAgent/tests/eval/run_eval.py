@@ -271,6 +271,11 @@ TURN_TIMEOUT_S = 3600         # R243: long product turns are fine (showcase)
 #: level. A turn started near the budget still gets LEVEL_TURN_MIN_S, so an
 #: item's wall time is bounded by ITEM_BUDGET_S + one short turn + builds.
 LEVEL_TURN_TIMEOUT_S = 25 * 60
+try:        # R1757: a longer look at one stage ($ATECH_EVAL_LEVEL_TIMEOUT_S)
+    LEVEL_TURN_TIMEOUT_S = max(60, int(os.environ.get("ATECH_EVAL_LEVEL_TIMEOUT_S")
+                                       or LEVEL_TURN_TIMEOUT_S))
+except ValueError:
+    pass
 ITEM_BUDGET_S = 150 * 60
 LEVEL_TURN_MIN_S = 5 * 60
 #: R451: the kill time of the turn this thread runs (claude_turn reads it;
@@ -1691,8 +1696,12 @@ def run_prompt(item, out_root, render=True, max_level=None):
     def rollable():
         """R450: a level after a checkpoint is running (so it can fail
         back to it)."""
+        # R1757: only the nine-level ladder rolls back. With the three
+        # steps the app keeps a step's work and stops in it (panel.
+        # _step_stopped): the item ends there, with model.py as it stands.
         return bool(phase == 0 and not edit and ckpt is not None and res.get("levels")
-                    and res["levels"][-1]["level"] > ckpt["level"])
+                    and res["levels"][-1]["level"] > ckpt["level"]
+                    and os.environ.get("ATECH_LADDER") == "nine")
 
     def roll_back(why):
         """R450: restore + rebuild the checkpoint; the next level's message,

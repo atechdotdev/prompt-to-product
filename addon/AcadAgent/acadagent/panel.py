@@ -6470,6 +6470,10 @@ class AgentPanel(QtWidgets.QWidget):
                 "Still working on the previous message. Press stop to interrupt.")
             return False
         state = self._docs.get(getattr(self, "_shown_key", None)) or self._cur
+        if state is not None:
+            # pressed on a notice that held the run (a step that did not
+            # pass): that notice no longer waits
+            state.run_wait = None
         how = self._run_stopped(state) if state is not None else None
         if how is None:
             return False
@@ -7433,6 +7437,42 @@ class AgentPanel(QtWidgets.QWidget):
                           "earlier passing level to go back to, so the "
                           "design levels stop here.")
 
+    #: R1757: the notice when a step of the three ended without passing.
+    STEP_STOPPED_TITLE = "%s is not finished"
+    STEP_STOPPED_BODY = (
+        "The step ended before its check passed (%s). Nothing is thrown "
+        "away: the design is as the agent left it, and what is still wrong "
+        "is in the build card above. Go on gives the agent another go at "
+        "this step from where it is. Or write what should be different.")
+
+    def _step_stopped(self, state, failed, why):
+        """R1757: with the three steps (not the nine-level ladder), a step
+        that ended failing is NOT rolled back with the next one sent from
+        the older build. MEASURED 2026-12-09, a car: its Build step ran
+        out of time 8 problems from passing, with 28 parts drawn; rolling
+        back threw 25 minutes of work away and sent Finish to decorate
+        solid masses. The work stays, the run stops in that step, and Go
+        on (the notice's, or the run header's when the notice is closed)
+        takes it up again. True when this was done; False with the
+        nine-level ladder (the caller rolls back)."""
+        try:
+            lv = build._levels()
+            if lv.nine():
+                return False
+            name = lv.LEVELS[failed - 1][0].split(":", 1)[0]
+        except Exception as exc:                       # noqa: BLE001
+            _log("step stopped: %r" % (exc,))
+            return False
+        _log("step %d (%s) ended failing (%s); kept as it is" % (failed, name, why))
+        self._attempt = 0
+        self._turn_failed = False
+        n = self.show_notice(self.STEP_STOPPED_TITLE % name,
+                             self.STEP_STOPPED_BODY % why,
+                             actions=[("Go on", self._run_go_on)])
+        state.run_wait = n
+        self._refresh_run_soon()
+        return True
+
     def _level_rollback(self, why):
         """R452: a design level ended failing (out of fix rounds, or its CLI
         died). Restore the newest checkpoint below it into the workspace,
@@ -7446,6 +7486,8 @@ class AgentPanel(QtWidgets.QWidget):
         failed = self._ladder_level(state.ws)
         if failed is None:
             return False                # no ladder: the old behaviour
+        if self._step_stopped(state, failed, why):      # R1757: the three steps
+            return True
         back = last_level_checkpoint(state.ws, failed)
         if back is None or not restore_level_checkpoint(state.ws, back):
             _log("level %d failed (%s); no checkpoint to roll back to"

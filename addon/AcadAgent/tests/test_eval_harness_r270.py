@@ -28,6 +28,9 @@ What is pinned:
 """
 import json
 import os
+# R1730: these tests pin the harness on the nine-level ladder (no plan
+# turn, a failed level rolled back); it stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import re
 import shutil
 import stat

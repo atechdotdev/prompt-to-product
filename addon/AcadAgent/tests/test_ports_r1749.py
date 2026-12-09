@@ -257,6 +257,37 @@ class Pairs(unittest.TestCase):
         self.assertNotIn("3+4", t)
 
 
+class PartNames(unittest.TestCase):
+    """R1757: the hardware calls take a part's name or label for its id."""
+
+    def setUp(self):
+        import atech_hw as hw
+        self.hw = hw
+        self.plan = hw.use_plan(P.assign_ports(car())[0])
+
+    def test_ids_names_and_labels(self):
+        f = self.hw.part_id
+        for said in ("chassis", "Chassis", "CHASSIS"):
+            self.assertEqual(f(said), "chassis")
+        for said in ("body", "Body shell", "Body_Shell", "body-shell"):
+            self.assertEqual(f(said), "body", said)
+        for said in ("wheel", "Wheel", "Wheel_1", "Wheel_2"):
+            self.assertEqual(f(said), "wheel", said)
+        self.assertEqual(f("board"), "board")
+        self.assertEqual(f("eyes"), "eyes")
+        self.assertIsNone(f(None))
+
+    def test_a_name_that_is_nothing_of_the_plan_comes_back(self):
+        self.assertEqual(self.hw.part_id("Roof"), "Roof")
+        with self.assertRaises(self.hw.PlanError) as cm:
+            self.hw.part_labels("Roof")
+        self.assertIn("the plan has no part", str(cm.exception))
+
+    def test_part_labels_takes_a_label(self):
+        self.assertEqual(self.hw.part_labels("Body_Shell"), ["Body_Shell"])
+        self.assertEqual(self.hw.part_labels("Wheel"), ["Wheel_1", "Wheel_2"])
+
+
 class LeftOut(unittest.TestCase):
     """R1755: a module the assembly order leaves out goes on where it can."""
 
