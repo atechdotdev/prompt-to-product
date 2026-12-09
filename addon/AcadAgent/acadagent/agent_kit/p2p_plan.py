@@ -1005,9 +1005,17 @@ def compare(plan, built, parts_to_come=False):
                     "cables": list(m.get("cables") or []), "used": False,
                     "label": m.get("label") or ""})
     if plan["mode"] == PRODUCT:
+        # exact matches first, so one missing motor is not also reported
+        # as its twin sitting on the wrong port
+        match = {}
         for m in plan["modules"]:
             hit = next((g for g in got if not g["used"] and g["module"] == m["module"]
                         and g["ports"] == m["ports"]), None)
+            if hit is not None:
+                hit["used"] = True
+                match[m["id"]] = hit
+        for m in plan["modules"]:
+            hit = match.get(m["id"])
             if hit is None:
                 same = next((g for g in got if not g["used"]
                              and g["module"] == m["module"]), None)
@@ -1024,7 +1032,6 @@ def compare(plan, built, parts_to_come=False):
                         "model.py. Seat or cable it." % (
                             m["id"], m["module"], _port_words(m["ports"])))
                 continue
-            hit["used"] = True
             if hit["cable"] != (m["link"] == "cable"):
                 probs.append(
                     "PLAN: %s is planned %s; model.py has it %s." % (
