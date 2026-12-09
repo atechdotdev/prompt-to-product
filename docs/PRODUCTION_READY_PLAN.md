@@ -28,6 +28,24 @@ computer. Nothing was pushed, and no GitHub Action ran.
 | G9 | Nothing new blocks Windows | Met as far as a lint can say | `test_posix_lint_r1750`: 58 POSIX-only places in 24 files, none added. Nothing was run on Windows or macOS |
 | G10 | No test that passed before fails | See the last log entry | The whole suite against the baseline of the untouched branch (3 701 tests, 60 failing there) |
 
+### Gustav's fit work: where it is used now
+
+The brief asked whether it is used. Before this round only the motor
+D-bore was, as a warning. Now, each from `atech_fit` with its source tag,
+and each measured by the hardware tests (`fc_hw_r1730.py`):
+
+| Printed value | Where it is drawn | What happens when it is not kept |
+|---|---|---|
+| Module pocket 0.9 mm a side, inner corners at most r 2.2 | `hw.pocket` | The call measures what it drew and raises |
+| Board recess 0.6 mm a side | `hw.board_cradle` | Same |
+| 0.3 mm under every seated module, so slide paths stay free | `hw.board_cradle` | Same |
+| D-bore 3.4 / 2.9 on a motor shaft, flat to flat | `cad.d_bore`, `cad.wheel` | A planned product with a round or turned bore fails the check (R1743) |
+| Screw boss max(2.5 d, 5) | `cad.screw_boss`, `cad.screw_through` | The kit drew 2.2 d; moved to the table |
+| Snap strain 1.5 % for PLA | `cad.snap_fit_pair` | The default bent 1.8 %; now limited, and an explicit one over it raises |
+
+Not from prints, and said so where they are used: the USB-C plug body's
+corner radius, the 0.2 mm stops, the ribbon's 0.5 mm gap.
+
 ### What is not done
 
 - **Speed of a working product.** 80 minutes for the car. The check is the
