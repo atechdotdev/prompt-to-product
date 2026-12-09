@@ -1701,6 +1701,15 @@ def run_prompt(item, out_root, render=True, max_level=None):
         t_turn = time.time()
         key = "resume" if session else "first"
         argv = render_argv(prod[key], message, session)
+        if not override:
+            # R1735: the effort follows the stage, as in the app (the argv
+            # templates were computed once, for the first turn)
+            lv_mod, lv_now = _levels_mod(), ladder_level(ws)
+            eff = getattr(lv_mod, "STAGE_EFFORT", {}).get(lv_now) \
+                if lv_mod is not None and lv_now is not None else None
+            if eff:
+                argv = with_effort(argv, eff)
+        rec_effort = effort_of(argv)
         h_before = _sha1(_read_bytes(script))   # R270: did this turn change model.py?
         # R451: a ladder turn has its own, shorter kill time
         limit = turn_limit(phase == 0 and not edit and ladder_level(ws) is not None,
@@ -1730,6 +1739,8 @@ def run_prompt(item, out_root, render=True, max_level=None):
                   "turn_t0", "check_timings", "result_missing"):        # R270
             rec_turn[k] = turn.get(k)
         rec_turn["started_s"] = round(t_turn - t_start, 1)      # S57
+        rec_turn["effort"] = rec_effort                         # R1735
+        rec_turn["level"] = ladder_level(ws)
         rec_turn["timeout_s"] = limit                           # R451
         res["turns"].append(rec_turn)
         transcript.append(transcript_turn(message, turn))

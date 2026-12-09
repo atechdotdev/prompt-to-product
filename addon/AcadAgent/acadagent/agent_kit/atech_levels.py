@@ -321,6 +321,9 @@ FIRMWARE_STAGE = {
 #: R1730: which of the nine levels' style wording a stage takes
 #: (atech_style.level_edits / level_lines are keyed by the old numbers).
 STAGE_STYLE = {1: (1,), 2: (3,), 3: (7, 9)}
+#: R1735: the thinking effort each stage runs at when the person chose
+#: none (build.stage_effort; the eval harness reads it too).
+STAGE_EFFORT = {1: "medium", 2: "high", 3: "high"}
 #: The name of each stage in the stage file p2p_plan.stage reads.
 STAGE_NAMES = ("form", "build", "finish")
 LADDER_ENV = "ATECH_LADDER"

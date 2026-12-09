@@ -611,24 +611,24 @@ def ask_first(workspace):
 #: at 17 s, 5 checks). The plan and the form are decisions about shape and
 #: content, quick to judge by eye; the build and the finish are where a
 #: wrong step costs a failed check.
-STAGE_EFFORT = {"plan": "medium", 1: "medium", 2: "high", 3: "high"}
+PLAN_EFFORT = "medium"
 
 
 def stage_effort(workspace, request=None):
-    """R1735: the effort for this turn - STAGE_EFFORT for a plan turn and
-    for a stage of the three-stage ladder; None for anything else (the
+    """R1735: the effort for this turn - PLAN_EFFORT for a plan turn,
+    atech_levels.STAGE_EFFORT for a stage; None for anything else (the
     mode's default then applies). Call after system_prompt(), which
     starts the ladder."""
     try:
         if is_plan_turn(request):
-            return STAGE_EFFORT["plan"]
+            return PLAN_EFFORT
         lv = _levels()
         if lv.nine():
             return None
         state = lv.read(workspace)
         if not state:
             return None
-        return STAGE_EFFORT.get(int(state["level"]))
+        return lv.STAGE_EFFORT.get(int(state["level"]))
     except Exception as exc:                           # noqa: BLE001
         _log("stage_effort: %r" % (exc,))
         return None
