@@ -34,6 +34,9 @@ import ast
 import importlib.util
 import json
 import os
+# R1730: one test here pins the nine-level ladder; it stays behind
+# ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import shutil
 import subprocess
 import sys

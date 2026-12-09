@@ -1994,8 +1994,8 @@ def main():
     _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
-    _plan_gates(res, ws)                                # R1743
     _vehicle(res, doc, ends, ws)                       # R1510
+    _plan_gates(res, ws)                                # R1743
     try:
         res["check_cache"] = atech_geom.check_cache_stats()   # R270
         hits = atech_geom.save_check_cache()
@@ -2015,8 +2015,8 @@ def main():
                                  round(bb.ZLength, 3)]
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("whole bbox: %s" % exc)
-    _style_facts(res, doc, view, ends)   # R1403
     _form_stage(res, ws)                                # R1741
+    _style_facts(res, doc, view, ends)   # R1403
     _at("scorecard")
     _scorecard(res, doc, seeded, view, ends, code)      # R270
     _at("review pictures")

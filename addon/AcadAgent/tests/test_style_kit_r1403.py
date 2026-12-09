@@ -41,8 +41,11 @@ VERIFY = os.path.join(REPO, "branding", "verify_tree.py")
 HAVE_STYLE = os.path.isfile(os.path.join(KIT, "atech_style.py"))
 STYLE_CASES = ("style", "style_feet_leg")
 
-#: sha1 of build.helper_card() at af4d5f0 (61 lines, 11661 chars)
-CARD_SHA1 = "43061a99fae7a2d4309f1fca8e6e74dfd8a54b25"
+#: sha1 of build.helper_card() at af4d5f0 (61 lines, 11661 chars) was
+#: 43061a99...; R1730 (the kit and its fit table agree) added one line,
+#: cad.snap_strain_limit, and made snap_fit_pair's max_strain default the
+#: FIT table's: 62 lines, 11886 chars. foot() and text() are as they were.
+CARD_SHA1 = "f7ff4898d346a314fd9cf7ca067c5177b5de9944"
 
 EDGE_KEYS = {"round", "sharp", "chamfer", "facet", "round_mm", "sharp_mm", "chamfer_mm",
              "facet_mm"}

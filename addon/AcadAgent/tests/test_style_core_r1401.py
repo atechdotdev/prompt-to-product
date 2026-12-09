@@ -23,6 +23,9 @@ words on the unformatted template and left "S.radius(size)g x ...".)
 import ast
 import json
 import os
+# R1730: TestLevelTables pins the style's edits of the nine-level ladder's
+# texts; the ladder stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import shutil
 import sys
 import tempfile
@@ -686,8 +689,10 @@ class TestStudio(Case):
         self.assertEqual(build.STYLE_WS_ENV, S.WS_ENV)
 
     def test_kit_readable_is_protected(self):
+        # R1737: and the hardware calls, when the kit has them
         self.assertEqual(build.KIT_READABLE, ("atech_style.py", "atech_look.py",
-                                              "atech_fea.py", "atech_mesh.py"))
+                                              "atech_fea.py", "atech_mesh.py",
+                                              "atech_hw.py"))
         self.assertLessEqual(set(build.KIT_READABLE), set(sandbox.PROTECTED))
         self.assertIn("style.json", sandbox.PROTECTED)
         self.assertNotIn("atech_style.py", build.KIT_MODULES)      # never on the card
