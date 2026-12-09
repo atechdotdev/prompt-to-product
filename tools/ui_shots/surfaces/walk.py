@@ -262,6 +262,7 @@ def _walk(ctx, stem, fail_build):
         problems.append("start_project made no project")
         return finish()
     wait("the plan turn started", lambda: pan._busy or bool(pan._plan_cards), 20)
+    ctx.pump(300)
     step("plan_turn")
     h = header()
     if not h or h["steps"][0][1] != "now":

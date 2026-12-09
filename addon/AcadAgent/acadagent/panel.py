@@ -4450,6 +4450,14 @@ class AgentPanel(QtWidgets.QWidget):
             state.run_wait = None       # R1744: a turn runs; nothing waits
         except Exception:                               # noqa: BLE001
             pass
+        # R1771: the run header follows at once (and again when the turn is
+        # under way). MEASURED in the scripted walk: for up to a second
+        # after a second project was started, the strip still showed the
+        # first one's "Done ... Make it".
+        try:
+            QtCore.QTimer.singleShot(0, self._refresh_run_soon)
+        except Exception:                               # noqa: BLE001
+            pass
         view = self._take_view_question(state, fix)        # R500
         try:
             doc = self._active_document() if state is None else None
