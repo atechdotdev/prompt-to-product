@@ -1329,13 +1329,48 @@ def _mount_at(doc, m, mid, name, pl, at, via, keep_in, avoid, room, under_board,
             if least is not None else "nothing near it",
             __import__("time").time() - t0))
         return mod, cables
-    lines = "; ".join("%s: %s" % (h, w) for h, _l, w in tried)
     raise HwError("hw.mount(%s): no clean route for the ribbon from port %s to the "
-                  "module at (%s), pins toward %s. Tried - %s. Move the module so a free way leads "
+                  "module at (%s), pins toward %s. %s Move the module so a free way leads "
                   "to it (keep %.1f mm round the ribbon, which is %.0f mm wide), turn "
                   "it with cable=..., or give via=[(x, y, z), ...]." % (
-                      mid, "+".join(map(str, m["ports"])), _pt(at), cable_word, lines,
-                      _fit("ribbon_gap"), _ap().CABLE_W))
+                      mid, "+".join(map(str, m["ports"])), _pt(at), cable_word,
+                      _tried_words(tried), _fit("ribbon_gap"), _ap().CABLE_W))
+
+
+def _tried_words(tried):
+    """What the ways hw.mount tried ran into, said once each (R1760).
+    tried: [(how, length, why)]. Ten ways that all touch the same thing
+    were listed one by one, 3 000 characters of it; now: what was in the
+    way, how often, and where (the places of up to three of them)."""
+    import re
+    seen, order = {}, []            # what was in the way -> [count, places]
+    for _how, _length, why in tried:
+        why = str(why or "no way found")
+        m = re.match(r"the ribbon comes [0-9.]+ mm from (.+?) near \((.*?)\)", why)
+        if m:
+            key, where = "it meets %s" % m.group(1), "(%s)" % m.group(2)
+        else:
+            key = why.split(" near (")[0].split(":")[0].split(",")[0]
+            m2 = re.search(r" near \((.*?)\)", why)
+            where = "(%s)" % m2.group(1) if m2 else None
+        if key not in seen:
+            seen[key] = [0, []]
+            order.append(key)
+        seen[key][0] += 1
+        if where and where not in seen[key][1]:
+            seen[key][1].append(where)
+    parts = []
+    for key in order:
+        n, at = seen[key][0], seen[key][1][:3]
+        parts.append("%s%s%s" % (
+            key, " in %d of the ways tried" % n if n > 1 else "",
+            ", near %s" % " and ".join(at) if at else ""))
+    text = "%d way%s tried (straight, and routed round what is there): %s." % (
+        len(tried), "" if len(tried) == 1 else "s", "; ".join(parts))
+    if any(k.startswith("it meets the keep-in volume") for k in order):
+        text += (" The inner volume is too tight there for a ribbon: give it room "
+                 "(a higher roof or a wider nose at that place), or move the module.")
+    return text
 
 
 def _too_far(mid, m, ends, length, R, at, word, how=""):

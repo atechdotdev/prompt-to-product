@@ -7,12 +7,13 @@ release may change behaviour.
 
 ## [Unreleased]
 
-### A plan first, three steps, and checks that can be afforded (R1700-R1750)
+### A plan first, three steps, and checks that can be afforded (R1700-R1759)
 
 The round of 9 December 2026: the brief and the plan are in
 [`docs/PRODUCTION_READY_BRIEF.md`](docs/PRODUCTION_READY_BRIEF.md) and
 [`docs/PRODUCTION_READY_PLAN.md`](docs/PRODUCTION_READY_PLAN.md), with what
-was measured at each step.
+was measured at each step. For the person using the app:
+[`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md).
 
 - **You choose before the agent starts.** Every way of starting a project
   opens the New project sheet: what to make; a working product or just the
@@ -26,15 +27,35 @@ was measured at each step.
   choices, and three directions that differ in shape. You pick one, or
   "Surprise me", and press **Build it**. "Change the plan…" sends your
   words back to the planner.
-- **No more copied example.** A new product used to start as a copy of the
-  closest example: a car made that way kept 700 of the toy car's 735
-  lines. Nothing is copied now; the hardware comes from the plan.
-- **Three steps in place of nine levels**: Form (the shape, to look at
-  after about a minute), Build (shell, joints, everything that holds) and
-  Finish (details, colour, the release check). A strip above the chat
+- **The same request no longer gives the same design.** A new product used
+  to start as a copy of the closest example: a car made that way kept 700
+  of the toy car's 735 lines. Nothing is copied now. And because the
+  planner offered the same three ideas every time, each plan now starts
+  from three shape ideas drawn out of twenty-four. The hardware does not
+  change with the direction.
+- **Three steps in place of nine levels**: Form (the shape, with the
+  hardware in its places), Build (shells, joints, everything that holds)
+  and Finish (details, colour, the last check). A strip above the chat
   shows Plan, Form, Build and Finish with the time so far, and "Pause
-  after this step". First complete run (a hinged earbud box, shape only,
-  claude-opus-5-5): 24.6 minutes, one run measured.
+  after this step". When a run stops (you pressed Stop, the app was
+  closed, a step did not pass) the strip offers **Go on**, and the work so
+  far is kept. When it is done it offers **Make it**.
+- **Hardware that is right by construction.** The agent no longer types
+  port numbers, cable routes and pocket sizes. It says where a module goes;
+  `atech_hw` seats it on the plan's port or cables it from the nearest free
+  one, routes the ribbon and measures it against the real 80 mm cable, and
+  draws what holds the board and each module with the clearances that
+  printed (Gustav's fit prints: 0.9 mm a side for a module pocket, 0.6 for
+  the board). Modules plug into the board unless their job is elsewhere:
+  at most four on cables, never a two-port module; motors that drive
+  wheels get ports that face each other; a two-port module only gets a
+  pair of ports it seats on.
+- **What passes can be put together.** With a plan, the check asks, part
+  by part in the plan's order, whether there is a straight direction the
+  part can come in from. A closed box round the board no longer passes. A
+  wheel on a motor's D-shaft without its keyed bore, an electrical error,
+  a plugged-in module on another port than planned, and a ribbon longer
+  than the real cable now fail the check of a planned product.
 - **The check is two and a half times faster on a heavy design** (a saved
   car: 427 s to 171 s) and finds the same things. Most of the time was one
   intersection between two parts, computed four times, that can take a
@@ -48,18 +69,19 @@ was measured at each step.
   report in a file.
 - **One build per version of the design.** The live preview shows what the
   agent's own check just built instead of building the same script again.
-- **What passes can be put together.** With a plan, the check asks, part
-  by part in the plan's order, whether there is a straight direction the
-  part can come in from. A closed box round the board no longer passes.
-  A wheel on a motor's D-shaft without its keyed bore, an electrical
-  error, a module on another port than planned, and a ribbon longer than
-  the real cable (80 mm) now fail the check of a planned product.
 - **A usage limit pauses the run.** A used-up plan, a busy service and a
   lost session are named, with **Resume**; the run no longer rolls a step
   back and starts the next one into the same wall.
 - **The assembly paper** follows the plan's order and says how a module
   really goes on: it slides in from the board's side (ports 7 and 8: from
   its ends), it is not pushed down.
+- **The assembly video waits for the finished design.** It used to start
+  after every clean build, also between the steps of a design.
+
+Measured: a hinged box for earbuds, shape only, from the request to a
+finished 8-part design that passes the check in 24.6 minutes (one run).
+The whole flow is walked in the real app, with a stand-in for the AI
+engine, by `tools/ui_shots/surfaces/walk.py`.
 
 Not done in this round, by decision: Windows (a test now keeps POSIX-only
 calls from growing, 58 places in 24 files), signing, the website's

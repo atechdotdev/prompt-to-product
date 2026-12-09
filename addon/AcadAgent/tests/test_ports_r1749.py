@@ -288,6 +288,46 @@ class PartNames(unittest.TestCase):
         self.assertEqual(self.hw.part_labels("Wheel"), ["Wheel_1", "Wheel_2"])
 
 
+class NoWayWords(unittest.TestCase):
+    """R1760: what a ribbon's ways ran into, said once each."""
+
+    TRIED = [
+        ("straight", None, "the ribbon comes 0.00 mm from the keep-in volume near "
+                           "(43.2, -83.1, 15.1)"),
+        ("straight on out of the plug", None, "the ribbon comes 0.00 mm from the "
+                                              "keep-in volume near (40.1, -86.0, 19.2)"),
+        ("routed (smooth)", 80.0, "the ribbon comes 0.00 mm from the keep-in volume near "
+                                  "(38.6, -87.6, 14.7)"),
+        ("routed (grid)", 80.0, "the ribbon comes 0.00 mm from the keep-in volume near "
+                                "(33.5, -90.9, 15.3)"),
+        ("routed (grid)", 80.0, "the cable bends 1.0 mm round near (33.2, -89.2, 21.2), "
+                                "tighter than a ribbon can without running through "
+                                "itself: move the waypoint there further out"),
+        ("routed (grid)", 80.0, "the ribbon comes 0.14 mm from Chassis near "
+                                "(32.3, -91.7, 14.6)"),
+        ("routed (grid)", None, None)]
+
+    def test_each_thing_in_the_way_is_said_once(self):
+        import atech_hw as hw
+        t = hw._tried_words(self.TRIED)
+        self.assertTrue(t.startswith("7 ways tried"), t)
+        self.assertEqual(t.count("it meets the keep-in volume"), 1)
+        self.assertIn("in 4 of the ways tried", t)
+        self.assertIn("(43.2, -83.1, 15.1)", t)
+        self.assertNotIn("(33.5, -90.9, 15.3)", t, "at most three places each")
+        self.assertIn("it meets Chassis, near (32.3, -91.7, 14.6)", t)
+        self.assertIn("the cable bends 1.0 mm round, near (33.2, -89.2, 21.2)", t)
+        self.assertIn("no way found", t)
+        self.assertIn("The inner volume is too tight there", t)
+        self.assertLess(len(t), 520)
+
+    def test_no_hint_about_the_inner_volume_when_it_was_not_in_the_way(self):
+        import atech_hw as hw
+        t = hw._tried_words(self.TRIED[4:])
+        self.assertNotIn("inner volume", t)
+        self.assertTrue(t.startswith("3 ways tried"), t)
+
+
 class LeftOut(unittest.TestCase):
     """R1755: a module the assembly order leaves out goes on where it can."""
 
