@@ -119,6 +119,30 @@ class Header(unittest.TestCase):
         self.assertEqual(self.h.time.text(), "Done in 27 min")
         self.assertTrue(self.h.pause.isHidden())
 
+    def test_done_offers_make_it(self):
+        # R1738
+        done = {"show": True, "current": None, "done": True, "waiting": False}
+        got = []
+        self.h.make_it.connect(lambda: got.append(1))
+        self.h.refresh(done, elapsed_s=27 * 60)
+        self.assertFalse(self.h.next_row.isHidden())
+        self.assertEqual(self.h.next.text(), self.ui.NEXT)
+        self.assertEqual(self.h.make.accessibleName(), "Make it")
+        self.assertEqual(self.h.make.property("variant"), "primary")
+        self.h.make.click()
+        self.assertEqual(got, [1])
+        # not while the agent works, not for a design that is not on screen
+        self.h.refresh(done, elapsed_s=27 * 60, busy=True)
+        self.assertTrue(self.h.next_row.isHidden())
+        self.h.refresh(done, elapsed_s=27 * 60, makeable=False)
+        self.assertTrue(self.h.next_row.isHidden())
+
+    def test_no_make_it_before_the_end(self):
+        for cur in (0, 1, 2, 3):
+            self.h.refresh({"show": True, "current": cur, "done": False,
+                            "waiting": False})
+            self.assertTrue(self.h.next_row.isHidden(), cur)
+
     def test_the_pause_switch(self):
         self.h.refresh({"show": True, "current": 1, "done": False, "waiting": False},
                        busy=True)

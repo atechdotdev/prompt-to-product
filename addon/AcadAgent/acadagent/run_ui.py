@@ -6,6 +6,11 @@ has a plan:
     Plan  >  Form  >  Build  >  Finish          12 min
     [ ] Pause after this step
 
+and, when the last step is done:
+
+    Plan  >  Form  >  Build  >  Finish          Done in 27 min
+    Next: print it and put it together.         [ Make it... ]
+
 The step in work is marked, the finished ones are ticked, and the time is
 the whole run's so far ("Done in 27 min" at the end). "Pause after this
 step" holds the next step until the person says go on: the place to look,
@@ -28,6 +33,11 @@ PAUSE_TIP = ("When this step has built, wait for you before the next one "
 WAITING = "Your turn: check the plan and press Build it"
 DONE = "Done in %s"
 DONE_PLAIN = "Done"
+#: R1738: the finished run's next step, always in reach
+NEXT = "Next: print it and put it together."
+MAKE = "Make it\u2026"
+MAKE_TIP = ("From the design to the product in hand: the parts to print, "
+            "the assembly steps, the wiring and the firmware")
 TICK = "✓ "
 
 HEADER_QSS = """
@@ -51,6 +61,7 @@ class RunHeader(QtWidgets.QFrame):
     """The run header of the chat on screen."""
 
     pause_changed = QtCore.Signal(bool)
+    make_it = QtCore.Signal()
 
     def __init__(self, parent=None, pad=14):
         super().__init__(parent)
@@ -83,6 +94,21 @@ class RunHeader(QtWidgets.QFrame):
         self.note.setWordWrap(True)
         self.note.hide()
         lay.addWidget(self.note)
+        # R1738: the finished run's next step
+        self.next_row = QtWidgets.QWidget()
+        nrow = QtWidgets.QHBoxLayout(self.next_row)
+        nrow.setContentsMargins(0, 2, 0, 0)
+        nrow.setSpacing(8)
+        self.next = QtWidgets.QLabel(NEXT)
+        self.next.setObjectName("RunTime")
+        self.next.setWordWrap(True)
+        nrow.addWidget(self.next, 1)
+        self.make = style.button(MAKE, "primary", "sm", tip=MAKE_TIP, name="RunMake")
+        self.make.setAccessibleName("Make it")
+        self.make.clicked.connect(self.make_it.emit)
+        nrow.addWidget(self.make, 0, QtCore.Qt.AlignVCenter)
+        self.next_row.hide()
+        lay.addWidget(self.next_row)
         self.pause = QtWidgets.QCheckBox(PAUSE)
         self.pause.setObjectName("RunPause")
         self.pause.setToolTip(PAUSE_TIP)
@@ -100,9 +126,10 @@ class RunHeader(QtWidgets.QFrame):
         self.pause.setChecked(False)
         self.pause.blockSignals(False)
 
-    def refresh(self, state, elapsed_s=None, busy=False):
+    def refresh(self, state, elapsed_s=None, busy=False, makeable=True):
         """Draw `state` (p2p_flow.run_state). elapsed_s: the run's seconds
-        so far, or None when it is not known."""
+        so far, or None when it is not known. makeable: False when the
+        finished design is not the one on screen (no Make it then)."""
         if not state or not state.get("show"):
             self.hide()
             return
@@ -137,4 +164,5 @@ class RunHeader(QtWidgets.QFrame):
         last = cur is not None and cur >= len(self.steps) - 1
         self.pause.setVisible(not done and not waiting and cur is not None
                               and cur >= 1 and not last)
+        self.next_row.setVisible(done and not busy and bool(makeable))
         self.show()

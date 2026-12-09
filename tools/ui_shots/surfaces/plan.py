@@ -116,7 +116,26 @@ def build_plan_card_built(ctx):
     return _host(ctx, card)
 
 
+def _run_header(ctx, state, **kw):
+    from acadagent import run_ui
+    head = run_ui.RunHeader(pad=2)
+    head.refresh(state, **kw)
+    return _host(ctx, head)
+
+
+def build_run_header_work(ctx):
+    return _run_header(ctx, {"show": True, "current": 2, "done": False,
+                             "waiting": False}, elapsed_s=12 * 60, busy=True)
+
+
+def build_run_header_done(ctx):
+    return _run_header(ctx, {"show": True, "current": None, "done": True,
+                             "waiting": False}, elapsed_s=27 * 60)
+
+
 SURFACES = [
     ("plan_card", build_plan_card),
     ("plan_card_built", build_plan_card_built),
+    ("run_header_work", build_run_header_work),
+    ("run_header_done", build_run_header_done),
 ]

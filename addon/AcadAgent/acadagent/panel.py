@@ -2384,6 +2384,7 @@ class AgentPanel(QtWidgets.QWidget):
         try:
             from . import run_ui
             self.run_header = run_ui.RunHeader(self, pad=PAD)
+            self.run_header.make_it.connect(self._run_make_it)     # R1738
             outer.addWidget(self.run_header)
         except Exception as exc:                       # noqa: BLE001
             _log("run header: %r" % (exc,))
@@ -6366,9 +6367,30 @@ class AgentPanel(QtWidgets.QWidget):
             else:
                 state.run_s = None
                 elapsed = (time.monotonic() - t0) if t0 is not None else None
-            head.refresh(rs, elapsed, busy=bool(self._busy))
+            head.refresh(rs, elapsed, busy=bool(self._busy),
+                         makeable=bool(rs.get("done")) and self._makeable())
         except Exception as exc:                       # noqa: BLE001
             _log("run header refresh: %r" % (exc,))
+
+    def _makeable(self):
+        """R1738: True when the document on screen holds parts the agent
+        built (what Make it works on)."""
+        try:
+            import FreeCAD
+            from . import export_tools
+            doc = FreeCAD.ActiveDocument
+            return doc is not None and bool(export_tools.agent_parts(doc))
+        except Exception:                               # noqa: BLE001
+            return False
+
+    def _run_make_it(self):
+        """R1738: the run header's Make it."""
+        try:
+            import FreeCAD
+            from . import product_view
+            product_view.open_make_it(FreeCAD.ActiveDocument, self.window())
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header make it: %r" % (exc,))
 
     def _on_tick(self):
         self._refresh_run()             # R1733
