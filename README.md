@@ -47,6 +47,11 @@ modules that sit where they really go.
 
 - **Describe it, get a real model.** The agent writes, builds and measures
   every part, and you can ask for changes in the same chat.
+- **See the plan first.** A new project starts with a plan you can read:
+  what the product will have, the parts to print, a few questions, and
+  three directions to pick from. The design is then made in three steps
+  (Form, Build, Finish) that you can watch, pause and take up again. See
+  [`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md).
 - **Give it your style.** Pick a look before you start (Sweet and bubbly,
   Retro radio, Workshop tool, Low-poly neon and four more, or let the agent
   choose), a colour set, a text for the front such as a name, and a small
@@ -352,11 +357,14 @@ you come back to the app.
 
 ### 3. Build something
 
-On **Home**, type what you want to make and press **Start**. Or type a
-request in the chat and press Enter. Before your first message is sent, the
-app shows what leaves your computer (below) and asks you to continue. When
-a design is done, **Make it** (the product window) walks you through the
-rest.
+On **Home**, type what you want to make and press **Start**. The New
+project sheet opens: choose a working product or just the shape, a look,
+and press **Start designing**. Before your first message is sent, the app
+shows what leaves your computer (below) and asks you to continue. About
+half a minute later the chat shows a plan; press **Build it**. When the
+design is done, **Make it** (the product window) walks you through the
+rest. [`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md) has
+every step.
 
 ## Use Codex or Cursor instead (optional)
 

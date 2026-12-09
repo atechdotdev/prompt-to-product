@@ -221,6 +221,42 @@ class PlanFollows(unittest.TestCase):
         self.assertNotIn("plan.json", cable[0])
 
 
+class Pairs(unittest.TestCase):
+    """R1756: a two-port module only gets a pair of ports it seats on."""
+
+    def horn(self, ports=()):
+        d = car()
+        d["modules"].append({"id": "horn", "module": "speaker", "link": "board",
+                             "part": "body", "ports": list(ports)})
+        plan, changes = P.assign_ports(d)
+        return next(m["ports"] for m in plan["modules"] if m["id"] == "horn"), changes, plan
+
+    def test_the_pairs_handed_out_seat(self):
+        board = P._board()
+        self.assertEqual(board["pairs"], [(1, 2), (4, 5), (9, 10), (10, 11), (13, 14)])
+        for q in ((2, 3), (3, 4), (5, 6)):
+            self.assertIn(q, board["adjacent"])
+            self.assertNotIn(q, board["pairs"])
+
+    def test_a_speaker_with_no_port_gets_one_of_them(self):
+        ports, _changes, plan = self.horn()
+        self.assertIn(tuple(ports), P.PAIRS_THAT_SEAT)
+        self.assertEqual(P.errors(plan), [])
+
+    def test_a_pair_it_does_not_seat_on_is_moved_and_said(self):
+        ports, changes, _plan = self.horn([3, 4])
+        self.assertIn(tuple(ports), P.PAIRS_THAT_SEAT)
+        self.assertTrue(any("does not seat on ports 3 and 4" in c for c in changes), changes)
+
+    def test_a_pair_that_seats_is_kept(self):
+        self.assertEqual(self.horn([10, 11])[0], [10, 11])
+
+    def test_the_planner_is_given_only_those(self):
+        t = F.plan_system_prompt("/ws")
+        self.assertIn("1+2 4+5 9+10 10+11 13+14", t)
+        self.assertNotIn("3+4", t)
+
+
 class LeftOut(unittest.TestCase):
     """R1755: a module the assembly order leaves out goes on where it can."""
 

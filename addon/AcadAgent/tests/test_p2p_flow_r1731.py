@@ -49,7 +49,7 @@ class PlanTurn(unittest.TestCase):
         self.assertIn("dc_motor", t)
         self.assertIn("80 mm long", t)
         self.assertIn("72 mm of ribbon", t)
-        self.assertIn("1+2 2+3 3+4 4+5 5+6 9+10 10+11 13+14", t)
+        self.assertIn("1+2 4+5 9+10 10+11 13+14", t)       # R1756: the pairs that seat
         self.assertIn("exactly 3", t)
         self.assertNotIn("motherboard_14_port", t, "the board is not a module to pick")
         self.assertLess(len(t), 8000)

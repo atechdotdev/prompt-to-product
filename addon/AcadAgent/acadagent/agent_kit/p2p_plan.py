@@ -120,6 +120,17 @@ MAX_CABLED = 4
 #: the order they are given out. 4 and 12 are not a pair to use: port 12
 #: is the reset port.
 MIRROR_PORTS = ((2, 10), (5, 13), (3, 11), (1, 9), (6, 14))
+#: R1756: the pairs of ports a two-port module really seats on. The
+#: sockets of ports 3, 4 and 5 stand 0.05 to 0.10 mm off their row in the
+#: board's model (atech_ports' card: "real board or export artefact; pairs
+#: across them can fail"), and the port check fails a module that spans two
+#: sockets not in line. MEASURED 2026-12-09 with atech_ports.check, each
+#: two-port module (speaker, screen, microphone, knob, big_screen, camera,
+#: stepper_motor) alone on each pair of neighbours: 1+2, 4+5, 9+10, 10+11
+#: and 13+14 pass for all seven; 2+3, 3+4 and 5+6 fail "seated" for all
+#: seven. The plan gave a car's speaker 3+4 and the builder had to find
+#: this out by failing.
+PAIRS_THAT_SEAT = ((1, 2), (4, 5), (9, 10), (10, 11), (13, 14))
 #: Ways of seating the two-port modules that are looked at, at most (a
 #: plan with more two-port modules than the board has pairs for).
 SEAT_TRIES = 4000
@@ -148,11 +159,15 @@ def _board(cat=None):
     ports = sorted(int(p) for p in (b.get("ports") or {}))
     if not ports:                    # no catalog: the board as the CAD has it
         ports = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14]
-        pairs = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (9, 10), (10, 11), (13, 14)]
-        return {"ports": ports, "pairs": pairs, "iface": {}}
-    return {"ports": ports,
-            "pairs": sorted(tuple(int(x) for x in q) for q in b.get("adjacent") or ()),
-            "iface": {int(p): set(v) for p, v in (b.get("ports") or {}).items()}}
+        near = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (9, 10), (10, 11), (13, 14)]
+        iface = {}
+    else:
+        near = sorted(tuple(int(x) for x in q) for q in b.get("adjacent") or ())
+        iface = {int(p): set(v) for p, v in (b.get("ports") or {}).items()}
+    # "pairs": where a two-port module may go (neighbours it seats on);
+    # "adjacent": every pair of neighbours
+    seat = [q for q in near if q in PAIRS_THAT_SEAT]
+    return {"ports": ports, "pairs": seat or near, "adjacent": near, "iface": iface}
 
 
 def module_spec(module, cat=None):
@@ -392,6 +407,11 @@ def _port_ok(module, ports, board, cat):
                 and not (module == "button" and p == RESET_PORT):
             return "port %d takes no module" % p
     if spec["size"] == 2 and tuple(ports) not in board["pairs"]:
+        if tuple(ports) in (board.get("adjacent") or ()):
+            return ("a two-port module does not seat on ports %d and %d (their "
+                    "sockets are not in line on this board); it seats on %s" % (
+                        ports[0], ports[1],
+                        ", ".join("%d+%d" % q for q in board["pairs"])))
         return "ports %d and %d are not next to each other" % tuple(ports)
     need = spec["interface"]
     if need:
