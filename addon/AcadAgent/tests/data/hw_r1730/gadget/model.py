@@ -19,7 +19,7 @@ spk = cad.bound_of(mods["voice"])
 scr = cad.bound_of(mods["display"])
 
 # the outline: the hardware plus the screws' corners round the board
-X1 = cad.bound_of(board).XMax + 7.0
+X1 = cad.bound_of(board).XMax + 9.0          # the screws clear of the cradle's rim
 Z0, Z1 = 0.0, scr.ZMax + cad.fit("stop") + 0.6        # the top wall holds the screen's stop
 Y_FRONT = spk.YMin - AIR - WALL                        # the front wall's outside
 cradle = hw.board_cradle(doc)["tray"]

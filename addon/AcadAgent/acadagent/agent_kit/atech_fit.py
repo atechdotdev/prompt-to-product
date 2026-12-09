@@ -1,7 +1,9 @@
 """atech_fit - the one source of the Atech print-fit numbers (plan T1).
 
-Everything the fit-first prompt, the kit fit calls (ac.stop_walls,
-cad.usbc_port, ac.saddle, ac.hold_down, ac.cradle) and ./check's FIT lines
+Everything the fit-first prompt, the kit fit calls (atech_hw, R1730:
+hw.pocket, hw.board_cradle, hw.usbc_opening, hw.motor_saddle,
+hw.stop_wall; before R1730 the prompt named ac.stop_walls, cad.usbc_port,
+ac.saddle, ac.hold_down and ac.cradle, which never existed) and ./check's FIT lines
 need is here, so none of them types a fit number of its own:
 
     FIT          {key: (value, tag, note)}  every number, tagged
@@ -321,9 +323,13 @@ del _k
 #: Keys a kit call applies itself (plan T3): the rules still quote them
 #: inline, but the tables leave them out to save prompt length.
 KIT_APPLIED = frozenset((
-    "fence", "fence_top_mod", "rib",                 # ac.cradle
-    "preload", "preload_tip",                        # ac.hold_down
-    "usbc_r", "usbc_keepout", "usbc_land",           # cad.usbc_port
+    # R1730: no kit call draws fences (hw.board_cradle draws a recess
+    # instead, board_recess_clear); rib is hw.pocket's cap and
+    # hw.stop_wall's wall
+    "fence", "fence_top_mod", "rib",
+    # R1730: no kit call draws the board's preload rib yet
+    "preload", "preload_tip",
+    "usbc_r", "usbc_keepout", "usbc_land",           # hw.usbc_opening
     "pilot", "insert", "boss_od_rule",               # ad.screw_boss
     "dbore_d3", "dbore_depth",                       # cad.wheel(flat=True), cad.d_bore
     # R1730: cad.split's groove is the loose lid lip (0.2, as it always
