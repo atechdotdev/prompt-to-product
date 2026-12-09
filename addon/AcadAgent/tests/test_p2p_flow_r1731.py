@@ -144,6 +144,8 @@ class Proposal(unittest.TestCase):
         self.assertIn("- They added: make it red", m)
         self.assertIn("Tall buggy: short and high", m)
         self.assertIn("Signature details: big wheels; roll bar", m)
+        self.assertTrue(m.rstrip().endswith(F.START_NOW))
+        self.assertIn("Your FIRST tool call writes model.py", m)
         # an unanswered question takes its default
         self.assertIn("- Where will it drive? Floor", F.build_message("x", qs, {}, None))
 

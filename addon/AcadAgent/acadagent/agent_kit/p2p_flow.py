@@ -411,7 +411,25 @@ def build_message(prompt, questions=(), answers=None, direction=None):
             out.append("Proportions: %s" % direction["proportions"])
         if direction.get("details"):
             out.append("Signature details: %s" % "; ".join(direction["details"]))
+    out += ["", START_NOW]
     return "\n".join(out)
+
+
+#: R1734: how the first build turn begins. MEASURED in the first two
+#: end-to-end runs (a hinged box, claude-opus-5-5, effort high): the agent
+#: read hinge and snap helpers and examples and thought for 5 and for more
+#: than 11 minutes before its first write, in the stage that only blocks
+#: out the shape. The first write now comes first.
+START_NOW = (
+    "START NOW, STAGE 1 ONLY. Your FIRST tool call writes model.py: the "
+    "volume model - one simple solid per printed part of the plan at its "
+    "final proportions and place, in the direction above, 60 lines at most - "
+    "BEFORE you read any file or helper. Then run ./check, Read review.png, "
+    "and adjust the outlines until front, side and top read as the product. "
+    "Say the design note in a few lines when the shape stands. Then STOP: "
+    "the person looks at it. Hinges, snaps, screws, the shell, openings and "
+    "details come in the next stages - do not read up on them or plan them "
+    "now.")
 
 
 # ------------------------------------------------------------ run state
