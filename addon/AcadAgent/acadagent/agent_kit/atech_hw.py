@@ -1022,7 +1022,7 @@ _LAST = {}              # what the last successful _mount_at laid: via, length
 
 def _cache_path():
     key = _STATE.get("key")
-    if not key or key[0] == "dict" or os.environ.get(CACHE_OFF_ENV):
+    if not key or key[0] == "dict" or os.environ.get(CACHE_OFF_ENV) or _SABOTAGE:
         return None
     return os.path.join(os.path.dirname(key[0]), CACHE_FILE)
 
@@ -1663,6 +1663,218 @@ def _band(P, axes, k, sg, edges):
 
 
 # ---------------------------------------------------------- the pocket
+# ----------------------------------------------- R1766: fixtures kept
+#: What a fixture call drew (a pocket, the cradle, the USB-C opening, a
+#: saddle, a stop wall) is kept beside plan.json and given back when
+#: everything it depends on is as it was: the call's own arguments (a
+#: shape by its volume, area, box and face count), the board's placement,
+#: every module and ribbon in the document, the plan, the fit table and
+#: this file. MEASURED on the car of run six: these calls were 17 s of
+#: each 94 s check, and the builder ran 29 checks in one step, changing
+#: the fixtures in few of them. Off with ATECH_HW_CACHE_OFF, with a plan
+#: given as a dict (tests), and while a test's sabotage switch is on.
+FIXTURE_DIR = ".atech_hw_cache"
+FIXTURE_MAX = 40
+
+
+def _fixture_dir():
+    path = _cache_path()
+    return os.path.join(os.path.dirname(path), FIXTURE_DIR) if path else None
+
+
+def _fp_arg(v):
+    if v is None or isinstance(v, (bool, int, str)):
+        return v
+    if isinstance(v, float):
+        return round(v, 4)
+    if isinstance(v, (list, tuple)):
+        return [_fp_arg(x) for x in v]
+    if hasattr(v, "BoundBox") and hasattr(v, "Faces"):
+        return ["shape"] + _fp_shape(v)
+    if hasattr(v, "Name") and hasattr(v, "Placement"):
+        return ["object", str(v.Name), _fp_place(v.Placement)]
+    return ["?", repr(v)[:80]]
+
+
+def _fp_doc(doc):
+    """Everything in the document a fixture can depend on."""
+    ap = _ap()
+    bo = ap.board_object(doc, create=False)
+    mods = [[int(port), str(getattr(o, "AtechModule", "")), str(getattr(o, "Label", "")),
+             str(getattr(o, "AtechJoint", "")), _fp_place(o.Placement)]
+            for port, o in sorted(ap.occupied(doc).items())]
+    ribbons = sorted(
+        [str(o.AtechCableModule), int(getattr(o, "AtechCablePort", 0)),
+         round(float(getattr(o, "AtechCableLength", 0.0)), 3)] + _fp_shape(o.Shape)
+        for o in doc.Objects if "AtechCableModule" in getattr(o, "PropertiesList", ()))
+    return {"board": _fp_place(bo.Placement) if bo is not None else None,
+            "modules": mods, "ribbons": ribbons}
+
+
+def _fixture_key(name, doc, args, kwargs):
+    if _SABOTAGE or _fixture_dir() is None:
+        return None
+    try:
+        import hashlib
+        import json
+        P = _kit("p2p_plan")
+        p = plan()
+        files = [os.path.abspath(__file__)]
+        try:
+            files.append(os.path.abspath(_kit("atech_fit").__file__))
+        except Exception:                               # noqa: BLE001
+            pass
+        user_fit = os.path.join(os.path.dirname(_cache_path()), "fit_user.json")
+        if os.path.isfile(user_fit):
+            files.append(user_fit)
+        rec = {"v": CACHE_V, "name": name,
+               "files": [[os.path.basename(f), int(os.path.getmtime(f)),
+                          os.path.getsize(f)] for f in files],
+               "plan": [p.get("modules"), p.get("parts"), p.get("joints"),
+                        P.full_order(p)],
+               "args": [_fp_arg(a) for a in args],
+               "kwargs": {k: _fp_arg(v) for k, v in sorted(kwargs.items())},
+               "doc": _fp_doc(doc)}
+        return hashlib.sha1(json.dumps(rec, sort_keys=True, default=str).encode(
+            "utf-8")).hexdigest()
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+class _NotKept(Exception):
+    """A fixture's result holds something that cannot be kept as it is."""
+
+
+def _enc(v, key, d, n):
+    """`v` as JSON, its shapes written as <key>_<i>.brep in folder d
+    (n: a one-item list, the next i). Lists, tuples, dicts with text
+    keys, numbers, text, None and vectors are kept; anything else raises
+    _NotKept, and the call is then simply not kept."""
+    if v is None or isinstance(v, (bool, int, str)):
+        return ["v", v]
+    if isinstance(v, float):
+        return ["v", v]
+    if hasattr(v, "exportBrep"):
+        i = n[0]
+        n[0] += 1
+        v.exportBrep(os.path.join(d, "%s_%d.brep" % (key, i)))
+        return ["brep", i]
+    if isinstance(v, (list, tuple)):
+        return ["tuple" if isinstance(v, tuple) else "list",
+                [_enc(x, key, d, n) for x in v]]
+    if isinstance(v, dict):
+        if not all(isinstance(k, str) for k in v):
+            raise _NotKept("a dict with keys that are not text")
+        return ["dict", {k: _enc(x, key, d, n) for k, x in v.items()}]
+    if all(hasattr(v, a) for a in ("x", "y", "z")) and not hasattr(v, "Faces"):
+        return ["vec", [float(v.x), float(v.y), float(v.z)]]
+    try:
+        f = float(v)                    # a numpy number
+        return ["v", int(f) if isinstance(v, int) else f]
+    except (TypeError, ValueError):
+        raise _NotKept(type(v).__name__)
+
+
+def _dec(e, key, d):
+    kind, val = e[0], e[1]
+    if kind == "v":
+        return val
+    if kind == "brep":
+        import Part
+        sh = Part.Shape()
+        sh.read(os.path.join(d, "%s_%d.brep" % (key, int(val))))
+        if sh.isNull():
+            raise _NotKept("an empty shape came back")
+        return sh
+    if kind in ("list", "tuple"):
+        got = [_dec(x, key, d) for x in val]
+        return tuple(got) if kind == "tuple" else got
+    if kind == "dict":
+        return {k: _dec(x, key, d) for k, x in val.items()}
+    if kind == "vec":
+        import FreeCAD as App
+        return App.Vector(*val)
+    raise _NotKept(kind)
+
+
+def _fixture_drop(d, key):
+    for g in os.listdir(d):
+        if g.startswith(key):
+            try:
+                os.unlink(os.path.join(d, g))
+            except OSError:
+                pass
+
+
+def _fixture_save(key, out):
+    d = _fixture_dir()
+    if not d or not isinstance(out, dict):
+        return
+    try:
+        import json
+        os.makedirs(d, exist_ok=True)
+        try:
+            rec = _enc(out, key, d, [0])
+        except _NotKept:
+            _fixture_drop(d, key)
+            return
+        tmp = os.path.join(d, key + ".json.tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"v": CACHE_V, "out": rec}, fh)
+        os.replace(tmp, os.path.join(d, key + ".json"))
+        # keep the folder small: the oldest records go
+        recs = sorted((f for f in os.listdir(d) if f.endswith(".json")),
+                      key=lambda f: os.path.getmtime(os.path.join(d, f)))
+        for f in recs[:-FIXTURE_MAX]:
+            _fixture_drop(d, f[:-5])
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
+def _fixture_load(key):
+    d = _fixture_dir()
+    if not d or not key:
+        return None
+    path = os.path.join(d, key + ".json")
+    if os.path.islink(path) or not os.path.isfile(path):
+        return None
+    try:
+        import json
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        if not isinstance(data, dict) or data.get("v") != CACHE_V:
+            return None
+        out = _dec(data["out"], key, d)
+        os.utime(path, None)
+        return out if isinstance(out, dict) else None
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _kept(name):
+    """A fixture call whose result is kept between runs (see FIXTURE_DIR)."""
+    def deco(fn):
+        import functools
+
+        @functools.wraps(fn)
+        def run(doc, *args, **kwargs):
+            key = _fixture_key(name, doc, args, kwargs)
+            got = _fixture_load(key) if key else None
+            if got is not None:
+                who = next((a for a in args if isinstance(a, str)), "")
+                _say("%s%s: as drawn before, nothing it depends on has changed" % (
+                    name, " " + who if who else ""))
+                return got
+            out = fn(doc, *args, **kwargs)
+            if key:
+                _fixture_save(key, out)
+            return out
+        return run
+    return deco
+
+
+
+@_kept("pocket")
 def pocket(doc, mid, enters="+Z", wall=None, floor=None, rim=0.0):
     """What holds a cabled module (hw.mount) in a printed part: a frame of
     walls round its case at the clearance that printed (pocket_clear, P:
@@ -1885,6 +2097,7 @@ def pocket(doc, mid, enters="+Z", wall=None, floor=None, rim=0.0):
 
 
 # ---------------------------------------------------------- the board cradle
+@_kept("board_cradle")
 def board_cradle(doc, floor=2.0, rim=2.0):
     """What holds the board in the part that carries it: a tray with a
     recess of the board's outline at the clearance that printed
@@ -2052,6 +2265,7 @@ def _usbc_mouth(doc, usb):
     return d, u, w, mouth, cu, cw, size
 
 
+@_kept("usbc_opening")
 def usbc_opening(doc, wall, lands=True):
     """The USB-C plug's way in through `wall` (the part in front of the
     USB-C module on port 8): an opening of usbc_open (13.5 x 7.5, r 3.25:
@@ -2199,6 +2413,7 @@ def _healed(shape):
     return sh
 
 
+@_kept("motor_saddle")
 def motor_saddle(doc, mid, depth=3.0, cheek=None):
     """What carries a seated dc_motor's gearbox where it hangs past the
     board's edge (20 mm): a saddle `stop` under it, with cheeks up its
@@ -2288,6 +2503,7 @@ def motor_saddle(doc, mid, depth=3.0, cheek=None):
 
 
 # ---------------------------------------------------------- stop walls
+@_kept("stop_wall")
 def stop_wall(doc, mid, part=None, rib=None):
     """A wall `stop` off a seated module's outboard face, so it cannot
     slide back off its port: it stands in the module's way in, so it

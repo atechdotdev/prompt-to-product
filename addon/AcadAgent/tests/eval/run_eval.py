@@ -1944,6 +1944,22 @@ def run_prompt(item, out_root, render=True, max_level=None):
     score_final(res, res["builds"][-1] if res["builds"] else {})
     if os.path.isfile(script):
         shutil.copy(script, os.path.join(dest, "model.py"))
+        # R1767: the plan as the run LEFT it, beside the model it belongs
+        # to. The copy made after the plan turn (plan_start.json now) is
+        # not the plan model.py builds: the builder may change the plan
+        # and ./check moves the cabled modules' ports to where they were
+        # cabled. MEASURED: the finished car re-checked against the plan of
+        # the start failed two gates it passes against its own plan.
+        try:
+            final_plan = os.path.join(ws, "plan.json")
+            kept = os.path.join(dest, "plan.json")
+            if os.path.isfile(final_plan) and not os.path.islink(final_plan):
+                if os.path.isfile(kept) and not os.path.exists(
+                        os.path.join(dest, "plan_start.json")):
+                    os.replace(kept, os.path.join(dest, "plan_start.json"))
+                shutil.copyfile(final_plan, kept)
+        except OSError:
+            pass
     publish_level_renders(dest)                          # R450
     intent = os.path.join(ws, "intent.json")
     if os.path.isfile(intent) and not os.path.islink(intent):

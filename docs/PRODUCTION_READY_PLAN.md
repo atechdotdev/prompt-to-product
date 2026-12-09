@@ -19,7 +19,7 @@ computer. Nothing was pushed, and no GitHub Action ran.
 |---|---|---|---|
 | G1 | A finished product in at most 60 min, aiming at 20-30 | **Met for a shape-only product, not met for a working one** | A hinged earbud box, shape only: 24.6 min (run cad4). "I want a car", working product: **79.7 min** (run car6: plan 32 s, Form 7.1 min, Build 45.6 min, Finish 27.0 min; 17.89 USD at API prices). One run each |
 | G2 | A first thing to look at within 5 min | Met | First preview after 60 s in car6 and 23 s in cad4; the first passing build after 7.1 min (car) and 58 s (box) |
-| G3 | Fast check at most 30 s, full check at most 90 s on the saved car | **Not met** | The saved car: 427 s to 171 s. A fast tier was not built. In car6 a check took 64 s on average and the 46 checks were 62 % of the run; model.py itself is three quarters of a check. R1764 (ribbons not routed again when nothing changed) came after car6 and was not measured in a run |
+| G3 | Fast check at most 30 s, full check at most 90 s on the saved car | **Not met** | The saved car: 427 s to 171 s. A fast tier was not built. In car6 a check took 64 s on average and the 46 checks were 62 % of the run; model.py itself is three quarters of a check. R1764 and R1766 (ribbons and fixtures kept between checks when nothing they depend on changed) came after car6: on the finished car, re-checked while the test suite was using the machine, model.py went from 89 s to 71 s and the hardware calls from about 41 s to 11 s, with the same verdict lines. Not measured in a whole run |
 | G4 | Runs do not die of time; a limit or a lost connection pauses and can be resumed | Met in tests, not seen live | Failure classes with Resume (unit tests with made-up CLI answers); no run here hit a real usage limit. No check was killed or left unfinished in car6 or cad4 |
 | G5 | What passes can be built | Partly | Gates with sabotage tests: the plan, cable reach against the 80 mm cable, parts go in in the plan's order, the D-bore, electrical errors. The finished car passes all of them. **No hand audit of a finished product was done, and nothing was printed** |
 | G6 | The same request gives different designs | Partly | Cause one removed (no copied example), cause two removed (drawn starting points; two live plan turns gave different directions). The measure exists (`tests/eval/silhouette.py`); the new car against the old copied car: "different" (outline 0.29). **The same prompt was not built three times** |
@@ -32,9 +32,10 @@ computer. Nothing was pushed, and no GitHub Action ran.
 
 - **Speed of a working product.** 80 minutes for the car. The check is the
   lever (62 % of the run), and inside the check the model's own run, where
-  the hardware calls take most of the time. Next: keep the other fixtures
-  between checks as R1764 keeps the ribbons (pocket, cradle, USB-C opening,
-  saddle: about 17 s of each check in car6), and a fast tier of the check.
+  the hardware calls took 40 s of 71. Those are now kept between checks
+  (R1764, R1766); what is left is the model's own geometry, about a
+  minute for a car of 25 parts. Next: a fast tier of the check, and a way
+  to build only what changed.
 - **Leading ribbons inside a tight shell** is where the builder loses most
   attempts ("no clean route"). The router plans a centre line for a 14 mm
   ribbon; a nose with three modules in it has little room.
