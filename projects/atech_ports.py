@@ -2217,6 +2217,60 @@ def tag_cable(c, module_obj, port_n, length, board_obj):
     c.AtechCableModuleAt = module_obj.Placement
 
 
+def _cable_ends(feat, g, p, Ms, Ms_rel, Mm):
+    """The two ends of connector group g's cable, as _make_cable lays them
+    (R1730: shared with cable_ends(), so a router plans with exactly the
+    points the ribbon is then made through): the plug and the socket
+    (world shapes), the ribbon's ends at the plug's back (S0) and the
+    socket's tail (E0), the straight leads out of them and their lengths."""
+    plug = _placed(_plug_shape(feat, g), Ms)
+    sock, lo, hi = _socket_shape(feat, g, p, Ms_rel)
+    sock = _placed(sock, Mm)
+    r, u, d = feat["r"], feat["u"], feat["d"]
+    up = float(np.mean([q["up"] for q in g["pins"]]))
+    a = r * g["row_centre"] + u * up
+    back_l = a + d * (g["header_front"] - PLUG_BACK + 0.5)
+    k = int(np.argmax(np.abs(d)))
+    tail_c = hi[k] if d[k] > 0 else lo[k]
+    tail_l = a.copy()
+    tail_l[k] = tail_c - 0.5 * d[k]
+    S0 = _xf(Ms, back_l[None, :])[0]
+    E0 = _xf(Mm, tail_l[None, :])[0]
+    out0 = -(Ms[:3, :3] @ d)
+    out1 = Mm[:3, :3] @ d
+    P = np.concatenate([feat["body_tris"], feat["pin_tris"]]).reshape(-1, 3)
+    past = float((P @ d).max() - tail_l @ d)
+    lead1 = max(CABLE_LEAD, past + 2.0)
+    return {"port": p.number, "plug": plug, "socket": sock, "S0": S0, "E0": E0,
+            "out0": out0, "out1": out1, "lead0": CABLE_LEAD, "lead1": lead1,
+            "past": past, "start": S0 + out0 * CABLE_LEAD, "end": E0 + out1 * lead1,
+            "row0": Ms[:3, :3] @ r, "row1": Mm[:3, :3] @ r}
+
+
+def cable_ends(doc, module_name, port_arg, placement):
+    """R1730: where cable(doc, module_name, port_arg, placement) would lay
+    each ribbon, without making anything: per connector (in port order) a
+    dict with "port", "plug" and "socket" (world Part shapes), "start" and
+    "end" (world points where the ribbon's free curve begins and ends: the
+    straight leads out of the plug and the socket end there), "out0" (the
+    way the ribbon leaves the plug) and "out1" (the way it leaves the
+    socket), "lead0" / "lead1" (the leads' lengths, mm) and "S0" / "E0"
+    (the ribbon's ends on the plug's back and the socket's tail). `via`
+    points go between "start" and "end"."""
+    b = board_object(doc)
+    ps = _as_ports(port_arg)
+    pl = placement if isinstance(placement, App.Placement) else App.Placement(placement)
+    feat = measure_module(module_name)
+    seat_rel, _info = seated_placement(module_name, port_arg, None, feat)
+    Bm = _matrix(b.Placement)
+    Ms_rel = _matrix(seat_rel)
+    Ms = Bm @ Ms_rel
+    Mm = _matrix(pl)
+    ps_sorted = sorted(ps, key=lambda p: p.row_centre)
+    return [_cable_ends(feat, g, p, Ms, Ms_rel, Mm)
+            for g, p in zip(feat["groups"], ps_sorted)]
+
+
 def _make_cable(doc, mod, feat, g, p, v, Ms, Ms_rel, Mm, b, smooth=False):
     """One connector group's cable: plug + ribbon + socket, one solid."""
     plug = _placed(_plug_shape(feat, g), Ms)
