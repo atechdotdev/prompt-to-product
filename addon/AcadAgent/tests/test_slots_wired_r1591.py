@@ -10,7 +10,8 @@
               and SettingsAgentSlot are not empty.
     Routing   the Home chip "Retro" picked, then a message sent from the
               sidebar composer while Home shows (no document): the real
-              shell.start_from_prompt makes the project and STYLE's hook
+              shell.start_from_prompt opens the New project sheet (R1710),
+              its button makes the project and STYLE's hook
               writes style.json (preset retro) in the new chat's workspace
               before the (fake) ask.
 
@@ -262,6 +263,8 @@ class TestHomeChipThenSidebarSend(PanelWithProviders):
         self.patch(shell, "show_chat", lambda: self.p)
         self.patch(shell, "chat_panel", lambda: self.p)
         self.patch(self.p, "ask", lambda text: self.asked.append(text))
+        from acadagent import newproject_ui
+        self.patch(newproject_ui.NewProjectSheet, "RUN_CHECK", False)
         self.home = shell.HomeView()
         self.addCleanup(self.home.deleteLater)
 
@@ -270,6 +273,15 @@ class TestHomeChipThenSidebarSend(PanelWithProviders):
         self.p.set_home_shown(True)
         self.p.input.setPlainText(self.TEXT)
         self.p._on_send()
+        # R1710: the New project sheet opens with the message in it; its
+        # primary button starts the project
+        from acadagent import newproject_ui
+        sheet = newproject_ui.current()
+        self.assertIsNotNone(sheet, "the New project sheet opened")
+        self.assertEqual(self.asked, [], "nothing sent before the sheet's button")
+        self.assertEqual(sheet.prompt.toPlainText(), self.TEXT)
+        sheet.set_engine(newproject_ui.READY)
+        sheet.primary()
         deadline = QtCore.QDeadlineTimer(5000)
         while not self.asked and not deadline.hasExpired():
             APP.processEvents(QtCore.QEventLoop.AllEvents, 50)

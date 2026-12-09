@@ -1586,17 +1586,16 @@ class HomeView(QtWidgets.QWidget):
         bl.addWidget(self.btn_go)
         left.addWidget(box)
         left.addSpacing(12)
-        # R1561: the build mode (the sidebar's switch, kept in step) and the
-        # style chips, right under the prompt they apply to.
+        # R1561: the style chips, right under the prompt they apply to.
+        # R1710: what comes out (CAD only or a working product) is asked in
+        # the New project sheet that Start opens, and kept per project; the
+        # sidebar's switch shows the open project's. No switch here.
         self.hero_options = QtWidgets.QWidget()
         self.hero_options.setObjectName("HeroOptions")
         ol = QtWidgets.QHBoxLayout(self.hero_options)
         ol.setContentsMargins(0, 0, 0, 0)
         ol.setSpacing(8)
-        self.home_hw = _hardware_switch()
-        if self.home_hw is not None:
-            self.home_hw.setObjectName("HomeHardwareSwitch")
-            ol.addWidget(self.home_hw, 0, QtCore.Qt.AlignTop)
+        self.home_hw = None
         self.style_slot = self._slot("HomeStyleSlot")
         ol.addWidget(self.style_slot, 1)
         ol.addStretch(0)
@@ -1619,7 +1618,7 @@ class HomeView(QtWidgets.QWidget):
         orl.setObjectName("HeroOr")
         orl.setProperty("textRole", "secondary")
         alt.addWidget(orl)
-        self.btn_new = self._btn("New empty project", "HomeLink",
+        self.btn_new = self._btn("New empty project…", "HomeLink",
                                  "An empty design to build into")
         self.btn_new.clicked.connect(lambda: _new_project())
         # R970: bring in a model from anywhere and say what to change
@@ -1984,14 +1983,32 @@ class HomeView(QtWidgets.QWidget):
         self.prompt.setFocus(QtCore.Qt.OtherFocusReason)
 
     def make_it(self):
+        """R1710: Start opens the New project sheet with the prompt in it;
+        the box empties once the project started, and gets the sheet's
+        text back when the sheet is cancelled."""
         text = self.prompt.text().strip()
         if not text:
             self.prompt.setFocus(QtCore.Qt.OtherFocusReason)
             return None
-        out = start_from_prompt(text)
-        if out is not None:
-            self.prompt.clear()
-        return out
+        ref = weakref.ref(self)
+
+        def started(_doc):
+            me = ref()
+            if me is not None:
+                try:
+                    me.prompt.clear()
+                except RuntimeError:
+                    pass
+
+        def cancelled(back):
+            me = ref()
+            if me is not None and back:
+                try:
+                    me.prompt.setText(back)
+                except RuntimeError:
+                    pass
+        return start_from_prompt(text, on_started=started,
+                                 on_cancelled=cancelled)
 
     def _start_key(self, key):
         for c in self.example_cards:
@@ -3880,9 +3897,17 @@ def _open_settings(page=None):
 
 
 def _new_project():
-    """Home's and the picker's "New project": W1's named-project flow
-    (navbar.new_project_flow: asks a name, saves into the projects folder)
-    when this build has it, else an empty document."""
+    """Home's and the picker's "New project". R1710: the New project sheet
+    (an empty prompt); W1's named-project flow when the sheet cannot open."""
+    if open_new_project("") is not None:
+        return
+    _named_project()
+
+
+def _named_project():
+    """W1's named-project flow (navbar.new_project_flow: asks a name, saves
+    into the projects folder) when this build has it, else an empty
+    document."""
     _leave_home()
     fn = getattr(navbar, "new_project_flow", None)
     if callable(fn):
@@ -3911,17 +3936,59 @@ def _prompt_name(text, folder=None):
     return name
 
 
-def start_from_prompt(text):
-    """R980: Home's "What will you make?": a new project named after the
-    prompt, saved into the projects folder, then the prompt goes to the
-    agent in the chat. Returns the document, or None."""
+def open_new_project(text="", parent=None, on_started=None, on_cancelled=None):
+    """R1710: the New project sheet, prefilled with `text`. Every way of
+    starting a new product comes here; nothing goes to the agent until the
+    sheet's primary button (which calls start_project). Returns the sheet,
+    or None when it could not open (the caller starts as before)."""
+    try:
+        from . import newproject_ui
+        return newproject_ui.open_sheet(parent or _mw_or_none(), text or "",
+                                        on_start=start_project,
+                                        on_started=on_started,
+                                        on_cancelled=on_cancelled)
+    except Exception as exc:                           # noqa: BLE001
+        _log("new project sheet: %r" % (exc,))
+        return None
+
+
+def start_from_prompt(text, on_started=None, on_cancelled=None):
+    """R980: Home's "What will you make?" (and the chat box while Home
+    shows, and the tour's last page). R1710: it opens the New project sheet
+    with the prompt in it and returns the sheet; the sheet's primary button
+    starts the project (start_project). When the sheet cannot open, the
+    project starts at once as before. None for an empty prompt."""
     text = (text or "").strip()
     if not text:
+        return None
+    sheet = open_new_project(text, on_started=on_started,
+                             on_cancelled=on_cancelled)
+    if sheet is not None:
+        return sheet
+    doc = start_project(text)
+    if doc is not None and on_started is not None:
+        try:
+            on_started(doc)
+        except Exception as exc:                       # noqa: BLE001
+            _log("started: %r" % (exc,))
+    return doc
+
+
+def start_project(text, setup=None):
+    """R980: a new project named after the prompt, saved into the projects
+    folder, then the prompt goes to the agent in the chat. R1710: `setup`
+    (the New project sheet's form, agent_kit/p2p_setup) is saved with the
+    project before the prompt is sent; with an empty prompt and a setup the
+    project is made and nothing is sent. Returns the document, or None."""
+    text = (text or "").strip()
+    if not text and setup is None:
         return None
     from . import projects_store
     try:
         folder = projects_store.ensure_projects_dir()
-        doc = projects_store.create_project(_prompt_name(text, folder), folder)
+        name = _prompt_name(text, folder) if text else \
+            projects_store.default_name(folder)
+        doc = projects_store.create_project(name, folder)
     except Exception as exc:                           # noqa: BLE001
         _notify("Could not create the project",
                 "Press Details to see why.", exc)
@@ -3942,6 +4009,14 @@ def start_from_prompt(text):
                 style_ui.on_project_started(p, style_ui.take_home_choice(), doc=doc)
             except Exception as exc:                   # noqa: BLE001
                 _log("project style: %r" % (exc,))
+            try:    # R1710: the New project sheet's choices, with the project
+                from . import newproject_ui
+                newproject_ui.on_project_started(p, setup, doc=doc)
+            except Exception as exc:                   # noqa: BLE001
+                _log("project setup: %r" % (exc,))
+            _sync_hw_switches()
+            if not text:
+                return
             try:
                 ask(text)
             except Exception as exc:                   # noqa: BLE001
@@ -5449,6 +5524,7 @@ def _note_opened(doc):
 def _docs_event():
     if not _S:
         return
+    _sync_hw_switches()             # R1710: the switch shows this project's mode
     body = _S.get("body")
     if body is not None:
         try:
@@ -5710,6 +5786,17 @@ def _sync_hw_switches():
         _paint_hw_switch(sw, mode)
 
 
+def _set_project_mode(mode):
+    """R1710: `mode` becomes the open project's own mode. False when no
+    project is open (the switch then stores the setting)."""
+    try:
+        from . import newproject_ui
+        return newproject_ui.set_project_mode(mode)
+    except Exception as exc:                           # noqa: BLE001
+        _log("project mode: %r" % (exc,))
+        return False
+
+
 def _hardware_switch():
     """R280: the "Only CAD | CAD + electronics" switch. It stores hw_mode,
     which the next chat turn's prompt reads (build.board_default): CAD only
@@ -5718,8 +5805,12 @@ def _hardware_switch():
 
     R1560: a button (objectName "HardwareSwitch", secondary, small) whose
     menu holds the two modes. It always shows the mode's name and icon.
-    It may be built more than once (the sidebar's, Home's): all of them
-    stay in step (_sync_hw_switches)."""
+    It may be built more than once: all of them stay in step
+    (_sync_hw_switches).
+
+    R1710: with a project open it shows and changes THAT project's own
+    mode (newproject_ui.set_project_mode, kept with the project); with no
+    project, the setting a project without a mode of its own follows."""
     try:
         from . import hw_mode
         sw = style.button("", "secondary", "sm", tool=True,
@@ -5733,14 +5824,16 @@ def _hardware_switch():
         sw.setToolTip("Only CAD: plain 3D designs.\n"
                       "CAD + electronics: designs built around the Atech "
                       "board and modules, fitted to them.\n"
-                      "Applies from your next message.")
+                      "For the open project. Applies from your next message.")
         menu = QtWidgets.QMenu(sw)
         menu.setAccessibleName("What the agent builds")
         group = QtGui.QActionGroup(menu)
         group.setExclusive(True)
 
         def chosen(i):
-            if not hw_mode.set(hw_mode.MODES[i]):
+            if _set_project_mode(hw_mode.MODES[i]):
+                pass                    # R1710: the open project's own mode
+            elif not hw_mode.set(hw_mode.MODES[i]):
                 _log("hardware mode: could not save settings")
             _sync_hw_switches()
         for i, m in enumerate(hw_mode.MODES):
@@ -6001,6 +6094,11 @@ def install():
         mw.removeDockWidget(old)
         old.deleteLater()
 
+    try:                                # R1710: each project's own mode
+        from . import newproject_ui
+        newproject_ui.install()
+    except Exception as exc:                           # noqa: BLE001
+        _log("new project sheet: %r" % (exc,))
     dock = _ensure_sidebar(mw)
     body = _KEEP["body"]
     _S.update(dock=dock, body=body, chat=_KEEP["chat"])
@@ -6736,6 +6834,13 @@ def restyle():
         ov.empty.restyle()
         ov.hint.restyle()
         ov.place()
+    try:                                # R1710: an open New project sheet
+        from . import newproject_ui
+        sheet = newproject_ui.current()
+        if sheet is not None:
+            sheet.restyle()
+    except Exception as exc:                           # noqa: BLE001
+        _log("new project sheet restyle: %r" % (exc,))
     try:
         from . import viewport
         viewport.apply_view_theme()
@@ -6755,6 +6860,11 @@ def uninstall():
     unhook_tracebacks()                 # install() hooks before its _S check
     if not _S:
         return
+    try:
+        from . import newproject_ui
+        newproject_ui.uninstall()
+    except Exception as exc:                           # noqa: BLE001
+        _log("new project sheet: %r" % (exc,))
     mw = _mw()
     timer = _S.get("timer")
     if timer is not None:

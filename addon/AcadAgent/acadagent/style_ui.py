@@ -612,6 +612,11 @@ def set_home_choice(choice):
     if isinstance(old, dict) and old is not choice and old.get(STAGED) and (
             not isinstance(choice, dict) or choice.get(STAGED) != old.get(STAGED)):
         _drop_staging(old)      # R1411: a pick replaced before use keeps no scratch folder
+    for w in list(_CHIPS):      # R1710: every chip row (Home's, the New project sheet's)
+        try:
+            w.choiceChanged.emit()
+        except RuntimeError:
+            pass
 
 
 def take_home_choice():
@@ -1041,12 +1046,20 @@ class _Flow(QtWidgets.QLayout):
 class StyleChips(QtWidgets.QWidget):
     """Home's style row: "Style:" and chips. Exactly one is checked; at
     start "My taste" when a taste is set, else "Agent's choice". The pick
-    waits in take_home_choice() for the next project."""
+    waits in take_home_choice() for the next project.
 
-    def __init__(self, parent=None, home=None):
+    R1710: the New project sheet embeds the same row with all_looks=True
+    (every look, no "Style:" label: the sheet's heading says it) and
+    show_choice() puts the held pick on its chips; choiceChanged is
+    emitted whenever the Home choice changes, from any row."""
+
+    choiceChanged = QtCore.Signal()
+
+    def __init__(self, parent=None, home=None, all_looks=False):
         super().__init__(parent)
         self.setObjectName("HomeStyleChips")
         self.home = home
+        self.all_looks = bool(all_looks)
         self.setStyleSheet(_qss())
         # R1411: the chips wrap to the slot's width and are as tall as
         # their rows, never stretched taller by the Home column
@@ -1090,6 +1103,9 @@ class StyleChips(QtWidgets.QWidget):
     def _presets(self):
         S = _S()
         out = []
+        if self.all_looks:
+            recent = {r.get("preset"): r for r in (S.load_taste().get("recent") or [])}
+            return [(pid, recent.get(pid)) for pid in S.PRESET_IDS]
         for r in (S.load_taste().get("recent") or []):
             pid = r.get("preset")
             if pid in S.PRESETS and pid not in [o[0] for o in out]:
@@ -1119,9 +1135,10 @@ class StyleChips(QtWidgets.QWidget):
             if w is not None:
                 w.hide()
                 w.deleteLater()
-        lab = QtWidgets.QLabel(TEXT["style"], self)
-        lab.setProperty("textRole", "secondary")
-        self._flow.addWidget(lab)
+        if not self.all_looks:
+            lab = QtWidgets.QLabel(TEXT["style"], self)
+            lab.setProperty("textRole", "secondary")
+            self._flow.addWidget(lab)
         self._chip("agent", TEXT["agent"], on_click=lambda: set_home_choice(None)) \
             .setToolTip(TEXT["agent_tip"])
         taste = S.taste_default()
@@ -1145,6 +1162,40 @@ class StyleChips(QtWidgets.QWidget):
         start.setChecked(True)
         self._flow.invalidate()
         self.updateGeometry()
+
+    def show_choice(self, choice):
+        """R1710: check the chip that holds `choice` (UNSET: the start chip;
+        None: Agent's choice; a dict: its look's chip, the Surprise chip
+        for a surprise, else the picked chip). Nothing is stored."""
+        try:
+            if choice is UNSET:
+                (self._chips.get("taste") or self._chips["agent"]).setChecked(True)
+                return
+            if choice is None:
+                self._chips["agent"].setChecked(True)
+                return
+            if not isinstance(choice, dict):
+                return
+            if choice.get("set_by") == "surprise":
+                b = self._chips["surprise"]
+                b.setText(TEXT["surprise_pick"] % _short_name(choice))
+                b.setAccessibleName(b.text())
+                b.setChecked(True)
+                return
+            chip = self._chips.get("preset_%s" % choice.get("preset"))
+            if chip is not None:
+                chip.setChecked(True)
+                return
+            b = self._chips["picked"]
+            b.setText(_short_name(choice))
+            b.setIcon(QtGui.QIcon(_dots_pixmap(choice)))
+            b.setIconSize(QtCore.QSize(_dots_pixmap(choice).width(), 12))
+            b.setAccessibleName(b.text())
+            b.show()
+            b.setChecked(True)
+            self._flow.invalidate()
+        except (KeyError, RuntimeError) as exc:
+            _log("show choice: %r" % (exc,))
 
     def _surprise(self):
         d = _S().surprise()
