@@ -410,9 +410,18 @@ class TestR384Picker(Case):
         s = self.shell
         from acadagent import navbar
         page = s.EmptyView()
-        calls = []
+        calls, sheets = [], []
+        # R1710: the card opens the New project sheet ...
         with mock.patch.object(navbar, "new_project_flow",
-                               lambda parent=None: calls.append(1)):
+                               lambda parent=None: calls.append(1)), \
+                mock.patch.object(s, "open_new_project",
+                                  lambda *a, **k: sheets.append(a) or object()):
+            page.cards[1].clicked.emit()
+        self.assertEqual((sheets, calls), ([("",)], []))
+        # ... and the named flow when the sheet cannot open
+        with mock.patch.object(navbar, "new_project_flow",
+                               lambda parent=None: calls.append(1)), \
+                mock.patch.object(s, "open_new_project", lambda *a, **k: None):
             page.cards[1].clicked.emit()
         self.assertEqual(calls, [1])
 
