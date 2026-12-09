@@ -556,11 +556,14 @@ def _hermite(start, end, out0, out1, dist_at, blocked, cell, hard, soft, carve):
                 if best is None or score < best[0]:
                     best = (score, P, length, float(rad.min()), float(d[inner].min())
                             if inner.any() else soft)
-    if _SABOTAGE.get("debug"):
-        print("DBG hermite", why, "L", round(L, 1), "best", None if best is None else best[2:])
     if best is None:
         return None
     _score, P, length, rmin, dmin = best
+    off = np.linalg.norm(np.cross(P - start, c), axis=1)
+    if float(off.max()) < 0.5:
+        # the straight line itself: no waypoint is needed
+        return [], {"how": "smooth", "waypoints": 0, "path_mm": round(length, 1),
+                    "least_room_mm": round(dmin, 1)}
     pick = [P[i] for i in (12, 24, 36)]
     pick = [q for q in pick if np.linalg.norm(q - start) > 4.0 and np.linalg.norm(q - end) > 4.0]
     return ([tuple(round(float(v), 2) for v in q) for q in pick],
@@ -1406,8 +1409,7 @@ def pocket(doc, mid, enters="+Z", wall=None, floor=None, rim=0.0):
     faces = _ap().working_faces(obj.AtechModule, obj.Placement)
     face_w = np.array(faces[0]["world"], float)
     face_open = float(face_w @ e_ax) > 0.9
-    if _SABOTAGE.get("debug"):
-        print("DBG module", lo, hi, "frame", frame.BoundBox)
+    before = frame.Volume
     if not face_open and not _SABOTAGE.get("skip_face"):
         # opening_for casts from 1 mm behind the part it is given: behind the
         # whole module that is inside the frame's back wall (0.9 off), and it
@@ -1421,13 +1423,13 @@ def pocket(doc, mid, enters="+Z", wall=None, floor=None, rim=0.0):
             lo_b[k] = hi_b[k] - 2.0
         else:
             hi_b[k] = lo_b[k] + 2.0
-        before = frame.Volume
         try:
             frame = cad.opening_for(frame, App.BoundBox(*(lo_b + hi_b)), clearance=0.5 * stop,
                                     axis=tuple(float(x) for x in face_w))
         except Exception as exc:                        # noqa: BLE001
             raise HwError("hw.pocket(%s): the frame's wall in front of its working face "
                           "(%s) could not be opened: %s" % (obj.Label, _word(face_w), exc))
+    if not face_open:
         # MEASURE: rays from the face out through the window
         F = fr["S"]
         Fp = F[(F @ face_w) >= (F @ face_w).max() - 0.05]
@@ -1506,16 +1508,16 @@ def pocket(doc, mid, enters="+Z", wall=None, floor=None, rim=0.0):
                       "module's pins (%.2f mm3)" % (obj.Label, sock_in))
     want = _fit("pocket_clear")
     bad = [s for s, v in sides.items() if v < want - 0.05]
-    if rep["corner_clear_mm"] is not None and rep["corner_clear_mm"] < want - 0.05:
-        raise HwError("hw.pocket(%s): at its corners the frame comes %.2f mm from the module, "
-                      "under the %.2f a side that printed: the corners (r%.2f) are rounder "
-                      "than the module's own" % (obj.Label, rep["corner_clear_mm"], want, rc))
     if bad:
         raise HwError("hw.pocket(%s): the frame stands %s mm off the module on %s, under "
                       "the %.2f mm a side that printed (pocket_clear, P): it would bind "
                       "as Gustav's 0.4 mm tray did" % (
                           obj.Label, ", ".join("%.2f" % sides[s] for s in bad),
                           ", ".join(bad), want))
+    if rep["corner_clear_mm"] is not None and rep["corner_clear_mm"] < want - 0.05:
+        raise HwError("hw.pocket(%s): at its corners the frame comes %.2f mm from the module, "
+                      "under the %.2f a side that printed: the corners (r%.2f) are rounder "
+                      "than the module's own" % (obj.Label, rep["corner_clear_mm"], want, rc))
     if least is not None and least < stop - 0.05:
         raise HwError("hw.pocket(%s): the frame comes %.2f mm from the module somewhere "
                       "(a corner or the floor), under the %.2f stop" % (obj.Label, least, stop))
