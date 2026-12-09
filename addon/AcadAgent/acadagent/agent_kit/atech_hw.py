@@ -1939,7 +1939,9 @@ def usbc_opening(doc, wall, lands=True):
     s0 = mouth + lift
     tool = _rprism(ax, (cu - W / 2, cw - H / 2, s0), (cu + W / 2, cw + H / 2, s0 + exit_ + 0.5),
                    r)
-    out = cad.cut(wall, tool)
+    out = _cut_or_say(cad, wall, tool, "hw.usbc_opening", (
+        "the opening %.1f x %.1f in front of the USB-C mouth, facing %s, through the "
+        "wall %.1f to %.1f mm ahead of it" % (W, H, _word(d), first + lift, exit_ + lift)))
     rep = {"open_mm": (round(W, 2), round(H, 2)), "r_mm": r, "mouth_mm": tuple(
         round(x, 2) for x in msize), "faces": _word(d),
         "wall_in_front_mm": round(first + lift, 2),
@@ -2008,6 +2010,39 @@ def usbc_opening(doc, wall, lands=True):
 
 
 # ---------------------------------------------------------- motor saddle
+def _cut_or_say(cad, shape, tool, who, what):
+    """cad.cut(shape, tool), tried again on a cleaned copy when the kernel
+    says it removed nothing, and an HwError that says what to do when it
+    still does (R1763). MEASURED on a car: the USB-C opening "removed
+    nothing" from a shell that six fixtures had just been fused into,
+    three checks in a row, with cad.cut's own message (positions are
+    wrong) - they were not: the fused shell had lost its clean faces."""
+    errs = []
+    tries = (lambda sh: sh,
+             lambda sh: sh.removeSplitter(),
+             lambda sh: _healed(sh))
+    for prep in tries:
+        try:
+            return cad.cut(prep(shape), tool)
+        except Exception as exc:                        # noqa: BLE001
+            errs.append(str(exc).split(" - ")[0][:120])
+    raise HwError("%s: %s could not be cut from the part given (%s). The part's "
+                  "shape is the trouble, not the place: make this call on the part "
+                  "BEFORE other fixtures are fused into it, or fuse them with one "
+                  "cad.fuse_one(part, a, b, ...) and pass its result here."
+                  % (who, what, errs[-1] if errs else "no reason given"))
+
+
+def _healed(shape):
+    """A copy of `shape` with its tolerances put right (ShapeFix)."""
+    sh = shape.copy()
+    try:
+        sh.fix(0.01, 0.005, 0.05)
+    except Exception:                                   # noqa: BLE001
+        pass
+    return sh
+
+
 def motor_saddle(doc, mid, depth=3.0, cheek=None):
     """What carries a seated dc_motor's gearbox where it hangs past the
     board's edge (20 mm): a saddle `stop` under it, with cheeks up its
