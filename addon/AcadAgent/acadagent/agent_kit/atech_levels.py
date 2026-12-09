@@ -207,6 +207,129 @@ LEVELS = (
      "to tooling."),
 )
 
+#: R1730: the nine levels above, kept for comparison runs
+#: ($ATECH_LADDER=nine).
+LEVELS_NINE = LEVELS
+
+# R1730: THREE STAGES. The nine levels were a fix for October 2026: in one
+# long turn the agent built 2 of 8 products, so the design was cut into
+# short turns that each end on a passing build. MEASURED since (the saved
+# runs of November and December): a product took 4.5 hours to reach level
+# 5 of 9, level 1 alone 29-36 minutes, and the whole ladder is one resumed
+# session whose context grew from 285 k to 669 k tokens by level 5. The
+# gates of the nine levels were never machine-checked: ./check is the gate.
+# Three stages keep what the levels gave (a failure costs one stage, never
+# the product) at a third of the turns. What the plan fixes (modules,
+# ports, parts, joints, the order of assembly: p2p_plan) is no longer
+# worked out here; the hardware goes in through the hw.* calls in stage 1.
+#
+# The wording a style edits (atech_style.level_edits: EDIT_L1,
+# EDIT_L1_COLOUR, EDIT_L3_RADIUS_OLD, EDIT_L3_GATE) is kept word for word
+# so a chosen style still changes it (STAGE_STYLE says which old level's
+# edits and lines a stage takes).
+STAGES = (
+    ("Form: the product's shape with its hardware in place",
+     "concept and volume model",
+     "- DESIGN NOTE to the user first, at most {brief_lines} lines: what it is and\n"
+     "  who it is for; its character in three words; two or three real\n"
+     "  products it must stand next to on a shop shelf; its silhouette, proportions\n"
+     "  and stance in words and mm; the colour and material of each part of the\n"
+     "  plan; and the numbered DETAIL LIST - about {details} items, at least\n"
+     "  {exterior} on the outside, the hero feature first - for the last stage.\n"
+     "- intent.json with the user's numbers.\n"
+     "- model.py: the VOLUME MODEL - the product's own masses at their final\n"
+     "  proportions, one body per printed part of the plan, labelled as the plan\n"
+     "  writes them, drawn from the product and the chosen direction, never from\n"
+     "  the board's box. No hollowing, no openings, no details yet.\n"
+     "- Squint test: look at the front, side and top of the review sheet - each\n"
+     "  must read as the product from its outline alone, never as a box or a slab.",
+     "the build passes and its silhouette reads as the product from the front, "
+     "the side and the top, at the size in the note"),
+    ("Build: surfaces, shell, joints and everything that holds",
+     "engineering for manufacture",
+     "- Surfaces: crowned tops, drafted or tapered sides, one clear character line,\n"
+     "  the secondary forms of the product.\n"
+     "- RADIUS HIERARCHY: large radii on the main masses, one smaller consistent family\n"
+     "  on the secondary forms, no sharp visible edge. Fillet the main forms now,\n"
+     "  before any opening is cut (cad.profile_body fillet=, cad.soften).\n"
+     "- Shell: hollow every housing to one uniform wall (cad.hollow with its own\n"
+     "  core) and split it into the plan's parts along designed break lines - a\n"
+     "  character line or a colour change - with a lip (cad.split).\n"
+     "- JOINTS: every joint of the plan is real geometry of its kind: screws with\n"
+     "  bosses, ribs and matching holes (cad.screw_through, cad.screw_boss with\n"
+     "  cad.screw), snaps (cad.snap_fit_pair), a slot or lip that goes INTO the\n"
+     "  other part, a hinge with its pin, a wheel or gear on a motor's shaft with\n"
+     "  cad.d_bore from cad.motor_shaft. Two parts that only touch are not joined.\n"
+     "- ASSEMBLY: every part goes into its place in the plan's order by a straight\n"
+     "  move, with what is already there in the way of nothing.",
+     "no sharp or faceted visible edge, every main surface has crown or "
+     "draft, and the highlights run on without a break. Every housing is "
+     "hollow with uniform walls, every part of the plan is there and joined "
+     "as the plan says, and ./check reports no overlap and no thin wall"),
+    ("Finish: details, colour and material, and the release check",
+     "detail design and design freeze",
+     "- DETAIL LIST, the hero feature first: the features that make the product\n"
+     "  recognisable, in real 3D, each in its own `with cad.detail(\"name\"):` block,\n"
+     "  one feature per Edit, ./check after every Edit that adds a boolean or a\n"
+     "  fillet. A part of another material is its own part: lenses, glass, tyres,\n"
+     "  key caps.\n"
+     "- Colour and material: two or three main materials plus accents; where the\n"
+     "  material changes, the part changes. Grilles and vents with real open area,\n"
+     "  a constant parting-line reveal, lettering, texture where hands or the\n"
+     "  ground touch, an edge break on every cut edge.\n"
+     "- REVIEW: Read the review sheet and the close-ups, write down at least\n"
+     "  {flaws} concrete flaws (\"the grille sits 3 mm off the speaker's centre\")\n"
+     "  and fix every one, and every detail ./check reports skipped.\n"
+     "- RELEASE: uniform walls, every fastener with its boss and hole, 0.2-0.3 mm\n"
+     "  between fitted parts, feet, nothing floating. Then the FINAL REPLY for the\n"
+     "  user (the full one).",
+     "at least {exterior} exterior detail-list items are in, none skipped, the "
+     "product reads as itself in a close-up, and a passing ./check leaves "
+     "nothing a design lead would send back"),
+)
+
+#: R1730: the hardware lines of a stage (a working product; a shape-only
+#: design has none): (checklist lines, gate words).
+HW_STAGE = {
+    1: ("\n- HARDWARE from THE PLAN, through the hw.* calls only (no port number, no\n"
+        "  cable waypoint typed by hand): hw.board where the product's shape wants\n"
+        "  the board, hw.seat_all for the modules plugged into it, hw.mount for\n"
+        "  each cabled module AT ITS PLACE on the product (eyes where it looks, a\n"
+        "  motor at what it drives, a light where it shines) - ask hw.reach first:\n"
+        "  its ribbon is a real cable of a fixed length. Grow or reshape the\n"
+        "  volume until all of it lies inside with wall to spare; never shrink the\n"
+        "  silhouette onto the board's box.",
+        "; every module of the plan is in place, inside the volume, each cable "
+        "within its reach"),
+    2: ("\n- HOLD AND OPEN, with the hw.* fixtures: the board's cradle in the part\n"
+        "  that carries it; a pocket or seat for every cabled module; an opening\n"
+        "  over every module's working face (cad.opening_for; a key cap over a\n"
+        "  button, a lens over a light, a hole field over a speaker or microphone,\n"
+        "  an open aperture in front of the distance sensor, a bezel round a\n"
+        "  screen); the USB-C opening to the outside. Cut hw.keepout out of the\n"
+        "  parts that are in place before the modules go in.",
+        "; the board and every module are held, every working face is exposed, "
+        "and the Atech check passes"),
+}
+#: R1730: stage 2's firmware line (with the hardware and firmware on).
+FIRMWARE_STAGE = {
+    2: ("\n- project.yaml (FIRMWARE): the modules block ./check prints and the code\n"
+        "  that makes the product do what the plan's behaviours say.", ""),
+}
+#: R1730: which of the nine levels' style wording a stage takes
+#: (atech_style.level_edits / level_lines are keyed by the old numbers).
+STAGE_STYLE = {1: (1,), 2: (3,), 3: (7, 9)}
+#: The name of each stage in the stage file p2p_plan.stage reads.
+STAGE_NAMES = ("form", "build", "finish")
+LADDER_ENV = "ATECH_LADDER"
+
+
+def nine():
+    """True when the old nine-level ladder runs ($ATECH_LADDER=nine)."""
+    return (os.environ.get(LADDER_ENV) or "").strip().lower() == "nine"
+
+
+LEVELS = LEVELS_NINE if nine() else STAGES
 COUNT = len(LEVELS)
 
 #: R431: the first checklist line of every SEEDED level. Restyling a
@@ -373,6 +496,9 @@ FIRMWARE_PLAN = {
 #: now"): an advisory note in the checklist, never a GATE - no level gates
 #: on archetype minimums.
 ARCHETYPE_LEVELS = (1, 6)
+#: R1730: stage 1's note to the user is short (the brief of the nine levels
+#: took 25 lines; the plan now holds what most of them said).
+STAGE_NOTE_LINES = 12
 
 #: R600: how a level's checklist names the archetype (build.archetype_note).
 ARCHETYPE_NOTE = "\n- Design note (advisory, never a gate): %s"
@@ -484,6 +610,10 @@ def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
     seeded LEVEL 2-9, seed_line); None, an unreadable style or no
     atech_style module leave the text as it is."""
     title, phase, checklist, gate = LEVELS[n - 1]
+    staged = LEVELS is STAGES
+    if staged:
+        seed = archetype = None      # R1730: no copied example, no kind note
+        brief_lines = min(brief_lines, STAGE_NOTE_LINES)
     v = _values(details, exterior, flaws, brief_lines, seed)
     if seed:
         checklist, gate = SEEDED.get(n, (checklist, gate))
@@ -492,19 +622,27 @@ def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
         checklist = checklist.replace(
             REJECTED_ANCHOR, rejected_line() + "\n" + REJECTED_ANCHOR, 1)
     checklist = checklist.format(**v)
-    if module_plan and n in MODULE_PLAN:
-        checklist += MODULE_PLAN[n][0]
-        gate += MODULE_PLAN[n][1]
-        if firmware and n in FIRMWARE_PLAN:
-            checklist += FIRMWARE_PLAN[n][0]
-            gate += FIRMWARE_PLAN[n][1]
+    gate = gate.format(**v)
+    hw_plan = HW_STAGE if staged else MODULE_PLAN
+    fw_plan = FIRMWARE_STAGE if staged else FIRMWARE_PLAN
+    if module_plan and n in hw_plan:
+        checklist += hw_plan[n][0]
+        gate += hw_plan[n][1]
+        if firmware and n in fw_plan:
+            checklist += fw_plan[n][0]
+            gate += fw_plan[n][1]
     if archetype and n in ARCHETYPE_LEVELS:
         checklist += ARCHETYPE_NOTE % archetype
-    edits, extra = _style_wording(style, n, seed)
+    edits, extra = (), []
+    for old_n in (STAGE_STYLE.get(n, ()) if staged else (n,)):
+        e, x = _style_wording(style, old_n, seed)
+        edits += tuple(e)
+        extra += x
     for line in extra:
         checklist += "\n" + line
-    text = "LEVEL %d of %d - %s (%s)\n%s\nGATE: %s" % (
-        n, COUNT, title.upper(), phase, checklist, gate.format(**v))
+    text = "%s %d of %d - %s (%s)\n%s\nGATE: %s." % (
+        "STAGE" if staged else "LEVEL", n, COUNT, title.upper(), phase,
+        checklist, gate.rstrip("."))
     for old, new in edits:
         text = text.replace(old, new)
     if seed:
@@ -575,8 +713,48 @@ def write(workspace, level, seed=None, archetype=None):
         if archetype:
             state["archetype"] = str(archetype)
         json.dump(state, fh)
-        os.fchmod(fh.fileno(), 0o444)
+        if hasattr(os, "fchmod"):       # not on Windows; the file is the app's
+            os.fchmod(fh.fileno(), 0o444)
     os.replace(tmp, p)
+    _write_stage(workspace, level)
+
+
+#: R1730: the file p2p_plan.stage() and ./check read (p2p_plan.STAGE_FILE; a
+#: test keeps the two names equal).
+STAGE_FILE = ".atech_stage.json"
+
+
+def stage_name(level):
+    """"form" / "build" / "finish" for a stage of the three-stage ladder;
+    None for the nine-level ladder (its checks hold the plan in full)."""
+    if LEVELS is not STAGES or not 1 <= int(level) <= len(STAGE_NAMES):
+        return None
+    return STAGE_NAMES[int(level) - 1]
+
+
+def _write_stage(workspace, level):
+    """Say which stage runs, for ./check (R1721: in the form stage the
+    plan's printed parts are still to come). Never through a link."""
+    p = os.path.join(workspace, STAGE_FILE)
+    try:
+        if os.path.islink(p):
+            os.unlink(p)
+        name = stage_name(level) if level is not None else None
+        if name is None:
+            if os.path.lexists(p):
+                os.chmod(p, 0o644)
+                os.unlink(p)
+            return
+        if os.path.exists(p):
+            os.chmod(p, 0o644)
+        tmp = p + ".tmp"
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"stage": name, "level": int(level)}, fh)
+        os.replace(tmp, p)
+    except OSError:
+        pass
 
 
 def clear(workspace):
@@ -587,6 +765,7 @@ def clear(workspace):
             os.unlink(p)
     except OSError:
         pass
+    _write_stage(workspace, None)
 
 
 def advance(workspace, **kw):

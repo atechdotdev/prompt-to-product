@@ -7121,15 +7121,20 @@ class AgentPanel(QtWidgets.QWidget):
     def _level_title(message):
         """"LEVEL 3 of 9 - SHAPE THE SURFACES (...)" -> "Level 3/9: Shape the
         surfaces" for the turn's card."""
-        m = re.match(r"LEVEL (\d+) of (\d+) - ([^(\n]+)", message or "")
+        m = re.match(r"(LEVEL|STAGE) (\d+) of (\d+) - ([^(\n]+)", message or "")
         if not m:
             return "Designing"
-        name = m.group(3).strip().capitalize()
+        name = m.group(4).strip().capitalize()
         try:
-            name = build._levels().LEVELS[int(m.group(1)) - 1][0]
+            name = build._levels().LEVELS[int(m.group(2)) - 1][0]
         except Exception:                              # noqa: BLE001
             pass                                       # the message's own words
-        return "Level %s/%s: %s" % (m.group(1), m.group(2), name)
+        # R1730: the three stages are "steps" to a person, named by their
+        # first word (Form, Build, Finish); the nine levels keep their title
+        if m.group(1) == "STAGE":
+            return "Step %s of %s: %s" % (m.group(2), m.group(3),
+                                          name.split(":", 1)[0])
+        return "Level %s/%s: %s" % (m.group(2), m.group(3), name)
 
     def _on_claude_failed(self, msg):
         """Name the cause in words (R21): signed out, offline, or something

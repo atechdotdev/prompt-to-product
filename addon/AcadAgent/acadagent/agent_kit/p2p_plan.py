@@ -159,12 +159,10 @@ def module_spec(module, cat=None):
 
 
 def known_modules():
-    """CAD module names a plan may use (p2p_brief's list, the power
-    modules included)."""
-    try:
-        names = set(_kit("p2p_brief").known_modules())
-    except Exception:                                   # noqa: BLE001
-        names = set()
+    """CAD module names a plan may use: the modules the firmware map
+    knows (atech_firmware.SDK_ID), the power modules included. Not every
+    mesh in the library: a wheel or the board itself is not a module."""
+    names = set()
     try:
         names |= set(_kit("atech_firmware").SDK_ID)
     except Exception:                                   # noqa: BLE001
