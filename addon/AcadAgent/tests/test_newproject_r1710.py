@@ -20,6 +20,8 @@
     Mode      the project's own mode: hw_mode follows the active project's
               setup.json; the sidebar switch changes it; an old project
               follows the setting.
+    Home      at 640 px (1024 x 640 with the sidebar) the page is no wider
+              than the view, so Start is not cut off.
 
 Each block has a sabotage test. HOME, the settings and the taste file are
 temp folders; no engine check runs (RUN_CHECK False).
@@ -548,6 +550,39 @@ class TestRoutes(Case):
             self.shell.start_from_prompt("a lamp that glows")
             self.open_sheet().primary()
         self.assertEqual(self.panel.asked, ["a lamp that glows"])
+
+
+# ------------------------------------------------- Home in a small window
+class TestHomeFits(Case):
+    """1024 x 640 with the 380 px sidebar leaves Home about 640 px: the page
+    must not be wider (it was 763: Start was cut off)."""
+
+    def home_min(self, width=640, sabotage=False):
+        from acadagent import shell
+        style.load_fonts()
+        h = shell.HomeView()
+        self.addCleanup(h.deleteLater)
+        h.restyle()
+        if sabotage:
+            h.credit.setWordWrap(False)
+        h.resize(width, 600)
+        h.show()
+        pump(60)
+        return h, h.inner.minimumSizeHint().width()
+
+    def test_the_page_fits_640(self):
+        h, w = self.home_min()
+        self.assertLessEqual(w, 640)
+        self.assertEqual(h.byo_layout.direction(), QtWidgets.QBoxLayout.TopToBottom)
+        self.assertTrue(all(c.minimumWidth() < h.HOW_W for c in h.how_cards))
+        h.resize(1100, 600)
+        pump(60)
+        self.assertEqual(h.byo_layout.direction(), QtWidgets.QBoxLayout.LeftToRight)
+        self.assertTrue(all(c.minimumWidth() == h.HOW_W for c in h.how_cards))
+
+    def test_sabotage_the_credit_line_unwrapped(self):
+        _h, w = self.home_min(sabotage=True)
+        self.assertGreater(w, 640)
 
 
 # ------------------------------------------------------- the project's mode

@@ -1431,6 +1431,11 @@ class HomeView(QtWidgets.QWidget):
     MARGIN = 32
     CARD_W = 210
     PROJECT_ROWS = 2
+    #: R1710: the how-it-works cards' minimum width, and how far they may
+    #: narrow in a small window
+    HOW_W, HOW_MIN = 200, 128
+    #: R1710: below this page width the import button goes under its words
+    BYO_ROW_MIN = 560
 
     def keyPressEvent(self, ev):                       # noqa: N802
         """R801: Esc on Home (opened over a project) goes back to it."""
@@ -1747,6 +1752,7 @@ class HomeView(QtWidgets.QWidget):
         bl = QtWidgets.QHBoxLayout(band)
         bl.setContentsMargins(32, 28, 32, 28)
         bl.setSpacing(24)
+        self.byo_layout = bl
         bcol, _h, _s = self._h2(
             "Bring your own model",
             "Found something you like? Bring in an STL, 3MF, STEP, OBJ or GLB "
@@ -1767,6 +1773,7 @@ class HomeView(QtWidgets.QWidget):
                                      acc="Import a model to change")
         self.btn_import2.clicked.connect(lambda: import_model(self))
         bl.addWidget(self.btn_import2, 0, QtCore.Qt.AlignVCenter)
+        self.byo_band = band
         v.addWidget(band)
         v.addSpacing(36)
 
@@ -1777,6 +1784,7 @@ class HomeView(QtWidgets.QWidget):
         c = QtWidgets.QLabel()
         c.setObjectName("EmptyCredit")
         c.setOpenExternalLinks(False)
+        c.setWordWrap(True)         # R1710: one long line set the page's width
         c.linkActivated.connect(_open_link)
         v.addWidget(c)
         self.credit = c
@@ -1889,7 +1897,7 @@ class HomeView(QtWidgets.QWidget):
             card = ClickCard(("cpu", "cube", "terminal")[i % 3],
                              "%d  %s" % (i + 1, title), line)
             card.setObjectName("HowCard")
-            card.setMinimumSize(200, 128)          # stretches across the row
+            card.setMinimumSize(self.HOW_W, 128)   # stretches across the row
             card.setMaximumSize(16777215, 128)
             card.setAccessibleName("How it works: %s" % title)
             card.step_key = key
@@ -2182,6 +2190,33 @@ class HomeView(QtWidgets.QWidget):
         cols = self.columns_for(w)
         # centre the page: the grids' width, the rest as side margins
         side = max(self.MARGIN, (w - self._content_width(cols)) // 2 - 8)
+        # R1710: never wider than the view (1024 x 640 with the sidebar left
+        # Home 640 px: the three how-it-works cards, 200 px each, pushed the
+        # page past it and cut off Start). The cards narrow first, then the
+        # side margins give way.
+        cards = getattr(self, "how_cards", ())
+        if cards:
+            room = w - 2 * side - 2 * self.GAP
+            card_min = max(self.HOW_MIN, min(self.HOW_W, room // 3))
+            narrow = card_min < self.HOW_W
+            for c in cards:
+                c.setMinimumWidth(card_min)
+                if c.ico.isVisibleTo(c) == narrow:      # the words need the room
+                    c.ico.setVisible(not narrow)
+                    c._gap.changeSize(0, 0 if narrow else 10)
+                    c.layout().invalidate()
+            need = 3 * card_min + 2 * self.GAP
+            if w - 2 * side < need:
+                side = max(self.GAP, (w - need) // 2)
+        byo = getattr(self, "byo_layout", None)
+        if byo is not None:             # R1710: the import button under the words
+            narrow = w - 2 * side < self.BYO_ROW_MIN
+            want = QtWidgets.QBoxLayout.TopToBottom if narrow else \
+                QtWidgets.QBoxLayout.LeftToRight
+            if byo.direction() != want:
+                byo.setDirection(want)
+                byo.setAlignment(self.btn_import2, QtCore.Qt.AlignLeft if narrow
+                                 else QtCore.Qt.AlignVCenter)
         self.page.setContentsMargins(side, 18, side, 28)
         self._layout_cards(cols)
         super().resizeEvent(ev)

@@ -708,11 +708,12 @@ class NewProjectSheet(QtWidgets.QDialog):
         self.problem_line = _label("", "warn", "NpProblems", parent=self.modules_box)
         self.problem_line.hide()
         ml.addWidget(self.problem_line)
+        ml.addSpacing(8)
         v.addWidget(self.modules_box)
         self.mod_group.buttonToggled.connect(self._modules_changed)
 
         form = QtWidgets.QGridLayout()
-        form.setContentsMargins(0, 8, 0, 0)
+        form.setContentsMargins(0, 0, 0, 0)
         form.setHorizontalSpacing(12)
         form.setVerticalSpacing(8)
         plab = self._field(TEXT["printer"], self.inner)

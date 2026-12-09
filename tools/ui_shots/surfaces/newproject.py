@@ -2,7 +2,8 @@
 
     newproject_empty       opened from "New empty project": nothing typed
     newproject_product     a prompt, a working product, a look and colours
-    newproject_cad         "Just the shape": no modules, the printer only
+    newproject_cad         "Just the shape": no modules, the printer only,
+                           scrolled to the end ("Before it builds")
     newproject_engine      the AI engine is not installed: the primary
                            button leads to the setup assistant
     newproject_size        "My own size", scrolled to it
@@ -73,7 +74,7 @@ def product(ctx):
 def cad(ctx):
     d = _sheet(ctx, "A phone stand with a cable slot, angled for video calls",
                mode="cad", printer="a1mini")
-    return _show_at(ctx, d, d.sections["parts"])
+    return _show_at(ctx, d, d.sections["before"])
 
 
 def engine(ctx):
