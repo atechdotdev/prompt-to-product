@@ -94,10 +94,13 @@ Measured so far, one run each:
 | Product | Time | Cost at API prices |
 |---|---|---|
 | A hinged box for earbuds, shape only | 24.6 min (Form 51 s, Build 9.0 min, Finish 13.3 min) | 6.61 USD |
+| "I want a car", a working product with two motors, a speaker, a distance sensor, a light and a button | 79.7 min (Form 7.1 min, Build 45.6 min, Finish 27.0 min) | 17.89 USD |
 
-The first thing to look at appeared after 67 seconds in that run. A
-working product takes longer in Form, because the hardware is placed
-there: in the one run measured so far, a car's Form took 4 minutes.
+The first picture of the shape appeared after 23 seconds for the box and
+after a minute for the car. A working product takes much longer in Build:
+that is where every module gets what holds it and every cable is led
+inside the shell. Most of the time is the check, which runs after each
+change; making it faster is the next piece of work.
 
 ## 4. What "checked" means
 

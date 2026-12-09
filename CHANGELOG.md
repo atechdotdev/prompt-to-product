@@ -46,7 +46,8 @@ was measured at each step. For the person using the app:
   one, routes the ribbon and measures it against the real 80 mm cable, and
   draws what holds the board and each module with the clearances that
   printed (Gustav's fit prints: 0.9 mm a side for a module pocket, 0.6 for
-  the board). Modules plug into the board unless their job is elsewhere:
+  the board). A ribbon whose place did not change is not routed again at
+  the next check. Modules plug into the board unless their job is elsewhere:
   at most four on cables, never a two-port module; motors that drive
   wheels get ports that face each other; a two-port module only gets a
   pair of ports it seats on.
@@ -78,8 +79,11 @@ was measured at each step. For the person using the app:
 - **The assembly video waits for the finished design.** It used to start
   after every clean build, also between the steps of a design.
 
-Measured: a hinged box for earbuds, shape only, from the request to a
-finished 8-part design that passes the check in 24.6 minutes (one run).
+Measured, one run each: a hinged box for earbuds, shape only, from the
+request to a finished 8-part design that passes the check in 24.6 minutes;
+"I want a car", a working product with two motors, a speaker, a sensor, a
+light and a button, 25 parts, in 79.7 minutes. The car is over the hour
+that was the aim: most of it is waiting for the check.
 The whole flow is walked in the real app, with a stand-in for the AI
 engine, by `tools/ui_shots/surfaces/walk.py`.
 

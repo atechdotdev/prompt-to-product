@@ -9,6 +9,65 @@ The plan is a route, not a contract: every phase ends with a measurement, and
 what the measurement shows may change the next phase. Changes are written into
 "Log and changes" at the bottom, with the date and the reason.
 
+## 0. Hand-over (2026-12-09, after R1764)
+
+What was asked for is in the brief. This is where it stands, goal by goal,
+with what each statement rests on. "Run" means: done here, on this Linux
+computer. Nothing was pushed, and no GitHub Action ran.
+
+| # | Goal | Status | What it rests on |
+|---|---|---|---|
+| G1 | A finished product in at most 60 min, aiming at 20-30 | **Met for a shape-only product, not met for a working one** | A hinged earbud box, shape only: 24.6 min (run cad4). "I want a car", working product: **79.7 min** (run car6: plan 32 s, Form 7.1 min, Build 45.6 min, Finish 27.0 min; 17.89 USD at API prices). One run each |
+| G2 | A first thing to look at within 5 min | Met | First preview after 60 s in car6 and 23 s in cad4; the first passing build after 7.1 min (car) and 58 s (box) |
+| G3 | Fast check at most 30 s, full check at most 90 s on the saved car | **Not met** | The saved car: 427 s to 171 s. A fast tier was not built. In car6 a check took 64 s on average and the 46 checks were 62 % of the run; model.py itself is three quarters of a check. R1764 (ribbons not routed again when nothing changed) came after car6 and was not measured in a run |
+| G4 | Runs do not die of time; a limit or a lost connection pauses and can be resumed | Met in tests, not seen live | Failure classes with Resume (unit tests with made-up CLI answers); no run here hit a real usage limit. No check was killed or left unfinished in car6 or cad4 |
+| G5 | What passes can be built | Partly | Gates with sabotage tests: the plan, cable reach against the 80 mm cable, parts go in in the plan's order, the D-bore, electrical errors. The finished car passes all of them. **No hand audit of a finished product was done, and nothing was printed** |
+| G6 | The same request gives different designs | Partly | Cause one removed (no copied example), cause two removed (drawn starting points; two live plan turns gave different directions). The measure exists (`tests/eval/silhouette.py`); the new car against the old copied car: "different" (outline 0.29). **The same prompt was not built three times** |
+| G7 | Every choice before the agent starts; the run can be seen, paused, steered, resumed; the finish leads to Make it | Met in the scripted walk | `tools/ui_shots/surfaces/walk.py`: the real app offscreen with a stand-in engine, two walks, clean at two sizes in both themes. **Not driven by hand in a window, and `ui_numbers` was not rerun** |
+| G8 | Both paths work: CAD only, and the whole product | Met | cad4 and car6, each finished and passing |
+| G9 | Nothing new blocks Windows | Met as far as a lint can say | `test_posix_lint_r1750`: 58 POSIX-only places in 24 files, none added. Nothing was run on Windows or macOS |
+| G10 | No test that passed before fails | See the last log entry | The whole suite against the baseline of the untouched branch (3 701 tests, 60 failing there) |
+
+### What is not done
+
+- **Speed of a working product.** 80 minutes for the car. The check is the
+  lever (62 % of the run), and inside the check the model's own run, where
+  the hardware calls take most of the time. Next: keep the other fixtures
+  between checks as R1764 keeps the ribbons (pocket, cradle, USB-C opening,
+  saddle: about 17 s of each check in car6), and a fast tier of the check.
+- **Leading ribbons inside a tight shell** is where the builder loses most
+  attempts ("no clean route"). The router plans a centre line for a 14 mm
+  ribbon; a nose with three modules in it has little room.
+- **Only one working product was built** (the car). The lamp and the desk
+  robot of step 3.5 were not run, and the car was not run three times, to
+  stay inside the usage Julius set. The three products the hardware agent
+  wrote by hand (a car, a lamp, a desk gadget) pass the check.
+- **Codex and Cursor** were not run with the new flow. The plan turn and the
+  steps go through the same engine layer, so they should work as before;
+  that is reasoned, not run.
+- **Step 2.7 (a shelf of ready-made mechanical parts), 5.1 (a platform
+  module), 5.2 (`./check` started by Python)**: not done. Why, for 5.2, is in
+  `WINDOWS_PORT.md`.
+- **The view bar's main button** is still "Add screenshot to context": its
+  name was a lead decision of an earlier round. Make it is in the strip
+  above the chat when a design is done.
+- **The New project sheet** still scrolls on a 720-pixel-high window.
+- Left out by Julius's decisions: pushing and GitHub Actions, Windows and
+  macOS runs, signing, the website's download button, text-to-image,
+  repairing the examples that fail the check.
+
+### Where to look
+
+- For a person using the app: [`FROM_IDEA_TO_PRODUCT.md`](FROM_IDEA_TO_PRODUCT.md).
+- The finished car: `.claude/analysis/make-it-complete/e2e/car6_1/car/`
+  (`render.png`, `model.py`, `plan.json`); the box: `e2e/cad4_1/earbud_box/`.
+  That folder is outside git (in the main checkout's `.claude/`).
+- To run the app's flow without tokens: `python3 tools/dev_tree.py`, then
+  `python3 tools/ui_shots/grab_ui.py OUT --only surfaces:walk --app
+  "$PWD/dist/dev" --addon built`.
+- To run a product end to end as the app does: `tests/eval/run_eval.py
+  --style-file items.json` (the plan turn first, then the three steps).
+
 ## 1. Where things stand (measured 2026-12-09)
 
 The six analysis reports are in
@@ -224,7 +283,13 @@ Atech's as electronics.
 | 2026-12-09 | The New project sheet (one Opus agent) | 0.44 M |
 | 2026-12-09 | The hardware calls (one Opus agent, 2 h 11 min) | 0.80 M |
 | 2026-12-09 | Test runs through the `claude` CLI: one plan turn, four runs of the hinged box (two stopped early) | about 12 USD at API prices; cad4 alone 65.7 k output and 7.0 M input tokens, nearly all read from cache |
-| 2026-12-09 | Test runs through the `claude` CLI: four plan turns (0.08 to 0.14 USD each) and the car runs one to four | not summed: the runs that were stopped left no cost record |
+| 2026-12-09 | Test runs through the `claude` CLI: four plan turns (0.08 to 0.14 USD each) and the car runs one to six | car6 alone: 17.89 USD at API prices, 147 k output and 17.4 M input tokens (nearly all read from cache). The five runs that were stopped left no cost record; by their length (11 to 32 min each) about as much again together |
+
+Subagents in all: 2.86 M tokens (three rounds, one agent at a time after the
+first six). How much of the weekly limit that and the runs came to cannot
+be read from here; the runs were stopped as soon as each had shown its
+fault, and the lamp, the desk robot and the car's repeats were left out to
+stay on the safe side of the half Julius set.
 
 ## 8. Log and changes
 
@@ -393,6 +458,20 @@ Atech's as electronics.
   offered beside the look check; the pause switch shown while something
   waited), fixed with it. This is G7's "scripted walk"; `ui_numbers` was
   not rerun.
+- 2026-12-09, **the car, runs four to six.** Runs four and five were
+  stopped when they showed a fault that was then fixed; run six finished.
+
+  | run | result | what it showed, and the fix |
+  |---|---|---|
+  | car4 | Form passed at 7 min, then 13 more minutes leading ribbons inside an inner volume the builder had to guess | Form's text: `hw.mount` without `keep_in=`; the ribbons are led inside the shell in Build (R1759) |
+  | car5 | Form 5.8 min; Build down to 3 problems at 21 min | The check knew a screw only by a label that starts with "Screw": the plan's "M3 screw set" stayed four overlaps (R1761). The assembly check let the start button, which sits in the body's own roof, block the body (R1762). The router's message listed ten ways one by one (R1760) |
+  | **car6** | **Finished: 79.7 min, 17.89 USD, 25 parts, passes every gate.** Plan 32 s; Form 7.1 min (9 checks); Build 45.6 min (29 checks); Finish 27.0 min (8 checks). First preview after 60 s. 46 checks took 2 952 s: 62 % of the run | In Build, 70 % of the time was waiting on checks; a check was 94 s, model.py 71 s of it, three `hw.mount` calls 25 s of that: R1764 keeps a ribbon whose inputs did not change (after this run; not measured in one). The USB-C opening's cut "removed nothing" three times after six fixtures were fused in (R1763) |
+
+  The car of run six (`e2e/car6_1/car/render.png`): a red faceted wedge,
+  two driven wheels with O-ring tyres on the motors' D-shafts, a ball
+  caster, the speaker plugged in under a grille, eyes and a headlight in
+  the nose on 72 mm of ribbon or less, a "GO" key over the button, the
+  USB-C opening in the tail.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
