@@ -222,7 +222,7 @@ Atech's as electronics.
 |---|---|---|
 | 2026-12-09 | Six analysis agents | 1.62 M |
 | 2026-12-09 | The New project sheet (one Opus agent) | 0.44 M |
-| 2026-12-09 | The hardware calls (one Opus agent) | running |
+| 2026-12-09 | The hardware calls (one Opus agent, 2 h 11 min) | 0.80 M |
 | 2026-12-09 | Test runs through the `claude` CLI: one plan turn, four runs of the hinged box (two stopped early) | about 12 USD at API prices; cad4 alone 65.7 k output and 7.0 M input tokens, nearly all read from cache |
 
 ## 8. Log and changes
@@ -316,6 +316,51 @@ Atech's as electronics.
   check is half the run even on a small model, and the finish stage ran a
   check per detail; its text now asks for one check per group of three or
   four details.
+- 2026-12-09, **the hardware calls are in** (step 2.2 to 2.4, merged as
+  R1730; `agent_kit/atech_hw.py`, 2 087 lines, with its tests). The agent's
+  three hand-written products pass the real `./check`, with the plan, cable
+  and assembly gates of this branch on top (the car here: 90 s, `model.py`
+  39 s, ribbons 68, 58 and 58 mm of the 72 mm reach). Left out by the
+  agent: a cable channel or clip, and a hold-down rib for the board. What
+  it found in existing code and what was done about it:
+
+  | Finding | Done |
+  |---|---|
+  | The prompt said `cad.split(..., lip=0.2)`: a lip 0.2 mm high, not a fit | Fixed (R1747) |
+  | Screw bosses were drawn at 2.2 d; the fit table says max(2.5 d, 5) | The agent moved the code to the table |
+  | A snap hook's default bent 1.8 %; the table allows PLA 1.5 % | The agent moved the default to the table |
+  | `cad.opening_for` starts its rays 1 mm behind the part: in a 0.9 mm pocket it notches the back wall and leaves the front closed, without an error | Open. `hw.pocket` works round it |
+  | `cad.socket_opening`'s default margin gives 13 x 6.5 for USB-C: no room in height for a 6.5 mm plug body | Open. Planned products use `hw.usbc_opening` (13.5 x 7.5) |
+  | The check's holder hint asks for a pocket 0.1 to 0.3 mm off; printed pockets need 0.9 | Open |
+  | `p2p_plan.with_power` adds the USB-C module without saying so | Open (the plan card shows it) |
+
+- 2026-12-09, what the agent reads now follows the calls (R1737, R1745):
+  with a plan the fit section names the `hw.*` call for each job, the
+  Atech reference has no seat-and-cable lessons, and `examples/` holds
+  one worked script on the calls in place of the 57 hand-wired products.
+- 2026-12-09, **sameness, measured and fixed at its second cause** (R1739).
+  Removing the copied example was not enough: four runs of one request
+  built one 70 x 50 x 30 mm pebble, because the planner offers the same
+  three ideas in the same order and the first was built. Each plan turn
+  now gets three starting points drawn from 24 by a kept number.
+  `tests/eval/silhouette.py` is the measure for G6 (proportions, and the
+  overlap of the empty parts of the bounding box, least view): the four
+  boxes 0.54 to 0.74, a car against a box 0.25 to 0.32. Its threshold
+  (0.50) is to be set again on runs a person calls different designs of
+  one product.
+- 2026-12-09, the run can be picked up and ended in the strip above the
+  chat: Go on for a run that stopped (R1744), Make it when it is done
+  (R1738). The view bar's main button is unchanged ("Add screenshot to
+  context"): its name and place were a lead decision of an earlier round,
+  so step 4.4's "the view bar's main button is the next useful step" is
+  left for Julius.
+- 2026-12-09, step 5.2 (`./check` started by Python) is NOT done, on
+  purpose: see `docs/WINDOWS_PORT.md`. Step 5.1 is the lint of R1750 only
+  (no platform module).
+- 2026-12-09, the suite on this branch was started and stopped at 42 of
+  201 modules so the first whole-product run could have the machine to
+  itself; the old-ladder test modules it showed failing run the ladder
+  behind its switch now (R1746). The whole suite is run at the end.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
