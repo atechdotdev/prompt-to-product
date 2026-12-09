@@ -4573,6 +4573,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._set_busy(True)
         self._msg_open = False          # R198
         self._tool_fail = None          # R201
+        self._write_refused = None      # R1776
         self._heard("model", "")        # R184: the stall clock starts now
         self._build_t = time.monotonic()    # R217: and the no-build clock
         self._quiet_line = ""
@@ -5648,6 +5649,19 @@ class AgentPanel(QtWidgets.QWidget):
             proposal = {"found": False, "errors": [], "problems": [],
                         "questions": [], "directions": [], "plan": None}
         bad = (not proposal["found"]) or proposal["errors"]
+        refused = getattr(self, "_write_refused", None)
+        if not proposal["found"] and not proposal["errors"] and refused:
+            # (no plan.json at all: a file that is there but cannot be read
+            # was written, and goes back as before)
+            # R1776: the engine would not let the agent write in the chat's
+            # folder. Asking again costs a turn and is refused again
+            # (MEASURED 2026-12-09), and so would a build be: say what
+            # happened, and offer neither.
+            self._plan_request = None
+            _log("plan not saved: %s %s refused: %s" % refused)
+            title, body, detail = build.plan_refused_note(state.ws, refused[2])
+            self.show_notice(title, body, detail=detail)
+            return
         if bad and self._plan_repairs < self.PLAN_REPAIRS:
             self._plan_repairs += 1
             errors = proposal["errors"] or [
@@ -6613,6 +6627,8 @@ class AgentPanel(QtWidgets.QWidget):
         refused (in the failure colour, R205) rather than leaving a
         permission request the user never sees."""
         self._tool_fail = (name, arg, reason)
+        if name in build.WRITE_TOOLS:
+            self._write_refused = (name, arg, reason)      # R1776
         self._heard("failed", ("%s %s" % (name, arg)).strip())
         _log("tool call refused: %s %s: %s" % (name, arg, reason))
         if self._card:

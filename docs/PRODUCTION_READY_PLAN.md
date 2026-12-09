@@ -532,4 +532,10 @@ stay on the safe side of the half Julius set.
   the way: a launcher rewritten in place under a running app starts the
   app again when it is closed (bash reads a script as it runs), so the
   block is put in by replacing the file. His trial runs on a copy of his
-  settings in `.claude/analysis/make-it-complete/trial/`.
+  settings, first in `.claude/analysis/make-it-complete/trial/`: wrong,
+  Claude Code writes nothing under a folder named `.claude`, so his first
+  plan could not be saved (and the app said the plan "had a fault", after
+  asking twice). The trial is now in `~/Atech/p2p-trial/`; R1776 makes the
+  app say what happened. The end-to-end harness did not meet this: it
+  takes the app's own agent flags, but the agent works in a temporary
+  folder and only the results are copied under `.claude/analysis/`.

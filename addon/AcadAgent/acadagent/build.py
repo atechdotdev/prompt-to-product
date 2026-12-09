@@ -558,6 +558,46 @@ def is_plan_turn(request):
         return False
 
 
+#: R1776: the engine's tools that write a file in the chat's folder.
+WRITE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+PLAN_REFUSED_TITLE = "The agent was not allowed to save the plan"
+#: Folder names Claude Code does not write under, whatever the chat is
+#: allowed. MEASURED 2026-12-09 (a profile kept under <repo>/.claude/...):
+#: "the file is sensitive because it sits under a .claude folder".
+ENGINE_PROTECTED = (".claude",)
+
+
+def protected_part(path):
+    """The first folder name on `path` that the engine does not write
+    under (ENGINE_PROTECTED), or None."""
+    if not path:
+        return None
+    parts = os.path.abspath(path).replace("\\", "/").split("/")
+    for name in parts:
+        if name in ENGINE_PROTECTED:
+            return name
+    return None
+
+
+def plan_refused_note(ws, reason=""):
+    """R1776: (title, body, detail) for a plan turn whose plan.json the
+    engine refused to write. It says what happened and, when the chat's
+    folder lies under a protected one, why; it offers no build, which
+    would be refused in the same way."""
+    body = ("Claude Code refused to write plan.json in this chat's folder, "
+            "so there is no plan to show. A build would be refused in the "
+            "same way.")
+    part = protected_part(ws)
+    if part:
+        body += (" The folder lies under one named %s, where Claude Code "
+                 "does not write. Prompt2Product's data has to be kept "
+                 "somewhere else." % part)
+    else:
+        body += " The folder and the refusal are in the details."
+    detail = "Chat folder: %s\nRefused: %s" % (ws, reason or "no reason given")
+    return PLAN_REFUSED_TITLE, body, detail
+
+
 def plan_first(workspace, request, doc=None):
     """R1732: True when this user turn starts a NEW product and so begins
     with the plan turn: the project was started from the New project sheet

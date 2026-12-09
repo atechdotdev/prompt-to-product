@@ -98,6 +98,11 @@ fail the check. Nothing was run on macOS.
 
 - **A car has four wheels.** The planner is told so (the one product rule
   it has): of six planned cars, four stood on two wheels and a caster.
+- **A plan that could not be saved is called that.** When Claude Code
+  refuses to write in the chat's folder (it does under any folder named
+  `.claude`), the app no longer asks for the plan a second time and then
+  says the plan "had a fault": it says the write was refused, where, and
+  that a build would be refused too.
 - **Sharp on Wayland, when asked.** The app runs as an X11 program, and
   Hyprland, Sway and GNOME at a fractional scale stretch such a window:
   everything was blurry. `ATECH_WINDOW_SYSTEM=wayland` starts it natively
