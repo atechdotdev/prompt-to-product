@@ -1896,7 +1896,8 @@ you used in the final reply as "test on the first print".
   way in. Every part that is in place before the modules goes through
   part = hw.clear(doc, part, "its plan id"), so each module and plug can
   still get in. Split
-  with cad.split(..., lip={lip_loose}); fasten as the plan's joints say, with
+  with cad.split(..., lip=1.2) (a 1.2 mm lip; its fit is {lip_loose} by
+  itself); fasten as the plan's joints say, with
   {screw_boss} (boss OD >= {boss_od_rule}) or cad.snap_fit_pair(...,
   max_strain={snap_strain}).
 - PRINTABLE: each part has one flat bed face; gaps along print Z 0 or >=
@@ -2208,7 +2209,7 @@ as "test on the first print".
   under {ribbon_bend_r} mm; a {ribbon_clamp} mm clamp rib within 5 mm of each plug.
 - ASSEMBLY AND CLOSING: "drop_in" openings for anything past a stop are
   U-slots open to the tub rim; with "slide", every part that crosses a slide
-  corridor is in "fitted_after". Split with cad.split(..., lip={lip_loose}) 0.3-1 mm
+  corridor is in "fitted_after". Split with cad.split(..., lip=1.2) (lip height; its fit, {lip_loose}, is the default) 0.3-1 mm
   inside the cavity; fasten with {screw_boss} (boss OD >= {boss_od_rule}) or
   cad.snap_fit_pair(..., max_strain={snap_strain}).
 - PRINTABLE: each part has one flat bed face (name it in the brief); gaps
