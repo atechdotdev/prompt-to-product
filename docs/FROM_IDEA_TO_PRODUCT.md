@@ -69,7 +69,7 @@ A strip above the chat shows where the design stands:
 
 | Step | What is made | What you can do |
 |---|---|---|
-| **Form** | The product's shape as solid masses, one per printed part, with the board and the modules already in their places and every cable inside its reach. | When it is built, the **look check** asks whether the look feels right. Go on, change the style, or say what to change. If you do nothing it goes on by itself. |
+| **Form** | The product's shape as solid masses, one per printed part, with the board and the modules already in their places and every cable inside its reach. | When it is built, the **look check** asks whether the look feels right. Go on, change the style, or say what to change. If you do nothing it goes on by itself after 90 seconds (the Go on button counts down); **Wait for me** stops the count. The time, and the look check itself, are under Settings. |
 | **Build** | The masses become real parts: hollow shells with even walls, the split between parts, screws and snaps, what holds the board and each module, the openings in front of sensors, lights and the USB-C socket. | Tick **Pause after this step** while it works, and the design waits for you before the last step. |
 | **Finish** | The details that make it recognisable, colours and materials, the last check. | When it is done the strip says **Next: print it and put it together** with **Make it**. |
 

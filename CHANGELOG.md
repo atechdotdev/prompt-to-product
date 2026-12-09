@@ -103,6 +103,9 @@ fail the check. Nothing was run on macOS.
   `.claude`), the app no longer asks for the plan a second time and then
   says the plan "had a fault": it says the write was refused, where, and
   that a build would be refused too.
+- **The look check shows that it is counting.** The Go on button counts
+  down ("Go on (87 s)"). When nobody answered, the card says so and its
+  buttons are gone; they used to stay, greyed out, which read as a fault.
 - **Sharp on Wayland, when asked.** The app runs as an X11 program, and
   Hyprland, Sway and GNOME at a fractional scale stretch such a window:
   everything was blurry. `ATECH_WINDOW_SYSTEM=wayland` starts it natively

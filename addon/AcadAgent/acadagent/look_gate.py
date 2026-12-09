@@ -81,6 +81,10 @@ SAVE_FAILED = "The style could not be saved."
 NOT_CHANGED = "The style was not changed. Try again in a moment."
 WORDS_HINT = "What should change? For example: rounder corners"
 BTN_GO = "Go on"
+#: R1777: while the countdown runs the button itself says so. The line
+#: above the buttons is small and grey, and a card that goes on by itself
+#: without that being seen reads as a fault (Julius, 2026-12-09).
+BTN_GO_IN = "Go on (%d s)"
 BTN_STYLE = "Change the style"
 BTN_TELL = "Tell it what to change"
 BTN_WAIT = "Wait for me"
@@ -89,7 +93,7 @@ BTN_SEND = "Send"
 DONE_LINES = {
     # R1757: no "level 2" - the person sees steps with names
     "go": "Going on to the next step.",
-    "timeout": "Went on to the next step after the countdown.",
+    "timeout": "Nobody answered in time, so it went on with this look.",
     "palette": "New colours. Going on.",
     "form": "Redoing the shape in the new style.",
     "words": "Redoing the shape with your changes.",
@@ -404,16 +408,22 @@ class LookGateCard(QtWidgets.QFrame):
 
     def _show_countdown(self):
         self.status.setText(COUNTDOWN % self.seconds_left)
+        self.go_btn.setText(BTN_GO_IN % self.seconds_left)
 
     def _say(self, line):
+        # any other line: the countdown is not running (paused, held, done)
         self.status.setText(line)
+        self.go_btn.setText(BTN_GO)
 
     def _answered(self, choice, line):
         self.choice = choice
         self.phase = "done"
         self.timer.stop()
+        # R1777: an answered card is a record. Its buttons go; greyed out
+        # they read as "why can I not press these?".
         for b in self.buttons + [self.send_btn]:
             b.setEnabled(False)
+            b.hide()
         self.words.setEnabled(False)
         self.words_box.hide()
         self._say(line)

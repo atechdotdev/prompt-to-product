@@ -175,9 +175,11 @@ class TestTheCard(LookGateBase):
         self.assertEqual(c.title.text(), look_gate.TITLE)
         self.assertEqual(c.summary.text(), look_gate.STYLE_LINE % look_gate.AGENT_CHOICE)
         self.assertTrue(c.status.text().startswith("Going on to the next step in "))
+        # R1777: the button itself counts down
         self.assertEqual([b.text() for b in c.buttons],
-                         ["Go on", "Change the style", "Tell it what to change",
-                          "Wait for me"])
+                         [look_gate.BTN_GO_IN % c.seconds_left, "Change the style",
+                          "Tell it what to change", "Wait for me"])
+        self.assertRegex(c.go_btn.text(), r"^Go on \(\d+ s\)$")
         self.assertEqual(c.go_btn.property("variant"), "primary")
         self.assertEqual(c.wait_btn.property("variant"), "quiet")
         # the level-1 checkpoint was kept before the card
@@ -228,6 +230,13 @@ class TestTheCard(LookGateBase):
         self.assertEqual(lv.read(st.ws)["level"], 2)
         self.spin(self.countdown_time())
         self.assertEqual(len(self.sent), 1)             # once only
+        # R1777 (Julius, 2026-12-09: "why are the buttons greyed out? I
+        # never answered it"): the card says nobody answered, and its
+        # buttons are gone, not grey
+        self.assertEqual(c.status.text(), look_gate.DONE_LINES["timeout"])
+        self.assertIn("Nobody answered", c.status.text())
+        self.assertTrue(all(b.isHidden() for b in c.buttons + [c.send_btn]))
+        self.assertEqual(c.go_btn.text(), look_gate.BTN_GO)
 
     def test_wait_for_me_holds(self):
         st = self.level_one()
@@ -239,6 +248,8 @@ class TestTheCard(LookGateBase):
         self.assertEqual(c.status.text(), look_gate.PAUSED)
         self.assertFalse(c.timer.isActive())
         self.assertTrue(c.go_btn.isEnabled())
+        self.assertEqual(c.go_btn.text(), look_gate.BTN_GO)     # R1777: no count when paused
+        self.assertFalse(c.go_btn.isHidden())
         self.assertEqual(lv.read(st.ws)["level"], 1)
         c.go_btn.click()                                # buttons stay live
         self.assertEqual(len(self.level_twos()), 1)
@@ -780,7 +791,7 @@ class TestTexts(unittest.TestCase):
                  look_gate.HOLD_BUSY, look_gate.HOLD_SHEET, look_gate.HOLD_TYPING,
                  look_gate.REDO_LIMIT, look_gate.NO_SHEET, look_gate.SAVE_FAILED,
                  look_gate.SETTING_SWITCH, look_gate.SETTING_SECONDS,
-                 look_gate.BTN_GO, look_gate.BTN_STYLE, look_gate.BTN_TELL,
+                 look_gate.BTN_GO, look_gate.BTN_GO_IN, look_gate.BTN_STYLE, look_gate.BTN_TELL,
                  look_gate.BTN_WAIT, look_gate.BTN_SEND] + \
             list(look_gate.DONE_LINES.values())
         for s in lines:
