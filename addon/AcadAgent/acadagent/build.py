@@ -530,6 +530,80 @@ def is_plan_turn(request):
         return False
 
 
+def plan_first(workspace, request, doc=None):
+    """R1732: True when this user turn starts a NEW product and so begins
+    with the plan turn: the project was started from the New project sheet
+    (its setup.json is in the chat folder - a message typed into a chat
+    that never saw the sheet goes out as it always did), quality mode with
+    the three stages, no model.py and no plan.json in the chat folder yet,
+    none of the user's own solids in the document, the message reads as
+    something to make, and the switch is not off (ATECH_PROMPT_OFF names
+    "plan")."""
+    try:
+        if "plan" in prompt_off() or not levels_on() or _levels().nine():
+            return False
+        if not from_sheet(workspace):
+            return False
+        if not request or is_fix_turn(request) or is_level_turn(request) \
+                or is_plan_turn(request):
+            return False
+        if os.path.lexists(os.path.join(workspace, SCRIPT)) or \
+                workspace_plan(workspace) is not None or _has_user_parts(doc):
+            return False
+        from . import p2p_ws
+        return bool(p2p_ws.is_request(request))
+    except Exception as exc:                           # noqa: BLE001
+        _log("plan_first: %r" % (exc,))
+        return False
+
+
+def from_sheet(workspace):
+    """R1732: True when this chat's project was started from the New
+    project sheet (p2p_setup's form with "from_sheet")."""
+    try:
+        _kit_on_path()
+        import p2p_setup
+        setup = p2p_setup.load(workspace)
+        return bool(setup and setup.get("from_sheet", True))
+    except Exception:                                  # noqa: BLE001
+        return False
+
+
+def plan_message(workspace, request):
+    """R1732: the plan turn's message for `request`: the person's words,
+    their choices from the New project sheet and the look they chose."""
+    choices = style_words = ""
+    try:
+        _kit_on_path()
+        import p2p_setup
+        setup = p2p_setup.load(workspace)
+        if setup:
+            choices = p2p_setup.agent_text(setup)
+    except Exception as exc:                           # noqa: BLE001
+        _log("plan_message setup: %r" % (exc,))
+    try:
+        st = workspace_style(workspace)
+        S = _style_module()
+        if st is not None and S is not None:
+            style_words = S.summary(st) or ""
+    except Exception as exc:                           # noqa: BLE001
+        _log("plan_message style: %r" % (exc,))
+    return _flow().plan_message(request, choices, style_words)
+
+
+def ask_first(workspace):
+    """R1732: False when the person chose "Just build it" in the New
+    project sheet: the plan card is then skipped (the plan is still made
+    and still binding)."""
+    try:
+        _kit_on_path()
+        import p2p_setup
+        setup = p2p_setup.load(workspace)
+        return True if not setup else bool(setup.get("ask_first", True))
+    except Exception:                                  # noqa: BLE001
+        return True
+
+
 def workspace_plan(workspace):
     """R1731: the product plan of this chat (p2p_plan.load), or None."""
     try:
@@ -2261,7 +2335,8 @@ ribbon leaves. Never move a cabled module or the board after cable()."""
 # benchmark measures it on its own (S27 review: round-4 changes were only
 # measured together). ATECH_PROMPT_OFF="edit_draft,final_check" restores
 # the round-4 text of those parts; unset, every change is on.
-PROMPT_CHANGES = ("edit_draft",         # S42: extend the draft with Edit
+PROMPT_CHANGES = ("plan",               # R1732: the plan turn first
+                  "edit_draft",         # S42: extend the draft with Edit
                   "intent_with_draft",  # S42: intent.json written with it
                   "final_check",        # S43: never end on an unchecked edit
                   "font",               # R140: the sandbox's font path

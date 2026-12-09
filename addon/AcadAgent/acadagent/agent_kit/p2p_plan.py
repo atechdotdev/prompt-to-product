@@ -656,8 +656,8 @@ def problems(plan, cat=None):
     for p in parts:
         mine = [j["type"] for j in plan["joints"] if p["id"] in (j["a"], j["b"])]
         if mine and all(t in LOOSE_JOINTS for t in mine):
-            out.append(_p(WARNING, p["id"], "%s only rests in place: it falls "
-                          "off when the product is turned over." % p["name"],
+            out.append(_p(WARNING, p["id"], "\"%s\" only rests in place: it "
+                          "falls off when the product is turned over." % p["name"],
                           "Give it a snap, screws, a slot or magnets, unless "
                           "it is meant to lift off."))
     out += _order_problems(plan, ns)

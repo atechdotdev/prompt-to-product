@@ -316,11 +316,49 @@ def read_proposal(workspace):
     out["errors"] = [p for p in out["problems"] if p["level"] == P.ERROR]
     out["questions"] = clean_questions(raw.get("questions"))
     out["directions"] = clean_directions(raw.get("directions"))
+    # plan.json is written back as the plan alone, so the questions and
+    # directions are kept in the app's own record; a later read (a chat
+    # opened again) takes them from there
+    kept = load_record(workspace)
+    if out["questions"] or out["directions"]:
+        kept.update(questions=out["questions"], directions=out["directions"])
+        _save_record(workspace, kept)
+    else:
+        out["questions"] = clean_questions(kept.get("questions"))
+        out["directions"] = clean_directions(kept.get("directions"))
     try:
         P.save(plan, workspace)
     except OSError:
         pass
     return out
+
+
+def load_record(workspace):
+    """The app's record of this chat's proposal ({"questions",
+    "directions", "answers", "direction", "number"}), or {}."""
+    path = os.path.join(workspace, PROPOSAL_FILE)
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return {}
+        with open(path, encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
+def _save_record(workspace, rec):
+    path = os.path.join(workspace, PROPOSAL_FILE)
+    tmp = path + ".tmp"
+    try:
+        for p in (path, tmp):
+            if os.path.islink(p):
+                os.unlink(p)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(dict(rec, v=1), fh, indent=1, sort_keys=True)
+        os.replace(tmp, path)
+    except OSError:
+        pass
 
 
 def pick_direction(directions, number):
@@ -338,17 +376,11 @@ def pick_direction(directions, number):
 def save_choice(workspace, answers, direction, number=None):
     """Keep what the person answered and picked (the app's record, so a
     run can be repeated and the papers can say what was chosen)."""
-    rec = {"v": 1, "answers": dict(answers or {}),
-           "direction": dict(direction) if direction else None,
-           "number": number}
-    path = os.path.join(workspace, PROPOSAL_FILE)
-    tmp = path + ".tmp"
-    for p in (path, tmp):
-        if os.path.islink(p):
-            os.unlink(p)
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(rec, fh, indent=1, sort_keys=True)
-    os.replace(tmp, path)
+    rec = load_record(workspace)
+    rec.update({"v": 1, "answers": dict(answers or {}),
+                "direction": dict(direction) if direction else None,
+                "number": number})
+    _save_record(workspace, rec)
     return rec
 
 

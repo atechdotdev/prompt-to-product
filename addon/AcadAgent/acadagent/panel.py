@@ -2142,6 +2142,9 @@ class AgentPanel(QtWidgets.QWidget):
         self._backend_state = "idle"
         self._has_messages = False  # the Welcome shows only while False
         self._last_text = ""        # the last message the user sent (R23)
+        self._plan_request = None   # R1732: the request a plan turn is for
+        self._plan_repairs = 0
+        self._plan_cards = []
         self._pending_shots = []    # "Add view" captures for the next turn
         self._shot_captions = {}    # their captions (R138 re-shows them)
         self._docs = {}             # project id -> ChatState (R17, R365)
@@ -3469,7 +3472,7 @@ class AgentPanel(QtWidgets.QWidget):
             self.input.clear()
             self.say(text, role="user")
             self._attempt = 0
-            if not self._send_claude(text):
+            if not self._send_first(text):
                 self._restore_input()
             return
 
@@ -5567,6 +5570,135 @@ class AgentPanel(QtWidgets.QWidget):
         except RuntimeError:                           # notice deleted
             return False
 
+    # ------------------------------------------------ R1732: plan first
+    PLAN_TITLE = "Planning the product"
+    PLAN_REPAIRS = 1
+
+    def _send_first(self, text):
+        """R1732: a message that starts a NEW product begins with the plan
+        turn (build.plan_first): the agent writes the plan, nothing is
+        built, and the plan card asks before the design starts. Any other
+        message goes out as it is. True when a turn started."""
+        try:
+            doc = self._active_document()
+            state = self._state_for(doc)
+            plan = build.plan_first(state.ws, text, doc) and \
+                build.plan_message(state.ws, text)
+        except Exception as exc:                       # noqa: BLE001
+            _log("plan first: %r" % (exc,))
+            plan = None
+        if not plan:
+            return self._send_claude(text)
+        self._plan_request = text
+        self._plan_repairs = 0
+        return self._send_claude(plan, title=self.PLAN_TITLE)
+
+    def _plan_turn_ended(self):
+        """True when the turn that just ended was a plan turn of this
+        chat (and so has a proposal to read, not a build)."""
+        sent = getattr(self, "_last_send", None) or {}
+        return getattr(self, "_plan_request", None) is not None and \
+            build.is_plan_turn(sent.get("text"))
+
+    def _plan_done(self, state):
+        """The plan turn ended: read what the agent proposed. A plan with
+        errors goes back once; a sound one is shown on the plan card, or
+        built at once when the person chose "Just build it"."""
+        request = self._plan_request or ""
+        try:
+            flow = build._flow()
+            proposal = flow.read_proposal(state.ws)
+        except Exception as exc:                       # noqa: BLE001
+            _log("read proposal: %r" % (exc,))
+            proposal = {"found": False, "errors": [], "problems": [],
+                        "questions": [], "directions": [], "plan": None}
+        bad = (not proposal["found"]) or proposal["errors"]
+        if bad and self._plan_repairs < self.PLAN_REPAIRS:
+            self._plan_repairs += 1
+            errors = proposal["errors"] or [
+                {"text": "No plan.json was written.", "fix": ""}]
+            _log("plan sent back: %s" % "; ".join(e["text"] for e in errors))
+            self._send_claude(flow.repair_message(errors), state=state,
+                              title=self.PLAN_TITLE)
+            return
+        if bad:
+            self._plan_request = None
+            self.show_notice(
+                "The agent could not settle on a plan",
+                "It tried twice and the plan still had a fault. You can build "
+                "without a plan (the agent decides as it goes), or say it "
+                "again in other words.",
+                actions=[("Build without a plan", functools.partial(
+                    self._build_without_plan, state, request))],
+                detail="\n".join(e["text"] for e in proposal["errors"]) or None)
+            return
+        if not build.ask_first(state.ws):
+            direction = flow.pick_direction(proposal["directions"],
+                                            int(time.time()))
+            self._build_from_plan(state, proposal, {}, direction,
+                                  None, request)
+            return
+        try:
+            from . import plan_ui
+            card = plan_ui.show(self, state, proposal, request=request)
+        except Exception as exc:                       # noqa: BLE001
+            _log("plan card: %r" % (exc,))
+            card = None
+        if card is None:
+            self._build_from_plan(state, proposal, {},
+                                  flow.pick_direction(proposal["directions"], 0),
+                                  None, request)
+
+    def _build_from_plan(self, state, proposal, answers, direction, number,
+                         request):
+        """"Build it" on the plan card: keep what was chosen, then send
+        the first build turn - the request, the answers and the direction
+        (p2p_flow.build_message). The three stages start with it. True
+        when the turn started."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        flow = build._flow()
+        try:
+            flow.save_choice(state.ws, answers, direction, number)
+        except Exception as exc:                       # noqa: BLE001
+            _log("save choice: %r" % (exc,))
+        self._plan_request = None
+        self._attempt = 0
+        return bool(self._send_claude(
+            flow.build_message(request, proposal.get("questions") or (),
+                               answers, direction), state=state))
+
+    def _build_without_plan(self, state, request):
+        """The fallback when no sound plan came: the request as it is."""
+        if self._busy:
+            return False
+        self._plan_request = None
+        try:
+            plan = os.path.join(state.ws, "plan.json")
+            if os.path.isfile(plan) and not os.path.islink(plan):
+                os.replace(plan, plan + ".rejected")
+        except OSError as exc:
+            _log("rejected plan not set aside: %r" % (exc,))
+        self._attempt = 0
+        return bool(self._send_claude(request, state=state))
+
+    def _plan_again(self, state, request, words):
+        """"Plan again" on the plan card: the person's words go to the
+        planner, which rewrites plan.json. True when the turn started."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        flow = build._flow()
+        self._plan_request = request
+        self._plan_repairs = 0
+        self.say(words, role="user")
+        msg = "The person wants the plan changed: %s\n%s" % (
+            " ".join(words.split())[:1500], flow.PLAN_TAIL)
+        return bool(self._send_claude(msg, state=state, title=self.PLAN_TITLE))
+
     def _resume_last(self, sent=None, fresh=False):
         """R1702: "Resume" on a notice about a usage limit, a busy service,
         a dropped connection or a lost session: the turn that stopped is
@@ -5953,6 +6085,11 @@ class AgentPanel(QtWidgets.QWidget):
                     self.say("Build failed checks, fixing. " + final)
             else:
                 self.say(final)
+        if not fix and not view and not self._turn_failed and \
+                self._cur is not None and self._plan_turn_ended():
+            # R1732: the plan turn ended - the plan card, not a build
+            self._plan_done(self._cur)
+            return
         if fix:
             self._send_fix(fix)
         elif not self._turn_failed and self._cur is not None and not view:
@@ -7441,7 +7578,8 @@ def get_panel():
 _ENTRY_KINDS = {}
 #: kinds whose module registers itself on import; imported on first use, so
 #: a restore before that module was ever imported still finds the kind
-_ENTRY_PROVIDERS = {"lookgate": "acadagent.look_gate"}
+_ENTRY_PROVIDERS = {"lookgate": "acadagent.look_gate",
+                    "plan": "acadagent.plan_ui"}      # R1732
 _BUILTIN_KINDS = ("bubble", "card", "notice", "shot")
 _PROVIDERS_TRIED = set()
 

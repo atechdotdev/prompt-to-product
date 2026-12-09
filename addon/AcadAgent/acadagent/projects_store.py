@@ -754,6 +754,9 @@ _ENTRY_FIELDS = {
     "shot": ("path", "caption", "file"),
     # R1406: the look check card (look_gate.py registers its widget)
     "lookgate": ("level", "image", "choice", "seconds_left", "critic", "redo"),
+    # R1732: the plan card (plan_ui.py registers its widget; the plan
+    # itself is in the chat folder, plan.json)
+    "plan": ("how", "line", "request"),
 }
 
 
