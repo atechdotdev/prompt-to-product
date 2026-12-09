@@ -539,3 +539,19 @@ stay on the safe side of the half Julius set.
   app say what happened. The end-to-end harness did not meet this: it
   takes the app's own agent flags, but the agent works in a temporary
   folder and only the results are copied under `.claude/analysis/`.
+- 2026-12-09, from the same trial: R1777 and R1778 (the look check's card
+  shows that it is counting) and R1779. His robot came out with "atech"
+  debossed on its shell: "We do not want this to be the default. This
+  program will be used by consumers and other non-atech people." The name
+  reached products four ways: the style block's Lettering line asked for
+  `S.mark("ATECH")` on the front; `S.mark()` fell back to it when the owner
+  gave no text; 52 of the 64 examples lettered it on the product (56
+  debossed "ATECH" and 21 model plates that began with it); the reference
+  sheet's recipes listed it as a detail and one level asked for "the
+  logo". All four are changed, and
+  `test_no_brand_r1779.py` holds them. `cad.text("")` now adds nothing
+  (it raised), so a model written for an owner's text still builds when
+  the text is taken away. Not done: the shipped example projects and the
+  example pictures are built from the examples at build time and were not
+  rebuilt here, and a project made before this keeps the name in its
+  `model.py` until the agent is asked to take it off.

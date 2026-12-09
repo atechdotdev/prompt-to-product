@@ -34,7 +34,7 @@ and every cutter below. The board rides at HEIGHT - its stack (the deck
 0.8 mm over the mic), the USB-C pocket follows the board, the slot's bottom
 sits a wall over the pocket and the rail rises SLOT_D over that; the
 hardware frame in x / y (the board centred) is the board's own.
-DETAILS (visible, 30): 1 walnut ledge with square ends; 2 rolled deck
+DETAILS (visible, 29): 1 walnut ledge with square ends; 2 rolled deck
 front edge; 3 coved ramp up to the back rail; 4 rolled rail edges; 5 the
 sleeve slot through the rail, leaning back, its mouth eased; 6 black
 plinth; 7 plinth reveal groove; 8 brass trim line inlaid along the front;
@@ -44,11 +44,11 @@ black bezel, recessed 1 mm; 14 black turntable platter (the mic grille);
 15 its rings of pin holes; 16 chrome tonearm on a pegged pivot; 17 its
 headshell parked on an arm rest; 18 its counterweight; 19 black SKIP key;
 20 its skip glyph; 21 raised brass ring round the key; 22 "NOW PLAYING"
-on the deck; 23 "ATECH" on the deck; 24 USB-C socket in the back;
-25 "ATECH NP-1" under the plinth; 26-29 four rubber feet; 30 six
-countersunk screws from below. The sleeve: 31 orange album sleeve;
-32 black vinyl disc inlaid in its art; 33 groove rings; 34 mustard label
-with its hole; 35-36 teal and cream stripes; 37 the album title; 38-39 two felt strips in the slot walls
+on the deck; 23 USB-C socket in the back;
+24 "NP-1" under the plinth; 25-28 four rubber feet; 29 six
+countersunk screws from below. The sleeve: 30 orange album sleeve;
+31 black vinyl disc inlaid in its art; 32 groove rings; 33 mustard label
+with its hole; 34-35 teal and cream stripes; 36 the album title; 37-38 two felt strips in the slot walls
 (0.8 mm proud: they grip the sleeve front and back).
 Inside: board pads, end and side fences, the panel's flange and spine rib,
 light pipes, the mic seal tube, the slot block, the USB-C liner, insert
@@ -372,14 +372,13 @@ panel = cad.fuse_one(panel, annulus(KEY_D / 2 + 1.6, KEY_D / 2 + 3.0, (kx, ky), 
 DY = (PY0 + PY1) / 2
 body = cad.text(body, "NOW PLAYING", (-(X1 + PX1) / 2, DY, HEIGHT), (0, 0, 1), 6, depth=0.5, mode="deboss",
                 up=(0, 1, 0))
-body = cad.text(body, "ATECH", ((X1 + PX1) / 2, DY, HEIGHT), (0, 0, 1), 6, depth=0.5, mode="deboss", up=(0, 1, 0))
 # the plinth reveal, the brass trim line inlaid along the front face
 REVEAL = SPLIT + 3.0                                  # above the lip's groove inside
 body = cad.groove_ring(body, "Z", REVEAL, w=0.8, depth=0.6)
 ZT = (REVEAL + HEIGHT - EDGE) / 2
 body, trim = insert(body, box(-X1 + 6.0, X1 - 6.0, Y0 - 1.0, Y0 + 1.2, ZT - 1.0, ZT + 1.0))
 # under the plinth: lettering, four rubber feet in recesses
-base = cad.text(base, "ATECH NP-1", (0, (Y0 + Y1) / 2, Z_BOT), (0, 0, -1), 6, depth=0.4, mode="deboss",
+base = cad.text(base, "NP-1", (0, (Y0 + Y1) / 2, Z_BOT), (0, 0, -1), 6, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 FEET = [(x, y) for x in (-(X1 - 32.0), X1 - 32.0) for y in (Y0 + 11.0, Y1 - 10.0)]
 feet = []
@@ -407,7 +406,7 @@ vinyl = cad.cut(vinyl, [cad.cut(ucyl(r + 0.4, VC, U0 - 1, U0 + 0.4), ucyl(r - 0.
                         for r in (52.0, 68.0, 84.0, 100.0)])
 sleeve, teal = insert(sleeve, box(-S2 + 14.0, -S2 + 34.0, U0 - 1, U0 + ART, 24.0, SLEEVE[0] + 1))
 sleeve, cream = insert(sleeve, box(-S2 + 40.0, -S2 + 48.0, U0 - 1, U0 + ART, 24.0, SLEEVE[0] + 1))
-sleeve = cad.text(sleeve, "ATECH SESSIONS", (-S2 + 120.0, U0, SLEEVE[0] - 18.0), (0, -1, 0), 11, depth=0.8,
+sleeve = cad.text(sleeve, "SESSIONS", (-S2 + 120.0, U0, SLEEVE[0] - 18.0), (0, -1, 0), 11, depth=0.8,
                   mode="deboss")
 sleeve, vinyl, label, teal, cream = [lean(s) for s in (sleeve, vinyl, label, teal, cream)]
 tick("stage B")

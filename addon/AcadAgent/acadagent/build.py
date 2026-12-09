@@ -215,6 +215,14 @@ def workspace_style(workspace):
         return None
 
 
+#: R1779: what the prompt says about names when there is no style block
+#: (a style block says it on its Lettering line). The kit's examples and
+#: the style's own instructions used to put "ATECH" on every product; what
+#: a person makes carries no maker's name unless they ask for one.
+NO_BRAND_RULE = ("- The product is the person's own: no brand, logo or maker's "
+                 "name on it\n  unless they ask for one.\n")
+
+
 def style_block(workspace, levels=False):
     """R1404: the {style} block of the system prompt (atech_style.
     prompt_block, at most atech_style.BLOCK_MAX characters), or "" for no
@@ -1325,7 +1333,7 @@ RULES
   it and do not write a script.
 {check_boolean}{wall_hole}{fastening}{lid_ring}{cap_engages}{nest}{holder}{mates}{clip_slot}{hinge}{rect_slots}{font}{final_reply}{style}{atech}""".format(ws=workspace, script=SCRIPT, intent=INTENT, helpers=helper_card(),
                   atech=_atech_note() if atech else _atech_pointer(),
-                  style=style_block(workspace),
+                  style=style_block(workspace) or NO_BRAND_RULE,
                   **_variant_text(workspace))
 
 
@@ -2494,7 +2502,7 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
               flaws=QUALITY_FLAWS, stuck=QUALITY_STUCK,
               real_world=(REAL_WORLD if "real_world" not in off and not block
                           else ""),
-              style=block,
+              style=block or NO_BRAND_RULE,
               pace=QUALITY_PACE,
               with_hw=(": a designed form with real Atech electronics working "
                        "inside it" if hw else ": a designed form, not a box"),

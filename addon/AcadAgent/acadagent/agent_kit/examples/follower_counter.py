@@ -35,15 +35,14 @@ How it is built (R940):
     a steel weight plate closes the cavity from below on four M2.5
     screws, standing on four rubber feet.
   * STAGE B - details: the engraved FOLLOWERS legend, hex vents in the
-    stem's back behind the board, a reveal line round the plinth, ATECH on
-    its front.
+    stem's back behind the board, a reveal line round the plinth.
 RESTYLE (R425): WIDTH, BASE_H, CORNER and WALL drive every outline and
 cutter below; the plaque's centre line (CX, the board's), the window and
 the right column are fixed by the hardware (the screen's overhang, the
 cabled modules' reach), so WIDTH moves the plaque's edges, its corner
 screws (a top-left one that would meet the window moves over it) and the
 plinth's width. Swept 2026-11-10: each knob at its min and max CHECK PASS.
-DETAILS (visible, 24 of 34): 1 brushed plaque, 2 its 45 deg bevelled front
+DETAILS (visible, 23 of 33): 1 brushed plaque, 2 its 45 deg bevelled front
 edge, 3 the window's 45 deg recess bevel, 4 the wide smoked lens over the
 digits, 5 its stepped core through the screen window, 6 frosted red heart
 badge (34 mm), 7 red cycle key, 8 engraved "FOLLOWERS" legend, 9 graphite
@@ -51,12 +50,12 @@ back shell set in INSET (a shadow line round the plate), 10 graphite stem,
 set back under the plate, 11 concave fillets plaque / stem on the back,
 12 hex vents in the stem's back, 13-16 four countersunk screws on the
 back, 17 tapered black plinth, 18 its rolled top edge, 19 reveal line round
-it, 20 "ATECH" on its front, 21 USB-C socket in its back, 22 steel weight
-plate underneath, 23-26 four rubber feet in recesses. Inside: 27 board
-ledges and standoffs, 28 a rib from the plate onto the board's spine, 29
-ledges above / below the screen's overhang and standoffs behind it, 30
-ribs and a pad round the heart light, 31 ribs and a pad round the button,
-32 screw columns, 33 the stem's bosses in the board ledges, 34 the USB-C
+it, 20 USB-C socket in its back, 21 steel weight
+plate underneath, 22-25 four rubber feet in recesses. Inside: 26 board
+ledges and standoffs, 27 a rib from the plate onto the board's spine, 28
+ledges above / below the screen's overhang and standoffs behind it, 29
+ribs and a pad round the heart light, 30 ribs and a pad round the button,
+31 screw columns, 32 the stem's bosses in the board ledges, 33 the USB-C
 bay and the ribbon slots through the stem floor and the slot floor.
 Materials: brushed aluminium plate, graphite back shell and stem, matte
 black plinth, smoked lens, frosted red heart, red key, satin steel weight,
@@ -456,12 +455,10 @@ plate = cad.text(plate, "FOLLOWERS", (WX, YF, LEG_Z), (0, -1, 0), 6.0, depth=0.8
 # hex vents in the neck's back, behind the board (between its standoffs)
 back = cad.grille(back, ((BB.XMin + BB.XMax) / 2, YB, BB.ZMin + 34.0), (0, 1, 0), (44.0, 16.0), kind="hex",
                   hole=3.0, pitch=4.5)
-# a reveal line round the plinth, ATECH on its front
+# a reveal line round the plinth
 base = cad.groove_ring(base, "Z", FOOT_H + 0.4 * (BASE_H - FOOT_H), w=1.2, depth=0.8)
 _f = 0.72
 _a = math.atan2(TAPER, BASE_H - FOOT_H)        # the plinth's front leans back this much
-base = cad.text(base, "ATECH", (CX, BY0 + TAPER * _f, FOOT_H + _f * (BASE_H - FOOT_H)),
-                (0, -math.cos(_a), math.sin(_a)), 5.0, depth=0.4, mode="deboss", up=(0, math.sin(_a), math.cos(_a)))
 tick("stage B")
 
 

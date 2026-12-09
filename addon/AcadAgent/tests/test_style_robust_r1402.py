@@ -101,8 +101,9 @@ class Robust(unittest.TestCase):
         sh = Shape()
         self.assertIs(st.edges(sh), sh)
         self.assertIs(st.surface(sh), sh)
-        self.assertTrue(st.mark())
-        self.assertTrue(st.mark(None))
+        self.assertEqual(st.mark(), "")           # R1779: no name unless the owner gave one
+        self.assertEqual(st.mark(None), "")
+        self.assertTrue(st.mark("hello"))
         self.assertIsInstance(st.feet([(0, 0), "bad", None, (1, 2, 3)]), list)
         st.feet(None)
         st.motif()
@@ -156,7 +157,7 @@ class Robust(unittest.TestCase):
                     # house look: what today's examples wear
                     self.assertEqual(st.color("body"), S.MATERIAL_RGB["matte_white"][0])
                     self.assertEqual(st.color("accent"), S.MATERIAL_RGB["coral"][0])
-                    self.assertEqual(st.mark(), "ATECH")
+                    self.assertEqual(st.mark(), "")
                     self.assertEqual(st.font, "sans")
                     self.assertEqual(st.feet([(0, 0), (10, 0)]), [])
                     self.assertAlmostEqual(st.radius(100), 18.0)

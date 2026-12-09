@@ -28,7 +28,7 @@ How it is built (R700):
   * STAGE B - details: the hopper window, a funnel in the bin, the
     parting-line reveal, key / light legends, lettering, a lid finger
     notch, rubber feet.
-DETAILS (visible, 26 of 34): 1 flat face with crisp corners; 2 soft
+DETAILS (visible, 24 of 32): 1 flat face with crisp corners; 2 soft
 rounded back; 3 soft EDGE fillets; 4 smoked lens over the screen;
 5 recessed black bezel tray; 6 mask window over the active area; 7 FEED
 key cap with flange and plunger; 8 raised ring round it; 9 "FEED" under
@@ -37,13 +37,11 @@ left side; 12 curved spout over the bowl; 13 brushed steel bowl with a
 rolled rim; 14 its foot ring in a recess in the base tongue;
 15 graphite base plate with a rounded tongue; 16 hopper bin; 17 its
 clear window; 18 "MAX" over the window; 19 lid split off the bin's top;
-20 full-length pin hinge; 21 lid finger notch; 22 "ATECH" on the lid;
-23 parting-line reveal round the base unit; 24 "ATECH" on the face;
-25 four countersunk screws under the base; 26 four rubber feet. Inside:
-27 six-pocket rotor on the motor shaft; 28 the closed drum with inlet
-and outlet; 29 motor cradle cheeks; 30 food duct from the bin; 31 funnel
-into the bin's outlet; 32 two posts pinned into the drum; 33 board
-carrier wall, ledges and pads, a rib onto the spine; 34 locating pegs
+20 full-length pin hinge; 21 lid finger notch; 22 parting-line reveal round the base unit; 23 four countersunk screws under the base; 24 four rubber feet. Inside:
+25 six-pocket rotor on the motor shaft; 26 the closed drum with inlet
+and outlet; 27 motor cradle cheeks; 28 food duct from the bin; 29 funnel
+into the bin's outlet; 30 two posts pinned into the drum; 31 board
+carrier wall, ledges and pads, a rib onto the spine; 32 locating pegs
 under the bin.
 Materials: warm-white base unit, graphite base, plinth and lid,
 smoked window and lens, black bezel, coral FEED key, brushed bowl and
@@ -376,9 +374,7 @@ bin_ = cad.fuse_one(bin_, funnel.common(zprism(PLAN, 0, ZH)))
 front = cad.fuse_one(front, cad.soften(cad.cut(cyl(10.8, (kx, YF + 0.8, kz), 1.4, (0, -1, 0)),
                                                cyl(9.3, (kx, YF + 1.0, kz), 2.0, (0, -1, 0))), 0.3))
 front = cad.text(front, "FEED", (kx, YF, kz - 15.0), (0, -1, 0), 4.5, depth=0.4, mode="deboss")
-front = cad.text(front, "ATECH", (60.0, YF, 130.0), (0, -1, 0), 9, depth=0.6, mode="deboss")
 bin_ = cad.text(bin_, "MAX", (60.0, YF, WZ1 + 5.0), (0, -1, 0), 4.5, depth=0.4, mode="deboss")
-lid = cad.text(lid, "ATECH", (60.0, (YF + YB) / 2, ZH), (0, 0, 1), 8, depth=0.5, mode="deboss", up=(0, 1, 0))
 # a finger notch under the lid's front edge
 # (the cutter starts 3 mm under the lid: its rounded bottom corners left a
 # 0.5 mm sliver on the lid's edge when they sat on it, MEASURED)

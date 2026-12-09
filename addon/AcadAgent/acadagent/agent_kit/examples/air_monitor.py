@@ -43,7 +43,7 @@ the CO2 sensor whatever the wall (YF), the vent panel and the top slots
 follow the right corner, the plinth and its feet follow the body. The
 hardware frame (the board at x 0..120, z 16..76 before the lean) is the
 board's own: never move it with a knob.
-DETAILS (visible, 28): 1 soft slab body with big corners; 2 rolled face
+DETAILS (visible, 26): 1 soft slab body with big corners; 2 rolled face
 edge; 3 softer rolled back edge; 4 front / back parting reveal; 5 the face
 leaning back 12 deg; 6 a wedge plinth, a stadium in plan; 7 the body sunk
 in its pocket; 8 smoked display lens; 9 recessed black bezel round it;
@@ -52,9 +52,8 @@ in its pocket; 8 smoked display lens; 9 recessed black bezel round it;
 16 sage MODE key cap; 17 "MODE" legend; 18 graphite vent panel; 19 low
 inlet slots over the CO2 sensor; 20 high slots over temp / humidity;
 21 "CO2" on the panel; 22 exhaust slots in the top wall; 23 USB-C pocket
-with liner in the left side; 24 hex heat vent on the back; 25 "ATECH" on
-the back; 26 "ATECH" on the plinth; 27 four countersunk screws in the
-back; 28 four rubber feet.
+with liner in the left side; 24 hex heat vent on the back; 25 four countersunk screws in the
+back; 26 four rubber feet.
 Inside: the sensor-chamber partition (front and back pieces), heat-set
 insert bosses, board ledges and standoffs, a rib onto the board's spine,
 the front / back lip, two pins from the plinth into the back half, a
@@ -378,12 +377,9 @@ front = cad.text(front, "MODE", at, OUT, 3.2, depth=0.4, mode="deboss", up=UP)
 at = W_((vx, YF, (cb.ZMax + tb.ZMin) / 2))
 panel = cad.text(panel, "CO2", at, OUT, 6.0, depth=0.5, mode="deboss", up=UP)
 # the back: a hex heat vent behind the board, between its standoffs (its
-# warmth leaves at the back, never through the sensor chamber), ATECH
+# warmth leaves at the back, never through the sensor chamber)
 back = cad.grille(back, W_((60.0, YB, ZB + 35.0)), BACKN, (56.0, 18.0), kind="hex",
                   hole=3.0, pitch=4.5)
-back = cad.text(back, "ATECH", W_((60.0, YB, ZB + 14.0)), BACKN, 7, depth=0.5, mode="deboss", up=UP)
-plinth = cad.text(plinth, "ATECH", (60.0, yfw - PF, 0.55 * pzt(yfw - PF)), (0, -1, 0), 4.5, depth=0.4,
-                  mode="deboss")
 # rubber feet in recesses under the plinth
 feet = []
 for x in (PX0 + PL_R, PX1 - PL_R):

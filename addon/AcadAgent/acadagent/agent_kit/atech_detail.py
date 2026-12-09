@@ -1506,12 +1506,17 @@ def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), 
     Raised letters are sunk 0.4 mm into the body so they fuse into ONE
     solid; on a curved surface both modes use the body moved along the
     normal, so the letters keep their depth everywhere (R239, MEASURED:
-    'ATECH' 8 mm 0.07 s, on a cylinder 0.24 s). Keep size >= 3 mm."""
+    five letters 8 mm 0.07 s, on a cylinder 0.24 s). Keep size >= 3 mm.
+    An empty text ("" - S.mark() when the owner gave none) adds nothing:
+    the shape comes back unchanged."""
     t0 = time.time()
     cad = _c()
     _valid(shape, "text: input")
-    if not str(text).strip():
-        raise CadError("text: empty text")
+    if text is None or not str(text).strip():
+        # R1779: the owner's text is optional (S.mark() is "" without one),
+        # and a product with no name on it is a product, not a failed detail
+        print("text: no text given, nothing added")
+        return shape
     size = _num(size, "text: size", 0)
     depth = _num(depth, "text: depth", 0)
     if size < 1.5:

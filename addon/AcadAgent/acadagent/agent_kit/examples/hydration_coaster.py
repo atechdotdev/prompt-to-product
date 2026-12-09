@@ -49,7 +49,7 @@ aqua bezel; 14 the aqua snooze cap, its top following the slope; 15 "SIP"
 legend under it; 16 an aqua water-drop badge inlaid in the chin, 0.5 mm
 proud; 17 the parting line between the white shell and the base; 18 the
 aqua-grey base band; 19 USB-C pocket with a
-liner in the left side; 20 "ATECH WR-1" under the base; 21 four countersunk
+liner in the left side; 20 "WR-1" under the base; 21 four countersunk
 screws from below; 22 four rubber feet. Inside: 23 the bar load cell with
 its binocular hole; 24 the fixed-end spacer under the deck; 25 the seat's
 post; 26 the post's clearance hole (overload stop); 27 the halo's ring rib,
@@ -418,7 +418,7 @@ dz = surface_z(dx, dy)
 top, badge = insert(top, drop_prism(dz - WALL - 3.0, dz + 3.0))
 badge = cad.fuse_one(badge, drop_prism(dz - 1.0, dz + 3.0).common(puck(-0.5)))
 # under the base: a model mark, rubber feet
-base = cad.text(base, "ATECH WR-1  5 kg", (0.0, -20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
+base = cad.text(base, "WR-1  5 kg", (0.0, -20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 rubbers = []
 for x, y in FEET:

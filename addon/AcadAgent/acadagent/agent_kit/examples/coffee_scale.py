@@ -41,8 +41,7 @@ rim; 7 a centring ring in the pad for the dripper; 8 drip groove in the
 deck round the platform; 9 smoked display window; 10 recessed black bezel;
 11 TARE key; 12 TIMER key; 13 "TARE" / "TIMER" legends; 14 frosted status
 dot; 15 copper coffee-drop badge, embossed 0.5 mm; 16 USB-C pocket with liner in the left
-side; 17 parting-line reveal round the slab; 18 graphite base; 19 "ATECH
-CS-1" mark under it; 20 six countersunk screws from below; 21 two more
+side; 17 parting-line reveal round the slab; 18 graphite base; 19 "CS-1" mark under it; 20 six countersunk screws from below; 21 two more
 holding the load cell; 22 four rubber feet. Inside: 23 the bar load cell
 with its binocular hole; 24 its pedestal; 25 the platform post; 26 the
 post's clearance hole (overload stop); 27 board pads; 28 end fences; 29
@@ -319,7 +318,7 @@ def drop_prism(z0, z1):
 top, badge = insert(top, drop_prism(Z_TOP - WALL - 1, Z_TOP + 1))
 badge = cad.fuse_one(badge, drop_prism(Z_TOP - 0.3, Z_TOP + 0.5))
 # under the base: a model mark, rubber feet
-base = cad.text(base, "ATECH CS-1  2 kg / 0.1 g", (0.0, 20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
+base = cad.text(base, "CS-1  2 kg / 0.1 g", (0.0, 20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 rubbers = []
 for x, y in FEET:

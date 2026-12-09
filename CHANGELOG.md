@@ -96,6 +96,14 @@ fail the check. Nothing was run on macOS.
 
 ### The board and modules look as they do in studio (R1609)
 
+- **No maker's name on what you make.** A product came out with "atech"
+  debossed on its shell, and so did most before it: the agent was told to
+  put that on the front when you gave no text of your own, and 52 of its
+  64 examples did the same. Now a product carries a name only when you
+  ask for one (the style sheet's "Text on the front", or in your own
+  words). The examples no longer letter the name either; their model
+  plates read "CL-1" where they read "ATECH CL-1". A project made before
+  this keeps the name until you ask the agent to take it off.
 - **A car has four wheels.** The planner is told so (the one product rule
   it has): of six planned cars, four stood on two wheels and a caster.
 - **A plan that could not be saved is called that.** When Claude Code

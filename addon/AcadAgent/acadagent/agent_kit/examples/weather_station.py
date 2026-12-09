@@ -32,21 +32,21 @@ How it is built (R412, resculpted R610):
   * STAGE B - details: a sun shade over the display, key legends, gauge
     words, lettering, vents and a wall-hang keyhole on the back, rubber
     feet.
-DETAILS (visible, 26 of 32): 1 leaning display body, soft 14 mm corners
+DETAILS (visible, 25 of 31): 1 leaning display body, soft 14 mm corners
 and 3 mm edges; 2 wedge side profile, curved back; 3 sculpted graphite foot
 with a front lip and a backrest; 4 the body seated in its pocket;
 5 smoked display lens; 6 recessed black bezel round it; 7 black mask with
 the screen window; 8 sun shade over the display; 9 MODE key cap; 10 NEXT
 key cap; 11 "MODE" / "NEXT" over the keys; 12 "TEMP" / "RH" gauge words by
 the screen; 13 clear alert-LED lens with a flange; 14 USB-C pocket with
-liner in the right side; 15 "ATECH" on the foot; 16 louvred hut, stacked
-slats on the front; 17-18 slats on both sides; 19 pitched hut roof with
-an overhang; 20-21 drip edges under the eaves; 22 hollow post (the mast)
-carrying the sensor's ribbon; 23 hex vents on the back; 24 wall-hang
-keyhole; 25 four countersunk screws on the back; 26 four rubber feet.
-Inside: 27 the sensor's holder (hut floor, back and side ribs); 28 rib
-onto the board's spine; 29 board ledges and standoffs; 30 heat-set
-insert bosses; 31 front / back lip; 32 two pins from the foot into the
+liner in the right side; 15 louvred hut, stacked
+slats on the front; 16-17 slats on both sides; 18 pitched hut roof with
+an overhang; 19-20 drip edges under the eaves; 21 hollow post (the mast)
+carrying the sensor's ribbon; 22 hex vents on the back; 23 wall-hang
+keyhole; 24 four countersunk screws on the back; 25 four rubber feet.
+Inside: 26 the sensor's holder (hut floor, back and side ribs); 27 rib
+onto the board's spine; 28 board ledges and standoffs; 29 heat-set
+insert bosses; 30 front / back lip; 31 two pins from the foot into the
 back half.
 Materials: matte white body, cream hut, graphite foot and roof, smoked
 lens, black bezel, blue LED lens, coral keys, rubber feet, chrome screws.
@@ -473,8 +473,6 @@ for m, t in ((key_m, "MODE"), (key_n, "NEXT")):
 for t, at, sz in (("TEMP", W_((ax_, YF, lz0 - 2.0)), 4), ("RH", W_((90.0, YF, 72.0)), 5)):
     front = on_piece(front, at, lambda s_: cad.text(s_, t, at, Wn((0, -1, 0)), sz, depth=0.4, mode="deboss", up=UP))
 yf_foot = min(p.y for p in ray(foot, (60, -60, 9.0), (60, 0, 9.0)))
-foot = on_piece(foot, (60.0, yf_foot, 9.0),
-                lambda s_: cad.text(s_, "ATECH", (60.0, yf_foot, 9.0), (0, -1, 0), 6, depth=0.5, mode="deboss"))
 # the back: hex vents low, a wall-hang keyhole high, lettering (on the
 # curved, sloped back: each spot measured)
 outer_w = T(outer)
@@ -496,7 +494,6 @@ key_hole = T(cad.fuse_one(cyl(3.5, (60, back_y(outer, 60, 84) - 3.0, 84), (0, 1,
                           box(58.4, 61.6, back_y(outer, 60, 84) - 3.0, back_y(outer, 60, 84) + 5, 84, 90)))
 back = cad.cut(back, key_hole)
 c_, n_ = on_back(60, 56)
-back = on_piece(back, c_, lambda s_: cad.text(s_, "ATECH", c_, n_, 7, depth=0.5, mode="deboss", up=UP), h=26.0)
 # rubber feet in recesses under the foot
 feet = []
 for x in (fx0 + 13, fx1 - 13):

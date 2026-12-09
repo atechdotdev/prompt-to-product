@@ -441,6 +441,13 @@ def t_text():
     sh = open_box(60, 40, 20, 2)
     msg = raises(det.text, sh, "AB", (30, 0, 10), "-Y", 6, depth=1.8, mode="deboss")
     check("text deboss: 1.8 mm into a 2 mm wall raises", msg is not None and "wall" in msg, msg)
+    # R1779: no text (S.mark() when the owner gave none) is no lettering,
+    # not a failed detail: the same shape back, no text record
+    n0 = len(det._TEXTS)
+    for empty in ("", "   ", None):
+        s = det.text(box, empty, (30, 20, 20), "+Z", 8, depth=0.6)
+        check("text %r: the shape comes back unchanged" % (empty,), s is box, s)
+    check("text '': no text record", len(det._TEXTS) == n0, len(det._TEXTS) - n0)
 
 
 # ----------------------------------------------------------------- colour

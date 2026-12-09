@@ -27,7 +27,7 @@ How it is built (R410, resculpted R610):
   * STAGE B - details: the chrome grille trim, the snooze bar's raised
     surround, key legends, lettering, vents, the parting-line reveal,
     rubber feet.
-DETAILS (visible, 24 of 30): 1 body leaning back 12 deg, 18 mm corners;
+DETAILS (visible, 22 of 28): 1 body leaning back 12 deg, 18 mm corners;
 2 graphite foot under it, the body's plan inset (pinned into the back
 half); 3 soft 4 mm edges; 4 a back that swells in one curve; 5 big smoked lens (>= 50 % of the front);
 6 recessed black bezel round it (1.2 mm step); 7 black mask behind the
@@ -36,13 +36,12 @@ window in the mask; 10 round speaker grille; 11 chrome trim ring round
 the grille; 12 AL key cap with flange and plunger; 13 SET key cap;
 14 "AL" / "SET" debossed on the keys; 15 wide snooze bar on the top;
 16 raised surround round the snooze slot; 17 "SNOOZE" on the bar;
-18 USB-C pocket with liner in the left side; 19 "ATECH" on the face;
-20 hex vents on the back; 21 four countersunk screws on the back;
-22 "ATECH" on the back; 23 parting-line reveal round the front half;
-24 four rubber feet under the foot. Inside: 25 speaker chamber tube;
-26 rib from the mask onto the board's spine; 27 board ledges and
-standoffs; 28 snooze bracket with a shelf (the cabled module's holder);
-29 screw pads with heat-set insert pockets; 30 front / back lip.
+18 USB-C pocket with liner in the left side; 19 hex vents on the back; 20 four countersunk screws on the back;
+21 parting-line reveal round the front half;
+22 four rubber feet under the foot. Inside: 23 speaker chamber tube;
+24 rib from the mask onto the board's spine; 25 board ledges and
+standoffs; 26 snooze bracket with a shelf (the cabled module's holder);
+27 screw pads with heat-set insert pockets; 28 front / back lip.
 Materials: cream shell, graphite back and foot, smoked lens, black bezel,
 chrome trim and screws, coral snooze bar, white keys, rubber feet.
 MEASURED (R610, 2026-10-26): see test_kit_examples_r270 (TIMINGS line).
@@ -344,10 +343,6 @@ for nm, kb, t in (("Key_AL", KA, "AL"), ("Key_SET", KS, "SET")):
     keys[nm] = cad.text(keys[nm], t, (kx, YF - 1.6, kz), (0, -1, 0), 3.6, depth=0.4, mode="deboss")
 bar = cad.text(bar, "SNOOZE", (SNOOZE_X, SNOOZE_Y, H + SNOOZE[2]), (0, 0, 1), 5, depth=0.4, mode="deboss",
                up=(0, 1, 0))
-front = cad.text(front, "ATECH", (gx, YF, 58), (0, -1, 0), 6, depth=0.5, mode="deboss")
-back = on_piece(back, (W / 2, back_y(outer, W / 2, 80), 80),
-                lambda s_: cad.text(s_, "ATECH", (W / 2, back_y(outer, W / 2, 80), 80), (0, 1, 0), 7, depth=0.5,
-                                    mode="deboss", up=(0, 0, 1)))
 # hex vents on the back, clear of the screws and the bracket
 back = on_piece(back, (W / 2, back_y(outer, W / 2, 50), 50),
                 lambda s_: cad.grille(s_, (W / 2, back_y(outer, W / 2, 50), 50), (0, 1, 0), (70, 16), kind="hex",

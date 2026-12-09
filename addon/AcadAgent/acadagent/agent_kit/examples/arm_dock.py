@@ -53,7 +53,7 @@ screen window; 14 recessed black bezel; 15 red REC key; 16 PLAY key;
 flush in its well; 20 frosted ring over the dial's LEDs; 21 brushed crown
 bezel; 22 frosted status lens; 23 USB-C pocket with liner in the left end;
 24 "12V" jack opening with its legend in the back; 25 parting-line reveal;
-26 grip groove along the front; 27 slot vents and "ATECH AD-1" under the
+26 grip groove along the front; 27 slot vents and "AD-1" under the
 base; 28 six countersunk screws and six rubber feet.
 Inside: board pads and end fences, ribs onto the board's spine, screw
 bosses with heat-set insert sleeves, M4 insert pockets under the arm's
@@ -427,8 +427,6 @@ T = L_(parts["Top"])
 T = cad.groove_ring(T, "Z", SPLIT + 2.2, w=0.8, depth=0.6)
 Y_GRIP = Y0 + EDGE_R + 0.8
 T = cad.cut(T, box(KNOB_C[0] + CROWN[0] + 4.0, X1 - CORNER - 4.0, Y_GRIP - 0.6, Y_GRIP + 0.6, Z_TOP - 0.6, Z_TOP + 1))
-T = cad.text(T, "ATECH", (sx, (Y_GRIP + SB.YMin) / 2 - 1.0, Z_TOP), (0, 0, 1), 4.5, depth=0.4, mode="deboss",
-             up=(0, 1, 0))
 parts["Top"] = W_(T)
 # key legends, debossed in the caps
 for nm, kb, t in (("Key_Rec", RB, "REC"), ("Key_Play", PB, "PLAY")):
@@ -469,7 +467,7 @@ B = cad.text(B, "12V", (JX, Y1W, JZ + 8.5), (0, 1, 0), 4.0, depth=0.4, mode="deb
 # under the base: slot vents and a model mark
 MID = (YPW + Y1W) / 2
 B = cad.grille(B, (0.0, MID + 8.0, RUB), (0, 0, -1), (48, 26), kind="slot", hole=2.0, pitch=4.5)
-B = cad.text(B, "ATECH AD-1", (0.0, MID - 16.0, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss", up=(0, -1, 0))
+B = cad.text(B, "AD-1", (0.0, MID - 16.0, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss", up=(0, -1, 0))
 parts["Base"] = B
 tick("stage B")
 

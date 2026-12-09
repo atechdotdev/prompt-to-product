@@ -29,19 +29,19 @@ How it is built (R620):
   * STAGE B - details: key legends, a brushed bezel in the crown's rim,
     the parting-line reveal, a grip groove along the front, vents and a
     model mark under the base, lettering, rubber feet.
-DETAILS (visible, 28): 1 low wedge deck leaning toward the hand; 2 rolled
+DETAILS (visible, 27): 1 low wedge deck leaning toward the hand; 2 rolled
 wrist edge along the front; 3 soft plan corners; 4 two big keys with
 flanges and plungers; 5 "1" / "2" legends; 6 smoked label window in a
 recessed black bezel; 7 frosted status strip; 8 round dial crown rising
 out of the deck; 9 the dial's cap flush in its well; 10 frosted ring over
 the knob's LED ring; 11 brushed bezel in the crown's rim; 12 rolled crown
 foot; 13 USB-C pocket with liner in the right end; 14 parting-line reveal;
-15 grip groove along the front; 16 "ATECH" on the deck; 17 slot vents
-under the base; 18 "ATECH MP-2" under the base; 19 five countersunk
-screws from below; 20 four rubber feet. Inside: 21 board pads; 22 end
-fences; 23 ribs onto the board's spine; 24 screw bosses with heat-set
-insert sleeves; 25 base / top lip; 26 the deck as the dial well's floor;
-27 a light pipe under the strip; 28 key plungers.
+15 grip groove along the front; 16 slot vents
+under the base; 17 "MP-2" under the base; 18 five countersunk
+screws from below; 19 four rubber feet. Inside: 20 board pads; 21 end
+fences; 22 ribs onto the board's spine; 23 screw bosses with heat-set
+insert sleeves; 24 base / top lip; 25 the deck as the dial well's floor;
+26 a light pipe under the strip; 27 key plungers.
 Materials: graphite top, black base, ivory keys, smoked label window,
 black bezel, frosted strip and dial ring, brushed dial bezel, chrome
 screws, rubber feet.
@@ -321,8 +321,6 @@ for nm, kb, t in (("Key_1", K1, "1"), ("Key_2", K2, "2")):
 top = cad.groove_ring(top, "Z", SPLIT + 2.2, w=0.8, depth=0.6)
 Y_GRIP = Y0 + EDGE_R + 0.8
 top = cad.cut(top, box(-(X1 - 2 * CORNER), X1 - 2 * CORNER, Y_GRIP - 0.6, Y_GRIP + 0.6, Z_TOP - 0.6, Z_TOP + 1))
-top = cad.text(top, "ATECH", (lx, (Y_GRIP + K1.YMin) / 2 + 1.0, Z_TOP), (0, 0, 1), 4.5, depth=0.4,
-               mode="deboss", up=(0, 1, 0))
 tick("stage B")
 
 
@@ -339,7 +337,7 @@ B = parts["Base"]
 foot_pts = [TILT.multVec(V(x, y, -(y - Y0) * TAN_A)) for x, y in FEET]
 mid = TILT.multVec(V(0, (Y0 + Y1) / 2 + 6.0, -((Y0 + Y1) / 2 + 6.0 - Y0) * TAN_A))
 B = cad.grille(B, (mid.x - 22.0, mid.y, RUB), (0, 0, -1), (34, 22), kind="slot", hole=2.0, pitch=4.5)
-B = cad.text(B, "ATECH MP-2", (mid.x + 28.0, mid.y, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss",
+B = cad.text(B, "MP-2", (mid.x + 28.0, mid.y, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss",
              up=(0, -1, 0))
 rubbers = []
 for p in foot_pts:

@@ -39,21 +39,21 @@ the heights follow the measured motor (its shaft sets the deck, the
 gears and the platter). The board, the motor
 and the gear centre distance are the hardware's own: never move them
 with a knob.
-DETAILS (visible, 25): 1 revolved drum base; 2 recessed dark plinth (it
+DETAILS (visible, 24): 1 revolved drum base; 2 recessed dark plinth (it
 floats); 3 chamfered step over the plinth; 4 45 deg top chamfer; 5 flat
 front facet; 6 coral speed key with a flange; 7 raised ring round it;
-8 frosted status lens; 9 "ATECH" on the facet; 10 coral index mark;
-11 9 mm platter overhanging the deck's rim; 12 its top chamfer;
-13 rubber ring set into the top; 14-15 two centring rings; 16 72 tick
-marks round the edge; 17 eight long ticks every 45 deg; 18 the rim and
-its shadow gap under the platter; 19 the reveal groove round the drum;
-20 USB-C pocket with liner at the back; 21-24 four rubber feet; 25 four
+8 frosted status lens; 9 coral index mark;
+10 9 mm platter overhanging the deck's rim; 11 its top chamfer;
+12 rubber ring set into the top; 13-14 two centring rings; 15 72 tick
+marks round the edge; 16 eight long ticks every 45 deg; 17 the rim and
+its shadow gap under the platter; 18 the reveal groove round the drum;
+19 USB-C pocket with liner at the back; 20-23 four rubber feet; 24 four
 countersunk screws under the base.
-Inside: 26 the 12 tooth pinion on the motor shaft; 27 the 76 tooth drive
-gear, three pegs into the platter, six lightening holes; 28 the chrome
-axle in the hanging boss; 29 four motor ribs and the deck over the
-motor; 30 ribs and back stops round the key and the light; 31 rib onto
-the board's spine; 32 standoffs and fences; 33 the lip keying the shell
+Inside: 25 the 12 tooth pinion on the motor shaft; 26 the 76 tooth drive
+gear, three pegs into the platter, six lightening holes; 27 the chrome
+axle in the hanging boss; 28 four motor ribs and the deck over the
+motor; 29 ribs and back stops round the key and the light; 30 rib onto
+the board's spine; 31 standoffs and fences; 32 the lip keying the shell
 to the base.
 Materials: graphite shell, matte black plinth, matte white platter,
 rubber ring and feet, coral key and index, frosted lens, orange gears,
@@ -351,7 +351,6 @@ shell, index = insert(shell, tri)
 # a raised ring round the key, lettering on the facet
 shell = cad.fuse_one(shell, cad.cut(ycyl(9.8, kx, kz, FY_OUT - 0.6, FY_OUT + 0.5),
                                     ycyl(8.3, kx, kz, FY_OUT - 1.0, FY_OUT + 1.0)))
-shell = cad.text(shell, "ATECH", (0, FY_OUT, 14.0), (0, -1, 0), 5, depth=0.5, mode="deboss")
 # rubber feet in recesses under the base
 feet = []
 for a in (45, 135, 225, 315):

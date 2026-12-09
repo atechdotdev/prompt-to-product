@@ -35,7 +35,7 @@ How it is built (R990):
   * STAGE B - details: the chrome dial bezel with 12 ticks, the knurled cap
     with its pointer, legends, the parting-line reveal, a grip groove along
     the wrist edge, vents and a model mark under the base, rubber feet.
-DETAILS (visible, 32): 1 low wedge deck leaning 4.4 deg toward the player;
+DETAILS (visible, 31): 1 low wedge deck leaning 4.4 deg toward the player;
 2 rolled top edges; 3 soft plan corners; 4 a raised control column on the
 left with a crisp step riser; 5 four 46 mm rubber pads in four colours;
 6 soft-rolled pad tops; 7 pad numbers 1-4; 8 a frosted lattice (frame and
@@ -43,15 +43,14 @@ cross) glowing between the pads; 9 each pad's overhang standing 0.8 mm over
 the deck (its travel to the stop); 10 a dial crown rising out of the column;
 11 a chrome bezel on its rim with 12 ticks; 12 a knurled chrome dial cap
 with a pointer; 13 a frosted LED ring in the dial well; 14 a brushed round
-speaker grille (133 holes); 15 "KIT / VOL" legend; 16 "ATECH" on the column;
-17 the KIT status lens with its legend; 18 "FINGER DRUM" on the back margin;
-19 USB-C pocket with a liner in the back; 20 parting-line reveal; 21 grip
-groove along the wrist edge; 22 slot vents under the base; 23 "ATECH DP-4"
-under the base; 24 five countersunk screws from below; 25 four rubber feet.
-Inside: 26 two snap barbs on each pad's skirt; 27 a plunger to each button;
-28 the lattice's rib under the deck and two light pipes; 29 board pads and
-end fences; 30 cradle ribs and pads under the speaker and the knob; 31 a rib
-onto the board's spine; 32 five bosses with heat-set insert sleeves.
+speaker grille (133 holes); 15 "KIT / VOL" legend; 16 the KIT status lens with its legend; 17 "FINGER DRUM" on the back margin;
+18 USB-C pocket with a liner in the back; 19 parting-line reveal; 20 grip
+groove along the wrist edge; 21 slot vents under the base; 22 "DP-4"
+under the base; 23 five countersunk screws from below; 24 four rubber feet.
+Inside: 25 two snap barbs on each pad's skirt; 26 a plunger to each button;
+27 the lattice's rib under the deck and two light pipes; 28 board pads and
+end fences; 29 cradle ribs and pads under the speaker and the knob; 30 a rib
+onto the board's spine; 31 five bosses with heat-set insert sleeves.
 Materials: charcoal soft-touch top, black base, red / amber / blue / green
 rubber pads, frosted lattice, dial ring and status lens, chrome dial cap
 and bezel, brushed speaker grille, chrome screws, rubber feet.
@@ -389,8 +388,6 @@ dial_cap = cad.cut(dial_cap, box(kx - 0.6, kx + 0.6, ky + 3.0, ky + CAP_R - 1.6,
 # legends, the parting-line reveal, a grip groove along the wrist edge
 top = cad.text(top, "KIT / VOL", (kx, (ky - FOOT_RC + gy + GRILLE_D / 2 + 2.0) / 2, Z_COL), (0, 0, 1), 3.5,
                depth=0.4, mode="deboss", up=(0, 1, 0))
-top = cad.text(top, "ATECH", (gx, (gy - GRILLE_D / 2 - 2.0 + Y0 + EDGE_R) / 2, Z_COL), (0, 0, 1), 5.0,
-               depth=0.4, mode="deboss", up=(0, 1, 0))
 top = cad.text(top, "KIT", (kx9 - 9.0, ky9, Z_TOP), (0, 0, 1), 3.2, depth=0.4, mode="deboss", up=(0, 1, 0))
 top = cad.text(top, "FINGER DRUM", (GX - 22.0, (GY + HALF + BAR + Y1 - EDGE_R) / 2, Z_TOP), (0, 0, 1), 3.2,
                depth=0.4, mode="deboss", up=(0, 1, 0))
@@ -417,7 +414,7 @@ B = parts["Base"]
 foot_pts = [TILT.multVec(V(x, y, -(y - Y0) * TAN_A)) for x, y in FEET]
 mid = TILT.multVec(V(GX, GY + 10.0, -(GY + 10.0 - Y0) * TAN_A))
 B = cad.grille(B, (mid.x - 24.0, mid.y, RUB), (0, 0, -1), (34, 22), kind="slot", hole=2.0, pitch=4.5)
-B = cad.text(B, "ATECH DP-4", (mid.x + 26.0, mid.y, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss",
+B = cad.text(B, "DP-4", (mid.x + 26.0, mid.y, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss",
              up=(0, -1, 0))
 rubbers = []
 for p in foot_pts:

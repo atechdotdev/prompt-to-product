@@ -34,7 +34,7 @@ RESTYLE (R940): WIDTH, BODY_H, EAVE, PERCH_GAP, CORNER and WALL drive every
 outline and cutter below; the depth and the porch follow the board (the
 back gable from the USB-C mouth, the perch and the tray from the PIR's
 and the camera's view: their straight-down rays fall between them).
-DETAILS (visible, 30): 1 front-gable house roof; 2 eaves overhanging the
+DETAILS (visible, 29): 1 front-gable house roof; 2 eaves overhanging the
 walls; 3 drip edges under both eaves; 4 barge boards under the front and
 back overhangs; 5 shingle courses on both slopes; 6 staggered tab slits;
 7 a ridge cap; 8 the hanging loop on the ridge; 9 a deep porch roof over
@@ -44,8 +44,7 @@ debossed eye, legs and branch; 12 black eye pod under the porch soffit;
 15 clear hopper window; 16 its raised frame; 17 seed showing in the
 hopper; 18 the feed slot under the window; 19 lap siding on the sides and
 back; 20 seed tray with a rounded rim; 21 drain holes in the tray;
-22 the wood perch dowel; 23-24 two porch posts on arms; 25 "ATECH" on the
-tray rim; 26 USB-C recess in the back gable; 27-30 countersunk screws:
+22 the wood perch dowel; 23-24 two porch posts on arms; 25 USB-C recess in the back gable; 26-29 countersunk screws:
 four M2.5 x 12 under the base, four M2.5 x 10 in the soffit (one screw type).
 Inside: a seed ramp, four corner posts with pegs and pilots, the spine
 rib, board posts, front stops, a hold-down rib from the ridge, flat
@@ -385,7 +384,7 @@ roof = cad.cut(roof, box(XC - 20, XC + 15, YP - 0.5, YP + 0.8, BZC - 10.2, BZC -
 roof = cad.cut(roof, [box(XC - 3.5, XC - 2.3, YP - 0.5, YP + 0.8, BZC - 9.0, BZC - 5.0),
                       box(XC + 0.8, XC + 2.0, YP - 0.5, YP + 0.8, BZC - 9.0, BZC - 3.0)])
 tick("roof trim")
-# the hopper window's raised frame, the wordmark on the tray rim
+# the hopper window's raised frame
 frame = cad.cut(prism_xz(soft_rect(XC - 37, XC + 37, WZ0 - 3, WZ1 + 3, 9), YF - 1.2, YF + 0.5),
                 prism_xz(soft_rect(XC - 34, XC + 34, WZ0, WZ1, 7), YF - 2, YF + 1))
 body = cad.fuse_one(body, frame)
@@ -395,7 +394,6 @@ for z in [BASE_T + 10 + 8.0 * i for i in range(int((ZT - BASE_T - 16) / 8.0) + 1
     sid += [box(X0 - 1, X0 + 0.6, YF + CORNER + 1, YB - CORNER - 1, z, z + 0.8), box(X1 - 0.6, X1 + 1, YF + CORNER + 1, YB - CORNER - 1, z, z + 0.8),
             box(X0 + CORNER + 1, X1 - CORNER - 1, YB - 0.6, YB + 1, z, z + 0.8)]
 body = cad.cut(body, sid)
-base = cad.text(base, "ATECH", (XC, YT, BASE_T + RIM_H / 2), (0, -1, 0), 5.0, depth=0.4, mode="deboss")
 tick("stage B")
 
 

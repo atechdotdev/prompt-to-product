@@ -341,7 +341,7 @@ fit, port, print or ./check rule.
 - Colour: S = cad.style(); every ShapeColor = S.color(role): body #2F7F86,
   second #EFE6D2, accent #C8102E (touch points), trim chrome, lens smoked. Not
   the seed's colours.
-- Lettering: font=S.font, upper case; the front mark is S.mark("ATECH").
+- Lettering: font=S.font, upper case; no brand name on it unless asked.
 - Details: about 18, each with a job.
 """
 
@@ -356,8 +356,7 @@ fit, port, print or ./check rule.
 - Colour: S = cad.style(); every ShapeColor = S.color(role): body #F4A6B7,
   second #FFF3D6, accent #7FD1B9 (touch points), trim #B9A7E0, lens frosted.
   Not the seed's colours.
-- Lettering: font=S.font, lower case; the front mark S.mark("ATECH") gives
-  "MIA".
+- Lettering: font=S.font, lower case; the front mark S.mark() gives "MIA".
 - It is for my daughter Mia: make it theirs.
 - Motif: cad.motif("star", size), inlaid, one hero detail.
 - Details: about 18, each with a job.
@@ -370,16 +369,16 @@ class TestBlock(Case):
     def test_sample_a_golden(self):
         t = S.prompt_block({"preset": "retro"})
         self.assertEqual(t, SAMPLE_A)
-        self.assertEqual(len(t), 766)
+        self.assertEqual(len(t), 765)
 
     def test_sample_b_golden(self):
         t = S.prompt_block(F.STYLE_B)
         self.assertEqual(t, SAMPLE_B)
         # review fix: the numbers go first, the silhouette clause stays
-        self.assertEqual(len(t), 884)
+        self.assertEqual(len(t), 875)
         self.assertIn(S.PRESETS["bubbly"]["proportion"], " ".join(t.split()))
         full = S._block(S.normalize(F.STYLE_B))
-        self.assertEqual(len(full), 928)
+        self.assertEqual(len(full), 919)
 
     def test_cap_table(self):
         worst = 0
@@ -399,7 +398,7 @@ class TestBlock(Case):
                             self.assertIn('"' + "W" * 24 + '"', t)  # never dropped
                             self.assertIn('cad.motif("flower"', t)
                             self.assertIn("mood_3.jpg", t)
-        self.assertEqual(worst, 893)                 # under the cap, S.BLOCK_MAX
+        self.assertEqual(worst, 894)                 # at the cap, S.BLOCK_MAX (893 before R1779)
 
     def test_sabotage_without_the_cap_it_is_over(self):
         self.assertGreater(len(S.prompt_block(F.style_worst("retro"), limit=10 ** 6)), 900)

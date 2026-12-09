@@ -33,16 +33,16 @@ and every cutter below; the front's inner face stays 2.6 mm in front of
 the lights whatever the wall (YF), the screws follow the sides and the top
 corners (screw_at). The hardware frame (the board at x 0..60, BZ above the
 pebble's floor) is the board's own: never move it with a knob.
-DETAILS (visible, 30): 1 arched pebble slab with big corners; 2 rolled
+DETAILS (visible, 29): 1 arched pebble slab with big corners; 2 rolled
 front edge; 3 front / back reveal; 4 two-tone halves (warm white front,
 stone back); 5 frosted moon diffuser; 6 its 2 mm dome; 7 raised rim round
 it; 8 black eye bezel, proud of the face; 9 its OPEN PIR window; 10 the
 window's flared mouth; 11 visor over the window; 12 mode key cap, domed;
 13 raised ring round it; 14 "MODE" legend; 15 "AUTO" legend over the eye;
-16 "ATECH" wordmark between them; 17 USB-C pocket with liner in the
-bottom; 18 the wall plate, proud all round; 19 its rolled front edge;
-20 the plate's chin; 21-22 two keyholes in the plate's back; 23-26 four
-countersunk screws in the plate's back; 27-30 four rubber bumpers in
+16 USB-C pocket with liner in the
+bottom; 17 the wall plate, proud all round; 18 its rolled front edge;
+19 the plate's chin; 20-21 two keyholes in the plate's back; 22-25 four
+countersunk screws in the plate's back; 26-29 four rubber bumpers in
 recesses on the plate's back.
 Inside: four light pipes, a rib onto the board's spine, board ledges and
 standoffs, insert bosses, the front / back lip, a plunger on the key.
@@ -260,11 +260,9 @@ front = cad.fuse_one(front, cad.cut(cyl(MOON_R + RIM[0], (MX, YF + 0.5, MZ), RIM
                                     cyl(MOON_R + 0.15, (MX, YF + 1.0, MZ), RIM[1] + 2.0)))
 front = cad.fuse_one(front, cad.cut(cyl(KEY_D / 2 + 3.0, (kx, YF + 0.5, kz), 1.1),
                                     cyl(KEY_D / 2 + 1.6, (kx, YF + 1.0, kz), 2.0)))
-# legends: MODE over the key, AUTO over the eye, the wordmark between
+# legends: MODE over the key, AUTO over the eye
 front = cad.text(front, "MODE", (kx, YF, kz + EYE_R + 4.5), (0, -1, 0), 3.5, depth=0.4, mode="deboss")
 front = cad.text(front, "AUTO", (ex, YF, ez + EYE_R + 4.5), (0, -1, 0), 3.5, depth=0.4, mode="deboss")
-front = cad.text(front, "ATECH", (30.0, YF, (ez + EYE_R + MZ - MOON_R) / 2 + 3.0), (0, -1, 0), 5.0,
-                 depth=0.4, mode="deboss")
 # two keyholes in the plate's back (blind: the wall screw's head goes in
 # the round hole, the plate drops onto it; the head runs in a pocket)
 KZ = ZT - CORNER

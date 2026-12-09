@@ -11,7 +11,7 @@ In model.py the style is read through cad.style():
     S = cad.style()
     body.ViewObject.ShapeColor = S.color("body")    # body, second, accent, trim, lens
     shell = S.edges(shell)                           # the style's edge language
-    label = S.mark("ATECH")                          # the owner's text, in the style's case
+    label = S.mark()                                 # the owner's text, in the style's case ("" when none)
 
 Pure python, stdlib only (no FreeCAD, no Qt): the panel, ./check, the
 prompt builder and model.py all import it. The FreeCAD parts of Style
@@ -263,6 +263,9 @@ LEVEL7 = ("STYLE: the CMF recipe IS the style palette: body, second, accent "
           "no colour outside it; a material word only where the palette names one.")
 LEVEL9 = ("STYLE: also review against the style direction: its words, its edge "
           "language, its palette and the owner's text on the front.")
+#: R1779: what the Lettering line says when the owner gave no text. A
+#: product is the person's own: it carries no maker's name by default.
+NO_BRAND = "no brand name on it unless asked"
 SEED_LINE = ("The seeded example's colours, materials and lettering are NOT "
              "kept: the style direction sets them.")
 #: (old, new) replacements of the formatted level texts (level_edits).
@@ -903,13 +906,14 @@ def _block(s, drop=(), levels=False):
                  "Not the seed's colours."
                  % (pal["body"], pal["second"], pal["accent"], pal["trim"],
                     pal["lens"]))
-    # review fix: S.mark gives the owner's text (11 characters shorter than
-    # ', the owner's text "..."', for the feet's call on the Form line)
-    let = "- Lettering: font=S.font, %s case; the front mark %s S.mark(\"ATECH\")" \
-        % (s["case"], "" if per.get("text") else "is")
-    let = let.replace("mark  S.", "mark S.")
+    # R1779: no name is the default. The line used to ask for a front mark
+    # whose fallback was the maker's name, so every styled product carried
+    # it; now a mark is asked for only when the owner gave a text.
+    let = "- Lettering: font=S.font, %s case; " % s["case"]
     if per.get("text"):
-        let += ' gives "%s"' % per["text"]
+        let += 'the front mark S.mark() gives "%s"' % per["text"]
+    else:
+        let += NO_BRAND
     lines.append(let + ".")
     if per.get("for") and "for" not in drop:
         lines.append("- It is for %s: make it theirs." % per["for"])
@@ -1625,18 +1629,16 @@ class Style(object):
             _refused("S.surface", _last_reason())
             return body
 
-    def mark(self, default="ATECH"):
-        """The owner's text in the style's case when set, else `default` in
-        the style's case. Never empty."""
+    def mark(self, default=""):
+        """The owner's text in the style's case when set, else `default` in the style's case; "" when there is neither (cad.text adds nothing for ""), so a product carries no name unless its owner asked for one."""
         try:
             USED.add("mark")
             t = (self.data.get("personal") or {}).get("text") or \
-                (str(default) if default else "") or "ATECH"
+                (str(default) if default else "")
             c = self.case
-            t = t.upper() if c == "upper" else t.lower() if c == "lower" else t.title()
-            return t or "ATECH"
+            return t.upper() if c == "upper" else t.lower() if c == "lower" else t.title()
         except Exception:                              # noqa: BLE001
-            return "ATECH"
+            return ""
 
     def feet(self, points, h=4.0, d=None, body=None):
         """The style's feet, one per point (x, y, z) on the body's underside: each tread ends flat at z - h and each foot reaches 0.5 mm up into the body; fuse them in with body = S.feet(points, body=body), never add them as parts of their own (./check fails a foot that only touches).

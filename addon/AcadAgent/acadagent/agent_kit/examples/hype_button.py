@@ -26,7 +26,7 @@ How it is built (R940):
     from below, slanted slots through it showing the black drum behind),
     the chrome collar ring, the "PRESS" legend on the dome, lettering,
     the speaker gasket, the rubber base ring with its sound notches.
-DETAILS (visible, 26): 1 domed signal-red cap with a rolled knuckle;
+DETAILS (visible, 25): 1 domed signal-red cap with a rolled knuckle;
 2 embossed "PRESS" on the dome; 3 chrome collar ring round the cap;
 4 the collar's lip retaining the cap flange; 5 frosted light ring round the
 collar (four lit sectors); 6 flat black deck; 7 rolled deck edge; 8 drum
@@ -34,13 +34,12 @@ flaring out toward the floor; 9 yellow hazard band with 30 slanted black
 stripes; 10 band rails top and bottom; 11 graphite flange under the band;
 12 chamfered step into a recessed plinth (the pedestal floats); 13 rubber
 base ring with six sound notches; 14 round floor speaker grille (36 mm, 2.1 mm holes);
-15 USB-C pocket with a liner in the back; 16 "ATECH" debossed on the deck;
-17 "ATECH HB-1" under the base; 18 four countersunk screws from below.
-Inside: 19 two plungers; 20 a stop ring under the cap flange (1.0 mm
-travel); 21 a bridge from the stop ring onto the board's spine; 22 board
-standoffs and edge fences; 23 speaker cradle ribs; 24 a rubber gasket
-round the driver on the floor; 25 four bosses with heat-set insert
-sleeves; 26 a light pipe sector under the ring over each light.
+15 USB-C pocket with a liner in the back; 16 "HB-1" under the base; 17 four countersunk screws from below.
+Inside: 18 two plungers; 19 a stop ring under the cap flange (1.0 mm
+travel); 20 a bridge from the stop ring onto the board's spine; 21 board
+standoffs and edge fences; 22 speaker cradle ribs; 23 a rubber gasket
+round the driver on the floor; 24 four bosses with heat-set insert
+sleeves; 25 a light pipe sector under the ring over each light.
 Materials: signal-red cap, black shell, yellow hazard band, chrome collar
 and screws, frosted light ring, graphite base, rubber base ring and gasket.
 MEASURED (R940, 2026-11-10): ./check CHECK PASS, run_seconds 11 s, wall 42 s; every RESTYLE end CHECK PASS.
@@ -322,8 +321,7 @@ shell = cad.cut(shell, ccut)
 cap = cad.text(cap, "PRESS", (CX, CY, CAP_TOP), (0, 0, 1), 13, depth=1.2, mode="emboss", up=(0, 1, 0))
 # lettering on the deck's front and under the base
 RT = (RING[1] + R_SHOULDER - R_ROLL) / 2
-shell = cad.text(shell, "ATECH", (CX, CY - RT, DECK), (0, 0, 1), 3.2, depth=0.4, mode="deboss", up=(0, 1, 0))
-base = cad.text(base, "ATECH HB-1", (CX, CY + 30, FLOOR0), (0, 0, -1), 6, depth=0.4, mode="deboss",
+base = cad.text(base, "HB-1", (CX, CY + 30, FLOOR0), (0, 0, -1), 6, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 # a rubber gasket round the driver, in a groove in the floor, 0.2 mm under it
 sx, sy = SPK_C[0], SPK_C[1]

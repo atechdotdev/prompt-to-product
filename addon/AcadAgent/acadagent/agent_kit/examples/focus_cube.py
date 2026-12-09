@@ -34,7 +34,7 @@ cutter, rail, screw and numeral below (WIDTH is fixed by the hardware);
 the board sits at the square's centre across and ZC - 26.5 up, the front's inner face stays 1.5 mm in
 front of the speaker whatever the wall. The hardware frame (board x
 0..120) is the board's own: never move it with a knob.
-DETAILS (visible, 24): 1 rounded-square prism, 22 mm rolling corners;
+DETAILS (visible, 23): 1 rounded-square prism, 22 mm rolling corners;
 2 rolled front edge; 3 rolled back edge; 4 two-tone: cream front, tomato
 back; 5 parting reveal; 6 frosted halo ring, 0.5 mm proud; 7 smoked lens
 set 1 mm back; 8 black bezel between halo and lens; 9 black mask with the
@@ -42,9 +42,8 @@ screen window; 10 12-tick dial round the halo, the four face ticks wider;
 11 round chime grille; 12 FOCUS on the face; 13-16 debossed 25 / 50 / 5 /
 15 on the four faces (25 up as built); 17 MIN beside each; 18 two rubber
 rails per labelled face (8), 1.2 mm proud, rounded treads; 19 USB-C pocket
-with liner; 20 four countersunk screws in the back; 21 "ATECH" on the
-back; 22 "FLIP TO START" on the back; 23 the rails sunk in pockets;
-24 the halo's two light pipes (seen through the frost).
+with liner; 20 four countersunk screws in the back; 21 "FLIP TO START" on the back; 22 the rails sunk in pockets;
+23 the halo's two light pipes (seen through the frost).
 Inside: speaker chamber tube, rib onto the board's spine, board ledges
 and standoffs, insert columns, the lip.
 Materials: cream front, tomato-red back, smoked lens, black bezel,
@@ -311,8 +310,7 @@ front = cad.cut(front, ticks)
 # the face: FOCUS in the open corner the halo and the grille leave
 front = cad.text(front, "FOCUS", (X0 + 0.25 * WIDTH, YF, Z0 + 0.2 * WIDTH), (0, -1, 0), 5.0, depth=0.5,
                  mode="deboss", up=(0, 0, 1))
-# the back: ATECH and how to use it
-back = cad.text(back, "ATECH", (XC, YB, ZC + 9.0), (0, 1, 0), 8.0, depth=0.6, mode="deboss", up=(0, 0, 1))
+# the back: how to use it
 back = cad.text(back, "FLIP TO START", (XC, YB, ZC - 6.0), (0, 1, 0), 4.5, depth=0.5, mode="deboss", up=(0, 0, 1))
 tick("stage B")
 

@@ -30,16 +30,16 @@ and every cutter below. The board's height follows HEIGHT (BZ), the screws
 and fences follow the walls; the hardware frame in x / y (the board centred,
 the front column toward the front) is the board's own: never move it with
 a knob.
-DETAILS (visible, 28): 1 body block; 2 lid block 1 mm proud (the lid
+DETAILS (visible, 26): 1 body block; 2 lid block 1 mm proud (the lid
 line); 3 rolled lid edge; 4 lid-line reveal groove; 5 groove frame round
 the lid top; 6 domed brass speaker grille; 7 its ring of holes; 8 frosted
 lit window; 9 LED pixel grid on it; 10 frosted light ring round the knob;
 11 the knob standing 14 mm proud; 12 brass key cap; 13 raised ring round
 the key; 14 USB-C pocket with liner; 15-16 two brass hinges with barrels
 across the lid line; 17 brass keyhole escutcheon; 18 its keyhole; 19 back
-vent slots; 20 "ATECH" on the lid; 21 "ATECH" on the plinth; 22 dark
-plinth; 23-26 four brass feet in recesses; 27 four screws from below;
-28 the plinth's parting line.
+vent slots; 20 dark
+plinth; 21-24 four brass feet in recesses; 25 four screws from below;
+26 the plinth's parting line.
 Inside: board pads, end and side fences, a rib from the lid onto the
 board's spine, the light pipe and the ring's pipe down to 0.5 mm off the
 LEDs, insert bosses, the lip keying body to plinth, a plunger on the key.
@@ -283,8 +283,6 @@ knob_cap = cad.cut(knob_cap, box(kx - 0.5, kx + 0.5, ky - CAP_R + 1.5, ky - 7.0,
 # back vents between the hinges, lettering on the lid and the plinth
 body = cad.grille(body, (0, Y1, (SPLIT + LID_Z) / 2 + 1.0), (0, 1, 0), (0.3 * WIDTH, 8), kind="slot", hole=2.0,
                   pitch=5.0)
-body = cad.text(body, "ATECH", (-0.24 * WIDTH, Y1 - 14, HEIGHT), (0, 0, 1), 6, depth=0.5, mode="deboss",
-                up=(0, 1, 0))
 # brass feet in recesses under the plinth, inboard of the screw heads
 feet = []
 for x in (-SX + 12, SX - 12):

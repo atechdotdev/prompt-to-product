@@ -31,20 +31,19 @@ How it is built (R720):
   * STAGE B - details: the parting-line reveal, the raised ring round the
     key, lettering, hex vents under the block, soft rims on the cups,
     rubber feet.
-DETAILS (visible, 24 of 30): 1 a tray footprint with 16 mm corners; 2 the
+DETAILS (visible, 23 of 29): 1 a tray footprint with 16 mm corners; 2 the
 display block, soft 4 mm top edges; 3 smoked lens; 4 recessed black bezel
 round it; 5 black mask with the screen window; 6 slot vent over the
 sensor; 7 key cap with flange and plunger; 8 raised ring round the key;
-9 USB-C pocket with liner in the left side; 10 "ATECH" on the block;
-11-13 three pen cups (0.72 / 1.0 / 0.86 of CUP_H) with soft rims; 14 the
-phone dock's low front lip; 15 the phone slot, leaning back; 16 the tall
-back rest; 17 the cable groove in the slot floor; 18 the cable tunnel's
-exit in the back; 19 the parting-line reveal round the plinth; 20 the
-graphite base under it; 21 hex vents under the block; 22 five countersunk
-screws from below; 23-24 four rubber feet. Inside: 25 the sensor chamber
-(a sleeve from the vent to 0.3 mm off the sensor); 26 rib onto the board's
-spine; 27 posts under the board; 28 a plate with pads behind it; 29 screw
-bosses under the plinth's skin; 30 the base / shell lip.
+9 USB-C pocket with liner in the left side; 10-12 three pen cups (0.72 / 1.0 / 0.86 of CUP_H) with soft rims; 13 the
+phone dock's low front lip; 14 the phone slot, leaning back; 15 the tall
+back rest; 16 the cable groove in the slot floor; 17 the cable tunnel's
+exit in the back; 18 the parting-line reveal round the plinth; 19 the
+graphite base under it; 20 hex vents under the block; 21 five countersunk
+screws from below; 22-23 four rubber feet. Inside: 24 the sensor chamber
+(a sleeve from the vent to 0.3 mm off the sensor); 25 rib onto the board's
+spine; 26 posts under the board; 27 a plate with pads behind it; 28 screw
+bosses under the plinth's skin; 29 the base / shell lip.
 Materials: warm-white shell, graphite base, smoked lens, black bezel,
 coral key, rubber feet, chrome screws.
 MEASURED (R720, 2026-10-26): see test_kit_examples_r270 (TIMINGS line).
@@ -330,8 +329,6 @@ shell = cad.groove_ring(shell, "Z", SPLIT + 2.5, w=0.8, depth=0.6)
 # a raised ring round the key (0.6 mm proud), lettering on the block
 shell = cad.fuse_one(shell, cad.soften(cad.cut(cyl(KEY_D / 2 + 2.6, (kx, YF + 0.8, kz), (0, -1, 0), 1.4),
                                                cyl(KEY_D / 2 + 1.5, (kx, YF + 1.0, kz), (0, -1, 0), 2)), 0.3))
-shell = cad.text(shell, "ATECH", ((BX0 + 10 + kx - 14) / 2, YF, BZ0 + 10), (0, -1, 0), 7, depth=0.5,
-                 mode="deboss")
 # the cups' inner rims rolled
 before = shell
 shell = cad.soften(shell, 0.8, [e for e in shell.Edges

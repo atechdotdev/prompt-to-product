@@ -39,7 +39,7 @@ How it is built (R990):
   * STAGE B - details: the mic seal ring and grille ring, the key ring and
     legends, the frosted bolt window, the base lettering, the rubber ring
     foot.
-DETAILS (visible, 26): 1 puffy cumulus of 13 overlapping domes (a body,
+DETAILS (visible, 25): 1 puffy cumulus of 13 overlapping domes (a body,
 two shoulders, two bumps and a crown); 2 low end puffs; 3 front puffs over
 the bolt and back puffs that give it depth; 4 wide-angle creases between
 the domes; 5 flat underside; 6 frosted diffuser shell that glows all over;
@@ -51,9 +51,7 @@ the star; 12 the bolt's top flange under the cloud with four screws;
 recessed black plinth (the base floats); 16 microphone pin-hole grille
 (3.6 % of the mic's face open); 17 a raised ring round the grille; 18 mode
 key cap; 19 raised ring round the key; 20 "MODE" legend; 21 frosted mini
-bolt window over the status light; 22 "ATECH" debossed on the deck;
-23 USB-C pocket with a liner in the front; 24 rubber ring foot; 25 "ATECH
-CL-1" under the base; 26 four countersunk screws from below.
+bolt window over the status light; 22 USB-C pocket with a liner in the front; 23 rubber ring foot; 24 "CL-1" under the base; 25 four countersunk screws from below.
 Inside: the light's ribbon hidden in the bolt's channel, a light cradle
 (two cheeks) on the flange, the mic seal ring, board standoffs and edge
 fences, a rib onto the board's spine, insert bosses.
@@ -406,19 +404,17 @@ tick("stage A")
 # the mic seal ring from the deck onto the mic (0.3 mm off its face)
 shell = cad.fuse_one(shell, annulus(8.4, 9.6, mtop + 0.3, DECK - DECK_T + 0.5, (mx, my)),
                      annulus(9.0, 10.6, DECK - 0.5, DECK + 0.6, (mx, my)))     # a raised ring round the grille
-# a raised ring round the key, its legend, the wordmark
+# a raised ring round the key, its legend
 shell = cad.fuse_one(shell, annulus(6.6, 8.0, DECK - 0.5, DECK + 0.5, (kx, ky)))
 shell = cad.text(shell, "MODE", (kx, ky - 12.5, DECK), (0, 0, 1), 3.5, depth=0.4, mode="deboss",
                  up=(0, 1, 0))
-shell = cad.text(shell, "ATECH", (CX, CY - BASE_R + 17, DECK), (0, 0, 1), 5, depth=0.4,
-                 mode="deboss", up=(0, 1, 0))
 # the status light glows through a small frosted bolt window
 sx, sy = centre(status)
 mini = [(sx + 0.25 * (p[0] - 39), sy + 0.18 * (p[1] - 50)) for p in BOLT_PTS]
 mini_w = Part.makePolygon([V(x, y, DECK) for x, y in mini] + [V(mini[0][0], mini[0][1], DECK)])
 shell, window = cad.inlay(shell, mini_w, flange=1.0)
 # lettering under the base, the rubber ring foot in a groove
-base = cad.text(base, "ATECH CL-1", (CX, CY + 30, FOOT0), (0, 0, -1), 6, depth=0.4, mode="deboss",
+base = cad.text(base, "CL-1", (CX, CY + 30, FOOT0), (0, 0, -1), 6, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 RUB = (R_PL - 6.0, R_PL - 3.0)
 base = cad.cut(base, annulus(RUB[0], RUB[1], FOOT0 - 0.1, FOOT0 + 1.0))

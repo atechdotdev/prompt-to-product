@@ -341,8 +341,11 @@ class StyleBlock(_Prompts):
         self.assertIn("- Details:", block)
         plain = self.fast()
         self.assertNotIn(block, plain)
-        # the block is the only change, and the Atech section follows it
-        self.assertEqual(sp.replace(block, "", 1), plain)
+        # the block is the only change (R1779: without one the prompt says
+        # itself that the product carries no brand), and the Atech section
+        # follows it
+        self.assertEqual(sp.replace(block, build.NO_BRAND_RULE, 1), plain)
+        self.assertNotIn(build.NO_BRAND_RULE, sp)
         at = sp.index(block) + len(block)
         self.assertTrue(sp[at:].startswith("\nATECH MODULES AND BOARDS"),
                         sp[at:at + 80])

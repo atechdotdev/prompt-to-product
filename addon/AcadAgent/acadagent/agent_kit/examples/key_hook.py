@@ -32,13 +32,13 @@ How it is built (R1030):
     on two keyhole slots.
   * STAGE B - details: the front / back reveal, the names on the tags,
     a welcome legend, the tray's rolled lip and drain slots, the cable
-    channel, keyholes, wordmark.
+    channel, keyholes.
 RESTYLE (R425): TAG_W, HOOK_REACH, TRAY_H, CORNER and WALL drive every
 outline and every cutter below; the front's inner face stays 2.6 mm in
 front of the modules whatever the wall (YF), the screws follow the corners
 (screw_at). The hardware frame (the board at x 0..120, BZ above the slab's
 floor) is the board's own: never move it with a knob.
-DETAILS (visible, 33): 1 white slab with soft corners; 2 rolled front edge;
+DETAILS (visible, 32): 1 white slab with soft corners; 2 rolled front edge;
 3 front / back reveal; 4 oak wall plate, proud all round; 5 its rolled
 front edge; 6 oak tray on top; 7 its front lip; 8 its rounded front
 corners; 9 two drain slots in its floor; 10 the backsplash above it;
@@ -47,8 +47,7 @@ rib on each; 17-19 three frosted name tags, raised, glowing; 20-22 the
 names debossed in them; 23 black display band; 24 smoked screen lens;
 25 the PIR's open round window; 26 its flared mouth; 27 black sensor strip
 with three open slots; 28 "WELCOME HOME" legend; 29 USB-C pocket with liner
-in the right flank; 30 the cable channel down the plate; 31 "ATECH" on the
-plate's chin; 32-33 two key bunches on the lit hooks (a ring resting on
+in the right flank; 30 the cable channel down the plate; 31-32 two key bunches on the lit hooks (a ring resting on
 the saddle, a brass key, a leather fob - props, not printed).
 Inside: two keyhole slots and four countersunk screws in the plate's back,
 six M3 hook screws driven from inside the front, a rib onto the board's
@@ -341,7 +340,6 @@ for i, nm in enumerate(NAMES):
 plate = cad.cut(plate, [box(x - 20.0, x + 20.0, TY0 + 12.0, TY0 + 15.0, ZT - 1, ZT + FLOOR_T + 1)
                         for x in (CX - 0.25 * WIDTH, CX + 0.25 * WIDTH)])
 plate = cad.cut(plate, box(X1 + 1.5, X1 + 7.0, YB - 1.0, YB + 3.0, -1.0, uz))
-plate = cad.text(plate, "ATECH", (CX, YB, PB / 2), (0, -1, 0), 4.0, depth=0.4, mode="deboss")
 # two keyholes in the plate's back (blind: the wall screw's head goes in
 # the round hole, the plate drops onto it; the head runs in a pocket)
 KZ = PTOP - 22.0

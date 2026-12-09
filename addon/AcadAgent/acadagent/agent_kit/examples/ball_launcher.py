@@ -50,7 +50,7 @@ frosted light ring round the mouth (116 mm); 15 the black rubber bezel,
 proud of the drum; 16 the grey nozzle with 17 its lip; 18 the smoked screen
 window in the back wall; 19 the speaker grille insert in the right side
 (93 holes); 20 USB-C pocket with a liner at the back; 21 four rubber feet;
-22 "ATECH FETCH-1" under the base; 23 five countersunk screws from below.
+22 "FETCH-1" under the base; 23 five countersunk screws from below.
 Inside: 24 two flywheels (six lightening holes, tyre flanges) in closed
 guard cans; 25 motor rib frames and three pinned legs; 26 the ToF window
 under the elbow; standoffs and fences; insert columns; the screen, key,
@@ -525,7 +525,7 @@ for a in (45, 135, 225, 315):
     feet.append(f)
     foot_bores.append(cyl(3.1, (x, y, FOOT - 0.5), 2.0))
 base = cad.cut(base, foot_bores)
-# lettering: FETCH across the front above the ring, ATECH under the base
+# lettering: FETCH across the front above the ring, FETCH-1 under the base
 # a paw print pressed into the start key
 paw = [(0.0, -3.0, 3.2)] + [(dx, dy, 1.4) for dx, dy in ((-6.0, 3.2), (-2.0, 4.6), (2.0, 4.6), (6.0, 3.2))]   # >= 1.2 mm between pockets
 DOME_H = 1.6
@@ -549,7 +549,7 @@ band = annulus(R_BODY - GD, R_BODY + 1.5, BAND_Z0, BAND_Z1)
 band = cad.soften(band, 0.6, [e for e in band.Edges if e.BoundBox.XMax > R_BODY + 1.0])
 shell = cad.text(shell, "FETCH", (0, -R_BODY, (BAND_Z1 + ZG) / 2), (0, -1, 0), 22,
                  depth=1.0, mode="emboss")
-base = cad.text(base, "ATECH FETCH-1", (0, 30, FOOT), (0, 0, -1), 6, depth=0.4, mode="deboss", up=(0, -1, 0))
+base = cad.text(base, "FETCH-1", (0, 30, FOOT), (0, 0, -1), 6, depth=0.4, mode="deboss", up=(0, -1, 0))
 # the ball: a prop resting on the hopper's front slope (sunk 0.3 mm)
 t = 0.8
 zb = Z_OUT + t * HOPPER_H

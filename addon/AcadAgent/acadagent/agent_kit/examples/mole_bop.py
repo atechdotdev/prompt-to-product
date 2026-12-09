@@ -45,9 +45,9 @@ hollow neck; 10 rounded sign corners; 11 smoked score window in a raised
 black bezel; 12 the raised red MOLE BOP logo on its underline swoosh; 13 the round
 speaker grille (yellow, 133 holes) for the boing; 14 a red START key with
 "GO"; 15 a soft red mallet with a wooden handle; 16 its holster boss;
-17 eight grass tufts; 18 "ATECH" and "BOP!" legends on the deck; 19 USB-C pocket
+17 eight grass tufts; 18 the "BOP!" legend on the deck; 19 USB-C pocket
 with a liner in the left flank; 20 parting-line reveal; 21 slot vents
-under the base; 22 "ATECH MB-4" under the base; 23 five countersunk screws
+under the base; 22 "MB-4" under the base; 23 five countersunk screws
 from below; 24 five rubber feet. Inside: 25 two snap barbs on each mole's
 skirt; 26 a plunger to each button; 27 a light fin on each mole over its
 LED column; 28 board pads and end fences; 29 speaker cradle ribs and a pad;
@@ -591,8 +591,6 @@ tick("tufts")
 # legends, the START key's GO, the parting-line reveal
 top = cad.text(top, "BOP!", (MC[0][0] + 26.0, MC[0][1] - 40.0, Z_TOP), (0, 0, 1), 8.0, depth=0.6, mode="emboss",
                up=(0, 1, 0))
-top = cad.text(top, "ATECH", (GX, GY + GRILLE_D / 2 + 7.0, Z_TOP), (0, 0, 1), 4.0, depth=0.4, mode="deboss",
-               up=(0, 1, 0))
 tick("texts")
 start_key = cad.text(start_key, "GO", (sx_, sy_, Z_TOP + 4.0), (0, 0, 1), 5.0, depth=0.4, mode="deboss", up=(0, 1, 0))
 top = cad.groove_ring(top, "Z", SPLIT + LIP + 2.0, w=0.8, depth=0.6)
@@ -603,7 +601,7 @@ tick("stage B")
 B = base
 B = cad.grille(B, ((MC[0][0] + MC[1][0]) / 2 + 10.0, MC[0][1] - 44.0, RUB), (0, 0, -1), (30, 16), kind="slot",
                hole=2.0, pitch=4.5)
-B = cad.text(B, "ATECH MB-4", (0.0, -45.0, RUB), (0, 0, -1), 5.0, depth=0.4, mode="deboss", up=(0, -1, 0))
+B = cad.text(B, "MB-4", (0.0, -45.0, RUB), (0, 0, -1), 5.0, depth=0.4, mode="deboss", up=(0, -1, 0))
 rubbers = []
 for x, y in FEET:
     B = cad.cut(B, cyl(4.6, (x, y, RUB - 1), 2.2))

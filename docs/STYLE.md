@@ -52,7 +52,8 @@ The sheet has these parts. You can use any of them, or none.
   own colour for one part.
 - **Make it yours.** Text on the front (up to 24 letters), who it is for, and
   a small symbol such as a star or a heart. You can also use your own
-  drawing as the symbol.
+  drawing as the symbol. With no text, the product carries no name: the
+  agent puts no brand or maker's name on what you make unless you ask.
 - **Mood pictures.** Up to three pictures for the feel: colours, materials,
   mood. The agent looks at them; it does not copy them.
 - **Or say it in words.** Type something like "cute and pastel" or "tough

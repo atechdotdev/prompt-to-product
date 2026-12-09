@@ -22,7 +22,7 @@ How it is built (R411):
     the rear guard's rim) - the guard is >= 60 % of the front.
   * STAGE B - details: the guard badge, raised rings round the key and
     lens, lettering, vents, a groove on the collar, rubber feet.
-DETAILS (visible, 25 of 31): 1 front guard ring; 2 twelve radial bars;
+DETAILS (visible, 24 of 30): 1 front guard ring; 2 twelve radial bars;
 3 two concentric rings; 4 rim band hooked behind the rear guard, pinned;
 5 rear guard with twelve radial bars; 6 coral domed centre badge; 7 six
 wide pitched blades on a domed hub (a separate rotor); 8 revolved motor pod
@@ -32,12 +32,12 @@ round the collar; 14 hollow stem; 15 raised socket ring where the stem
 meets the foot; 16 long foot with chamfered top edges, soft fillets;
 17 power key cap with flange and plunger; 18 raised ring round it;
 19 frosted glow lens (a light pipe with a flange); 20 raised ring round
-it; 21 "ATECH" on the top of the foot's nose; 22 USB-C pocket with liner in
-the nose; 23 slot vents on the foot's back; 24 four rubber feet; 25 three
-countersunk screws under the foot. Inside: 26 the motor ribbon run up the
-stem, collar and neck (a 17.2 mm bore); 27 two bulkheads round the motor
-(its holder, 0.3 mm clear); 28 the pad the cap screw bites; 29 rib onto
-the board's spine; 30 standoffs and fences under the board; 31 lip
+it; 21 USB-C pocket with liner in
+the nose; 22 slot vents on the foot's back; 23 four rubber feet; 24 three
+countersunk screws under the foot. Inside: 25 the motor ribbon run up the
+stem, collar and neck (a 17.2 mm bore); 26 two bulkheads round the motor
+(its holder, 0.3 mm clear); 27 the pad the cap screw bites; 28 rib onto
+the board's spine; 29 standoffs and fences under the board; 30 lip
 keying the shell to the base.
 Materials: mint foot shell and pod, graphite base and cap, chrome guards
 and key, sky blades, coral badge, brushed collar, frosted lens, rubber
@@ -343,8 +343,6 @@ for gxx in (AX - 14.5, AX + 14.5):
     collar = cad.groove_ring(collar, "X", gxx, w=0.8, depth=0.6)
 # lettering on the top of the foot's nose (the USB-C is in its face),
 # slot vents on its back
-shell = cad.text(shell, "ATECH", (30, fy0 + 6.5, FOOT_TOP), (0, 0, 1), 5, depth=0.5, mode="deboss",
-                 up=(0, 1, 0))
 shell = cad.grille(shell, (30, fy1, 14.0), (0, 1, 0), (36, 8), kind="slot", hole=2.0, pitch=4.5)
 # rubber feet in recesses under the base
 feet = []

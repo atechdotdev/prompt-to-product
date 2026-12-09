@@ -37,7 +37,7 @@ RESTYLE (R425): WIDTH, HEIGHT, DEPTH, CORNER and WALL drive every outline
 and cutter; the hardware (the board, the shutter over its top edge, the
 screen behind it) sets a floor the body never shrinks below (printed as
 FLOOR). Extra height goes under the board, extra depth behind it.
-DETAILS (visible, 30): 1 chunky rounded body with rolled edges; 2 two-tone
+DETAILS (visible, 29): 1 chunky rounded body with rolled edges; 2 two-tone
 shell (cream front, teal back); 3 big black lens barrel; 4 diamond-knurled
 focus ring; 5 groove rings on the barrel; 6 chrome front trim ring; 7
 stepped open bore to the sensor (no glass); 8 frosted flash window; 9
@@ -47,9 +47,8 @@ viewfinder hump pinned on top; 15 its front window; 16 its eyepiece
 window; 17 rainbow stripe (five bars) under the lens; 18 soft-touch grip
 with ribs at the shutter end; 19-20 strap lugs with strap holes; 21 USB-C
 pocket with liner in the left side; 22 smoked screen window on the back;
-23 black screen bezel; 24 thumb-rest ribs; 25 "PIXEL" under the flash; 26
-"ATECH" on the back; 27 four countersunk screws into insert bosses; 28
-parting-line reveal; 29 rib onto the board's spine; 30 lip keying the
+23 black screen bezel; 24 thumb-rest ribs; 25 "PIXEL" under the flash; 26 four countersunk screws into insert bosses; 27
+parting-line reveal; 28 rib onto the board's spine; 29 lip keying the
 Front into the Back.
 Materials: cream front, teal back, matte-black barrel, hump and bezel,
 brushed-aluminium trim, collar and flash bezel, frosted flash, smoked
@@ -401,8 +400,6 @@ scr_bezel = cad.cut(box(sx_ - SCR_WIN[0] / 2 - SBZ, sx_ + SCR_WIN[0] / 2 + SBZ, 
 back = cad.cut(back, scr_bezel)
 back = cad.fuse_one(back, *[box(x, x + 1.6, Y_B - 0.5, Y_B + 1.0, sz_ - 16.0, sz_ + 16.0)
                             for x in [X0 + EDGE + 5.0 + 4.0 * i for i in range(5)]])
-back = cad.text(back, "ATECH", (sx_, Y_B, sz_ - SCR_WIN[1] / 2 - SBZ - 7.0), (0, 1, 0), 5.0, depth=0.5,
-                mode="deboss")
 front = cad.text(front, "PIXEL", (fx_, Y_F, fz_ - FLASH[1] / 2 - BZ - 7.0), (0, -1, 0), 5.0, depth=0.5,
                  mode="deboss")
 # the parting-line reveal just ahead of the seam

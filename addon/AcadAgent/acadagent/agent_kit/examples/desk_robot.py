@@ -22,18 +22,17 @@ How it is built (R270):
     visor); the screen held by ribs down from the head's top wall.
   * STAGE B - details: the visor bezel, a neck pivot collar, ears, arms,
     feet, an antenna, the belly speaker chamber, lettering.
-DETAILS (visible, 30): 1 deep torso, crowned belly; 2 big head (the hero)
+DETAILS (visible, 28): 1 deep torso, crowned belly; 2 big head (the hero)
 3 smoked visor over the screen; 4 raised visor bezel; 5 wide neck pivot
 collar (brushed metal turntable); 6 collar groove; 7 round belly speaker grille;
 8 speaker chamber to the driver; 9 mic pin holes; 10 mic seal ring;
 11 raised ring round the mic; 12 key cap with flange and plunger;
-13 raised ring round the key; 14 USB-C pocket with liner; 15 "ATECH"
-on the chest; 16 rib onto the board's spine; 17 board ledges and
-standoffs; 18 two screws from behind into insert bosses; 19 hex vents on
-the back; 20 "ATECH" on the back; 21 front / back parting-line lip;
-22 parting-line reveal round the head; 23-24 ear discs with pins;
-25 antenna with a ball; 26-27 arms (one waving) on shoulder discs;
-28 round hands; 29-30 long feet pinned into the torso.
+13 raised ring round the key; 14 USB-C pocket with liner; 15 rib onto the board's spine; 16 board ledges and
+standoffs; 17 two screws from behind into insert bosses; 18 hex vents on
+the back; 19 front / back parting-line lip;
+20 parting-line reveal round the head; 21-22 ear discs with pins;
+23 antenna with a ball; 24-25 arms (one waving) on shoulder discs;
+26 round hands; 27-28 long feet pinned into the torso.
 Materials: white shells, sky backs and arms, smoked visor, black bezel,
 brushed collar, coral ears and key, graphite feet, chrome screws.
 MEASURED (R270, 2026-10-20): see test_kit_examples_r270 (TIMINGS line).
@@ -329,8 +328,6 @@ collar = cad.cut(cad.fuse_one(plate, spigot), zprism(neck_o.makeOffset2D(0.4, jo
 collar = cad.groove_ring(collar, "Z", TZ1 + 2.0, w=0.6, depth=0.5)
 # a parting-line reveal round the head, lettering on chest and back
 head_f = cad.groove_ring(head_f, "Y", HSPLIT - 2.5, w=0.8, depth=0.6)
-torso_f = cad.text(torso_f, "ATECH", (60, y_txt, 86), (0, -1, 0), 7, depth=0.5, mode="deboss")
-torso_b = cad.text(torso_b, "ATECH", (60, TY1, 74), (0, 1, 0), 7, depth=0.5, mode="deboss")
 # raised rings round the button and the mic (0.6 mm proud)
 torso_f = cad.fuse_one(torso_f, *[cad.soften(cad.cut(cyl(r + 1.1, (cx, y + 0.8, cz), (0, -1, 0), 1.4),
                                                      cyl(r, (cx, y + 1.0, cz), (0, -1, 0), 2)), 0.3)

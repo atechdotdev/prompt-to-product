@@ -33,17 +33,16 @@ and cutter below. WHEEL_R moves the whole hardware frame up or down (the
 board rides on the shaft height), so everything is placed from BZ and the
 measured module boxes; the hips' side walls stay 0.3 mm off the gearboxes
 and the tyres 0.3 mm off the hips whatever the wall.
-DETAILS (visible, 30): 1 hips between the wheels, a waist, a wider head
+DETAILS (visible, 29): 1 hips between the wheels, a waist, a wider head
 with big round top corners; 2 rolled 3 mm edges; 3 front / back seam;
 4 black face plate; 5 smoked screen window; 6 domed blue status eye;
 7 brow over the face plate; 8-9 two ears with raised hubs; 10 START key
-cap; 11 raised ring round it; 12 "START" legend; 13 "ATECH" on the hips;
-14 USB-C pocket with liner in the right flank; 15 "USB" legend; 16-17
-fenders with wings into the waist; 18-19 block-tread tyres; 20-21 orange
-five-spoke rims; 22-23 chrome centre caps; 24 carry handle; 25 parking
-foot (two legs and a bar); 26 rubber pad in the bar's tread; 27 vent slots
-in the head's back; 28 battery hatch line; 29 "BATTERY" and a thumb
-dimple on the hatch; 30 four countersunk screws in the back.
+cap; 11 raised ring round it; 12 "START" legend; 13 USB-C pocket with liner in the right flank; 14 "USB" legend; 15-16
+fenders with wings into the waist; 17-18 block-tread tyres; 19-20 orange
+five-spoke rims; 21-22 chrome centre caps; 23 carry handle; 24 parking
+foot (two legs and a bar); 25 rubber pad in the bar's tread; 26 vent slots
+in the head's back; 27 battery hatch line; 28 "BATTERY" and a thumb
+dimple on the hatch; 29 four countersunk screws in the back.
 Inside: the n20 hubs in the rims' hex sockets (hidden meshes: a mesh
 cannot be named in fitted_after), soft-square shaft holes, the light
 tunnel and light pipe, a rib onto the board's spine, ledges and
@@ -351,7 +350,6 @@ tick("stage A")
 front = cad.fuse_one(front, cad.cut(cyl(KEY_D / 2 + 3.0, (kx, YF + 0.5, kz), 1.1),
                                     cyl(KEY_D / 2 + 1.6, (kx, YF + 1.0, kz), 2.0)))
 front = cad.text(front, "START", (kx, YF, kz - KEY_D / 2 - 6.0), (0, -1, 0), 3.5, depth=0.4, mode="deboss")
-front = cad.text(front, "ATECH", (30.0, YF, (Z0 + HIP_Z) / 2), (0, -1, 0), 6.0, depth=0.5, mode="deboss")
 front = cad.text(front, "USB", (TX1, uy - 10.0, uz), (1, 0, 0), 3.5, depth=0.4, mode="deboss", up=(0, 1, 0))
 brow = cad.soften(box(30 - 33.0, 30 + 33.0, YF - 1.6, YF + 0.6, FZ1 + 1.5, FZ1 + 4.0), 0.8)
 # the ears: a disc on each side of the head with a raised hub

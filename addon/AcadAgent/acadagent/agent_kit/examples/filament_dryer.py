@@ -41,29 +41,29 @@ How it is built (R1030):
     the window - the empty core ring, a scale bar with the numbers, a
     centre label), the orange carry handle, the curved PTFE tube,
     lettering, the drawer's grip, rubber feet.
-DETAILS (visible, 26): 1 tall graphite chamber with soft corners; 2 a
+DETAILS (visible, 25): 1 tall graphite chamber with soft corners; 2 a
 reveal groove at the plinth joint; 3 a big round window over the spool;
 4 the orange bezel ring that retains the glass; 5 white gauge rings
 inlaid in the glass; 6 the scale bar with "10" / "25" / "50" in it; 7 the
 white centre label with "%"; 8 the lid with a rolled top edge; 9 the
 orange carry handle on the lid; 10 the PTFE coupler on a boss, with an
 orange collet; 11 the white PTFE tube curving away to the printer;
-12 "ATECH" on the lid; 13 four snap hooks in their windows in the side
-walls; 14 the orange instrument plinth; 15 the smoked screen lens;
-16 the black bezel round it; 17 the frosted status light in a black
-halo; 18 "FILAMENT DRY BOX" over the readout; 19 the graphite desiccant
-drawer; 20 its grip slot; 21 "SILICA" on it; 22 the USB-C pocket with a
-liner in the left side; 23 the black base plate; 24 four rubber feet;
-25 "ATECH FD-1" under the base; 26 ten countersunk M3 screws (four in the
+12 four snap hooks in their windows in the side
+walls; 13 the orange instrument plinth; 14 the smoked screen lens;
+15 the black bezel round it; 16 the frosted status light in a black
+halo; 17 "FILAMENT DRY BOX" over the readout; 18 the graphite desiccant
+drawer; 19 its grip slot; 20 "SILICA" on it; 21 the USB-C pocket with a
+liner in the left side; 22 the black base plate; 23 four rubber feet;
+24 "FD-1" under the base; 25 ten countersunk M3 screws (four in the
 chamber floor, four under the base, two in the lid under the handle).
-Inside: 27 four 608 bearings on two 8 mm pins through rails on the
-floor, e-clips; 28 the spool (clear, 88 mm of wound filament); 29 the
-stepped glass ToF window between the rails; 30 the humidity slot vent in
-the chamber's corner; 31 the slotted floor over the drawer; 32 the
-drawer's silica beads; 33 the lid's locating lip and cord gasket; 34 the
-glass's flange behind the wall; 35 the filament funnel under the coupler;
-36 the partition between the electronics and the drawer bay; 37 board
-posts, fences, the spine rib and the top tabs; 38 sensor ribs; 39 heat-set
+Inside: 26 four 608 bearings on two 8 mm pins through rails on the
+floor, e-clips; 27 the spool (clear, 88 mm of wound filament); 28 the
+stepped glass ToF window between the rails; 29 the humidity slot vent in
+the chamber's corner; 30 the slotted floor over the drawer; 31 the
+drawer's silica beads; 32 the lid's locating lip and cord gasket; 33 the
+glass's flange behind the wall; 34 the filament funnel under the coupler;
+35 the partition between the electronics and the drawer bay; 36 board
+posts, fences, the spine rib and the top tabs; 37 sensor ribs; 38 heat-set
 insert columns.
 Materials: graphite chamber, lid and drawer, an orange plinth, bezel,
 handle and collet, a black base plate and bezels, clear glass window and
@@ -490,13 +490,12 @@ for (p0, r0), (p1, r1) in zip(gauge[:-1], gauge[1:]):
     gmark = cad.text(gmark, "%d" % p1, (rm * math.cos(GA), YG - 0.5, ZA + rm * math.sin(GA)), (0, -1, 0), 3.2,
                      depth=0.35, mode="deboss", up=(math.cos(GA), 0, math.sin(GA)))
 glass = cad.cut(glass, gmark)
-lid = cad.text(lid, "ATECH", (40.0, YF + 13.0, LT), (0, 0, 1), 7.0, depth=0.6, mode="deboss", up=(0, 1, 0))
 base = cad.text(base, "FILAMENT DRY BOX", (-45.0, YF, (SB.ZMax + ZF) / 2 + 1.5), (0, -1, 0), 4.0, depth=0.4,
                 mode="deboss")
 drawer = cad.cut(drawer, box((D0 + D1) / 2 - 22, (D0 + D1) / 2 + 22, YF - 1, YF + 1.5, DZT - 12, DZT - 5))
 drawer = cad.text(drawer, "SILICA", ((D0 + D1) / 2, YF, (PZ1 + DZT) / 2 - 4), (0, -1, 0), 6.0, depth=0.5,
                   mode="deboss")
-plate = cad.text(plate, "ATECH FD-1", (0.0, (YF + YB) / 2, PZ0), (0, 0, -1), 8.0, depth=0.4, mode="deboss",
+plate = cad.text(plate, "FD-1", (0.0, (YF + YB) / 2, PZ0), (0, 0, -1), 8.0, depth=0.4, mode="deboss",
                  up=(0, -1, 0))
 # the orange halo round the status light, keyed 1 mm into the wall
 halo = cad.cut(ycyl(9.0, lx, lz, YF - 0.8, YF + 1.0), ycyl(5.0, lx, lz, YF - 2, YF + 2))

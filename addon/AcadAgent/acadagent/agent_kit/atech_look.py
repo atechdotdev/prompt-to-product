@@ -157,8 +157,8 @@ class _HouseStyle(object):
     def transparency(self, role="lens"):
         return {"lens": 50}.get(role, 0)
 
-    def mark(self, default="ATECH"):
-        return str(default or "ATECH").upper()
+    def mark(self, default=""):
+        return str(default or "").upper()
 
 
 def style(ws=None):
@@ -849,9 +849,12 @@ def ring_text(shape, text, center, r, size, depth, face="top", font=None, repeat
     import atech_detail
     if shape is None or not isinstance(shape, Part.Shape) or not shape.Solids:
         raise CadError("ring_text: shape must be a solid shape")
-    text = str(text)
+    text = "" if text is None else str(text)
     if not text.strip():
-        raise CadError("ring_text: empty text")
+        # R1779: as cad.text - no text (S.mark() without an owner's text),
+        # no lettering; not a refusal, so ./check has nothing to report
+        print("ring_text: no text given, nothing added")
+        return shape
     r = _num(r, "ring_text: r", 0)
     size = _num(size, "ring_text: size", 0)
     depth = _num(depth, "ring_text: depth", 0)

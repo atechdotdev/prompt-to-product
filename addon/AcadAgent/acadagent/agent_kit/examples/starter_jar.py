@@ -33,7 +33,7 @@ How it is built (R990):
     graduation ticks moulded on the glass, the rise-marker band, the
     lettering moulded in the glass, the starter itself, the gasket's
     breather notch, the parting-line reveal, legends, the model mark.
-DETAILS (visible, 25 of 34): 1 rounded wooden pod 146 x 102 with 26 mm
+DETAILS (visible, 24 of 33): 1 rounded wooden pod 146 x 102 with 26 mm
 corners; 2 rolled top edge (r 8); 3 small round on the bottom edge; 4 sage
 lid base under it (the room-air vent in the left overhang's underside); 5 parting-line reveal between wood and sage; 6 cream
 bezel plaque round the screen; 7 smoked screen window; 8 sage FEED key
@@ -44,14 +44,13 @@ legend over the window; 13 USB-C pocket with liner in the right end;
 concentric) and neck; 18 the neck's bead under the skirt; 19 moulded
 graduation ticks every 10 mm (long every 20); 20 "STARTER" moulded in the
 glass; 21 the terracotta rise-marker band with its pointer tab; 22 the
-cream starter with a domed top; 23 "ATECH" on the base's front; 24 "ATECH
-SJ-1" under the pod; 25 four countersunk screws under the overhangs.
-Inside: 26 the stepped glass ToF window in the floor; 27 the round-hole
-humidity vent (room air); 28 the humidity chamber walls (the end wall and ribs; ribs
-either side of the ToF); 29 the silicone gasket on the rim; 30 its breather
-notch (the starter's CO2 escapes between the lugs); 31 three bayonet lugs
-on the neck and three in the skirt; 32 board posts and end fences; 33
-ribs onto the spine; 34 insert columns with M2.5 heat-set pockets, and
+cream starter with a domed top; 23 "SJ-1" under the pod; 24 four countersunk screws under the overhangs.
+Inside: 25 the stepped glass ToF window in the floor; 26 the round-hole
+humidity vent (room air); 27 the humidity chamber walls (the end wall and ribs; ribs
+either side of the ToF); 28 the silicone gasket on the rim; 29 its breather
+notch (the starter's CO2 escapes between the lugs); 30 three bayonet lugs
+on the neck and three in the skirt; 31 board posts and end fences; 32
+ribs onto the spine; 33 insert columns with M2.5 heat-set pockets, and
 the key's plunger.
 Materials: oak top, sage-green base and skirt and key, cream bezel,
 smoked window, frosted dot, clear glass jar and ToF window, cream
@@ -399,8 +398,7 @@ top = cad.text(top, "FEED", (kx, KB.YMin - 2.7, Z_TOP), (0, 0, 1), 3.5, depth=0.
 top = cad.text(top, "PEAK", (lx, KB.YMin - 2.7, Z_TOP), (0, 0, 1), 3.5, depth=0.4, mode="deboss", up=(0, 1, 0))
 top = cad.text(top, "RISE", (sx, sy + WINDOW[1] / 2 + BEZEL + 4.0, Z_TOP), (0, 0, 1), 4.0, depth=0.4, mode="deboss",
                up=(0, 1, 0))
-base = cad.text(base, "ATECH", (0.0, -DEPTH / 2, (ZF0 + SPLIT) / 2), (0, -1, 0), 4.0, depth=0.4, mode="deboss")
-base = cad.text(base, "ATECH SJ-1", ((X1 + SK_RO) / 2, 0.0, ZF0), (0, 0, -1), 3.5, depth=0.4, mode="deboss",
+base = cad.text(base, "SJ-1", ((X1 + SK_RO) / 2, 0.0, ZF0), (0, 0, -1), 3.5, depth=0.4, mode="deboss",
                 up=(1, 0, 0))
 tick("stage B")
 

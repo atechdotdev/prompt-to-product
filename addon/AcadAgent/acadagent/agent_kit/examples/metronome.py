@@ -28,7 +28,7 @@ How it is built (R620):
   * STAGE B - details: the grille's brass trim, tempo ticks round the
     pod, legends, the parting-line reveal, back vents, lettering on the
     back and the plinth, rubber feet.
-DETAILS (visible, 31): 1 pyramid body leaning back; 2 four rounded
+DETAILS (visible, 29): 1 pyramid body leaning back; 2 four rounded
 sloping corners; 3 rolled top edge; 4 walnut plinth with a soft edge;
 5 smoked lens following the taper; 6 recessed black bezel round it;
 7 portrait BPM window in the mask; 8 beat-light window in the mask;
@@ -38,12 +38,11 @@ rim; 12 eleven tempo ticks round the pod; 13 "TEMPO" under the dial;
 14 round click grille; 15 brass trim round the grille; 16 big brass TAP
 key with flange and plunger; 17 "TAP" on the key; 18 raised ring round
 the tap key; 19 USB-C pocket with liner in the left flank; 20 parting-line
-reveal; 21 slot vents high on the back; 22 "ATECH" on the back;
-23 "ATECH" on the plinth; 24 three countersunk screws on the back;
-25 four rubber feet. Inside: 26 speaker chamber ring; 27 rib from the
-front onto the board's spine; 28 board ledges and standoffs; 29 tap
-cradle (cheeks + back plate); 30 screw pads with heat-set insert sleeves;
-31 lip and groove keying front to back.
+reveal; 21 slot vents high on the back; 22 three countersunk screws on the back;
+23 four rubber feet. Inside: 24 speaker chamber ring; 25 rib from the
+front onto the board's spine; 26 board ledges and standoffs; 27 tap
+cradle (cheeks + back plate); 28 screw pads with heat-set insert sleeves;
+29 lip and groove keying front to back.
 Materials: wood body, walnut plinth, brass key, bezel and trim, smoked
 lens, black bezel, frosted dial ring, chrome screws, rubber feet.
 MEASURED (R620, 2026-10-26): ./check CHECK PASS - see test_kit_examples_r500
@@ -457,9 +456,6 @@ back = on_piece(back, (0, back_y(outer, 0, zv), zv),
                 lambda s_: cad.grille(s_, (0, back_y(outer, 0, zv), zv), nb, (2 * hw(zv) - 30, 14), kind="slot",
                                       hole=2.0, pitch=4.5), h=40.0)
 zt = 90.0
-back = on_piece(back, (0, back_y(outer, 0, zt), zt),
-                lambda s_: cad.text(s_, "ATECH", (0, back_y(outer, 0, zt), zt), nb, 8, depth=0.5, mode="deboss",
-                                    up=(0, -nb[2], nb[1])), h=40.0)
 tick("stage B")
 
 
@@ -472,7 +468,6 @@ parts["Front"] = cad.socket_opening(parts["Front"], usb, margin=1.5)
 screws = [W_(s) for s in screws]
 # the pegs' bores through the back's floor (vertical in the world)
 parts["Back"] = cad.cut(parts["Back"], [cyl(3.0, (p.x, p.y, Z_LIFT - 1.0), (0, 0, 1), WALL + 3.0) for p in peg_w])
-plinth = cad.text(plinth, "ATECH", (0, PY0, RUB + PLINTH_T / 2), (0, -1, 0), 6, depth=0.5, mode="deboss")
 rubbers = []
 for x in (PX0 + 16.0, PX1 - 16.0):
     for y in (PY0 + 16.0, PY1 - 16.0):

@@ -44,7 +44,7 @@ How it is built (R270, resculpted R610):
   cuts are proven by probe points; a groove made of moved copies of the
   surface came back empty or as a crumb - grooves are the band less the
   body inset 0.5 mm (skin05).
-DETAILS (visible, 34): 1 one-piece spline body, 4.5 mm edges; 2 wedge side
+DETAILS (visible, 33): 1 one-piece spline body, 4.5 mm edges; 2 wedge side
 profile (low nose, rising hood); 3 shoulder line (the deck the cabin sits
 on); 4 sloping rear deck; 5-8 four wheel arches in the body, lined;
 9 Coke-bottle plan (haunches over the axles, pinched doors); 10 two-tone
@@ -54,10 +54,10 @@ soft-square shaft holes, a motor in every wheel; 17-18 headlight lenses with ret
 bezels in counterbores; 20 recessed grille insert; 21 five grille slots;
 22 clear ToF lens in the middle slot; 23 red tail lights; 24 USB-C pocket
 with liner; 25 door seams both sides; 26 door handle recesses; 27 hood
-panel line; 28 "ATECH" on the tail; 29 side mirrors on stalks;
-30 wrap-around bumpers on brackets; 31 board cradle and front motor
-saddles; 32 four screws into
-insert bosses; 33 parting-line reveal round the tub; 34 block-tread tyres
+panel line; 28 side mirrors on stalks;
+29 wrap-around bumpers on brackets; 30 board cradle and front motor
+saddles; 31 four screws into
+insert bosses; 32 parting-line reveal round the tub; 33 block-tread tyres
 with five-window rims and centre caps.
 Materials: yellow body, white cabin, graphite chassis, black grille,
 smoked glass, clear lenses, chrome bezels and screws, red tail lights,
@@ -680,8 +680,6 @@ def skin_cut(shape, region, probes, what):
 
 tub = skin_cut(tub, band.extrude(V(180, 0, 0)),
                [V(30 + sg * (outer_y(body_l, 44.0, 30.0, sg) - 0.25), -44.0, 30.0) for sg in (-1, 1)], "door seams")
-tub = cad.text(tub, "ATECH", (30, -min(p.x for p in ray(body_l, (-40, 0, 38.0), (0, 0, 38.0))), 38.0), (0, 1, 0),
-               5.0, depth=0.5, mode="deboss")
 # the parting-line reveal: a groove round the tub just above the seam
 tub = skin_cut(tub, box(-100, 160, -250, 100, REVEAL_Z - 0.4, REVEAL_Z + 0.4),
                [V(30 + sg * (outer_y(body_l, 70.0, REVEAL_Z, sg) - 0.25), -70.0, REVEAL_Z) for sg in (-1, 1)],

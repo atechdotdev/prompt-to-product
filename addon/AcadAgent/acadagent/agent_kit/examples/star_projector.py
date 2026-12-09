@@ -37,7 +37,7 @@ How it is built (R1030):
     standing 0.5 mm proud with a hole through every star, a frosted
     crescent moon window, the moon debossed on the key, a raised ring round
     it, lettering, four gold bun feet.
-DETAILS (visible, 28): 1 navy star ball; 2 ~150 pierced stars in six sizes;
+DETAILS (visible, 27): 1 navy star ball; 2 ~150 pierced stars in six sizes;
 3 a Pleiades cluster over each light; 4 Polaris, the pole hole the sky turns
 round; 5 the gold Big Dipper inlay; 6 the gold Cassiopeia "W"; 7 gold Orion
 with his belt; 8 a hole through every gold star; 9 the frosted crescent
@@ -46,11 +46,9 @@ ball; 12 cream rounded-box base; 13 its rolled top edge; 14 the navy plinth
 line; 15 four gold bun feet; 16 the big soft yellow key; 17 a crescent
 moon debossed on it; 18 a raised ring round the key; 19 the gold speaker
 grille on the left side (ring of holes); 20 the brightness dial: a knurled
-gold cap; 21 its pointer groove; 22 the frosted LED ring round it; 23
-"ATECH" on the front; 24 USB-C pocket with a liner at the back; 25 "ATECH
-SP-1" under the base; 26 four countersunk screws under the base.
-Inside: 27 the 12 tooth pinion and the 84 tooth hub gear with four light
-windows; 28 the chrome axle in its hanging boss; motor ribs; key rib, post
+gold cap; 21 its pointer groove; 22 the frosted LED ring round it; 23 USB-C pocket with a liner at the back; 24 "SP-1" under the base; 25 four countersunk screws under the base.
+Inside: 26 the 12 tooth pinion and the 84 tooth hub gear with four light
+windows; 27 the chrome axle in its hanging boss; motor ribs; key rib, post
 and back stop; speaker and dial ribs and back stops; frosted lenses over the
 lights; a rib onto the board's spine; standoffs and fences; insert columns;
 the spigot, pads and pins that join the two halves of the ball.
@@ -605,8 +603,7 @@ shell = cad.fuse_one(shell, cad.cut(ycyl(BUTTON_D / 2 + 3.2, kx, kz, FY_OUT - 0.
 dcap = cad.knurl(dcap, "+X", (W2 + 0.6, ny, nz), CAP_R, 1.0, KT - W2 - 2.4, n=40, depth=0.35)
 dcap = cad.cut(dcap, box(KT - 0.6, KT + 1, ny - 0.5, ny + 0.5, nz + 1.5, nz + CAP_R - 1.5))
 # lettering on the front and under the base
-shell = cad.text(shell, "ATECH", (-32.0, FY_OUT, KEY_Z), (0, -1, 0), 7, depth=0.5, mode="deboss")
-base = cad.text(base, "ATECH SP-1", (0, 20.0, Z0), (0, 0, -1), 6, depth=0.4, mode="deboss", up=(0, -1, 0))
+base = cad.text(base, "SP-1", (0, 20.0, Z0), (0, 0, -1), 6, depth=0.4, mode="deboss", up=(0, -1, 0))
 # four gold bun feet, each pegged into a boss in the floor
 feet, peg_bores = [], []
 for x, y in FEET:

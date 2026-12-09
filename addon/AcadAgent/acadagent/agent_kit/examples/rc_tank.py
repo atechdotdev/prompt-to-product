@@ -33,8 +33,8 @@ cheeks; 5 brushed turret ring (pinned to hull and turret); 6 barrel;
 18 exhaust pipe; 19-20 tow hooks; 21 USB-C pocket in the rear plate;
 22-23 geared drive sprockets; 24-25 front idlers; 26 road wheels on
 bogies; 27 toothed track belts; 28 tread pads with lugs (their own parts);
-29 driver's vision block; 30 rivets along the deck edges; "ATECH" on the
-turret. Inside: 31 board cradle; 32 rib from the deck onto the spine;
+29 driver's vision block; 30 rivets along the deck edges.
+Inside: 31 board cradle; 32 rib from the deck onto the spine;
 33 ribs holding the ToF and the headlights; four screws from below into
 insert bosses; a lip keying the hull halves.
 Materials: green hull and turret, graphite lower hull, sprockets and
@@ -350,7 +350,6 @@ turret = cad.fuse_one(turret, cad.soften(cyl(9.0, (tx + 10, ty + 8, TT - 0.5), (
                       cad.pipe([(tx - 22, ty + 18, TT - 0.5), (tx - 22.5, ty + 19, TT + 20),
                                 (tx - 23.5, ty + 21, TT + 40)], r=0.9),
                       Part.makeSphere(2.0, V(tx - 23.5, ty + 21, TT + 41)))
-turret = cad.text(turret, "ATECH", (tx - 12, ty - 14, TT), (0, 0, 1), 6, depth=0.5, mode="deboss", up=(0, 1, 0))
 # the driver's vision block on the glacis' top edge, engine-deck louvres,
 # an exhaust and two tow hooks on the rear plate
 upper = cad.fuse_one(upper, cad.soften(box(-6, 8, -142, -134, DECK - 1, DECK + 3.5), 0.8))

@@ -464,13 +464,12 @@ head_r, hr_rib = ap.cable(doc, "light", 3, ap.module_placement(
   21. door seam grooves on both sides;
   22. door handle recesses;
   23. a hood panel line;
-  24. "ATECH" debossed on the tail;
-  25. side mirrors on stalks;
-  26. wrap-around bumpers front and rear on brackets;
-  27. a board cradle (ledge 0.1 mm under the board, a rim 0.3 mm round it, notched for the ribbon);
-  28. four countersunk screws from below into heat-set insert bosses;
-  29. a parting-line reveal groove round the tub over the seam;
-  30. block-tread tyres, five-window rims, the centre cap fused into the rim.
+  24. side mirrors on stalks;
+  25. wrap-around bumpers front and rear on brackets;
+  26. a board cradle (ledge 0.1 mm under the board, a rim 0.3 mm round it, notched for the ribbon);
+  27. four countersunk screws from below into heat-set insert bosses;
+  28. a parting-line reveal groove round the tub over the seam;
+  29. block-tread tyres, five-window rims, the centre cap fused into the rim.
 - **Colours:** Body_Shell `toy_yellow`, Hardtop `matte_white`, Chassis
   `graphite`, Grille `matte_black`, panes `smoked` (+transparency), light
   pipes and ToF lens `glass`, bezels and screws `chrome`, tail lights
@@ -552,21 +551,19 @@ scr, scr_ribs = ap.cable(doc, "screen", (10, 11), ap.module_placement(
   13. a key cap with a flange and a plunger;
   14. a raised ring round the button;
   15. a USB-C pocket in the right side with a liner;
-  16. "ATECH" debossed on the chest;
-  17. a rib from the front onto the board's spine;
-  18. ledges over and under the board, standoffs behind it;
-  19. two countersunk screws on the back into heat-set insert bosses;
-  20. a hex vent field on the back;
-  21. "ATECH" on the back;
-  22. front/back halves keyed by a lip;
-  23. a parting-line reveal round the head;
-  24. one arm waving (clear of the USB-C), one down;
-  25. shoulder discs pinned into soft-square holes;
-  26. round hands;
-  27. ear discs pinned into the head;
-  28. an antenna with a ball;
-  29. long feet pinned into the torso;
-  30. two-tone shells (fronts white, backs sky).
+  16. a rib from the front onto the board's spine;
+  17. ledges over and under the board, standoffs behind it;
+  18. two countersunk screws on the back into heat-set insert bosses;
+  19. a hex vent field on the back;
+  20. front/back halves keyed by a lip;
+  21. a parting-line reveal round the head;
+  22. one arm waving (clear of the USB-C), one down;
+  23. shoulder discs pinned into soft-square holes;
+  24. round hands;
+  25. ear discs pinned into the head;
+  26. an antenna with a ball;
+  27. long feet pinned into the torso;
+  28. two-tone shells (fronts white, backs sky).
 - **Colours:** fronts `matte_white`, backs and arms `sky`, visor `smoked`
   (+transparency), bezel `matte_black`, collar `brushed_alu`, ears and key
   cap `coral`, feet `graphite`, screws `chrome`.
@@ -611,15 +608,13 @@ lights = [ap.seat(doc, "light", n) for n in (1, 6, 8, 9, 14)]   # r 50.6-54.1 fr
   17. plungers down to the buttons;
   18. raised - and + on the caps;
   19. raised rings round the keys;
-  20. "ATECH" debossed on the top;
-  21. a rib onto the board's spine;
-  22. three bosses without gussets, each with a heat-set insert pocket;
-  23. three countersunk screws from below;
-  24. a lip keying the shell to the base;
-  25. standoffs under the board and fences off its long edges;
-  26. a USB-C pocket at the back with a liner;
-  27. rubber feet in 1.2 mm recesses;
-  28. "ATECH" debossed under the base.
+  20. a rib onto the board's spine;
+  21. three bosses without gussets, each with a heat-set insert pocket;
+  22. three countersunk screws from below;
+  23. a lip keying the shell to the base;
+  24. standoffs under the board and fences off its long edges;
+  25. a USB-C pocket at the back with a liner;
+  26. rubber feet in 1.2 mm recesses.
 - **Colours:** Shell `cream`, Top `brushed_alu`, Base and key caps
   `graphite`, Light_Ring `frosted` (+transparency), feet and gasket
   `rubber`, screws `chrome`.
@@ -668,13 +663,12 @@ sh_l, _ = ap.cable(doc, "button", 10, ap.module_placement("button", (-70, 50, 12
   17. a slot vent field on the back;
   18. four rubber feet on the bellies (the only thing touching the desk);
   19. a lanyard loop at a top corner;
-  20. "ATECH" debossed under the window;
-  21. four countersunk screws from the back into insert bosses;
-  22. a rib under the bezel onto the board's spine;
-  23. board pads and end fences in the back;
-  24. a lip keying front to back;
-  25. plungers under every key;
-  26. a two-colour key set (red A / B, graphite D-pad and shoulders).
+  20. four countersunk screws from the back into insert bosses;
+  21. a rib under the bezel onto the board's spine;
+  22. board pads and end fences in the back;
+  23. a lip keying front to back;
+  24. plungers under every key;
+  25. a two-colour key set (red A / B, graphite D-pad and shoulders).
 - **Colours:** body `toy_blue`, bezel `matte_black`, cover glass `smoked`
   (+transparency), A / B `signal_red`, D-pad and shoulders `graphite`, LED
   `led_green`, feet `rubber`, screws `chrome`.
@@ -710,7 +704,7 @@ th, rib = ap.cable(doc, "temp_humidity", 13, ap.module_placement(
   sloped wedge foot; 9. rubber feet; 10. a vent row along the bottom;
   11. a cable exit with strain relief on the left; 12. a USB-C pocket;
   13. a front/back split with a lip; 14. screws on the back; 15. a
-  wall-hang keyhole; 16. a rib onto the spine; 17. "ATECH" on the foot;
+  wall-hang keyhole; 16. a rib onto the spine; 17. "MODE" / "NEXT" legends over the keys;
   18. soft outer fillets; 19. a sun shade over the screen; 20. the
   ribbon routed inside the hut post; 21. a hut drip edge; 22. a label
   recess; 23. chamfered openings; 24. grip grooves on the foot's back edge;
@@ -788,7 +782,7 @@ btn, _ = ap.cable(doc, "button", 6, ap.module_placement(
   9. a brass gallery ring keyed into the neck;
   10. a brass finial pinned through the globe's pole;
   11. a solid frosted light bar over the two front lights (a sector cut: no slivers);
-  12. a brass badge inset in the column, lettered;
+  12. a blank brass badge inset in the column (the place for the owner's own text);
   13. a parting-line reveal on the foot;
   14-15. two bands round the column;
   16. a touch key cap in the foot's top;
@@ -796,13 +790,12 @@ btn, _ = ap.cable(doc, "button", 6, ap.module_placement(
   18. a plunger to the button;
   19. a USB-C pocket in the side with a liner;
   20. slot vents on the back;
-  21. "ATECH" on the foot;
-  22. a rib onto the board's spine;
-  23. a plate with standoffs behind the board, posts under it;
-  24. three countersunk screws from below into heat-set insert bosses;
-  25. a lip keying the shell to the base;
-  26. a rubber ring foot in a recess;
-  27. the light's ribbon hidden inside the neck.
+  21. a rib onto the board's spine;
+  22. a plate with standoffs behind the board, posts under it;
+  23. three countersunk screws from below into heat-set insert bosses;
+  24. a lip keying the shell to the base;
+  25. a rubber ring foot in a recess;
+  26. the light's ribbon hidden inside the neck.
 - **Colours:** shell `cream`, globe and light bar `frosted`
   (+transparency), gallery, badge, finial and key `brass`, base
   `graphite`, ring foot `rubber`, screws `chrome`.
@@ -890,16 +883,15 @@ motor, rib = ap.cable(doc, "dc_motor", 7, ap.module_placement(
   18. a raised ring round it;
   19. a frosted glow lens (a light pipe with a flange);
   20. a raised ring round it;
-  21. "ATECH" on the top of the foot's nose;
-  22. a USB-C pocket with a liner in the foot's nose;
-  23. slot vents on the foot's back;
-  24. four rubber feet in recesses;
-  25. four countersunk screws under the foot into heat-set insert bosses;
-  26. the motor ribbon run inside the stem, collar and neck;
-  27. ribs holding the motor 0.3 mm off its body;
-  28. a rib onto the board's spine;
-  29. standoffs and fences under the board;
-  30. a lip keying the foot shell to the base.
+  21. a USB-C pocket with a liner in the foot's nose;
+  22. slot vents on the foot's back;
+  23. four rubber feet in recesses;
+  24. four countersunk screws under the foot into heat-set insert bosses;
+  25. the motor ribbon run inside the stem, collar and neck;
+  26. ribs holding the motor 0.3 mm off its body;
+  27. a rib onto the board's spine;
+  28. standoffs and fences under the board;
+  29. a lip keying the foot shell to the base.
 - **Colours:** foot shell and pod `mint`, base and cap `graphite`, guards, stem
   and key `chrome`, blades `sky`, badge `coral`, collar `brushed_alu`, lens
   `frosted` (+transparency), feet `rubber`, screws `chrome`.
