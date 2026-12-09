@@ -1,0 +1,228 @@
+# Production-ready plan (R1700 onward)
+
+The plan for the work Julius asked for on 2026-12-09
+([`PRODUCTION_READY_BRIEF.md`](PRODUCTION_READY_BRIEF.md) holds his words and
+his decisions). Written 2026-12-09 on branch `make-it-complete`, after it was
+fast-forwarded to `cad-workflow-merge` (e7a9c07, R1609).
+
+The plan is a route, not a contract: every phase ends with a measurement, and
+what the measurement shows may change the next phase. Changes are written into
+"Log and changes" at the bottom, with the date and the reason.
+
+## 1. Where things stand (measured 2026-12-09)
+
+The six analysis reports are in
+`/home/julius/Atech/prompt-to-product/.claude/analysis/make-it-complete/`
+(outside git). They were written against `main`; the points below were
+rechecked on this branch.
+
+| Area | Fact | How it was measured |
+|---|---|---|
+| Check time | One full `./check` of the saved car (27 parts) takes **442 s** on an idle 24-thread machine: `model.py` 66 s, overlaps 175 s, joints 136 s, archetype 12 s, pictures 12 s, ports 7 s. It runs on one core. | Run here in a scratch copy of `chat-20261202-160220`, inside bwrap |
+| Check output | 74.7 KB on stdout, one line of 56 KB. The agent's CLI shows it a 2 KB preview without the verdict. | Same run |
+| Double work | The app's live preview rebuilds `model.py` while the agent's check runs. | Analyst, from `progress.log` pairs and the agent's own words in the car chat |
+| Run length | The RC car run took 4.5 h and stopped at level 5 of 9. Level 1 alone is 29-36 min. | Analyst, from the saved chats and `STYLE_EVAL.md` |
+| Sameness | A new product starts as a copy of the closest example (`build.seed_model`); the level texts say "change only what fails". The car of 2 Dec is 95 % the lines of `toy_car.py`. | Analyst (difflib); the seeding code read here |
+| Cables | The saved car has ribbons of 127 and 149 mm. The real cables are about 80 mm. Nothing checks a cable against a stock length. | Check output here; Julius for the 80 mm |
+| Assembly | A closed box round the board passes when it is listed under `fitted_after`. Nothing checks that parts can be put in. | Analyst's probe |
+| Fit knowledge | Of Gustav's numbers only the motor D-bore is in the path, as a warning. Module pockets are drawn at 0.30 mm per side; his prints needed 0.9. `cradle`, `stop_walls`, `saddle`, `usbc_port`, `hold_down` are named in the prompt and do not exist. | Analyst; the missing helpers confirmed here by grep on this branch |
+| Questions | The prompt says "NEVER ask clarifying questions". | `build.py` |
+| UI | This branch has a design system, style chips on Home, a "CAD + electronics" chip, a setup assistant and a look check. There is still no brief before the run, no plan the user approves, no way to steer a run, and the view bar's main button is "Add screenshot to context". | 79 offscreen screenshots taken here (`shots-base/`) |
+| Failures | A usage limit, an overloaded API or a lost network is not recognised; the level is rolled back and the next one starts. No run log on disk. | Analyst; `claude_cli.classify_failure` |
+| Platforms | Linux and macOS are built. Windows: phase 1 groundwork only (`WINDOWS_PORT.md`); `./check` is a POSIX shell script. | Docs on this branch |
+| CI | `ci.yml` runs on every push. | The file |
+
+Not measured yet: the test suite on this branch (step 0.2), and anything on
+macOS (there is no Mac here).
+
+## 2. What "done" means
+
+| # | Goal | Measure |
+|---|---|---|
+| G1 | A finished product in at most 60 min, aiming at 20-30 | Wall clock of end-to-end runs on this machine, one at a time |
+| G2 | A first thing to look at within 5 min | Same runs |
+| G3 | A check the agent can afford: fast tier at most 30 s, full check at most 90 s on the saved car | `tools/bench_check.py` on the benchmark models |
+| G4 | Runs do not die of time: no kill or "unfinished" on an idle machine; a limit or network failure pauses the run and it can be resumed | End-to-end runs; unit tests with fake CLIs |
+| G5 | What passes can be built: ports, cable reach with real cable lengths, parts that can be put in, in an order; shaft bores; electrical errors; drawings and steps that say what is true | Gates with sabotage tests; a hand audit of three finished products |
+| G6 | The same request gives different designs, and each still passes G5 | The same prompt three times: silhouette overlap and proportions differ; all pass |
+| G7 | Every choice that matters is made before the agent starts; the run can be seen, paused, steered and resumed; the finish leads to Make it | A scripted walk through the app offscreen; `ui_numbers` N1-N7 pass at three sizes in both themes |
+| G8 | Both paths work: CAD only, and the whole product | One end-to-end run of each at the end |
+| G9 | Nothing new blocks Windows | A review against `WINDOWS_PORT.md`; no new POSIX-only call outside the platform module |
+| G10 | No test that passed before fails | The suite against the 0.2 baseline |
+
+## 3. The design this plan builds
+
+```
+New project sheet  ->  Plan  ->  Form  ->  Build  ->  Finish  ->  Make it
+(the person)          (agent,   (agent)   (agent)    (agent)     (code)
+                       short)
+```
+
+1. **New project sheet** (the app, no agent). What to make; shape only or a
+   working product; style and colours; size; what the person has. Stored in
+   the project.
+2. **Plan** (one short agent call). It returns three things as data: a few
+   questions with suggested answers, the **product plan** and two or three
+   design directions. The person answers, picks a direction or skips ("just
+   build it").
+   The product plan is Julius's graph: a tree (product -> sub-assemblies ->
+   parts) with the Atech modules, what each does, the joints between parts
+   and the order of assembly. Trusted code checks it (port rules, the SDK
+   catalog, power, cable reach) and assigns the ports.
+3. **Form** (agent). The volume model in the chosen direction, with the
+   hardware placed through calls that only take "where and facing which
+   way"; the code draws the seat, the pocket, the opening and the cable.
+   Ends on a fast check and the look check that exists today.
+4. **Build** (agent). Shell, split, fixtures, joints, fasteners. Ends on a
+   full check.
+5. **Finish** (agent). Details and the style. Ends on a full check and the
+   "can it be built" gates.
+6. **Make it** (code). Wiring, firmware, parts list with real cables,
+   assembly steps in the checked order, print plan: written from the plan
+   and the measured model, not by the agent.
+
+What stays as it is: FreeCAD as the kernel and the window, the user's own
+coding CLI as the agent, `model.py` plus the kit, `./check` as the judge,
+the port and seating code, the style system, the design system.
+
+What goes: starting from a copy of an example, the nine levels, the
+"never ask" rule, the car as the prompt's standing example, `fitted_after`
+as an unchecked excuse, the app and the agent building the same script at
+the same time.
+
+CAD only is the same route without the hardware in the plan.
+
+## 4. Phases
+
+Order: the check first (nothing else can be tested quickly while a check
+takes seven minutes), then what makes a product buildable, then the new run,
+with the UI alongside. Each step has an owner set of files so two workers
+never edit the same file.
+
+### Phase 0 - Footing
+
+| Step | What | Done when |
+|---|---|---|
+| 0.1 | A dev tree for this checkout without a full rebuild (the way `grab_ui.py` overlays the checkout on a built tree) | `tools/dev_tree.py` gives a tree whose `freecadcmd` runs this checkout's kit |
+| 0.2 | Test suite baseline on this branch, one module per process | A list of failing tests kept outside git |
+| 0.3 | `tools/bench_check.py`: the check's stage times and verdict lines on a fixed set of models (the saved car, the RC car, two shipped examples that pass, one small part) | The table of today's numbers is in this file |
+| 0.4 | Brief and plan committed | Done |
+
+### Phase 1 - A check that is fast and can be read (G3, G4)
+
+Files: `agent_kit/check.py`, `agent_kit/atech_geom.py` (overlaps, joints),
+`sandbox.py`, `check_broker.py`, `build.py` (preview and apply only),
+`claude_cli.py` (failure classes), `panel.py` (failure handling only).
+
+| Step | What | Done when |
+|---|---|---|
+| 1.1 | Overlaps and joints: profile them; skip pairs whose boxes are apart; remember a pair's result while neither part changed; run the remaining pairs on several cores where the platform can fork (serial elsewhere) | The benchmark's verdicts are the same as before and the full check meets G3 |
+| 1.2 | Two tiers. `./check` while working: build, validity, hardware rules, collisions with the hardware. `./check full` at the end of a stage: everything. A rule that was not run is "not checked", never a pass. A stage cannot end on the fast tier. | Tests of both tiers; a sabotage per rule moved |
+| 1.3 | Output: the verdict and the problems first, at most 4 KB; the full report and the JSON in files the agent can read | The agent's preview always holds the verdict |
+| 1.4 | One build per version of the script: the app shows what the agent's check built instead of building it again | No paired builds in the run log |
+| 1.5 | Failures by name (usage limit, overloaded, no network, session lost), a paused run that can be resumed, and a run log on disk per chat | Unit tests with fake CLIs; the log exists after a run |
+
+Gate: the benchmark table before and after, and one end-to-end run on the
+old ladder to see that nothing broke (the cheapest prompt, stopped after
+level 1).
+
+### Phase 2 - Correct by construction (G5)
+
+Files: new `agent_kit/p2p_plan.py` (the product plan), new
+`agent_kit/atech_hw.py` (fixtures and placement), `agent_kit/atech_fit.py`,
+`agent_kit/atech_cad.py` and `atech_detail.py` (kit fixes only),
+`projects/atech_ports.py` (cables), `agent_kit/check.py` (gates),
+`product.py`, `export_tools.py`.
+
+| Step | What | Done when |
+|---|---|---|
+| 2.1 | The product plan: its form, a checker (port rules, catalog, power, a cable no longer than the stock cable), a port assigner, the tree of sub-assemblies with joints and assembly order. Plain Python. | Unit tests; a wrong plan is refused with a sentence that says how to fix it |
+| 2.2 | The fixtures the prompt promises: module pocket (Gustav's 0.9 mm per side and corner relief), board cradle, stop walls, USB-C opening, motor saddle, hold-down, cable channel. Each checks its own result. The kit's own drift fixed (boss diameter, snap strain, lid lip). | FreeCAD tests measure each; the fit table and the code agree |
+| 2.3 | Cables: stock lengths (80 mm now, a list in one place), a router that finds the path and adds slack, the plug's way in; a cable longer than stock fails | The saved car fails for its 127 and 149 mm cables; a re-laid car passes |
+| 2.4 | Placement by declaration: the agent says where a module sits and which way it faces; the code seats it, cuts its opening, holds it and cables it | A car, a lamp and a desk robot written by hand on these calls pass every gate |
+| 2.5 | Gates: parts go in, in the plan's order, along a clear straight path (replaces `fitted_after`); a motor-shaft bore that is not the D-bore; electrical errors in product mode; a cap on allowed overlaps; the built model against the plan | A sabotage test per gate; the false alarms counted on the examples that pass today |
+| 2.6 | Papers from the plan: `project.yaml` modules, wiring, parts list with stock cables, assembly steps in the checked order with the true direction of each move | The three hand-written products' papers read right, by hand |
+| 2.7 | A components shelf for mechanics the agent should not draw from nothing: wheel on the D-shaft, hinge, snap, screw boss, gear pair, axle and bearing seat, lid. One card the agent can search; each component measured. First an inventory of what the kit already has. | The card is generated from the code; each entry has a test |
+
+Gate: the three hand-written products, the sabotage tests, and the full
+check still inside G3 with the new gates.
+
+### Phase 3 - The new run (G1, G2, G6, G8)
+
+Files: `build.py` (prompts), `agent_kit/atech_levels.py` (becomes the
+stages), `panel.py` (the driver), `tests/eval/`.
+
+| Step | What | Done when |
+|---|---|---|
+| 3.1 | No copy of an example. The examples become things to read for technique. The car leaves the prompt. The kinds table keeps what a product needs, not how it looks. | Prompt tests; the prompt inside its size limit |
+| 3.2 | The stages of section 3, with the effort per stage chosen by measurement and the session handed over in writing where a fresh one is cheaper | The harness drives the same code as the app |
+| 3.3 | The Plan call: questions, the product plan, directions. A stored seed so "surprise me" can be repeated. | Unit tests on recorded answers; one live call |
+| 3.4 | Measures in the harness: time per stage, the G5 gates, silhouette overlap between runs of one prompt | Works on saved runs with no agent |
+| 3.5 | Runs, one at a time: the car three times, a lamp, a desk robot, a hinged box (CAD only). Fix what they show; run again. | G1, G2, G6 met or the gap explained |
+
+This phase is where iteration is expected. Budget: about twelve runs.
+
+### Phase 4 - The UI (G7)
+
+Files: `shell.py` (Home), new `newproject_ui.py` and `plan_ui.py`,
+`panel.py` (run header and messages; after phase 3's driver is in),
+`projects_store.py`, `settings.py`, `product_view.py`, the view bar.
+
+| Step | What | Done when |
+|---|---|---|
+| 4.1 | The New project sheet behind every way of starting; choices stored per project; says whether the AI engine is ready before anything starts. Can be built alongside phases 1-2. | Offscreen walk; screenshots in both themes at three sizes |
+| 4.2 | The questions, the plan as a card the person can change (modules, what each does, the parts tree), the direction picker | Same |
+| 4.3 | The run: which stage, time so far and to expect, cost, pause after this stage, say something to the agent while it works, stop and resume, failures by name, a notice when it ends | Same, plus the fake-CLI tests |
+| 4.4 | The finish: "Make it" always in reach; one start screen instead of two; the view bar's main button is the next useful step | Same |
+| 4.5 | A pass over every window: plain words (no "level", "intent.json", "xhigh"), small screens, dark mode, keys, screen readers | `ui_numbers` passes; a list of what was changed |
+
+### Phase 5 - Platforms and housekeeping (G9)
+
+| Step | What | Done when |
+|---|---|---|
+| 5.1 | One platform module for process groups, killing a tree, atomic writes, opening files and terminals, subprocess text | A lint counts POSIX-only calls outside it, and the count only goes down |
+| 5.2 | `./check` started by Python, not `/bin/sh`, through the broker for every engine | The shell wrapper is gone on Linux too |
+| 5.3 | `WINDOWS_PORT.md` brought up to date: what is ready, what is left for the day there is a Windows computer | Written |
+| 5.4 | README, CHANGELOG, the user guide for the new flow | Written |
+
+### Phase 6 - Prove it
+
+The whole suite against the baseline; one whole-product run and one
+CAD-only run from an empty profile; the hand-over, saying what was done,
+what was not, and what was only reasoned about and not run.
+
+## 5. Left out on purpose (Julius's decisions)
+
+GitHub Actions and anything that triggers them (**a push triggers `ci.yml`,
+so nothing is pushed** unless Julius says so); a Windows build, installer
+and test; signing and notarisation; the website's download button; a
+text-to-image step; repairing the 35 examples that fail; parts other than
+Atech's as electronics.
+
+## 6. How the work is done
+
+- **Subagents:** Opus, few, each with a list of files it owns. Reading is
+  done by the lead unless an area is large and separate. No panels of
+  reviewers; one second reader at the end of phase 2, where a wrong gate
+  costs the most.
+- **The machine:** benchmarks and agent runs are never run two at a time,
+  and never while a subagent runs FreeCAD.
+- **Budget:** at most about half the weekly limit for everything: subagents,
+  the lead, and the test runs through the `claude` CLI. The ledger below is
+  kept up to date. Working figure: 10 million subagent and test-run tokens
+  in total (the round that hit the limit used about 25 million).
+- **Commits:** one per step, on `make-it-complete`, each with the
+  measurement in its message. No push.
+- **Tests:** each step adds a small test file of its own; only the touched
+  modules are re-run after a step; the whole suite at phase ends.
+
+## 7. Ledger
+
+| Date | What | Tokens (subagents / runs) |
+|---|---|---|
+| 2026-12-09 | Six analysis agents | 1.62 M |
+
+## 8. Log and changes
+
+- 2026-12-09: plan written. The benchmark numbers of section 1 are the
+  starting line.
