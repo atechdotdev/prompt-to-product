@@ -96,6 +96,13 @@ fail the check. Nothing was run on macOS.
 
 ### The board and modules look as they do in studio (R1609)
 
+- **A car has four wheels.** The planner is told so (the one product rule
+  it has): of six planned cars, four stood on two wheels and a caster.
+- **Sharp on Wayland, when asked.** The app runs as an X11 program, and
+  Hyprland, Sway and GNOME at a fractional scale stretch such a window:
+  everything was blurry. `ATECH_WINDOW_SYSTEM=wayland` starts it natively
+  on Wayland (measured on Hyprland at 1.33: sharp, same 3D picture). X11
+  stays the default until more of the app has been used on Wayland.
 - **The same models as studio.atech.dev.** The 14-port board, the USB-C
   module and the twelve modules with Atech CAD are now the files of renders
   release v1.15, the release studio draws (they were v1.7, and v1.5 for the

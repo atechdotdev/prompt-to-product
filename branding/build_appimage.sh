@@ -513,6 +513,16 @@ HOSTLIBS_OUT="$(python3 "$HERE/host_graphics.py" apply "$ROOT")" \
 bash -n "$ROOT/AppRun" || fail "AppRun with the host-libs block is not valid bash"
 say "host graphics" "${HOSTLIBS_OUT#HOST_GRAPHICS }"
 
+# ------------------------------------------------------ 3g. window system
+# Upstream's AppRun forces X11; a compositor that scales XWayland windows
+# itself then shows a blurry window (MEASURED 2026-12-09, Hyprland at 1.33).
+# window_system.py inserts apprun_window_block.sh: ATECH_WINDOW_SYSTEM=wayland
+# runs the app natively on Wayland, with the keyboard tables that needs.
+WINDOW_OUT="$(python3 "$HERE/window_system.py" apply "$ROOT")" \
+  || fail "window system: could not patch AppRun"
+bash -n "$ROOT/AppRun" || fail "AppRun with the window-system block is not valid bash"
+say "window system" "${WINDOW_OUT#WINDOW_SYSTEM }"
+
 # ------------------------------------------------------ 4. desktop integration
 # One reverse-DNS id for the desktop file, the metainfo and the icon (R38,
 # ADR-006: dev.atech.Prompt2Product). Both files are templates in branding/, stamped
@@ -768,8 +778,10 @@ an agent-backend lifecycle block (start/adopt on launch, reap on exit; source
 apprun_agent_block.sh). A third block chooses the graphics library libdrm at
 launch (source apprun_hostlibs_block.sh): the bundled libdrm files are MOVED,
 unmodified, from usr/lib/ to usr/lib/atech-fallback/ and are used only when
-the system has no libdrm or an older one. FreeCAD's launch line itself is
-unchanged.
+the system has no libdrm or an older one. A fourth block (source
+apprun_window_block.sh) lets ATECH_WINDOW_SYSTEM=wayland start the app
+natively on Wayland; without it the app starts on X11, as upstream's
+launcher does. FreeCAD's launch line itself is unchanged.
 
 Corresponding source: usr/share/doc/$DOC_NAME/SOURCE_OFFER.txt
 

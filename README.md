@@ -581,6 +581,17 @@ needs FUSE to start directly. Install FUSE 3 (Debian and Ubuntu:
 ./Prompt2Product-*-x86_64.AppImage --appimage-extract-and-run
 ```
 
+**The whole window looks blurry (Linux, Wayland).** The app runs as an X11
+program, and some desktops (Hyprland, Sway, GNOME with a display scale that
+is not a whole number) stretch X11 windows. Start it natively on Wayland:
+
+```bash
+ATECH_WINDOW_SYSTEM=wayland prompt2product
+```
+
+This is new and X11 is still the default; if something looks or behaves
+wrong on Wayland, start it without the variable and please report it.
+
 **The chat says Claude Code is not found.** Check `claude --version` in a
 terminal. If it works there but not in the app, the app does not see the same
 `PATH` (a shell function or alias does not count; on macOS, an app started

@@ -192,6 +192,7 @@ jobs:
           python3 branding/tests/test_latest_json.py
           python3 branding/tests/test_apprun_doctor.py
           python3 branding/tests/test_apprun_hostlibs.py
+          python3 branding/tests/test_apprun_window.py
           python3 branding/tests/test_publish_release.py
           python3 branding/tests/test_no_leftovers.py
           python3 branding/tests/test_third_party_fonts_r1553.py

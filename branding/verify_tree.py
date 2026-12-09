@@ -728,6 +728,17 @@ if not MACOS:
         "FAIL (libdrm still in usr/lib: %s; or no fallback copy; or no AppRun block)"
         % (", ".join(_drm_left) or "none"), key="apprun-host-libdrm")
 
+# ------------------------------------------------ window system
+# ATECH_WINDOW_SYSTEM=wayland (branding/window_system.py): the block sits
+# after upstream's `export QT_QPA_PLATFORM=xcb` and before the launch line.
+if not MACOS:
+    _ws_mark = 'case "${ATECH_WINDOW_SYSTEM:-x11}" in'
+    _ws_forced = _apprun.find("\nexport QT_QPA_PLATFORM=xcb\n")
+    row("apprun", "window system",
+        0 <= _ws_forced < _apprun.find(_ws_mark) < _apprun.find('\n"${MAIN}" "$@"'),
+        "FAIL (no window-system block between upstream's QT_QPA_PLATFORM=xcb "
+        "and the launch line)", key="apprun-window-system")
+
 # ------------------------------------------------ setup check (R1461)
 # `prompt2product --doctor` (Linux: an AppRun branch) and the macOS twin
 # Contents/Resources/bin/prompt2product-doctor both run acadagent/doctor.py.

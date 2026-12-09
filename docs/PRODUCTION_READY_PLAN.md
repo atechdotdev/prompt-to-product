@@ -71,6 +71,14 @@ corner radius, the 0.2 mm stops, the ribbon's 0.5 mm gap.
   name was a lead decision of an earlier round. Make it is in the strip
   above the chat when a design is done.
 - **The New project sheet** still scrolls on a 720-pixel-high window.
+- **Wayland is opt-in** (R1775, `ATECH_WINDOW_SYSTEM=wayland`). On X11 the
+  window is blurry on Hyprland at scale 1.33 (Julius's laptop), and will be
+  on any compositor that stretches XWayland windows. Natively on Wayland it
+  is sharp; looked at there: the start, Home, opening a project, the 3D
+  view. Not looked at: dialogs and menus, drag and drop, the terminal,
+  "Add view", window decorations on GNOME. Making it the default in a
+  Wayland session is one word in `branding/apprun_window_block.sh`, and
+  Julius's call once he has used it.
 - Left out by Julius's decisions: pushing and GitHub Actions, Windows and
   macOS runs, signing, the website's download button, text-to-image,
   repairing the examples that fail the check.
@@ -516,3 +524,12 @@ stay on the safe side of the half Julius set.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
   1 by one Opus agent in its own worktree; it shares no file with phase 1
   except `build.board_default` and one call site in `panel.py`.
+- 2026-12-09, after the hand-over, from Julius trying the app: R1774 (the
+  planner is told a car has four wheels) and R1775 (the window was blurry:
+  upstream's launcher forces X11 and Hyprland stretches XWayland windows
+  at his 1.33 scale; `ATECH_WINDOW_SYSTEM=wayland`, and the keyboard tables
+  without which Qt's Wayland backend crashes at the first keymap). Found on
+  the way: a launcher rewritten in place under a running app starts the
+  app again when it is closed (bash reads a script as it runs), so the
+  block is put in by replacing the file. His trial runs on a copy of his
+  settings in `.claude/analysis/make-it-complete/trial/`.

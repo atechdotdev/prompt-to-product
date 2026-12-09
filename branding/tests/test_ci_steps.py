@@ -33,7 +33,8 @@ QT = ("test_style_core_r1401", "test_style_persist_r1406", "test_style_ui_r1407"
       "test_module_pills_r1575", "test_command_palette_r1580", "test_ui_numbers_r1590",
       "test_slots_wired_r1591", "test_ui6_fixes_r1592")
 BRANDING = ("test_publish_release.py", "test_no_leftovers.py",
-            "test_third_party_fonts_r1553.py", "test_apprun_hostlibs.py")
+            "test_third_party_fonts_r1553.py", "test_apprun_hostlibs.py",
+            "test_apprun_window.py")
 
 
 def _read(p):

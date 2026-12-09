@@ -26,6 +26,10 @@ To open the app on it with this checkout's module library too:
 
     ATECH_ARTIFACTS="$PWD/models" dist/dev/AppRun
 
+In a Wayland session whose compositor stretches X11 windows (blurry), add
+ATECH_WINDOW_SYSTEM=wayland (branding/apprun_window_block.sh; the tree's
+AppRun gets that block here even when the base tree was built without it).
+
 What is NOT live in a dev tree without that variable: models/ (copied when the tree is made: run
 this again after changing a model), and the default projects and reference
 model the build bakes in (they come from the base tree as they were built).
@@ -104,6 +108,22 @@ def _copy_tree(src, dst):
     shutil.copytree(src, dst, symlinks=True)
 
 
+def _launcher_blocks(repo, dst, name="AppRun"):
+    """The launcher blocks this checkout has and the base tree's AppRun was
+    built without (branding/window_system.py: ATECH_WINDOW_SYSTEM)."""
+    branding = os.path.join(repo, "branding")
+    if not os.path.isfile(os.path.join(branding, "window_system.py")):
+        return
+    sys.path.insert(0, branding)
+    try:
+        import window_system
+        window_system.apply(dst, name)
+    except (ImportError, OSError, ValueError) as exc:
+        print("dev_tree: AppRun kept as built (%s)" % exc, file=sys.stderr)
+    finally:
+        sys.path.remove(branding)
+
+
 def make(base, repo, dst):
     """Write the dev tree at `dst`; returns dst.
 
@@ -140,7 +160,13 @@ def make(base, repo, dst):
             continue
         src = os.path.join(base, name)
         if name == "AppRun":
-            shutil.copy2(src, os.path.join(dst, name))   # it finds usr/ by its own path
+            # it finds usr/ by its own path. A new file each time, never a
+            # write into the old one: an app running from this tree is a
+            # bash still reading it (branding/window_system.py apply).
+            tmp = os.path.join(dst, name + ".atech-new")
+            shutil.copy2(src, tmp)
+            _launcher_blocks(repo, dst, name + ".atech-new")
+            os.replace(tmp, os.path.join(dst, name))
         else:
             os.symlink(src, os.path.join(dst, name))
     with open(os.path.join(dst, "DEV_TREE.txt"), "w", encoding="utf-8") as fh:
