@@ -115,11 +115,11 @@ fails a design when:
   flat turned away from the shaft's;
 - the electrical rules have an error: nothing powers the board, a port is
   used twice, a module the firmware cannot drive on that port;
-- two parts overlap, a shape is broken, or the design misses a number you
-  gave.
+- two parts overlap, a shape is broken, a wall is under 0.6 mm (it does
+  not print), or the design misses a number you gave.
 
-A wall too thin to print and a part that hangs over air are warnings: the
-agent is told, and the step still passes.
+A wall between 0.6 and 0.8 mm and a part that hangs over air are warnings:
+the agent is told, and the step still passes.
 
 What the check does **not** tell you: whether a snap fit holds in your
 filament, whether a pocket that fits in the model fits on your printer
