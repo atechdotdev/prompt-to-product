@@ -4428,10 +4428,18 @@ class _Build(object):
         try:
             # R1340: a live preview yields to the person's programs and to
             # the agent's own ./check (docs/BUSY_COMPUTER.md)
-            job = sandbox.Job(self.ws, SCRIPT,
-                              timeout=timeout or sandbox.default_timeout(),
-                              extra_path=extra, context=ctx,
-                              nice=sandbox.PREVIEW_NICE if self.preview else 0).start()
+            def make():
+                return sandbox.Job(
+                    self.ws, SCRIPT,
+                    timeout=timeout or sandbox.default_timeout(),
+                    extra_path=extra, context=ctx,
+                    nice=sandbox.PREVIEW_NICE if self.preview else 0).start()
+            # R1706: a preview shows what the agent's own ./check built of
+            # this version of the script, when there is one or one is on
+            # its way, instead of building it a second time. The build
+            # that ends a turn is always Studio's own.
+            job = sandbox.SharedPreview(self.ws, make, SCRIPT).start() \
+                if self.preview else make()
         except Exception as exc:                       # noqa: BLE001
             job = None
             self.sandbox_error = "could not prepare the build: %s" % exc

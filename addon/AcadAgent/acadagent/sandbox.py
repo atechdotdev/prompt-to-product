@@ -808,6 +808,206 @@ class Job(object):
             self._home = None
 
 
+# ------------------------------------------------ one build per version
+# R1706: Studio's live preview and the agent's ./check used to build the
+# same model.py at the same time (MEASURED in the saved runs: paired builds
+# one second apart, and the agent's own words "the app's live preview was
+# rebuilding the model alongside the check, which slows both"). The
+# agent's check now leaves what it built in <chat>/SHARE_SUBDIR/<sha1 of
+# model.py>/ (check.py _share_start), and a PREVIEW of that version shows
+# it instead of building again. The build that ends a turn stays Studio's
+# own, measured from nothing: the chat folder is the agent's to write, so
+# what lies in it is good enough to look at, never to judge by.
+SHARE_SUBDIR = ".atech_check_out"
+SHARE_STATE = "state.json"
+#: A running check touches its state file with its heartbeat (every 2 s);
+#: one not touched for this long is taken for dead.
+SHARE_ALIVE_S = 20.0
+#: A preview waits at most this long for a running check's result.
+SHARE_WAIT_S = 900.0
+SHARE_OFF_ENV = "ATECH_SHARE_OFF"
+
+
+def script_sha1(workspace, script="model.py"):
+    """sha1 of the script's bytes (the name of its shared build), or None."""
+    import hashlib
+    try:
+        with open(os.path.join(workspace, script), "rb") as fh:
+            return hashlib.sha1(fh.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def _share_folder(workspace, sha):
+    """<workspace>/SHARE_SUBDIR/<sha> when both are real folders (not
+    links) inside the workspace, else None."""
+    if not sha or not re.match(r"^[0-9a-f]{40}$", sha):
+        return None
+    root = os.path.join(os.path.realpath(workspace), SHARE_SUBDIR)
+    d = os.path.join(root, sha)
+    for p in (root, d):
+        if os.path.islink(p) or not os.path.isdir(p):
+            return None
+    return d
+
+
+def _read_json(path, limit=64 * 1024 * 1024):
+    """The JSON object in the regular file `path`, or None. Never follows a
+    link: the file is in a folder the agent and its script can write."""
+    try:
+        if os.path.islink(path) or not os.path.isfile(path):
+            return None
+        if os.path.getsize(path) > limit:
+            return None
+        with open(path, encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return got if isinstance(got, dict) else None
+
+
+def shared_state(workspace, sha, now=None):
+    """"done", "running" or None for the agent's check of this version of
+    the script."""
+    d = _share_folder(workspace, sha)
+    if d is None:
+        return None
+    st = _read_json(os.path.join(d, SHARE_STATE), limit=4096)
+    if not st or st.get("sha1") != sha:
+        return None
+    if st.get("done"):
+        return "done"
+    try:
+        beat = float(st.get("beat") or 0)
+    except (TypeError, ValueError):
+        return None
+    now = time.time() if now is None else now
+    return "running" if -5.0 <= now - beat <= SHARE_ALIVE_S else None
+
+
+def shared_result(workspace, sha):
+    """The Result of the agent's finished check of this version, for a
+    preview; None when there is none, it is of another version, or a part
+    file is missing, a link, or outside the shared folder."""
+    d = _share_folder(workspace, sha)
+    if d is None or shared_state(workspace, sha) != "done":
+        return None
+    report = _read_json(os.path.join(d, "result.json"))
+    if not report or report.get("script_sha1") != sha:
+        return None
+    objects = report.get("objects")
+    if not isinstance(objects, list):
+        return None
+    for o in objects:
+        bp = o.get("brep") if isinstance(o, dict) else None
+        if not isinstance(bp, str):
+            if isinstance(o, dict) and report.get("ok"):
+                return None
+            continue
+        # the check ran in a sandbox that may name the folder by another
+        # path: the part is looked for by its file name, in OUR folder
+        mine = os.path.join(d, os.path.basename(bp))
+        if os.path.islink(mine) or not os.path.isfile(mine):
+            return None
+        o["brep"] = mine
+    ok = bool(report.get("ok"))
+    return Result(ok, report.get("error") or "", objects,
+                  timed_out=bool(report.get("timed_out")),
+                  seconds=float(report.get("seconds") or 0.0),
+                  isolation=isolation(), report=report, stdout="",
+                  returncode=0, out_dir=d)
+
+
+class SharedPreview(object):
+    """A Job-like build of a PREVIEW that prefers what the agent's own
+    ./check built of the same version of the script.
+
+    poll(): the shared result when the check of this version is done; None
+    while such a check runs (a build of our own that was started first is
+    stopped: two builds of one script only slow each other); else our own
+    Job (`make_job`, started on demand) decides. cancel() stops our own.
+    A check that dies, or is still not done after SHARE_WAIT_S, hands over
+    to our own build."""
+
+    def __init__(self, workspace, make_job, script="model.py"):
+        self.workspace = os.path.realpath(workspace)
+        self.sha = script_sha1(self.workspace, script)
+        self._make = make_job
+        self.own = None
+        self.result = None
+        self.shared = False         # True when the result is the check's
+        self.proc = None            # non-None once something is in flight
+        self._t0 = time.monotonic()
+        self._waiting_since = None
+
+    def start(self):
+        if self._state() is None:
+            self._start_own()
+        else:
+            self.proc = self        # waiting for, or about to read, the check's
+        return self
+
+    def _state(self):
+        if os.environ.get(SHARE_OFF_ENV):
+            return None
+        return shared_state(self.workspace, self.sha)
+
+    def _start_own(self):
+        self.own = self._make()
+        self.proc = getattr(self.own, "proc", None)
+        if self.proc is None and self.own is not None:
+            self.result = self.own.result
+
+    def elapsed(self):
+        return time.monotonic() - self._t0
+
+    def heartbeat(self):
+        return self.own.heartbeat() if self.own is not None else None
+
+    def poll(self):
+        if self.result is not None:
+            return self.result
+        st = self._state()
+        if st == "done":
+            got = shared_result(self.workspace, self.sha)
+            if got is not None:
+                if self.own is not None:
+                    self.own.cancel()
+                self.shared = True
+                self.result = got
+                return got
+            st = None               # unusable: our own build decides
+        if st == "running":
+            now = time.monotonic()
+            if self._waiting_since is None:
+                self._waiting_since = now
+            if now - self._waiting_since <= SHARE_WAIT_S:
+                if self.own is not None and self.own.result is None:
+                    self.own.cancel()
+                    self.own = None
+                return None
+        self._waiting_since = None
+        if self.own is None:
+            self._start_own()
+            if self.result is not None or self.own is None:
+                return self.result
+        self.result = self.own.poll()
+        return self.result
+
+    def wait(self, tick=0.05):
+        while self.poll() is None:
+            time.sleep(tick)
+        return self.result
+
+    def cancel(self):
+        if self.result is None:
+            if self.own is not None:
+                self.own.cancel()
+            self.result = Result(False, "cancelled",
+                                 seconds=round(self.elapsed(), 2),
+                                 isolation=isolation())
+
+
 def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
                    timeout=None, context=None, turn_start=None):
     """The text of the agent's ./check (PRD S09): build model.py in the same
@@ -864,6 +1064,8 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
         "ATECH_CHECK_DIGEST": "1",
         # R1703: the freecadcmd the pair helpers start (atech_pairs)
         "ATECH_CHECK_FC": fc,
+        # R1706: what this check builds is left for Studio's live preview
+        "ATECH_CHECK_SHARE": os.path.join(ws, SHARE_SUBDIR),
     }
     if context:
         env["ATECH_CHECK_CONTEXT"] = os.path.realpath(context)

@@ -261,6 +261,92 @@ UNFINISHED_EXIT = 4     # R1330: the computer was too busy to finish in time
 # folder, and stdout carries a digest: the verdict first and last, every
 # problem in full, the warnings, the facts a design decision needs, the
 # pictures, and where the rest is.
+SHARE_ENV = "ATECH_CHECK_SHARE"
+SHARE_KEEP = 3              # builds kept in the shared folder
+SHARE_STATE = "state.json"
+_SHARE = {"dir": None, "sha": None, "t0": None}
+
+
+def _share_start(script):
+    """R1706: when $ATECH_CHECK_SHARE names a folder (the agent's ./check
+    sets it, in the chat folder), this check leaves what it built there -
+    one sub-folder per version of model.py, named by the sha1 of its
+    bytes: every part as BREP, result.json, and state.json, which says the
+    check is running (touched with the heartbeat) and then that it is
+    done. Studio's live PREVIEW of the same version shows that instead of
+    building the script a second time (sandbox.SharedPreview). The build
+    that ends a turn is still Studio's own. Never raises."""
+    import hashlib
+    import shutil
+    root = os.environ.get(SHARE_ENV)
+    if not root or os.environ.get("ATECH_CHECK_OUT"):
+        return
+    try:
+        with open(script, "rb") as fh:
+            sha = hashlib.sha1(fh.read()).hexdigest()
+        if os.path.islink(root) or (os.path.lexists(root) and not os.path.isdir(root)):
+            os.unlink(root)
+        os.makedirs(root, exist_ok=True)
+        mine = os.path.join(root, sha)
+        if os.path.islink(mine) or os.path.isfile(mine):
+            os.unlink(mine)
+        elif os.path.isdir(mine):
+            shutil.rmtree(mine, ignore_errors=True)
+        os.makedirs(mine)
+        old = sorted((n for n in os.listdir(root) if n != sha),
+                     key=lambda n: os.lstat(os.path.join(root, n)).st_mtime)
+        for name in old[:max(0, len(old) - (SHARE_KEEP - 1))]:
+            path = os.path.join(root, name)
+            if os.path.isdir(path) and not os.path.islink(path):
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                os.unlink(path)
+        _SHARE.update(dir=mine, sha=sha, t0=time.time())
+        _share_state(False)
+    except Exception:                                   # noqa: BLE001
+        _SHARE.update(dir=None, sha=None)
+
+
+def _share_state(done, ok=None):
+    d = _SHARE["dir"]
+    if not d:
+        return
+    rec = {"sha1": _SHARE["sha"], "started": round(_SHARE["t0"] or 0, 2),
+           "beat": round(time.time(), 2), "done": bool(done)}
+    if ok is not None:
+        rec["ok"] = bool(ok)
+    try:
+        tmp = os.path.join(d, SHARE_STATE + ".tmp")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(rec, fh)
+        os.replace(tmp, os.path.join(d, SHARE_STATE))
+    except OSError:
+        pass
+
+
+def _share_dir():
+    return _SHARE["dir"]
+
+
+def _share_finish(payload, line):
+    """The result of this check for Studio's preview: result.json, then
+    state.json "done". An unfinished check leaves nothing to show."""
+    d = _SHARE["dir"]
+    if not d:
+        return
+    try:
+        if payload.get("unfinished") is None:
+            tmp = os.path.join(d, "result.json.tmp")
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(line)
+            os.replace(tmp, os.path.join(d, "result.json"))
+            _share_state(True, ok=payload.get("ok"))
+        else:
+            _share_state(True, ok=False)
+    except OSError:
+        pass
+
+
 DIGEST_ENV = "ATECH_CHECK_DIGEST"
 REPORT_TXT = "check_report.txt"
 REPORT_JSON = "check_report.json"
@@ -427,7 +513,10 @@ def _emit(payload, code):
     except Exception:                                   # noqa: BLE001
         pass
     out = os.environ.get("ATECH_CHECK_OUT")
+    if _SHARE["sha"]:
+        payload["script_sha1"] = _SHARE["sha"]          # R1706
     line = json.dumps(payload, default=str)
+    _share_finish(payload, line)
     if out:
         try:
             os.makedirs(out, exist_ok=True)
@@ -600,6 +689,8 @@ class _Beat(object):
 
     def write(self):
         if not self.path:
+            if _STAGE["stage"] != "done":
+                _share_state(False)                     # R1706
             return
         import atech_clock
         waited = time.time() - (self.patience[0] if self.patience else self.t0)
@@ -608,6 +699,8 @@ class _Beat(object):
                "model_own_s": round(_model_own(), 2),
                "model_limit_s": _STAGE["model_limit_s"],
                "own_s": round(atech_clock.now(), 2), "pid": os.getpid()}
+        if _STAGE["stage"] != "done":
+            _share_state(False)                         # R1706: still running
         for path, text in ((self.path, json.dumps(rec)),
                            (self.path + ".txt", _beat_text(waited))):
             try:
@@ -637,7 +730,7 @@ _BEAT = [None]
 def _start_beat(res):
     path = os.environ.get("ATECH_CHECK_BEAT") or None
     patience = _patience()
-    if path or patience:
+    if path or patience or _share_dir():
         _BEAT[0] = _Beat(res, path, patience)
     return _BEAT[0]
 
@@ -1546,6 +1639,7 @@ def main():
            "objects": [], "warnings": [], "problems": [], "notes": [], "png": None,
            "headless_patched": False, "stdout": ""}
     _fit_user(res, ws)                                  # R1240
+    _share_start(script)                                # R1706
     _start_beat(res)                                    # R1330
     try:
         # utf-8-sig: an editor's byte-order mark is not a syntax error
@@ -1736,10 +1830,11 @@ def main():
                 problems.append(
                     "%s: a stray %s mm3 solid beside the %s mm3 body (a fuse that "
                     "did not join?)" % (o.Label, frag["smallest_mm3"], frag["largest_mm3"]))
-        if out_dir:
+        if out_dir or _share_dir():
             try:
-                os.makedirs(out_dir, exist_ok=True)
-                bp = os.path.join(out_dir, "%s.brep" % o.Name)
+                to = out_dir or _share_dir()
+                os.makedirs(to, exist_ok=True)
+                bp = os.path.join(to, "%s.brep" % o.Name)
                 o.Shape.exportBrep(bp)
                 f["brep"] = bp
             except Exception as exc:                    # noqa: BLE001
