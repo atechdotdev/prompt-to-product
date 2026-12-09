@@ -1693,7 +1693,7 @@ def _fp_arg(v):
         return ["shape"] + _fp_shape(v)
     if hasattr(v, "Name") and hasattr(v, "Placement"):
         return ["object", str(v.Name), _fp_place(v.Placement)]
-    return ["?", repr(v)[:80]]
+    return ["?", repr(v)[:96]]
 
 
 def _fp_doc(doc):
