@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "name": "Mushroom lamp",
+ "summary": "A bedside lamp: a low pill-shaped base holds the board, a light shines up out of the top of a round column, a button on the base switches it.",
+ "mode": "product",
+ "size_mm": null,
+ "modules": [
+  {"id": "glow", "module": "light", "does": "the lamp's light", "where": "at the top of the column, shining up", "link": "cable", "ports": [1], "part": "base"},
+  {"id": "switch", "module": "button", "does": "turns the light on and off", "where": "on top of the base, under the finger", "link": "board", "ports": [13], "part": "base"},
+  {"id": "power", "module": "usbc", "does": "power in, and where the code is loaded", "where": "at the back of the base", "link": "board", "ports": [8], "part": "base"}
+ ],
+ "behaviours": [
+  {"when": "the button is pressed", "then": "the light turns on or off", "uses": ["switch", "glow"]}
+ ],
+ "parts": [
+  {"id": "base", "name": "Base", "kind": "printed", "parent": null, "count": 1, "does": "the floor: carries the board and the light's post"},
+  {"id": "cover", "name": "Cover", "kind": "printed", "parent": null, "count": 1, "does": "the shell and the column over everything"},
+  {"id": "screw", "name": "Screw", "kind": "bought", "parent": null, "count": 4, "does": "M2 screws, cover to base"}
+ ],
+ "joints": [
+  {"a": "board", "b": "base", "type": "slot", "note": "in the base's recess"},
+  {"a": "cover", "b": "base", "type": "screws", "note": "4 x M2 up through the base"},
+  {"a": "screw", "b": "base", "type": "screws", "note": ""}
+ ],
+ "assembly": ["base", "board", "power", "switch", "glow", "cover", "screw"]
+}

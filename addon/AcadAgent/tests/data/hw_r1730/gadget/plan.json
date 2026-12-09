@@ -1,0 +1,26 @@
+{
+ "v": 1,
+ "name": "Desk buddy",
+ "summary": "A desk gadget standing upright: a screen at the top of its face shows the time and messages, a speaker below it chimes; USB-C in its right side.",
+ "mode": "product",
+ "size_mm": null,
+ "modules": [
+  {"id": "display", "module": "screen", "does": "shows the time and messages", "where": "top right of the face", "link": "board", "ports": [13, 14], "part": "back"},
+  {"id": "voice", "module": "speaker", "does": "chimes and speaks", "where": "bottom left of the face", "link": "board", "ports": [1, 2], "part": "back"},
+  {"id": "power", "module": "usbc", "does": "power in, and where the code is loaded", "where": "in the right side", "link": "board", "ports": [8], "part": "back"}
+ ],
+ "behaviours": [
+  {"when": "a message arrives", "then": "it shows it and chimes", "uses": ["display", "voice"]}
+ ],
+ "parts": [
+  {"id": "back", "name": "Back", "kind": "printed", "parent": null, "count": 1, "does": "the back plate: carries the board"},
+  {"id": "front", "name": "Front", "kind": "printed", "parent": null, "count": 1, "does": "the shell over the face, with the screen window and the grille"},
+  {"id": "screw", "name": "Screw", "kind": "bought", "parent": null, "count": 4, "does": "M2 screws, back to front"}
+ ],
+ "joints": [
+  {"a": "board", "b": "back", "type": "slot", "note": "in the back plate's recess"},
+  {"a": "front", "b": "back", "type": "screws", "note": "4 x M2 through the back"},
+  {"a": "screw", "b": "back", "type": "screws", "note": ""}
+ ],
+ "assembly": ["back", "board", "power", "voice", "display", "front", "screw"]
+}

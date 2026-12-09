@@ -938,9 +938,15 @@ def _in_notch(Q, notches):
 #: mm the ribbon runs on straight out of its pocket's room before it bends
 EXIT_RUN = 6.0
 #: the router's tries after the straight run: (soft mm, weight, hard mm, step mm)
-ROUTE_TRIES = ((8.0, 4.0, 1.5, 14.0, True), (11.0, 8.0, 3.5, 12.0, True),
-               (8.0, 4.0, 1.5, 14.0, False), (8.0, 4.0, 1.5, 9.0, False),
-               (11.0, 8.0, 3.5, 12.0, False))
+ROUTE_TRIES = ((8.0, 4.0, 1.5, 14.0, True, 0), (11.0, 8.0, 3.5, 12.0, True, 0),
+               (8.0, 4.0, 1.5, 14.0, False, 0), (8.0, 4.0, 1.5, 9.0, False, 0),
+               (11.0, 8.0, 3.5, 12.0, False, 0),
+               (8.0, 4.0, 1.5, 14.0, True, 1), (8.0, 4.0, 1.5, 12.0, False, 1),
+               (11.0, 8.0, 3.5, 12.0, False, 1))
+#: mm the ribbon runs on straight out of its plug in the tries marked 1
+#: above, before it may turn (a spline through a waypoint beside the plug
+#: turns at once)
+LAUNCH = 6.0
 
 
 def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
@@ -1007,7 +1013,9 @@ def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
 
 def _turning(doc, m, pl):
     """How much a ribbon must turn between its plug and a module at
-    placement pl (degrees, the two ends' angles off the straight line)."""
+    placement pl (degrees: the two ends' angles off the straight line, and
+    half the twist between the plug's row and the socket's - a half twist
+    needs length a short ribbon does not have)."""
     np = _np()
     out = 0.0
     for x in _ends(doc, m, pl):
@@ -1015,6 +1023,7 @@ def _turning(doc, m, pl):
         n = np.linalg.norm(ch) or 1.0
         out += math.degrees(math.acos(max(-1.0, min(1.0, float(x["out0"] @ ch) / n))))
         out += math.degrees(math.acos(max(-1.0, min(1.0, float(-x["out1"] @ ch) / n))))
+        out += 0.5 * math.degrees(math.acos(max(-1.0, min(1.0, float(x["row0"] @ x["row1"])))))
     return out
 
 
@@ -1087,11 +1096,14 @@ def _mount_at(doc, m, mid, name, pl, at, via, keep_in, avoid, room, under_board,
             e["notches"] = notches
     if room_tris is not None:
         obst.append(("the room for its pocket", "room", room_tris))
+    launch = [tuple(float(c) for c in np.mean([x["start"] + x["out0"] * LAUNCH
+                                                for x in ends], 0))]
     attempts = []
     if via is not None:
         attempts.append(("given", list(via)))
     else:
         attempts.append(("straight", list(exit_)))
+        attempts.append(("straight on out of the plug", launch + list(exit_)))
     tried = []
     t0 = __import__("time").time()
     k = 0
@@ -1101,17 +1113,17 @@ def _mount_at(doc, m, mid, name, pl, at, via, keep_in, avoid, room, under_board,
         elif via is not None:
             break
         else:
-            soft, weight, hard, step, smooth_ = ROUTE_TRIES[k - len(attempts)]
+            soft, weight, hard, step, smooth_, out_ = ROUTE_TRIES[k - len(attempts)]
             x0 = ends[0]
             tris = [t for _l, _k2, t in obst]
             if _SABOTAGE.get("no_route"):
                 tris = []
             goal = np.array(exit_[0]) if exit_ else np.mean([x["end"] for x in ends], 0)
-            way, info = route(np.mean([x["start"] for x in ends], 0), goal,
-                              x0["out0"], x0["out1"], tris, soft=soft, weight=weight,
-                              hard=hard, step=step, smooth_first=smooth_)
+            first = np.array(launch[0]) if out_ else np.mean([x["start"] for x in ends], 0)
+            way, info = route(first, goal, x0["out0"], x0["out1"], tris, soft=soft,
+                              weight=weight, hard=hard, step=step, smooth_first=smooth_)
             if way is not None:
-                way = list(way) + list(exit_)
+                way = (list(launch) if out_ else []) + list(way) + list(exit_)
             how = "routed (%s, grid %.1f mm, %s, %.1f s)" % (
                 info.get("how", "grid"), info["voxel"], "%d waypoint%s" % (
                 info.get("waypoints", 0), "" if info.get("waypoints") == 1 else "s")
@@ -1181,7 +1193,7 @@ def _too_far(mid, m, ends, length, R, at, word, how=""):
         "a straight line. Move the module at least %.0f mm nearer that point (e.g. "
         "at=(%s)), or choose a port nearer it in plan.json." % (
             mid, word + " " if word else "", length,
-            " routed %s" % how if how else "",
+            " (%s)" % how if how else "",
             "/".join(str(s) for s in _kit("p2p_plan").CABLE_STOCK_MM), R,
             "+".join(map(str, m["ports"])), _pt(x["start"]), _word(x["out0"]),
             _pt(x["end"]), dist, over + 2.0, _pt(new_at)))
