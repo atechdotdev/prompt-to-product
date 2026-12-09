@@ -3481,8 +3481,13 @@ def _assembly(res, ws, doc, ends):
                     order.append(x)
             elif x in layout["modules"]:
                 o = layout["modules"][x]
+                rec = next((m for m in plan["modules"] if m["id"] == x), {})
                 bodies[x] = {"label": o.Label, "T": tris(o), "kind": "module",
-                             "move": False}
+                             "move": False,
+                             # R1762: a cabled module sits in the part that
+                             # holds it and comes in with that part
+                             "with": rec.get("part") if rec.get("link") == "cable"
+                             else None}
                 order.append(x)
             else:
                 for k, o in enumerate(layout["parts"].get(x, [])):

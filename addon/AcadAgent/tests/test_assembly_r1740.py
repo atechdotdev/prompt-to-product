@@ -188,6 +188,35 @@ class Order(unittest.TestCase):
         rows = A.check_order(self.bodies, ["chassis", "board", "motor"], [])
         self.assertEqual([r["id"] for r in rows], ["board"])
 
+    def test_a_part_comes_in_with_the_modules_it_holds(self):
+        # R1762: a button in a pocket of the lid's own roof, held from
+        # below by the lid's own cap. Placed before the lid (the plan's
+        # order), it blocks the lid coming down - unless it is known to
+        # sit in the lid, with which it comes in.
+        lid = join(box(0, 0, 20, 60, 40, 22),                       # the roof
+                   box(22, 12, 14, 38, 28, 15),                     # the cap under the button
+                   box(21, 11, 15, 22, 29, 20), box(38, 11, 15, 39, 29, 20),   # its pocket's
+                   box(22, 11, 15, 38, 12, 20), box(22, 28, 15, 38, 29, 20))   # four walls
+        b = {
+            "chassis": body("Chassis", tray(0, 0, 0, 60, 40, 12)),
+            "button": body("start_button", box(23, 13, 15.2, 37, 27, 19.8),
+                           kind="module", move=False),
+            "lid": body("Lid", lid),
+        }
+        order, joints = ["chassis", "button", "lid"], [("lid", "chassis", "screws")]
+        row = [r for r in A.check_order(b, order, joints) if r["id"] == "lid"][0]
+        self.assertFalse(row["ok"], "a module that is not the lid's blocks it")
+        self.assertEqual(row["by"], "start_button")
+        b["button"]["with"] = "lid"
+        row = [r for r in A.check_order(b, order, joints) if r["id"] == "lid"][0]
+        self.assertTrue(row["ok"], row)
+        self.assertEqual(row["carries"], ["start_button"])
+        self.assertIn("with start_button in it", A.sentence(row))
+        # held by another part, it still blocks
+        b["button"]["with"] = "chassis"
+        row = [r for r in A.check_order(b, order, joints) if r["id"] == "lid"][0]
+        self.assertFalse(row["ok"])
+
     def test_a_threaded_or_hinged_part_is_not_a_straight_move(self):
         self.bodies["cap"] = body("Cap", box(20, 15, 14, 40, 25, 20))
         rows = A.check_order(self.bodies, ["chassis", "body", "cap"],

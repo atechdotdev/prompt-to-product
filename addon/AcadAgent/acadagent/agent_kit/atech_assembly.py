@@ -229,8 +229,10 @@ def check_order(bodies, order, joints=(), budget_s=BUDGET_S, now=time.time):
     place before it.
 
     bodies: {id: {"label", "T": triangles (m,3,3) or None, "kind": "part" |
-    "board" | "module", "move": bool}}; a body with "move" False (a module:
-    its own slide path is the port library's) is an obstacle only.
+    "board" | "module", "move": bool, "plan_id", "with"}}; a body with
+    "move" False (a module: its own slide path is the port library's) is
+    an obstacle only - except for the part that holds it ("with": that
+    part's plan id), which it comes in with.
     order: ids, first to last. joints: [(a, b, type)].
     Returns rows [{"id", "label", "ok" (True / False / None = not
     checked), "dir", "blocked_mm2", "by", "at", "why"}]; the first body of
@@ -255,18 +257,27 @@ def check_order(bodies, order, joints=(), budget_s=BUDGET_S, now=time.time):
                 row.update(ok=None, why="not checked: the assembly check ran "
                                         "out of its %g s" % budget_s)
             else:
-                here = {p["id"] for p in placed}
+                # R1762: what this part HOLDS comes in with it. A module
+                # on a cable sits in a pocket of the part that holds it
+                # (the plan's "part"): it is put into that part first, and
+                # the two go on together. MEASURED on a car: the body could
+                # not "come down over" the start button in its own roof.
+                mine = body.get("plan_id", bid)
+                carried = [p for p in placed if p.get("with") == mine]
+                there = [p for p in placed if p.get("with") != mine]
+                here = {p["id"] for p in there}
                 allow = {o: SNAP_MM2 for o, k in near.get(bid, ())
                          if k in SNAP_JOINTS and o in here}
-                got = way_in(body["T"], placed, allow=allow)
+                got = way_in(body["T"], there, allow=allow)
                 row.update(ok=got["ok"], dir=got["dir"],
                            blocked_mm2=got["blocked_mm2"], by=got["by"],
                            at=got["at"], all=got["all"],
-                           snap=sorted(allow) or None)
+                           snap=sorted(allow) or None,
+                           carries=sorted(p["label"] for p in carried) or None)
             rows.append(row)
         pts, area, normals = samples(body["T"])
         placed.append({"id": bid, "label": body["label"], "pts": pts,
-                       "area": area, "normals": normals})
+                       "area": area, "normals": normals, "with": body.get("with")})
     return rows
 
 
@@ -275,9 +286,10 @@ def sentence(row):
     if row.get("ok") is None:
         return "ASSEMBLY %s: %s" % (row["label"], row.get("why") or "not checked")
     if row["ok"]:
-        return "ASSEMBLY %s goes in %s%s" % (
+        return "ASSEMBLY %s goes in %s%s%s" % (
             row["label"], FROM.get(row["dir"], row["dir"]),
-            " (snapped: %s)" % ", ".join(row["snap"]) if row.get("snap") else "")
+            " (snapped: %s)" % ", ".join(row["snap"]) if row.get("snap") else "",
+            ", with %s in it" % ", ".join(row["carries"]) if row.get("carries") else "")
     at = row.get("at")
     return ("ASSEMBLY: %s cannot be put in its place by a straight move once "
             "what the plan fits before it is there: from every side it would "
