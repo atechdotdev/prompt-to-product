@@ -1,0 +1,225 @@
+"""R1749: what the first whole-product run taught ("I want a car",
+2026-12-09: six modules on cables, 18 minutes of moving them about).
+
+- the plan: modules plug in unless their job is elsewhere - at most
+  MAX_CABLED on cables, never a two-port module; plugged-in motors go on
+  ports that face each other;
+- a cabled module is cabled from the free port its ribbon reaches best
+  (atech_hw.mount, tested with FreeCAD in test_hw_r1730); here: the plan
+  follows what was built (sync_ports), and compare accepts it.
+
+Pure: no FreeCAD.
+"""
+import copy
+import os
+import sys
+import unittest
+
+os.environ.setdefault("ATECH_SDK_CATALOG", "snapshot")
+HERE = os.path.dirname(os.path.abspath(__file__))
+KIT = os.path.join(os.path.dirname(HERE), "acadagent", "agent_kit")
+sys.path.insert(0, KIT)
+sys.path.insert(0, HERE)
+
+import p2p_flow as F                         # noqa: E402
+import p2p_plan as P                         # noqa: E402
+from test_p2p_plan_r1720 import CAR          # noqa: E402
+
+
+def car(**change):
+    d = copy.deepcopy(CAR)
+    d.update(change)
+    return d
+
+
+def texts(plan, level=None):
+    return [p["text"] for p in P.problems(P.assign_ports(plan)[0])
+            if level is None or p["level"] == level]
+
+
+def built(*rows):
+    out = []
+    for label, module, ports, joint in rows:
+        m = {"module": module, "ports": list(ports), "label": label, "joint": joint}
+        if joint == "cable":
+            m["cables"] = [{"port": p, "length": 60.0} for p in ports]
+        out.append(m)
+    return {"modules": out, "parts": ["Chassis", "Wheel_1", "Wheel_2", "Body_Shell"]}
+
+
+BUILT = (("motor_rl", "dc_motor", [6], "seat"), ("motor_rr", "dc_motor", [14], "seat"),
+         ("power", "usbc", [8], "seat"))
+
+
+class PlanRules(unittest.TestCase):
+    def test_motors_with_no_port_face_each_other(self):
+        d = car()
+        for m in d["modules"]:
+            if m["module"] == "dc_motor":
+                m["ports"] = []
+        plan, changes = P.assign_ports(d)
+        ports = {m["id"]: m["ports"] for m in plan["modules"]}
+        self.assertEqual((ports["motor_rl"], ports["motor_rr"]), ([2], [10]))
+        self.assertTrue(any("opposite each other" in c for c in changes), changes)
+        self.assertEqual(P.errors(plan), [])
+
+    def test_four_motors_take_two_such_pairs(self):
+        d = car()
+        d["modules"] = [dict(m, ports=[]) for m in d["modules"] if m["module"] == "dc_motor"]
+        d["modules"] += [dict(d["modules"][0], id="motor_fl"), dict(d["modules"][1], id="motor_fr")]
+        plan, _ = P.assign_ports(d)
+        got = [tuple(m["ports"]) for m in plan["modules"] if m["module"] == "dc_motor"]
+        self.assertEqual(got, [(2,), (10,), (5,), (13,)])
+
+    def test_a_pair_that_is_taken_is_passed_over(self):
+        d = car()
+        for m in d["modules"]:
+            if m["module"] == "dc_motor":
+                m["ports"] = []
+            if m["id"] == "eyes":
+                m["ports"] = [10]
+        plan, _ = P.assign_ports(d)
+        ports = {m["id"]: m["ports"] for m in plan["modules"]}
+        self.assertEqual((ports["motor_rl"], ports["motor_rr"]), ([5], [13]))
+
+    def test_named_ports_are_kept(self):
+        plan, _ = P.assign_ports(car())
+        ports = {m["id"]: m["ports"] for m in plan["modules"]}
+        self.assertEqual((ports["motor_rl"], ports["motor_rr"]), ([6], [14]))
+
+    def test_every_mirror_pair_is_one(self):
+        board = P._board()
+        for a, b in P.MIRROR_PORTS:
+            self.assertIn(a, board["ports"])
+            self.assertIn(b, board["ports"])
+            self.assertNotIn(P.RESET_PORT, (a, b))
+            self.assertEqual(b - a, 8)
+
+    def test_a_two_port_module_is_not_cabled(self):
+        d = car()
+        d["modules"].append({"id": "horn", "module": "speaker", "link": "cable",
+                             "part": "body"})
+        errs = texts(d, P.ERROR)
+        self.assertTrue(any("horn (speaker) takes two ports" in t for t in errs), errs)
+        d["modules"][-1]["link"] = "board"
+        self.assertEqual(texts(d, P.ERROR), [])
+
+    def test_at_most_four_on_cables(self):
+        d = car()
+        d["modules"] += [{"id": "start", "module": "button", "link": "cable", "part": "body"}]
+        self.assertEqual(texts(d, P.ERROR), [], "four is allowed")
+        d["modules"] += [{"id": "tilt", "module": "orientation", "link": "cable",
+                          "part": "body"}]
+        errs = texts(d, P.ERROR)
+        self.assertTrue(any(t.startswith("5 modules are on cables") for t in errs), errs)
+
+    def test_a_cabled_motor_is_a_warning(self):
+        d = car()
+        d["modules"][0]["link"] = "cable"
+        self.assertEqual(texts(d, P.ERROR), [])
+        self.assertTrue(any("motor_rl is a motor on a cable" in t
+                            for t in texts(d, P.WARNING)))
+
+    def test_the_planner_is_told(self):
+        t = F.plan_system_prompt("/ws")
+        self.assertIn("THIS IS THE NORMAL WAY", t)
+        self.assertIn("at most\n  %d in a product" % P.MAX_CABLED, t)
+        self.assertIn("never a module that takes two ports", t)
+        self.assertIn("two ports that face each other across", t)
+
+
+class PlanFollows(unittest.TestCase):
+    def plan(self):
+        return P.assign_ports(car())[0]
+
+    def ports(self, plan):
+        return {m["id"]: m["ports"] for m in plan["modules"]}
+
+    def test_nothing_to_do_when_the_build_is_the_plan(self):
+        plan = self.plan()
+        p = self.ports(plan)
+        b = built(*BUILT, ("eyes", "distance_sensor", p["eyes"], "cable"),
+                  ("lamp_l", "light", p["lamp_l"], "cable"),
+                  ("lamp_r", "light", p["lamp_r"], "cable"))
+        new, changes = P.sync_ports(plan, b)
+        self.assertEqual(changes, [])
+        self.assertEqual(self.ports(new), p)
+
+    def test_cabled_modules_move_to_where_they_were_cabled(self):
+        plan = self.plan()
+        p = self.ports(plan)
+        b = built(*BUILT, ("eyes", "distance_sensor", [5], "cable"),
+                  ("lamp_l", "light", [1], "cable"), ("lamp_r", "light", [9], "cable"))
+        new, changes = P.sync_ports(plan, b)
+        got = self.ports(new)
+        self.assertEqual((got["eyes"], got["lamp_l"], got["lamp_r"]), ([5], [1], [9]))
+        self.assertEqual(sorted(c[0] for c in changes),
+                         sorted(i for i in ("eyes", "lamp_l", "lamp_r") if p[i] != got[i]))
+        self.assertEqual(P.errors(new), [])
+        self.assertEqual(self.ports(plan), p, "the plan given was not changed")
+        # and the build is then the plan
+        probs, _notes = P.compare(new, b)
+        self.assertEqual([x for x in probs if x.startswith("PLAN:")], [])
+
+    def test_twins_are_told_apart_by_their_labels(self):
+        plan = self.plan()
+        b = built(*BUILT, ("eyes", "distance_sensor", [7], "cable"),
+                  ("lamp_r", "light", [1], "cable"), ("lamp_l", "light", [9], "cable"))
+        got = self.ports(P.sync_ports(plan, b)[0])
+        self.assertEqual((got["lamp_l"], got["lamp_r"]), ([9], [1]))
+
+    def test_without_labels_they_are_matched_in_order(self):
+        plan = self.plan()
+        b = built(*BUILT, ("", "distance_sensor", [7], "cable"),
+                  ("", "light", [1], "cable"), ("", "light", [9], "cable"))
+        got = self.ports(P.sync_ports(plan, b)[0])
+        self.assertEqual(sorted([got["lamp_l"][0], got["lamp_r"][0]]), [1, 9])
+
+    def test_a_plugged_in_module_never_moves(self):
+        plan = self.plan()
+        p = self.ports(plan)
+        b = built(("motor_rl", "dc_motor", [5], "seat"), ("motor_rr", "dc_motor", [14], "seat"),
+                  ("power", "usbc", [8], "seat"),
+                  ("eyes", "distance_sensor", p["eyes"], "cable"),
+                  ("lamp_l", "light", p["lamp_l"], "cable"),
+                  ("lamp_r", "light", p["lamp_r"], "cable"))
+        new, changes = P.sync_ports(plan, b)
+        self.assertEqual(changes, [])
+        self.assertEqual(self.ports(new)["motor_rl"], [6])
+        probs, _ = P.compare(plan, b)
+        self.assertTrue(any("motor_rl (dc_motor) is planned on port 6" in x for x in probs),
+                        probs)
+
+    def test_compare_takes_a_cabled_module_on_another_port_as_a_note(self):
+        plan = self.plan()
+        p = self.ports(plan)
+        other = next(n for n in (1, 2, 3, 5, 9, 10, 11, 13)
+                     if all(n not in v for v in p.values()))
+        b = built(*BUILT, ("eyes", "distance_sensor", [other], "cable"),
+                  ("lamp_l", "light", p["lamp_l"], "cable"),
+                  ("lamp_r", "light", p["lamp_r"], "cable"))
+        probs, notes = P.compare(plan, b)
+        self.assertEqual([x for x in probs if x.startswith("PLAN:")], [])
+        self.assertTrue(any("eyes (distance_sensor) is cabled from port %d" % other in n
+                            for n in notes), notes)
+
+    def test_a_shape_only_plan_has_nothing_to_follow(self):
+        plan = P.assign_ports(car(mode="cad", modules=[]))[0]
+        self.assertEqual(P.sync_ports(plan, built(*BUILT))[1], [])
+
+    def test_a_cable_that_is_too_long_still_fails(self):
+        plan = self.plan()
+        p = self.ports(plan)
+        b = built(*BUILT, ("eyes", "distance_sensor", p["eyes"], "cable"),
+                  ("lamp_l", "light", p["lamp_l"], "cable"),
+                  ("lamp_r", "light", p["lamp_r"], "cable"))
+        b["modules"][3]["cables"][0]["length"] = 102.0
+        probs, _ = P.compare(plan, b)
+        cable = [x for x in probs if x.startswith("CABLE:")]
+        self.assertEqual(len(cable), 1)
+        self.assertIn("hw.mount picks the nearest free port", cable[0])
+        self.assertNotIn("plan.json", cable[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

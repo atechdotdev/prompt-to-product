@@ -107,6 +107,19 @@ SHAFT_MODULES = ("dc_motor", "stepper_motor")
 EXTRA_SIZE = {"big_screen": 2, "camera": 2, "soil_sensor": 1, "load_cell": 1,
               "usbc": 1, "power_jack": 1}
 MAX_MODULES = 14
+#: R1749: the most modules a plan may put on cables. MEASURED 2026-12-09,
+#: the first whole-product run ("I want a car"): the planner cabled six
+#: modules, both motors and a two-port speaker among them, and the builder
+#: spent 18 minutes of its first stage moving them about without getting
+#: every ribbon inside the 72 mm reach. The board's ports are what the
+#: modules are made for; a cable is for the few whose job is elsewhere.
+MAX_CABLED = 4
+#: R1749: the ports that face each other across the board (same place
+#: along its length, opposite long sides): two motors plugged into such a
+#: pair have their shafts on one line, pointing out to the two sides. In
+#: the order they are given out. 4 and 12 are not a pair to use: port 12
+#: is the reset port.
+MIRROR_PORTS = ((2, 10), (5, 13), (3, 11), (1, 9), (6, 14))
 #: Ways of seating the two-port modules that are looked at, at most (a
 #: plan with more two-port modules than the board has pairs for).
 SEAT_TRIES = 4000
@@ -430,6 +443,14 @@ def assign_ports(plan, cat=None):
             fixed.append(m)
         else:
             loose.append(m)
+    # R1749: motors plugged into the board go on ports that face each
+    # other, two by two, so a pair of driven wheels shares one axis
+    paired = _mirror_motors(loose, taken, board, cat)
+    for a, b, pa, pb in paired:
+        changes.append("%s and %s given ports %d and %d, opposite each other across "
+                       "the board: their shafts are on one line" % (
+                           a["id"], b["id"], pa, pb))
+        loose = [m for m in loose if m is not a and m is not b]
     options = {m["id"]: _choices(m["module"], board, cat) for m in loose}
     got = _seat(loose, options, set(taken))
     for m in loose:
@@ -443,6 +464,30 @@ def assign_ports(plan, cat=None):
             changes.append("%s given port %s" % (m["id"], _port_words(new)))
         m["ports"] = new
     return plan, changes
+
+
+def _mirror_motors(loose, taken, board, cat):
+    """Give the plugged-in dc_motors among `loose` that asked for no port
+    ports that face each other (MIRROR_PORTS), two by two, in plan order.
+    `taken` gains them; the modules get their "ports". Returns
+    [(module a, module b, port a, port b)]. An odd motor is left to the
+    general search."""
+    motors = [m for m in loose if m["module"] == "dc_motor" and m["link"] == "board"
+              and not m["ports"]]
+    out = []
+    while len(motors) >= 2:
+        a, b = motors[0], motors[1]
+        pair = next(((pa, pb) for pa, pb in MIRROR_PORTS
+                     if pa not in taken and pb not in taken
+                     and _port_ok("dc_motor", [pa], board, cat) is None
+                     and _port_ok("dc_motor", [pb], board, cat) is None), None)
+        if pair is None:
+            break
+        a["ports"], b["ports"] = [pair[0]], [pair[1]]
+        taken[pair[0]], taken[pair[1]] = a["id"], b["id"]
+        out.append((a, b, pair[0], pair[1]))
+        motors = motors[2:]
+    return out
 
 
 def _match(singles, options, used):
@@ -607,6 +652,27 @@ def problems(plan, cat=None):
                               "into port 8; it has no cable.",
                               "Set its link to \"board\" and bring port 8 to an "
                               "outside wall."))
+            elif m["link"] == "cable" and module_spec(m["module"], cat)["size"] == 2:
+                # R1749
+                out.append(_p(ERROR, m["id"], "%s (%s) takes two ports, so on a "
+                              "cable it needs two ribbons side by side, which "
+                              "seldom find a way." % (m["id"], m["module"]),
+                              "Plug it into the board (\"link\": \"board\") and "
+                              "put the board where this module does its job."))
+            elif m["link"] == "cable" and m["module"] in SHAFT_MODULES:
+                out.append(_p(WARNING, m["id"], "%s is a motor on a cable: it "
+                              "then needs a holder strong enough to take what it "
+                              "drives." % m["id"],
+                              "A motor plugged into the board is held by the "
+                              "board's cradle and a saddle."))
+        cabled = [m["id"] for m in plan["modules"] if m["link"] == "cable"]
+        if len(cabled) > MAX_CABLED:
+            out.append(_p(ERROR, "modules", "%d modules are on cables (%s); a "
+                          "product takes %d at most." % (
+                              len(cabled), ", ".join(cabled), MAX_CABLED),
+                          "Plug the others into the board: put the board where "
+                          "most of the modules do their job, and keep cables "
+                          "for the few whose job is elsewhere."))
         out += _power_problems(plan, cat)
     elif plan["modules"]:
         out.append(_p(WARNING, "modules", "A shape-only plan lists modules; "
@@ -810,10 +876,11 @@ def agent_text(plan):
         out.append("Overall size at most %s mm." % " x ".join(
             "%g" % v for v in plan["size_mm"]))
     if plan["mode"] == PRODUCT:
-        out.append("MODULES (ports are decided; a cabled module's ribbon is a "
-                   "stock part %s mm long, so its route in the model may be at "
-                   "most %g mm):" % ("/".join(str(x) for x in CABLE_STOCK_MM),
-                                     cable_reach_mm()))
+        out.append("MODULES (a plugged-in module's port is decided; a cabled "
+                   "module's ribbon is a stock part %s mm long, so its route in "
+                   "the model may be at most %g mm, and it is cabled from the "
+                   "free port that is nearest):" % (
+                       "/".join(str(x) for x in CABLE_STOCK_MM), cable_reach_mm()))
         for m in plan["modules"]:
             out.append("- %s; in %s%s%s" % (
                 module_words(m), label_for(ns[m["part"]][1]["name"])
@@ -986,6 +1053,66 @@ def stage(folder):
     return st if st in STAGES else None
 
 
+def _match_built(plan, got):
+    """{plan module id: built row}: which thing model.py built is which
+    module of the plan (the rows are marked "used"). In this order: the
+    row labelled with the module's id (the hw.* calls label what they
+    place), then a row of its kind on its planned ports, then any row of
+    its kind. got: compare()'s rows."""
+    match = {}
+
+    def take(m, test):
+        if m["id"] in match:
+            return
+        hit = next((g for g in got if not g["used"] and g["module"] == m["module"]
+                    and test(g)), None)
+        if hit is not None:
+            hit["used"] = True
+            match[m["id"]] = hit
+    for m in plan["modules"]:
+        take(m, lambda g: g["label"] == m["id"])
+    for m in plan["modules"]:
+        take(m, lambda g: g["ports"] == sorted(m["ports"]))
+    for m in plan["modules"]:
+        take(m, lambda g: g["cable"] == (m["link"] == "cable"))
+    for m in plan["modules"]:
+        take(m, lambda g: True)
+    return match
+
+
+def _built_rows(built):
+    return [{"module": str(m.get("module") or ""),
+             "ports": sorted(int(p) for p in m.get("ports") or ()),
+             "cable": m.get("joint") == "cable",
+             "cables": list(m.get("cables") or []), "used": False,
+             "label": str(m.get("label") or "")}
+            for m in built.get("modules") or []]
+
+
+def sync_ports(plan, built):
+    """R1749: the plan with its CABLED modules on the ports model.py
+    cabled them from. Returns (plan, changes): changes is [(id, planned
+    ports, built ports)], empty when the plan already says what is built.
+
+    Only a cabled module moves, and only to where a cabled module of its
+    kind stands in the build (_match_built says which is which); a
+    plugged-in module on another port than planned stays a problem
+    (compare)."""
+    plan = clean(plan)
+    if plan["mode"] != PRODUCT:
+        return plan, []
+    match = _match_built(plan, _built_rows(built))
+    changes = []
+    for m in plan["modules"]:
+        hit = match.get(m["id"])
+        if hit is None or m["link"] != "cable" or not hit["cable"]:
+            continue
+        if hit["ports"] != sorted(m["ports"]):
+            changes.append((m["id"], list(m["ports"]), list(hit["ports"])))
+            m["ports"] = list(hit["ports"])
+    return plan, changes
+
+
 def compare(plan, built, parts_to_come=False):
     """What model.py built against the plan.
 
@@ -1002,41 +1129,33 @@ def compare(plan, built, parts_to_come=False):
     list (details are welcome)."""
     plan = clean(plan)
     probs, notes = [], []
-    got = []
-    for m in built.get("modules") or []:
-        got.append({"module": str(m.get("module") or ""),
-                    "ports": sorted(int(p) for p in m.get("ports") or ()),
-                    "cable": m.get("joint") == "cable",
-                    "cables": list(m.get("cables") or []), "used": False,
-                    "label": m.get("label") or ""})
+    got = _built_rows(built)
     if plan["mode"] == PRODUCT:
-        # exact matches first, so one missing motor is not also reported
-        # as its twin sitting on the wrong port
-        match = {}
-        for m in plan["modules"]:
-            hit = next((g for g in got if not g["used"] and g["module"] == m["module"]
-                        and g["ports"] == m["ports"]), None)
-            if hit is not None:
-                hit["used"] = True
-                match[m["id"]] = hit
+        match = _match_built(plan, got)
         for m in plan["modules"]:
             hit = match.get(m["id"])
             if hit is None:
-                same = next((g for g in got if not g["used"]
-                             and g["module"] == m["module"]), None)
-                if same is not None:
-                    same["used"] = True
+                probs.append(
+                    "PLAN: %s (%s on port %s) is in the plan and not in "
+                    "model.py. Seat or cable it." % (
+                        m["id"], m["module"], _port_words(m["ports"])))
+                continue
+            if hit["ports"] != sorted(m["ports"]):
+                if hit["cable"] and m["link"] == "cable":
+                    # R1749: a cabled module is cabled from the free port
+                    # its ribbon reaches best (hw.mount); the plan follows
+                    notes.append(
+                        "PLAN: %s (%s) is cabled from port %s; the plan said %s. "
+                        "The plan follows what is built." % (
+                            m["id"], m["module"], _port_words(hit["ports"]),
+                            _port_words(m["ports"])))
+                else:
                     probs.append(
                         "PLAN: %s (%s) is planned on port %s; model.py has it on "
                         "port %s. Use the planned port, or change plan.json first."
                         % (m["id"], m["module"], _port_words(m["ports"]),
-                           _port_words(same["ports"])))
-                else:
-                    probs.append(
-                        "PLAN: %s (%s on port %s) is in the plan and not in "
-                        "model.py. Seat or cable it." % (
-                            m["id"], m["module"], _port_words(m["ports"])))
-                continue
+                           _port_words(hit["ports"])))
+                    continue
             if hit["cable"] != (m["link"] == "cable"):
                 probs.append(
                     "PLAN: %s is planned %s; model.py has it %s." % (
@@ -1060,8 +1179,8 @@ def compare(plan, built, parts_to_come=False):
                 probs.append(
                     "CABLE: the ribbon of the %s on port %s is %.0f mm long in "
                     "the model. The Atech cable is %s mm, and %g mm of route is "
-                    "what it reaches: move the module nearer its port, turn the "
-                    "board, or choose a nearer port in plan.json."
+                    "what it reaches: move the module nearer the board, or move "
+                    "or turn the board (hw.mount picks the nearest free port)."
                     % (g["module"], cb.get("port"), length,
                        "/".join(str(x) for x in CABLE_STOCK_MM), reach))
     labels = [norm_label(x) for x in built.get("parts") or []]

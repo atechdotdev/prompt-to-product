@@ -32,8 +32,10 @@ THE CALLS
     seat(doc, id), seat_all(doc)    plan modules on their planned ports
     reach(doc, id)            where a cabled module's ribbon leaves the board
     mount(doc, id, at, face, cable, via, keep_in, avoid)
-                              a cabled module placed, its ribbon routed and
-                              measured against the stock cable's reach
+                              a cabled module placed, cabled from the free
+                              port its ribbon reaches best, the ribbon routed
+                              and measured against the stock cable's reach
+    port_choices(doc, id)     the ports a cabled module may be cabled from
     keepout(doc, part), clear(doc, shape, part)
                               the volumes that must stay empty for assembly
     fitted_after()            the plan's parts that go on after a module
@@ -429,7 +431,9 @@ def reach(doc, mid):
     plug, "out": the way it leaves the board, "reach_mm": the route a
     stock cable allows, "lead_mm": the straight runs out of the plug and
     the module's socket, "free_mm": the most the straight line from "plug"
-    to the module's cable side (its pin edge + lead) may be, and "text"}.
+    to the module's cable side (its pin edge + lead) may be, "free_ports":
+    the other ports hw.mount may cable it from ([{"ports", "plug",
+    "out"}]), and "text"}.
     Choose `at` for hw.mount within free_mm of "plug" (less round
     obstacles)."""
     import FreeCAD as App
@@ -456,6 +460,23 @@ def reach(doc, mid):
                  "round things costs more)" % (
                      mid, m["module"], "+".join(map(str, m["ports"])), _pt(r["plug"]),
                      r["out"], R, r["lead_mm"], r["free_mm"]))
+    # R1749: hw.mount takes another free port when it is nearer
+    free = []
+    try:
+        for c in port_choices(doc, mid):
+            if list(c) == list(m["ports"]):
+                continue
+            x = _ends(doc, dict(m, ports=list(c)), App.Placement())[0]
+            free.append({"ports": list(c), "out": _word(x["out0"]),
+                         "plug": tuple(round(float(v), 2) for v in x["start"])})
+    except Exception:                                   # noqa: BLE001
+        free = []
+    r["free_ports"] = free
+    if free:
+        r["text"] += (". hw.mount cables it from another free port when that one is "
+                      "nearer: %s" % "; ".join("port %s at (%s) running %s" % (
+                          "+".join(map(str, f["ports"])), _pt(f["plug"]), f["out"])
+                          for f in free[:8]))
     return r
 
 
@@ -955,8 +976,10 @@ LAUNCH = 6.0
 def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
           room=True, up=None, under_board=True):
     """Place the plan's cabled module `mid` with its middle at `at` (world,
-    mm) and its working face toward `face`, and cable it to its planned
-    port. The ribbon is ROUTED: straight when nothing is in the way, else
+    mm) and its working face toward `face`, and cable it to the board:
+    from its planned port, or from another free port when that one is
+    clearly nearer or the planned one cannot be reached (R1749; the plan
+    then follows what was built). The ribbon is ROUTED: straight when nothing is in the way, else
     round the board, the modules, the ribbons made so far, the shapes in
     `avoid` and inside the solid `keep_in` (the product's inner volume),
     with the waypoints ap.cable needs. via=[(x, y, z), ...] overrides the
@@ -999,19 +1022,122 @@ def mount(doc, mid, at, face="+Z", cable=None, via=None, keep_in=None, avoid=(),
         if up is None:
             up = "+Z" if abs(f_w[2]) < 0.5 else "+Y"
         places = [(cable, ap.module_placement(name, at, face=up, cable=cable))]
-    fails, far = [], None
-    for cw, pl in places:
-        try:
-            return _mount_at(doc, m, mid, name, pl, at, via, keep_in, avoid, room,
-                             under_board, cw)
-        except ReachError as exc:
-            far = far or exc
-            fails.append(str(exc))
-        except HwError as exc:
-            fails.append(str(exc))
-    text = fails[0] if len(fails) == 1 else " | ".join(
-        "pins toward %s: %s" % (cw, f) for (cw, _pl), f in zip(places, fails))
+    # R1749: the port. The plan gave one without knowing where anything
+    # stands; a cabled module takes the free port its ribbon reaches best
+    # (the planned one when it is about as near), and the plan follows.
+    _unmount(doc, mid, name, [pl for _cw, pl in places])
+    seats = _port_order(doc, m, mid, places)
+    fails, far, first = [], None, None
+    for mc in seats:
+        here = []
+        for cw, pl in places:
+            try:
+                res = _mount_at(doc, mc, mid, name, pl, at, via, keep_in, avoid, room,
+                                under_board, cw)
+            except ReachError as exc:
+                far = far or exc
+                here.append((cw, str(exc), "too far"))
+                continue
+            except HwError as exc:
+                here.append((cw, str(exc), "no clean route"))
+                continue
+            if list(mc["ports"]) != list(m["ports"]):
+                _say("mount %s: cabled from port %s, the free port its ribbon reaches "
+                     "best (the plan said %s; the plan follows)" % (
+                         mid, "+".join(map(str, mc["ports"])),
+                         "+".join(map(str, m["ports"])) or "none"))
+                m["ports"] = list(mc["ports"])
+            return res
+        if first is None:
+            first = here
+        else:
+            fails.append("port %s: %s" % ("+".join(map(str, mc["ports"])),
+                                          ", ".join(sorted({w for _c, _t, w in here}))))
+    first = first or [("?", "hw.mount(%s): no free port to cable it from" % mid, "")]
+    text = first[0][1] if len(first) == 1 else " | ".join(
+        "pins toward %s: %s" % (cw, t) for cw, t, _w in first)
+    if fails:
+        text += " The other free ports were tried too (%s)." % "; ".join(fails)
     raise (ReachError if far is not None else HwError)(text)
+
+
+#: R1749: how many free ports hw.mount tries for one module, and how much
+#: nearer (mm of straight line) another port must be to be tried before the
+#: planned one, or before one planned for another module still to come
+PORT_TRIES = 4
+PLANNED_BONUS = 12.0
+
+
+def _unmount(doc, mid, name, places):
+    """Take away what an earlier hw.mount of `mid` made, unless it stands
+    exactly at one of `places` (then mount returns it as it is)."""
+    ap = _ap()
+    for port, o in list(ap.occupied(doc).items()):
+        if getattr(o, "Label", None) != mid or getattr(o, "AtechJoint", None) != "cable":
+            continue
+        if any(o.Placement.isSame(pl, 1e-7) for pl in places) and o.AtechModule == name:
+            continue
+        try:
+            ap.remove(doc, int(port))
+        except Exception:                               # noqa: BLE001
+            pass
+
+
+def port_choices(doc, mid):
+    """The port sets the plan's cabled module `mid` may be cabled from:
+    its planned one first (when nothing else holds it), then every other
+    seat the port rules allow that no plugged-in module of the plan and
+    no module already in the document holds. ATECH_HW_PORTS=plan keeps
+    the planned port only."""
+    m = module(mid)
+    planned = tuple(int(p) for p in m["ports"])
+    if (os.environ.get("ATECH_HW_PORTS") or "").strip().lower() == "plan":
+        return [planned]
+    P = _kit("p2p_plan")
+    try:
+        cat = P._catalog()
+        every = P._choices(m["module"], P._board(cat), cat)
+    except Exception:                                   # noqa: BLE001
+        return [planned]
+    taken = {P.USBC_PORT, P.RESET_PORT}
+    for o in plan()["modules"]:
+        if o["id"] != mid and o["link"] == "board":
+            taken |= {int(p) for p in o["ports"]}
+    for port, o in _ap().occupied(doc).items():
+        if getattr(o, "Label", None) != mid:
+            taken.add(int(port))
+    out = [planned] if planned and not set(planned) & taken else []
+    out += [tuple(c) for c in every if tuple(c) != planned and not set(c) & taken]
+    return out or [planned]
+
+
+def _port_order(doc, m, mid, places):
+    """The seats hw.mount tries for `mid`, nearest first: [module record
+    with that seat's ports]. The straight line from the plug to the
+    module's cable side decides; the planned port is kept unless another
+    is PLANNED_BONUS nearer, and a port planned for a cabled module still
+    to come is left to it unless it is that much nearer."""
+    np = _np()
+    later = set()
+    have = {getattr(o, "Label", None) for o in _ap().occupied(doc).values()}
+    for o in plan()["modules"]:
+        if o["id"] != mid and o["link"] == "cable" and o["id"] not in have:
+            later |= {int(p) for p in o["ports"]}
+    rows = []
+    for k, c in enumerate(port_choices(doc, mid)):
+        mc = dict(m, ports=list(c))
+        try:
+            span = min(max(x["lead0"] + x["lead1"] + float(np.linalg.norm(
+                x["end"] - x["start"])) for x in _ends(doc, mc, pl)) for _cw, pl in places)
+        except Exception:                               # noqa: BLE001
+            continue
+        if list(c) == list(m["ports"]):
+            span -= PLANNED_BONUS
+        elif set(c) & later:
+            span += PLANNED_BONUS
+        rows.append((span, k, mc))
+    rows.sort(key=lambda r: (r[0], r[1]))
+    return [mc for _s, _k, mc in rows[:PORT_TRIES]] or [m]
 
 
 def _turning(doc, m, pl):
@@ -1194,7 +1320,7 @@ def _too_far(mid, m, ends, length, R, at, word, how=""):
         "stock) reaches %.0f mm of route. Port %s's plug is at (%s), the ribbon "
         "leaving it toward %s; the module's cable side is at (%s), %.0f mm from it in "
         "a straight line. Move the module at least %.0f mm nearer that point (e.g. "
-        "at=(%s)), or choose a port nearer it in plan.json." % (
+        "at=(%s)), or move or turn the board so a free port is near it." % (
             mid, word + " " if word else "", length,
             " (%s)" % how if how else "",
             "/".join(str(s) for s in _kit("p2p_plan").CABLE_STOCK_MM), R,

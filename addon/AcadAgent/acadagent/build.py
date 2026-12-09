@@ -1888,10 +1888,11 @@ you used in the final reply as "test on the first print".
   "covers". Never a solid wall over a working face.
 - USB-C REACHABLE: hw.usbc_opening through the outer wall, on the back or a
   side, never facing the desk.
-- CABLES: hw.mount routes each ribbon and measures it. A ReachError means
-  the module stands too far from its port: move it nearer, or move or turn
-  the board so that port is near it - never stretch the route, never
-  another port.
+- CABLES: hw.mount cables each module from the free port its ribbon reaches
+  best (plan.json then follows), routes the ribbon and measures it. A
+  ReachError means no free port reaches: move the module nearer the board,
+  or move or turn the board - never stretch the route. One ./check tells
+  you about one module; hw.reach(doc, id)["text"] lists every free plug.
 - ASSEMBLY: the parts go on in THE PLAN's order, and ./check tries each one's
   way in. Every part that is in place before the modules goes through
   part = hw.clear(doc, part, "its plan id"), so each module and plug can
@@ -1913,7 +1914,8 @@ you used in the final reply as "test on the first print".
 ATECH_PLAN_NOTE = """\
 WITH THE PLAN, the board and modules are placed with hw.board, hw.seat_all
 and hw.mount (HARDWARE CALLS above), never with ap.seat or ap.cable and a
-port number of your own: the plan's ports are binding and ./check compares.
+port number of your own: a plugged-in module's port is binding (./check
+compares), a cabled module's port is chosen by hw.mount.
 "fitted_after" in intent.json is not read: the plan's order of assembly
 says what goes on after what.
 """
@@ -1928,7 +1930,8 @@ places, never port numbers or cable waypoints; each prints what it measured)
   hw.reach(doc, id)       where a cabled module's ribbon leaves the board and
                           how far it reaches - ask BEFORE you choose a place
   module, ribbons = hw.mount(doc, id, at=(x, y, z), face="-Y")
-                          a cabled module at its place, its ribbon routed
+                          a cabled module at its place, cabled from the free
+                          port its ribbon reaches best, the ribbon routed
                           and measured against the cable's reach
                           (a module is never moved after hw.mount)
   STAGE 2 - what holds the hardware. Each returns a dict of shapes; fuse or

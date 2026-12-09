@@ -282,10 +282,21 @@ only the ones the person named, and no more than it needs.
 {table}
 - "link": "board" plugs the module straight into its port: it then sticks
   out of the board's long side at that port (ports 1-6 along one side, 9-14
-  along the other, 20 mm apart; 7 at one end). "link": "cable" puts it
-  anywhere on a ribbon cable - and that cable is a stock part {stock} mm long,
-  so a cabled module sits within about {reach} mm of ribbon from its port:
-  plan the board NEAR the things that need cables, or plug them in.
+  along the other, 20 mm apart; 7 at one end). THIS IS THE NORMAL WAY: the
+  modules are made to plug in, it needs no cable and it cannot come loose.
+  Put the board where most of the modules do their job - flat under a
+  deck, upright behind a face - and plug them in.
+- "link": "cable" puts a module away from the board on a ribbon cable, a
+  stock part {stock} mm long: it sits within about {reach} mm of ribbon from
+  the board. Only for a module whose job is somewhere the board cannot be
+  (eyes in a nose, a light at the far end, a button on a handle): at most
+  {max_cabled} in a product, never a module that takes two ports, and a motor
+  only when the product cannot work with it plugged in.
+- WHEELS DRIVEN BY MOTORS: plug the two dc_motors into the board with
+  "ports": [] - the app gives them two ports that face each other across
+  the board, so their shafts point out to the two sides on one line and
+  the board lies flat between the wheels, across the product. Each wheel
+  sits on its motor's shaft; the board's place is the axle's place.
 - "part": the printed part the module sits in. "where": the place on the
   product its job needs (eyes where it looks, a motor at what it drives, a
   light where it shines, a button under a finger).
@@ -308,7 +319,7 @@ def plan_system_prompt(workspace, product=True):
     if product:
         hardware = HARDWARE.format(
             table=module_table(), stock="/".join(str(x) for x in P.CABLE_STOCK_MM),
-            reach="%g" % P.cable_reach_mm(),
+            reach="%g" % P.cable_reach_mm(), max_cabled=P.MAX_CABLED,
             pairs=" ".join("%d+%d" % q for q in board["pairs"]),
             n_ports=len(board["ports"]))
     return PLAN_PROMPT.format(

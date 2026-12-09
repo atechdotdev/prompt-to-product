@@ -1781,6 +1781,7 @@ def main():
     atech = _atech_report(doc, seeded)
     if atech:
         res["atech"] = atech
+        _plan_sync(res, ws)                             # R1749
     if not ends and not (atech and any(not m["seeded"] for m in atech["modules"])):
         res["error"] = ("model.py ran without error but added nothing to the "
                         "document (it added no shape). Add each body with "
@@ -3399,15 +3400,20 @@ def _plan_layout(ws, doc, ends):
             board = o
         elif role == "module":
             doc_mods.append(o)
-    for m in plan["modules"]:
-        for o in doc_mods:
-            if o.Name in taken:
+    # the object labelled with the module's id is that module (the hw.*
+    # calls label what they place); else the one of its kind on its ports
+    for by_label in (True, False):
+        for m in plan["modules"]:
+            if m["id"] in mods:
                 continue
-            if str(getattr(o, "AtechModule", "")) == m["module"] and sorted(
-                    int(x) for x in (getattr(o, "AtechPorts", ()) or ())) == m["ports"]:
-                mods[m["id"]] = o
-                taken.add(o.Name)
-                break
+            for o in doc_mods:
+                if o.Name in taken or str(getattr(o, "AtechModule", "")) != m["module"]:
+                    continue
+                ports = sorted(int(x) for x in (getattr(o, "AtechPorts", ()) or ()))
+                if (o.Label == m["id"]) if by_label else (ports == sorted(m["ports"])):
+                    mods[m["id"]] = o
+                    taken.add(o.Name)
+                    break
     return {"plan": plan, "order": p2p_plan.full_order(plan), "parts": parts,
             "modules": mods, "board": board,
             "extra": [o for o in designed if o.Name not in used]}
@@ -3596,6 +3602,37 @@ def _plan_gates(res, ws):
     if added:
         res["plan_gates"] = added
         res["problems"].extend(added)
+
+
+def _plan_sync(res, ws):
+    """R1749: plan.json follows the ports model.py cabled its modules
+    from. hw.mount takes the free port a ribbon reaches best, which the
+    plan could not know when it gave each module a port; everything that
+    reads the plan after this (the order of assembly, the papers, the
+    firmware's modules) then says what is built. Only cabled modules
+    move, and only when the plan stays sound; a plugged-in module on
+    another port than planned is left for compare to fail.
+    res["plan_ports"]: [(id, planned, built)] when the plan was written."""
+    try:
+        import p2p_plan
+        plan = p2p_plan.load(ws)
+        if plan is None or plan.get("mode") != "product":
+            return
+        built = {"modules": [m for m in (res.get("atech") or {}).get("modules") or []
+                             if not m.get("seeded")]}
+        new, changes = p2p_plan.sync_ports(plan, built)
+        if not changes or p2p_plan.errors(p2p_plan.with_power(new)):
+            return
+        p2p_plan.save(new, ws)
+        res["plan_ports"] = [list(c) for c in changes]
+        res["notes"].append(
+            "PLAN: plan.json now has %s (where model.py cabled %s; hw.mount takes the "
+            "free port a ribbon reaches best)." % (
+                ", ".join("%s on port %s" % (i, "+".join(map(str, b)))
+                          for i, _a, b in changes),
+                "it" if len(changes) == 1 else "them"))
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("plan.json could not follow the build's ports: %s" % exc)
 
 
 def _plan(res, ws, ends):
