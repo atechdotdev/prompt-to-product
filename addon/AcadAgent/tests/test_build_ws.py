@@ -19,6 +19,9 @@ RUN
 """
 import json
 import os
+# R1768: these tests read ./check's every line; the agent gets a digest of
+# them (test_check_digest_r1705) and the lines in check_report.txt.
+os.environ["ATECH_CHECK_DIGEST"] = "0"
 import shutil
 import subprocess
 import sys

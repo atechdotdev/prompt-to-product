@@ -39,6 +39,9 @@ import ast
 import json
 import math
 import os
+# R1730: the DetailTargets tests pin the nine-level ladder's level 1; the
+# ladder stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import re
 import shutil
 import stat
@@ -373,7 +376,10 @@ class EndToEnd(unittest.TestCase):
                 fh.write(model)
         t = time.time()
         p = subprocess.run(["./check"], cwd=ws, capture_output=True, text=True,
-                           timeout=900, env=dict(os.environ, TMPDIR=cls.tmp))
+                           timeout=900,
+                           # R1768: every line, not the digest (the result
+                           # line is read below)
+                           env=dict(os.environ, TMPDIR=cls.tmp, ATECH_CHECK_DIGEST="0"))
         out = p.stdout + p.stderr
         return out, _payload(out) or {}, round(time.time() - t, 1)
 

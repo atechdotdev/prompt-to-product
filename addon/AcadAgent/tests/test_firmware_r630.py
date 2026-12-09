@@ -17,6 +17,9 @@ What is pinned:
   - with `atech` installed, the live catalog has the snapshot's shape
 """
 import os
+# R1730: one test here pins the nine-level ladder's firmware lines; the
+# ladder stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import stat
 import sys
 import tempfile

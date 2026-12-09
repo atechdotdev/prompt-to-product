@@ -1061,9 +1061,6 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
         "ATECH_CHECK_PNG": os.path.join(ws, "check.png"),
         "ATECH_CHECK_TIMEOUT": str(timeout),
         "ATECH_CHECK_PATH": os.pathsep.join(extra),
-        # R1705: the agent gets a digest it can read whole; every line goes
-        # to check_report.txt / .json in the chat folder (check.py)
-        "ATECH_CHECK_DIGEST": "1",
         # R1703: the freecadcmd the pair helpers start (atech_pairs)
         "ATECH_CHECK_FC": fc,
         # R1706: what this check builds is left for Studio's live preview
@@ -1076,6 +1073,12 @@ def wrapper_script(workspace, extra_path=(), freecadcmd=None, mode=None,
     # R270: the runtime value wins (a later turn re-uses this file in the
     # eval); the baked one is digits only (turn_t0), safe inside the quotes.
     env_s += ' %s="${%s:-%s}"' % (TURN_T0_ENV, TURN_T0_ENV, turn_t0(turn_start))
+    # R1705: the agent gets a digest it can read whole; every line goes to
+    # check_report.txt / .json in the chat folder (check.py). R1768: a
+    # person or a test that wants every line on the screen runs
+    # ATECH_CHECK_DIGEST=0 ./check (the agent may only run ./check as it
+    # is; check.py takes nothing but "1" as on).
+    env_s += ' ATECH_CHECK_DIGEST="${ATECH_CHECK_DIGEST:-1}"'
     # FreeCAD on macOS takes its user folders from the account, not $HOME.
     fc_home = ' FREECAD_USER_HOME="$h"' if sys.platform == "darwin" else ""
     return """#!/bin/sh

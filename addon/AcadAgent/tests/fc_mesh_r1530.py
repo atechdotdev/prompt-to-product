@@ -296,6 +296,12 @@ def sandbox_check(work):
                            errors="replace", timeout=900)
         walls.append(time.time() - t)
         out = p.stdout + p.stderr
+        # R1705: ./check prints a digest; every line is in check_report.txt
+        try:
+            with open(os.path.join(ws, "check_report.txt"), encoding="utf-8") as fh:
+                out += "\n" + fh.read()
+        except OSError:
+            pass
         obj = [ln for ln in out.splitlines() if ln.startswith("OBJECT Hull:")]
         try:
             with open(os.path.join(ws, "mesh_log.jsonl"), encoding="utf-8") as fh:

@@ -497,8 +497,11 @@ class CheckStage(unittest.TestCase):
             src = fh.read()
         self.assertIn('    _reset_details()                                    # R400\n'
                       '    _reset_fea()                                        # R1500\n', src)
+        # R1704: the stage times are noted between the two
         self.assertIn('    _at("strength")\n    _strength(res, doc, ws)'
                       '                            # R1500\n'
+                      '    _at("writing the report")\n'
+                      '    res["stage_seconds"] = dict(_STAGE_S)               # R1704\n'
                       '    res["seconds"] = round(time.time() - t0, 2)\n'
                       '    _say_summary(res)\n', src)
         # the last stage: after the review picture
@@ -730,7 +733,7 @@ class SandboxCheck(unittest.TestCase):
 
             def run():
                 p = subprocess.run(["./check"], cwd=ws, capture_output=True, text=True,
-                                   timeout=600, env=dict(os.environ, TMPDIR=tmp))
+                                   timeout=600, env=dict(os.environ, TMPDIR=tmp, ATECH_CHECK_DIGEST="0"))
                 return p.stdout + p.stderr
             out = run()
             lines = [ln for ln in out.splitlines() if ln.strip()]
@@ -823,7 +826,7 @@ class WorkspaceCopies(unittest.TestCase):
 
     def check(self, tmp, ws):
         p = subprocess.run(["./check"], cwd=ws, capture_output=True, text=True, timeout=600,
-                           env=dict(os.environ, TMPDIR=tmp))
+                           env=dict(os.environ, TMPDIR=tmp, ATECH_CHECK_DIGEST="0"))
         return p.stdout + p.stderr
 
     @staticmethod

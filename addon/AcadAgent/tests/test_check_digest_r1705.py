@@ -225,5 +225,52 @@ class KitTimes(unittest.TestCase):
             "calls": [{"call": "cad.box", "s": 0.2, "n": 3}]}}))
 
 
+class Printed(unittest.TestCase):
+    """R1768: what model.py itself printed reaches the agent."""
+
+    OUT = "\n".join([
+        "soften: 2/2 edges rounded at r=0.2 (0.11 s)",
+        "wheel: d 60 x 14, block tread x 26, 5 window spokes, 2.54 s",
+        "BB outer BoundBox (-90, -62, 0, 90, 62, 55) 1e-07 1",
+        "hw: seated motor_left (dc_motor) on 2, motor_right (dc_motor) on 10",
+        "hw: mount eyes (distance_sensor, port 7): pins toward -Z, 67.6 mm of the 72 mm reach",
+        "ADD 0 BoundBox (1, 2, 3, 4, 5, 6)",
+        "detail.screw_boss: boss 7.5 x 12",
+        "x = 12.5"])
+
+    def test_its_own_lines_and_the_hardware_lines(self):
+        rows = C.printed_lines(self.OUT)
+        self.assertEqual(rows[0], "PRINTED by model.py:")
+        self.assertIn("BB outer BoundBox (-90, -62, 0, 90, 62, 55) 1e-07 1", rows)
+        self.assertIn("ADD 0 BoundBox (1, 2, 3, 4, 5, 6)", rows)
+        self.assertIn("x = 12.5", rows)
+        self.assertTrue(any(r.startswith("hw: mount eyes") for r in rows))
+        # the kit's own chatter stays in the report
+        self.assertFalse(any(r.startswith(("soften:", "wheel:", "detail.")) for r in rows))
+
+    def test_only_the_last_lines(self):
+        many = "\n".join("LINE %d" % i for i in range(40))
+        rows = C.printed_lines(many)
+        self.assertEqual(len(rows), 1 + C.PRINTED_OWN)
+        self.assertIn("30 before them", rows[0])
+        self.assertEqual(rows[-1], "LINE 39")
+        long = C.printed_lines("X" * 900)
+        self.assertLessEqual(len(long[1]), C.PRINTED_CUT + 3)
+
+    def test_nothing_printed_nothing_said(self):
+        self.assertEqual(C.printed_lines(""), [])
+        self.assertEqual(C.printed_lines(None), [])
+        self.assertEqual(C.printed_lines("soften: 1/1 edges rounded"), [])
+
+    def test_the_digest_carries_them(self):
+        payload = {"ok": True, "problems": [], "seconds": 12.0, "stdout": self.OUT,
+                   "objects": [], "whole_size": None}
+        text = "\n".join(C.digest_text(payload, ["CHECK PASS"], []))
+        self.assertIn("PRINTED by model.py:", text)
+        self.assertIn("ADD 0 BoundBox", text)
+        self.assertTrue(text.splitlines()[0].startswith("CHECK PASS"))
+        self.assertEqual(text.splitlines()[-1], "CHECK PASS")
+
+
 if __name__ == "__main__":
     unittest.main()

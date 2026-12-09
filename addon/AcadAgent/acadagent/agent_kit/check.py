@@ -376,6 +376,37 @@ def _kind(line):
     return head if head.isupper() else "other"
 
 
+#: R1768: how much of what model.py itself printed the digest shows
+PRINTED_OWN = 10            # lines of the script's own print() calls
+PRINTED_HW = 6              # "hw: ..." lines (what the hardware calls measured)
+PRINTED_CUT = 170
+_KIT_LINE = re.compile(r"^[a-z_]+(?:\.[a-z_]+)?: ")
+
+
+def printed_lines(stdout):
+    """R1768: what model.py printed, for the digest: the last lines of its
+    own print() calls, and the last "hw: ..." lines (what the hardware
+    calls measured). The kit's other lines ("soften: 2/2 edges rounded")
+    are left to the report.
+
+    MEASURED in three runs of a car: the digest showed none of model.py's
+    output, so the builder's own print() of a bounding box never reached
+    it - it took to writing diag.txt and reading that - and the "hw:"
+    lines with each ribbon's length were out of sight."""
+    rows = [ln.rstrip() for ln in str(stdout or "").splitlines() if ln.strip()]
+    hw = [ln for ln in rows if ln.startswith("hw: ")]
+    own = [ln for ln in rows if not _KIT_LINE.match(ln)]
+    out = []
+    if own:
+        more = len(own) - PRINTED_OWN
+        out.append("PRINTED by model.py%s:" % (
+            " (its last %d lines; %d before them)" % (PRINTED_OWN, more) if more > 0 else ""))
+        out += [_cut(ln, PRINTED_CUT) for ln in own[-PRINTED_OWN:]]
+    if hw:
+        out += [_cut(ln, PRINTED_CUT) for ln in hw[-PRINTED_HW:]]
+    return out
+
+
 def digest_text(payload, lines, reasons, max_chars=DIGEST_MAX):
     """R1705: the digest of one check: a list of lines. Pure: `payload` is
     the result dict, `lines` every report line, `reasons` what fails."""
@@ -405,6 +436,7 @@ def digest_text(payload, lines, reasons, max_chars=DIGEST_MAX):
             out.append("ERROR " + _cut(last[-1], DIGEST_PROBLEM))
     for i, p in enumerate(problems, 1):
         out.append("PROBLEM %d: %s" % (i, _cut(p, DIGEST_PROBLEM)))
+    out += printed_lines(payload.get("stdout"))
 
     def block(n_warn, n_note):
         rows = []
