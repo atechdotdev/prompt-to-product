@@ -175,13 +175,24 @@ class Header(unittest.TestCase):
         self.assertTrue(self.h.stop_row.isHidden())
 
     def test_the_pause_switch(self):
-        self.h.refresh({"show": True, "current": 1, "done": False, "waiting": False},
-                       busy=True)
+        work = {"show": True, "current": 1, "done": False, "waiting": False}
+        self.h.refresh(work, busy=True)
         self.h.show()
         self.assertFalse(self.h.pause_wanted())
         self.h.pause.setChecked(True)
         self.assertTrue(self.h.pause_wanted())
+        # the step ended: the switch leaves the screen, the tick still counts
+        self.h.refresh(work, busy=False)
+        self.assertTrue(self.h.pause.isHidden())
+        self.assertTrue(self.h.pause_wanted())
         self.h.clear_pause()
+        self.assertFalse(self.h.pause_wanted())
+
+    def test_the_tick_does_not_outlive_the_run(self):
+        self.h.refresh({"show": True, "current": 2, "done": False, "waiting": False},
+                       busy=True)
+        self.h.pause.setChecked(True)
+        self.h.refresh({"show": True, "current": None, "done": True, "waiting": False})
         self.assertFalse(self.h.pause_wanted())
 
 

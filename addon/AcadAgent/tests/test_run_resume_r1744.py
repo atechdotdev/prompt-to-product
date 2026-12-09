@@ -154,16 +154,16 @@ class Panel(unittest.TestCase):
         self.assertFalse(me._run_go_on())
         self.assertEqual(self.sent, [])
         me, state = self.stand_in(ws)
-        state.run_wait = types.SimpleNamespace(isVisible=lambda: True)
+        state.run_wait = types.SimpleNamespace(isHidden=lambda: False)
         self.assertIsNone(me._run_stopped(state))
         self.assertFalse(me._run_go_on())
         # the notice was closed: the header is the way on again
-        state.run_wait = types.SimpleNamespace(isVisible=lambda: False)
+        state.run_wait = types.SimpleNamespace(isHidden=lambda: True)
         self.assertEqual(me._run_stopped(state), "work")
 
         def gone():
             raise RuntimeError("deleted")
-        state.run_wait = types.SimpleNamespace(isVisible=gone)
+        state.run_wait = types.SimpleNamespace(isHidden=gone)
         self.assertEqual(me._run_stopped(state), "work")
 
     def test_a_chat_without_steps_is_not_stopped(self):

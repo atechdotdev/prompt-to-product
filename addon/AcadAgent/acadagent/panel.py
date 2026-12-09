@@ -6139,6 +6139,7 @@ class AgentPanel(QtWidgets.QWidget):
                     gate = look_gate.show(self, self._cur)
                     if gate is not None:
                         self._cur.run_wait = gate       # R1744
+                        self._refresh_run_soon()
                         return
             if lvl is not None and self._pause_here(lvl):
                 return
@@ -6171,7 +6172,7 @@ class AgentPanel(QtWidgets.QWidget):
             state.run_wait = self.show_notice(         # R1744
                 self.PAUSED_TITLE % name, self.PAUSED_BODY,
                 actions=[("Go on", go_on)])
-            self._refresh_run()
+            self._refresh_run_soon()
             return True
         except Exception as exc:                       # noqa: BLE001
             _log("pause after step: %r" % (exc,))
@@ -6287,7 +6288,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._busy = False
         self._set_sending(False)
         self.set_backend_state("idle")
-        self._refresh_run()             # R1733
+        self._refresh_run_soon()        # R1733, R1754
         due, self._video_due = getattr(self, "_video_due", None), None
         if due is not None and not self._stopped:
             QtCore.QTimer.singleShot(800, functools.partial(self._video_after_build, due))
@@ -6305,6 +6306,12 @@ class AgentPanel(QtWidgets.QWidget):
         try:
             from . import promo_video
             if not promo_video.enabled():
+                return
+            # R1754: not between the steps of a design. MEASURED in the
+            # scripted walk: every step's clean build started a video -
+            # an engine call of its own and a render, while the next step
+            # was already at work. The finished design gets the video.
+            if self._ladder_level(state.ws) is not None:
                 return
             doc = self._state_doc(state)
             if doc is None:
@@ -6348,6 +6355,19 @@ class AgentPanel(QtWidgets.QWidget):
             self._tick.timeout.connect(self._on_tick)
         self._tick.start()
         self._on_tick()
+
+    def _refresh_run_soon(self):
+        """R1754: draw the run header now and once more when the event
+        loop has run. A card or notice just added to the chat is shown by
+        Qt on the next pass of the loop, not at once, so "does something
+        on screen wait for the person" (_run_waits) is only true then.
+        MEASURED in the scripted walk: Go on showed beside the look
+        check."""
+        self._refresh_run()
+        try:
+            QtCore.QTimer.singleShot(150, self._refresh_run)
+        except Exception:                               # noqa: BLE001
+            pass
 
     def _refresh_run(self):
         """R1733: draw the run header for the chat on screen."""
@@ -6402,6 +6422,7 @@ class AgentPanel(QtWidgets.QWidget):
             st = (sent or {}).get("state") or self._cur
             if st is not None:
                 st.run_wait = n
+            self._refresh_run_soon()
         except Exception:                               # noqa: BLE001
             pass
         return n
@@ -6414,7 +6435,11 @@ class AgentPanel(QtWidgets.QWidget):
         if w is None:
             return False
         try:
-            return bool(w.isVisible())
+            # hidden by the person, not "not painted yet": a card just
+            # added to the chat is not visible until the next paint
+            # (MEASURED in the scripted walk: Go on showed beside the
+            # look check)
+            return not w.isHidden()
         except RuntimeError:                            # the widget is gone
             return False
 

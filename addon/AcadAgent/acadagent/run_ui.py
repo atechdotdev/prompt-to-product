@@ -145,7 +145,10 @@ class RunHeader(QtWidgets.QFrame):
         self.hide()
 
     def pause_wanted(self):
-        return self.isVisible() and self.pause.isChecked()
+        # the tick counts whether or not the switch is on screen: it is
+        # only shown while a step is in work, and it is asked for when
+        # that step has ended
+        return self.pause.isChecked()
 
     def clear_pause(self):
         self.pause.blockSignals(True)
@@ -192,8 +195,13 @@ class RunHeader(QtWidgets.QFrame):
         self.note.setVisible(waiting)
         # pausing makes sense while a step is in work and another follows
         last = cur is not None and cur >= len(self.steps) - 1
-        self.pause.setVisible(not done and not waiting and cur is not None
-                              and cur >= 1 and not last)
+        # ... and only then is there something to pause: not while the
+        # look check or a notice waits, not for a run that stands still
+        can_pause = not done and not waiting and cur is not None \
+            and cur >= 1 and not last
+        self.pause.setVisible(can_pause and bool(busy))
+        if not can_pause and self.pause.isChecked():
+            self.clear_pause()
         self.next_row.setVisible(done and not busy and bool(makeable))
         can = bool(stopped) and not busy and not done and not waiting \
             and cur is not None and cur >= 1
