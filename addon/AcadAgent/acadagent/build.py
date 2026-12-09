@@ -6128,8 +6128,36 @@ PORT_RULE_TEXT = (" (port rules: port 8 takes only the USB-C module and the "
                   "button, the reset button, and is usually left empty)")
 
 
+def form_stage(result):
+    """R1753: True when `result` is a build of the FORM stage of a planned
+    design (p2p_plan.stage of its chat folder): the bodies are the
+    product's masses, still solid, with the hardware standing inside them.
+    ./check leaves what belongs to the next stage out of its verdict there
+    (check._form_stage); failures() must judge the same way. MEASURED
+    2026-12-09, the second whole-product run: the agent's ./check passed
+    the volume model, this gate failed it for "Body_Shell and motherboard
+    intersect", and a fix turn set about hollowing the form."""
+    ws = getattr(result, "workspace", None)
+    if not ws:
+        return False
+    try:
+        _kit_on_path()
+        import p2p_plan
+        return p2p_plan.stage(ws) == "form"
+    except Exception as exc:                           # noqa: BLE001
+        _log("form_stage: %r" % (exc,))
+        return False
+
+
 def failures(result):
-    """Measured problems worth sending back to the agent, or ''."""
+    """Measured problems worth sending back to the agent, or ''. R1753: in
+    the form stage of a planned design (form_stage) the findings about
+    the shell and what holds the hardware are left to the next stage, as
+    ./check leaves them: overlaps between the build's own bodies and the
+    hardware, the layout, the slide paths, the motion. A broken shape, a
+    miss against intent.json, a port rule and an overlap with the user's
+    own object still fail."""
+    form = form_stage(result)
     # Only what is actually broken goes back to the agent: an invalid shape,
     # an end result with no solid, a stray fragment solid (R80), an overlap
     # nobody declared (S18), a miss against the agent's own intent.json
@@ -6163,6 +6191,8 @@ def failures(result):
             continue
         if h.get("a") in imported and h.get("b") in imported:
             continue            # R970: two parts of one imported file
+        if form:
+            continue            # R1753: solid masses; hollowed in the next stage
         bad.append(_geom().overlap_text(h) + " (list the pair in "
                                              "INTENDED_OVERLAPS if that is meant)")
     rejudge_intent(result)
@@ -6170,11 +6200,13 @@ def failures(result):
     bad.extend(intent)
     if intent:
         bad.append(INTENT_FIX_RULE)
-    bad.extend(getattr(result, "layout_problems", None) or [])
-    bad.extend(getattr(result, "fitted_problems", None) or [])
-    bad.extend(getattr(result, "motion_problems", None) or [])
+    if not form:
+        bad.extend(getattr(result, "layout_problems", None) or [])
+        bad.extend(getattr(result, "fitted_problems", None) or [])
+        bad.extend(getattr(result, "motion_problems", None) or [])
     for label, checks in sorted((getattr(result, "atech_verdicts", None) or {}).items()):
-        failed = sorted(k for k, v in checks.items() if v == "FAIL")
+        failed = sorted(k for k, v in checks.items() if v == "FAIL"
+                        and (not form or k == "port_rule"))
         if failed:
             bad.append("Atech %s: %s FAIL%s" % (
                 label, ", ".join(failed),
