@@ -328,6 +328,30 @@ class NoWayWords(unittest.TestCase):
         self.assertTrue(t.startswith("3 ways tried"), t)
 
 
+class ScrewLabels(unittest.TestCase):
+    """R1761: a screw is known by the word in its label, wherever it stands."""
+
+    def test_the_rule(self):
+        import re
+        with open(os.path.join(KIT, "atech_geom.py"), encoding="utf-8") as fh:
+            m = re.search(r'^SCREW_RE = r"(.+)"$', fh.read(), re.M)
+        self.assertIsNotNone(m)
+        rule = re.compile(m.group(1), re.I)
+        for label in ("Screw_1", "screw", "Screws", "M3_Screw_Set_1", "M3 screw set",
+                      "Body_Screw_2"):
+            self.assertTrue(rule.search(label), label)
+        for label in ("Screwdriver_Holder", "Corkscrew", "Screwed_Lid", "Thumbscrew",
+                      "Body_Shell", "Chassis"):
+            self.assertFalse(rule.search(label), label)
+
+    def test_the_check_searches_the_label(self):
+        # re.match would only find the word at the start of the label
+        with open(os.path.join(KIT, "check.py"), encoding="utf-8") as fh:
+            code = fh.read()
+        self.assertNotIn("re.match(atech_geom.SCREW_RE", code)
+        self.assertGreaterEqual(code.count("re.search(atech_geom.SCREW_RE"), 2)
+
+
 class LeftOut(unittest.TestCase):
     """R1755: a module the assembly order leaves out goes on where it can."""
 

@@ -1288,7 +1288,7 @@ def _judged(o):
     import atech_geom
     label = getattr(o, "Label", None) or ""
     return _designed(o) and label not in _IMPORTED \
-        and not re.match(atech_geom.SCREW_RE, label, re.I)
+        and not re.search(atech_geom.SCREW_RE, label, re.I)
 
 
 def _read_imported(ws):
@@ -2209,7 +2209,7 @@ def _fasteners(res, ends, ws):
     _kit_pilot_ok's probe no longer decides it)."""
     import atech_geom
     parts = [{"label": o.Label, "shape": o.Shape} for o in ends if _designed(o)]
-    if not any(re.match(atech_geom.SCREW_RE, p["label"], re.I) for p in parts):
+    if not any(re.search(atech_geom.SCREW_RE, p["label"], re.I) for p in parts):
         return
     try:
         rows = atech_geom.screw_pilots(parts)

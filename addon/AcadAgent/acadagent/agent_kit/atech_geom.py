@@ -6486,7 +6486,13 @@ def through_problem_text(label, b):
 # size to bite: ~0.85 d in printed plastic (M2.5 -> 2.1 mm), or a heat-set
 # insert pocket (~1.4 d). A pilot of d or more (a tapped-hole size, or the
 # clearance hole) holds nothing.
-SCREW_RE = r"^screw"            # part labels that are screws (case-insensitive)
+#: Part labels that are screws (case-insensitive; use re.search). R1761:
+#: "screw" or "screws" as a word anywhere in the label, not only at its
+#: start. MEASURED in two runs of a car: the plan's bought part was "M3
+#: screw set", so the bodies were M3_Screw_Set_1 .. 4, no rule knew them as
+#: screws, and the thread biting into its pilot stayed an OVERLAP the
+#: builder could not clear (the last four problems of the run).
+SCREW_RE = r"(?:^|[^a-z])screws?(?![a-z])"
 SCREW_SIZES = (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
 PILOT_RATIO = 0.85              # what to drill for a thread-forming screw
 INSERT_RATIO = 1.3              # a pocket this much over d is an insert's

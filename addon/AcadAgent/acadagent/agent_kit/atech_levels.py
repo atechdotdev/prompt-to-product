@@ -262,6 +262,12 @@ STAGES = (
      "  cad.screw), snaps (cad.snap_fit_pair), a slot or lip that goes INTO the\n"
      "  other part, a hinge with its pin, a wheel or gear on a motor's shaft with\n"
      "  cad.d_bore from cad.motor_shaft. Two parts that only touch are not joined.\n"
+     "  A SCREW is one call pair, never a hand-drawn hole: a, b =\n"
+     "  cad.screw_through(a, b, at, size=\"M3\") makes the through hole and the\n"
+     "  boss with its pilot, cad.screw(kind, \"M3\", length, at=at, axis=...) the\n"
+     "  screw in it; `at` is on the OUTER face of the part the head sits on, in\n"
+     "  air, and the screw's body is labelled Screw_1, Screw_2 ... (./check\n"
+     "  then knows its thread from an overlap).\n"
      "- ASSEMBLY: every part goes into its place in the plan's order by a straight\n"
      "  move, with what is already there in the way of nothing.",
      "no sharp or faceted visible edge, every main surface has crown or "
