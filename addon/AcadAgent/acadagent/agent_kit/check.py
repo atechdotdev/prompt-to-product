@@ -1960,6 +1960,7 @@ def main():
     _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
+    _plan_gates(res, ws)                                # R1743
     _vehicle(res, doc, ends, ws)                       # R1510
     try:
         res["check_cache"] = atech_geom.check_cache_stats()   # R270
@@ -3506,7 +3507,7 @@ def _assembly(res, ws, doc, ends):
 #: findings are the next stage's work, said as notes. What must already be
 #: right: the script runs, the plan's hardware is in place on its ports, each
 #: cable reaches, the user's numbers, and sound solids.
-FORM_KEEPS = ("PLAN:", "CABLE:")
+FORM_KEEPS = ("PLAN:", "CABLE:", "ELECTRICAL:")
 FORM_KEEPS_WORDS = ("port_rule FAIL", "shape is INVALID", "shape is INSIDE OUT",
                     ": no solid")
 FORM_LATER = "NEXT STAGE (not a fault of the form): "
@@ -3540,6 +3541,60 @@ def _form_stage(res, ws):
         % (len(later), "" if len(later) == 1 else "s",
            "is" if len(later) == 1 else "are"))
     res["notes"].extend(FORM_LATER + p for p in later)
+
+
+def _plan_gates(res, ws):
+    """R1743: for a product with a plan, two findings that were warnings
+    are problems, because the product then does not work as planned:
+
+    - a part on a motor's D-shaft whose bore is round, has two flats, or
+      has its flat turned away from the shaft's: it slips or does not go on
+      (atech_fitcheck's rows; measured before on the examples: 9 round
+      bores on motor shafts, all true);
+    - an error of the electrical rules (atech_electrical.rules): nothing
+      powers the board, a port used twice, a module the firmware cannot
+      drive there.
+
+    Without a plan.json nothing changes (an older chat, a shipped
+    example). In the form stage the shaft fits are left to the next stage
+    (no bore is cut yet); the electrical errors hold from the start.
+    res["plan_gates"]: the problems added."""
+    try:
+        import p2p_plan
+        plan = p2p_plan.load(ws)
+    except ImportError:
+        return
+    if plan is None or plan.get("mode") != "product":
+        return
+    added = []
+    try:
+        if p2p_plan.stage(ws) != "form":
+            for r in ((res.get("fits") or {}).get("motors") or []):
+                kind, level = r.get("kind"), r.get("level")
+                bad = (kind == "round" and level == "warning") or kind == "flats" or \
+                    (kind == "dbore" and level == "note" and r.get("flat_off_deg") is not None
+                     and "turned" in (r.get("text") or ""))
+                if bad:
+                    text = "SHAFT: " + r["text"]
+                    added.append(text)
+                    # said once: as the problem, not also as a warning or note
+                    for box in ("warnings", "notes"):
+                        res[box] = [x for x in res.get(box) or [] if x != r["text"]]
+        at = res.get("atech") or {}
+        if at.get("modules"):
+            import atech_electrical
+            report = atech_electrical.analyse(at, firmware=res.get("firmware"))
+            for rule in report.get("rules") or []:
+                if rule.get("level") == "error":
+                    fix = (rule.get("fix") or "").strip()
+                    added.append("ELECTRICAL: %s%s" % (
+                        (rule.get("text") or "").strip(), " " + fix if fix else ""))
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("the plan's gates could not run: %s" % exc)
+        return
+    if added:
+        res["plan_gates"] = added
+        res["problems"].extend(added)
 
 
 def _plan(res, ws, ends):
