@@ -361,6 +361,17 @@ Atech's as electronics.
   201 modules so the first whole-product run could have the machine to
   itself; the old-ladder test modules it showed failing run the ladder
   behind its switch now (R1746). The whole suite is run at the end.
+- 2026-12-09, **the first whole-product run** ("I want a car",
+  claude-opus-5-5): stopped by hand after 18 min in stage 1. Plan 33 s + 8 s
+  (one error sent back); first `model.py` at 95 s. Then the builder fought
+  the cables: the plan had six modules on cables (both motors, a two-port
+  speaker), on ports assigned without knowing where anything stands, and
+  check after check ended in "its ribbon would be 88 mm" or "no clean
+  route". The picture of what it had is `e2e/car1_stopped/review.png`: a
+  tangle. Fixed where the fault was made (R1749): the planner plugs
+  modules in and cables at most four, never a two-port one; plugged-in
+  motors get facing ports; `hw.mount` takes the nearest free port and
+  `plan.json` follows.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
