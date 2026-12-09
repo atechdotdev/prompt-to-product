@@ -219,6 +219,37 @@ class Stages(unittest.TestCase):
         self.assertIsNone(P.stage(ws), "the stage file outlived the ladder")
 
 
+class NoTimePressure(unittest.TestCase):
+    """R510 (Julius, 2026-10-20: "It's about results, not how long it
+    takes") holds for the three steps too: no minutes, no hurry, in what
+    the agent is told."""
+
+    WORDS = ("TURN CLOCK", "add nothing new", "do not deliberate", "minutes in silence",
+             "Count the minutes", "not an hour", "half a minute", "hurry", "quickly")
+
+    def texts(self):
+        out = [L.level_text(n, module_plan=True, firmware=True) for n in (1, 2, 3)]
+        out += [L.level_text(n) for n in (1, 2, 3)]
+        out += [F.START_NOW, F.RESUME_NOTE, F.LENS_TAIL, F.PLAN_TAIL]
+        return out
+
+    def test_no_minutes_and_no_hurry(self):
+        import re
+        for t in self.texts():
+            flat = " ".join(t.split())
+            for w in self.WORDS:
+                self.assertNotIn(w, flat, flat[:80])
+            self.assertIsNone(re.search(r"\b\d+ ?(min|minutes|s|sec|seconds)\b", flat),
+                              flat[:80])
+
+    def test_what_is_not_about_time_stays(self):
+        one = L.level_text(1)
+        self.assertIn("Then STOP.", one)
+        self.assertIn("the person looks", one)
+        three = L.level_text(3)
+        self.assertIn("ONE ./check after each group of three or four", three)
+
+
 class Instructions(unittest.TestCase):
     """What build.py tells the agent for a chat with a plan."""
 

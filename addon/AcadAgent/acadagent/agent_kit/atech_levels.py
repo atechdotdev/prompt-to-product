@@ -243,8 +243,8 @@ STAGES = (
      "  the board's box. No hollowing, no openings, no details yet.\n"
      "- Squint test: look at the front, side and top of the review sheet - each\n"
      "  must read as the product from its outline alone, never as a box or a slab.\n"
-     "- Then STOP. This stage is minutes, not an hour: the person is waiting to\n"
-     "  see the shape before anything is built on it.",
+     "- Then STOP. This stage is the shape and nothing else: the person looks\n"
+     "  at it before anything is built on it.",
      "the build passes and its silhouette reads as the product from the front, "
      "the side and the top, at the size in the note"),
     ("Build: surfaces, shell, joints and everything that holds",
@@ -279,9 +279,9 @@ STAGES = (
      "- DETAIL LIST, the hero feature first: the features that make the product\n"
      "  recognisable, in real 3D, each in its own `with cad.detail(\"name\"):` block\n"
      "  (a detail that fails is skipped and named, it cannot break the build), one\n"
-     "  feature per Edit, and ONE ./check after each group of three or four - a\n"
-     "  check costs half a minute, and most of this stage's time. A part of\n"
-     "  another material is its own part: lenses, glass, tyres, key caps.\n"
+     "  feature per Edit, and ONE ./check after each group of three or four,\n"
+     "  not one after every detail. A part of another material is its own\n"
+     "  part: lenses, glass, tyres, key caps.\n"
      "- Colour and material: two or three main materials plus accents; where the\n"
      "  material changes, the part changes. Grilles and vents with real open area,\n"
      "  a constant parting-line reveal, lettering, texture where hands or the\n"

@@ -1810,7 +1810,7 @@ messages.
 """
 
 # R1730: the three stages (atech_levels.STAGES) in place of the nine levels.
-QUALITY_STAGES = """\
+THREE_STAGES = """\
 THE DESIGN STAGES - one stage per turn, {level_count} in all:
 {level_overview}
 Each turn does ONE stage and no more: its checklist, then ./check, Read {pic}
@@ -2212,7 +2212,7 @@ as "test on the first print".
   under {ribbon_bend_r} mm; a {ribbon_clamp} mm clamp rib within 5 mm of each plug.
 - ASSEMBLY AND CLOSING: "drop_in" openings for anything past a stop are
   U-slots open to the tub rim; with "slide", every part that crosses a slide
-  corridor is in "fitted_after". Split with cad.split(..., lip=1.2) (lip height; its fit, {lip_loose}, is the default) 0.3-1 mm
+  corridor is in "fitted_after". Split with cad.split(..., lip=1.2) 0.3-1 mm
   inside the cavity; fasten with {screw_boss} (boss OD >= {boss_od_rule}) or
   cad.snap_fit_pair(..., max_strain={snap_strain}).
 - PRINTABLE: each part has one flat bed face (name it in the brief); gaps
@@ -2487,7 +2487,7 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
                   pace=LEVEL_PACE,
                   final_when=" (at the last level)")
         kw["process"] = (QUALITY_LEVELS if lv.nine()
-                         else QUALITY_STAGES).format(**kw)
+                         else THREE_STAGES).format(**kw)
     else:
         kw["final_when"] = ""
         kw["process"] = QUALITY_WORKFLOW.format(**kw)
