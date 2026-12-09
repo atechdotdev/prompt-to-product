@@ -763,7 +763,7 @@ class TestSettingsRow(LookGateBase):
         self.assertEqual(w.objectName(), "LookGateSettings")
         sw = w.findChild(QtWidgets.QCheckBox, "LookGateSwitch")
         spin = w.findChild(QtWidgets.QSpinBox, "LookGateSeconds")
-        self.assertEqual(sw.text(), "Look check: pause after level 1")
+        self.assertEqual(sw.text(), "Look check: pause when the shape is ready")
         self.assertTrue(sw.isChecked())
         self.assertEqual((spin.minimum(), spin.maximum(), spin.value()),
                          (15, 600, SECONDS))

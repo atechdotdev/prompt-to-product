@@ -805,7 +805,7 @@ def from_entry(panel, entry):
 
 
 # ------------------------------------------------------------ settings row
-SETTING_SWITCH = "Look check: pause after level 1"
+SETTING_SWITCH = "Look check: pause when the shape is ready"
 SETTING_SECONDS = "Seconds before it goes on"
 SETTING_CAPTION = "Changes here apply right away."
 

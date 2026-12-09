@@ -98,7 +98,7 @@ picture of the first version. You can:
 
 If you do nothing, the design goes on by itself when the countdown ends. Turn
 the look check on or off in Settings, on the "AI engine" page ("Look check:
-pause after level 1"), and set its time there ("Seconds before it goes on",
+pause when the shape is ready"), and set its time there ("Seconds before it goes on",
 90 at first).
 
 ## Privacy
