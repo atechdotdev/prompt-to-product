@@ -600,7 +600,12 @@ def start_levels(workspace, request, atech, doc=None):
     turns keep the ladder as it is. Returns (ladder state or None, the
     seeded example or None)."""
     lv = _levels()
-    if request is None or is_fix_turn(request) or lv.is_level_turn(request):
+    # R1702: the same message sent again after a usage limit or a lost
+    # connection is not the person taking over: the ladder stays. The mark
+    # is taken on every kind of turn, so it never waits for a later one.
+    resumed = take_resume(workspace)
+    if request is None or is_fix_turn(request) or lv.is_level_turn(request) \
+            or resumed:
         return lv.read(workspace), None
     new = not os.path.lexists(os.path.join(workspace, SCRIPT))
     seed = None
@@ -622,6 +627,25 @@ def start_levels(workspace, request, atech, doc=None):
         return lv.read(workspace), seed
     lv.clear(workspace)
     return None, seed
+
+
+#: R1702: workspaces whose NEXT user turn is a resend of the turn that was
+#: interrupted (panel._resume_last), not a new request.
+_RESUME = set()
+
+
+def mark_resume(workspace):
+    """R1702: the next user turn in `workspace` repeats an interrupted one."""
+    _RESUME.add(os.path.realpath(workspace))
+
+
+def take_resume(workspace):
+    """R1702: True once after mark_resume(workspace)."""
+    key = os.path.realpath(workspace)
+    if key in _RESUME:
+        _RESUME.discard(key)
+        return True
+    return False
 
 
 def next_level(workspace):

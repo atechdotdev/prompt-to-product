@@ -54,8 +54,10 @@ WHAT THIS DOES NOT DO
 """
 import json
 import os
+import re
 import shutil
 import subprocess
+import time
 
 from PySide6 import QtCore
 
@@ -607,11 +609,37 @@ _OFFLINE_MARKS = ("could not reach the claude api", "network_error",
                   "dns error")
 _BUDGET_MARKS = ("maximum budget", "error_max_budget", "max_budget_usd",
                  "budget exceeded", "exceeded the budget")
+#: R1702: three causes that used to be OTHER, so the chat rolled a design
+#: step back and started the next one into the same wall.
+#: LIMIT: the plan's usage is used up, or the API said "slow down".
+#: OVERLOADED: the service is having a bad moment (5xx, overloaded_error).
+#: SESSION: the CLI no longer has the conversation it was asked to resume.
+#: The wording is what the CLIs and the API are known to print. NOT
+#: measured here by running into a limit; a message none of these marks
+#: catches stays OTHER, as before.
+LIMIT, OVERLOADED, SESSION = "limit", "overloaded", "session"
+_LIMIT_MARKS = ("usage limit", "hit your limit", "weekly limit", "session limit",
+                "5-hour limit", "limit reached", "limit will reset",
+                "rate_limit_error", "rate limit", "rate-limit",
+                "too many requests", "status 429", "error 429", "429 too many",
+                "insufficient_quota", "quota exceeded", "out of extra usage",
+                "credit balance is too low")
+_OVERLOADED_MARKS = ("overloaded_error", "overloaded", "status 529", "error 529",
+                     "api error: 500", "api error: 502", "api error: 503",
+                     "api error: 529", "status 500", "status 502", "status 503",
+                     "internal server error", "service unavailable",
+                     "bad gateway", "api_error")
+_SESSION_MARKS = ("no conversation found", "session not found",
+                  "conversation not found", "could not resume",
+                  "invalid session")
+#: The classes after which the same message can simply be sent again later:
+#: nothing was wrong with the design or the request.
+WAIT_AND_RESUME = (LIMIT, OVERLOADED, OFFLINE)
 
 
 def classify_failure(msg):
-    """AUTH | OFFLINE | BUDGET | CANCELLED | OTHER for a ClaudeRun.failed
-    message.
+    """AUTH | OFFLINE | BUDGET | LIMIT | OVERLOADED | SESSION | CANCELLED |
+    OTHER for a ClaudeRun.failed message.
 
     Pattern-matched on text the CLI actually printed (MEASURED 2026-09-24:
     logged out -> "Not logged in · Please run /login"; offline -> api_retry
@@ -626,9 +654,42 @@ def classify_failure(msg):
         return AUTH
     if any(m in low for m in _BUDGET_MARKS):
         return BUDGET
+    if any(m in low for m in _LIMIT_MARKS):
+        return LIMIT
+    if any(m in low for m in _SESSION_MARKS):
+        return SESSION
     if any(m in low for m in _OFFLINE_MARKS):
         return OFFLINE
+    if any(m in low for m in _OVERLOADED_MARKS):
+        return OVERLOADED
     return OTHER
+
+
+_RESET_RE = re.compile(
+    r"\bresets?\b(?:\s+(?:at|in|on))?\s+([^.\n|]{2,40})", re.I)
+_RESET_EPOCH_RE = re.compile(r"limit reached\|(\d{9,11})\b", re.I)
+
+
+def limit_reset(msg, now=None):
+    """When a LIMIT message says the limit ends, in the CLI's own words
+    ("3pm (Europe/Stockholm)"), or "" when it does not say. The older
+    "...limit reached|<epoch seconds>" form is turned into a local clock
+    time. Never a guess."""
+    text = msg or ""
+    m = _RESET_EPOCH_RE.search(text)
+    if m:
+        try:
+            when = int(m.group(1))
+            if when > (time.time() if now is None else now) - 86400:
+                return time.strftime("%H:%M", time.localtime(when))
+        except (ValueError, OverflowError, OSError):
+            pass
+    m = _RESET_RE.search(text)
+    if not m:
+        return ""
+    words = m.group(1).strip(" \t·∙-:,;")
+    words = "".join(ch for ch in words if ch.isprintable())
+    return words[:40]
 
 
 class ClaudeRun(QtCore.QThread):

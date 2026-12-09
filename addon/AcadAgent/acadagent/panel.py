@@ -4407,6 +4407,11 @@ class AgentPanel(QtWidgets.QWidget):
         Claude Code, Codex or Cursor (engine.cli(): the same signals)."""
         eng = engine.current() if engine.is_cli() else engine.CLAUDE
         cli = engine.cli(eng)
+        # R1702: what this turn was asked, kept so a turn that ran into a
+        # usage limit, a busy service or a dropped connection can be sent
+        # again exactly as it was (_resume_last), a design step included
+        self._last_send = {"text": text, "state": state, "fix": fix,
+                           "title": title}
         view = self._take_view_question(state, fix)        # R500
         try:
             doc = self._active_document() if state is None else None
@@ -5553,6 +5558,37 @@ class AgentPanel(QtWidgets.QWidget):
             return any(b.isEnabled() for b in getattr(n, "buttons", []))
         except RuntimeError:                           # notice deleted
             return False
+
+    def _resume_last(self, sent=None, fresh=False):
+        """R1702: "Resume" on a notice about a usage limit, a busy service,
+        a dropped connection or a lost session: the turn that stopped is
+        sent again as it was - the same chat, the same design step - and
+        the design steps go on from there (a plain Retry of the person's
+        own message would end them: build.start_levels). `fresh` drops the
+        CLI's session id first, for a conversation the CLI no longer has."""
+        sent = sent or getattr(self, "_last_send", None)
+        if not sent or not sent.get("text"):
+            self._retry_last()
+            return
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return
+        state = sent.get("state") or self._cur
+        if fresh and state is not None:
+            state.sid = None
+        try:
+            if state is not None and getattr(state, "ws", None):
+                build.mark_resume(state.ws)
+        except Exception as exc:                       # noqa: BLE001
+            _log("mark_resume: %r" % (exc,))
+        if self.input.toPlainText().strip() == sent["text"]:
+            self.input.clear()
+        self._attempt = 0
+        if not self._send_claude(sent["text"], state=state,
+                                 fix=bool(sent.get("fix")),
+                                 title=sent.get("title")):
+            self._restore_input()
 
     def _retry_last(self):
         """Retry on a failure notice: send the last message again (R23)."""
@@ -7108,13 +7144,18 @@ class AgentPanel(QtWidgets.QWidget):
             self._on_budget_stop(msg)
             return
         eng = getattr(self, "_chat_engine", engine.CLAUDE)      # R870
+        waiting = kind in (getattr(claude_cli, "LIMIT", None),
+                           getattr(claude_cli, "OVERLOADED", None),
+                           getattr(claude_cli, "SESSION", None))
         if kind not in (claude_cli.CANCELLED, claude_cli.AUTH,
-                        claude_cli.OFFLINE) and \
+                        claude_cli.OFFLINE) and not waiting and \
                 engine.available(eng)[0] and \
                 self._level_rollback("the agent stopped before finishing"):
             # R452: a design level whose CLI died goes back to the last
             # passing level and the ladder goes on (Stop, sign-in and
-            # offline keep their own notices: the next level would fail too).
+            # offline keep their own notices: the next level would fail too.
+            # R1702: so would a usage limit or a busy service - those wait
+            # for the person and Resume, with the design as it is).
             self.set_backend_state("idle")
             return
         self._restore_input()
@@ -7138,15 +7179,49 @@ class AgentPanel(QtWidgets.QWidget):
             self._offline = self._offline_notice()
             return
         self.set_backend_state("idle")
+        sent = dict(getattr(self, "_last_send", None) or {})
+        if sent and sent.get("state") is None:
+            sent["state"] = self._cur
+        resume = functools.partial(self._resume_last, sent) if sent \
+            else self._retry_last
+        detail = msg if len(msg) < 2000 else msg[-2000:]
         if kind == claude_cli.OFFLINE:
             cli = engine.cli(eng)
             self.show_notice(
                 "No internet connection",
-                "%s could not reach %s. Check the connection, "
-                "then press Retry. Your message is back in the box below."
+                "%s could not reach %s. Check the connection, then press "
+                "Resume. The design so far is kept."
                 % (cli.PRODUCT, cli.VENDOR),
-                actions=[("Retry", self._retry_last)],
-                detail=msg if len(msg) < 2000 else msg[-2000:])
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "LIMIT", None):
+            cli = engine.cli(eng)
+            when = claude_cli.limit_reset(msg)
+            self.show_notice(
+                "The usage limit of your AI plan is reached",
+                "%s says the plan it runs on has no usage left right now%s. "
+                "Nothing is lost: the design so far is kept. Press Resume "
+                "when the limit has reset."
+                % (cli.PRODUCT, "; it resets %s" % when if when else ""),
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "OVERLOADED", None):
+            cli = engine.cli(eng)
+            self.show_notice(
+                "The AI service is busy",
+                "%s answered that it cannot take the request right now. "
+                "This usually passes in a few minutes. The design so far is "
+                "kept; press Resume to go on." % cli.VENDOR,
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "SESSION", None):
+            self.show_notice(
+                "The agent lost its place in this chat",
+                "The AI engine no longer has this conversation. The design "
+                "is safe in the project. Resume starts a fresh conversation "
+                "that reads the design as it is and goes on.",
+                actions=[("Resume", functools.partial(
+                    self._resume_last, sent, True))], detail=detail)
             return
         self.show_notice(
             "The agent stopped before finishing",
