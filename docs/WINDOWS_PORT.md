@@ -43,6 +43,56 @@ python -m unittest test_windows_phase1_r1467 test_updates_r1466 test_claude_cli 
 Not measured on Windows. Some of these may still fail there for reasons this
 page lists below.
 
+### Round R1700-R1751 (December 2026): nothing new in the way
+
+No Windows computer was at hand in this round, so nothing was built or run
+there, by decision. The round's rule was that no design decision may block
+the port. What that came to:
+
+- **A count that may only go down.** `tests/test_posix_lint_r1750.py`
+  counts the POSIX-only calls in `acadagent/` per file and compares them
+  with `tests/posix_calls_baseline.json`: 58 places in 24 files
+  when it was written. A new one fails the test; removing one lowers the
+  baseline. It is the list of what the port still has to replace:
+
+  | Call | Places |
+  |---|---|
+  | `start_new_session` | 13 |
+  | `os.killpg` | 10 |
+  | `/bin/sh` | 7 |
+  | `os.getuid` | 6 |
+  | `dir_fd` | 6 |
+  | `os.fchmod` | 5 |
+  | `import resource` | 3 |
+  | `os.O_NOFOLLOW` | 3 |
+  | `os.fork` | 1 |
+  | `/proc/` | 1 |
+  | `preexec_fn` | 1 |
+  | `import pty` | 1 |
+  | `import termios` | 1 |
+
+- **The new code has none.** The product plan and the flow
+  (`agent_kit/p2p_plan.py`, `p2p_flow.py`), the assembly check
+  (`atech_assembly.py`), the plan card
+  and the run header (`plan_ui.py`, `run_ui.py`) are plain Python and Qt.
+  Files are replaced with `os.replace`; `os.fchmod` is only called where it
+  exists.
+- **The check's helpers are started, not forked.** The intersections of
+  part pairs run in helper processes (`agent_kit/atech_pairs.py`). They
+  are new `freecadcmd` processes started with `subprocess`, the way Windows
+  can; `os.fork` was tried first and hangs inside the geometry kernel on
+  Linux too. One line reads `/proc/self/exe` to find the running
+  `freecadcmd` and goes on to the other ways of finding it (the Windows
+  names among them) when that is not there.
+- **Not done: `./check` as a Python launcher** (point 2 below). The shell
+  script carries a year of hardening (the scratch home, the lock, the hard
+  stop, what may be read back from the sandboxed child), and a rewrite
+  that cannot be run on Windows would only have been reasoned about. It
+  stays the first job of the port. What the launcher must keep is in
+  `sandbox.wrapper_script`'s own comments (R250, R270, R1325, R1330), and
+  the three environment values this round added: `ATECH_CHECK_DIGEST`,
+  `ATECH_CHECK_FC`, `ATECH_CHECK_SHARE`.
+
 ## 2. What stops the core loop
 
 The core loop is: the user asks, the agent writes a script, `./check` builds
