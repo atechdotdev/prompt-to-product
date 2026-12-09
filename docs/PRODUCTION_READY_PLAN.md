@@ -243,6 +243,59 @@ Atech's as electronics.
 - 2026-12-09, part of step 1.5 done early (R1702): usage limit, busy
   service and lost session are named and pause the run with Resume. The
   run log and the resume of a whole run come with phase 3's driver.
+- 2026-12-09, step 1.1 (R1703). The profile of the saved car: of 303 s
+  spent on 148 part pairs, 242 s were ONE boolean (the body shell against
+  a tail light in a pocket cut with its own surfaces, about 60 s) done four
+  times. That boolean is erratic whatever is tried (0.7 to 134 s with
+  clip boxes and fuzzy tolerances), and a forked copy of the process hangs
+  in OCCT (74 of 74 children). What was built instead: the shared volume
+  of a pair is measured once a run; the pairs go to fresh `freecadcmd`
+  helpers (`atech_pairs`, up to 8, 10 s a pair, no fork and no POSIX-only
+  call); a pair that runs out of time is judged on sampled points of the
+  two parts' local pieces and `./check` says so. Result, cold, idle
+  machine, the verdict files unchanged but for the two new notes:
+
+  | model | before s | after s |
+  |---|---|---|
+  | the saved car | 427.5 | 170.6 |
+  | `examples/toy_car.py` | 176.5 | 145.3 |
+  | the saved RC car | 90.0 | 84.5 |
+  | `examples/desk_robot.py` | 62.1 | 58.8 |
+  | `examples/bracket.py` | 4.5 | 4.7 |
+
+  G3's 90 s for the full check is NOT met on the car: 66 s of the 171 are
+  `model.py` itself (spread over some sixty kit booleans, no single hot
+  spot), 40 s overlaps, the rest a dozen small stages.
+- **Change to step 1.2:** no fast tier for now. The stage times show a
+  fast tier would save about 45 of 171 s on the car and cost the agent
+  its pictures; the larger costs were elsewhere (the duplicate build, the
+  unreadable report, nine turns). Looked at again after the first
+  end-to-end runs. Two further ideas are noted and not built: the analysis
+  stages after `model.py` run beside each other from a saved document
+  (about 60 s on the car), and kit calls remembered between runs.
+- 2026-12-09, step 1.3 done (R1705): the digest. The desk robot's output
+  45 649 -> 3 323 bytes. Step 1.4 done in a leaner form than planned
+  (R1706): the agent's check leaves what it built for the live PREVIEW,
+  which no longer builds the same script again; the build that ends a
+  turn stays the app's own (the chat folder is the agent's to write, so
+  what lies in it is good enough to look at, never to judge by). The
+  "app as the one build service for every engine" is left for step 5.2.
+- 2026-12-09, phase 2 started. Step 2.1 done (R1720, `p2p_plan`) and the
+  plan is held by `./check` (R1721). Steps 2.2-2.4 (the hardware calls)
+  are with one Opus agent in its own worktree.
+- 2026-12-09, phase 3 started. Three stages in place of nine levels, no
+  copied example (R1730); the plan turn, the proposal and the first build
+  message (R1731, `p2p_flow`); the harness runs the plan turn first. One
+  live plan turn for "I want a car" (claude-opus-5-5, effort medium):
+  32 s, about 0.15 USD, a sound plan at the first try and three
+  directions that differ in shape (a low sports car 190:115:60, a chunky
+  off-roader 170:120:85, a round bubble car 160:115:80).
+- 2026-12-09, phase 4: the plan card (R1732) and the run header with
+  "pause after this step" (R1733). Plan-first applies to projects started
+  from the New project sheet; a message typed into a chat that never saw
+  the sheet goes out as before.
+- End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
+  work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
   1 by one Opus agent in its own worktree; it shares no file with phase 1
   except `build.board_default` and one call site in `panel.py`.

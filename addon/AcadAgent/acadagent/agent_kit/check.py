@@ -1949,8 +1949,14 @@ def main():
     _shaft_fits(res, doc, ends)                         # R1260
     _measure_marks(res, code)                           # R1295
     _at("ports and cables")
-    _atech_port_check(doc, res)
+    res["_ends"] = ends                                 # for the plan's layout
+    try:
+        _atech_port_check(doc, res)
+    finally:
+        res.pop("_ends", None)
     _plan(res, ws, ends)                                # R1721
+    _at("assembly")
+    _assembly(res, ws, doc, ends)                       # R1740
     _at("firmware and wiring")
     _firmware(res, ws)
     _wiring(res)                                        # R960
@@ -1975,6 +1981,7 @@ def main():
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("whole bbox: %s" % exc)
     _style_facts(res, doc, view, ends)   # R1403
+    _form_stage(res, ws)                                # R1741
     _at("scorecard")
     _scorecard(res, doc, seeded, view, ends, code)      # R270
     _at("review pictures")
@@ -3356,6 +3363,185 @@ def _explain_error(res, code):
         _say("ERROR " + err[-1])
 
 
+def _plan_layout(ws, doc, ends):
+    """R1740: the plan's things as the objects model.py built:
+    {"plan", "order" (ids), "parts": {plan part id: [objects]}, "modules":
+    {plan module id: object}, "board": object or None, "extra": [objects
+    the plan does not list]}; None without a plan.json."""
+    try:
+        import p2p_plan
+        plan = p2p_plan.load(ws)
+    except ImportError:
+        return None
+    if plan is None:
+        return None
+    plan = p2p_plan.with_power(plan)
+    designed = [o for o in ends if _designed(o)]
+    parts, used = {}, set()
+    for p in plan["parts"]:
+        if p["kind"] == "assembly":
+            continue
+        want = p2p_plan.norm_label(p["name"])
+        hit = []
+        for o in designed:
+            lab = p2p_plan.norm_label(o.Label)
+            if lab == want or (lab.startswith(want) and lab[len(want):].isdigit()):
+                hit.append(o)
+                used.add(o.Name)
+        parts[p["id"]] = hit
+    board, mods, taken = None, {}, set()
+    doc_mods = []
+    for o in doc.Objects:
+        role = getattr(o, "AtechRole", None)
+        if role == "board" and board is None:
+            board = o
+        elif role == "module":
+            doc_mods.append(o)
+    for m in plan["modules"]:
+        for o in doc_mods:
+            if o.Name in taken:
+                continue
+            if str(getattr(o, "AtechModule", "")) == m["module"] and sorted(
+                    int(x) for x in (getattr(o, "AtechPorts", ()) or ())) == m["ports"]:
+                mods[m["id"]] = o
+                taken.add(o.Name)
+                break
+    return {"plan": plan, "order": p2p_plan.full_order(plan), "parts": parts,
+            "modules": mods, "board": board,
+            "extra": [o for o in designed if o.Name not in used]}
+
+
+def _plan_fitted_after(layout):
+    """R1740: {module object Name: [labels fitted after it]} from the plan's
+    order of assembly: the parts that come after the module, and the bodies
+    the plan does not list (a grille, a lens, the screws: added last). This
+    takes the place of intent.json's "fitted_after", which the agent wrote
+    itself: a part is out of a module's way only when the plan fits it
+    later - and then atech_assembly asks whether it can still go on."""
+    order = layout["order"]
+    pos = {x: i for i, x in enumerate(order)}
+    out = {}
+    for mid, o in layout["modules"].items():
+        after = []
+        for pid, objs in layout["parts"].items():
+            if pos.get(pid, 10 ** 6) > pos.get(mid, -1):
+                after += [x.Label for x in objs]
+        after += [x.Label for x in layout["extra"]]
+        out[o.Name] = sorted(set(after))
+    return out
+
+
+ASSEMBLY_OFF_ENV = "ATECH_ASSEMBLY_OFF"
+
+
+def _assembly(res, ws, doc, ends):
+    """R1740: can the product be put together in the plan's order
+    (atech_assembly.check_order)? Each printed part and the board need a
+    straight direction to come in from, clear of what is already in place.
+    A part with no way in is a PROBLEM; one that was not checked (out of
+    time, a joint that is not a straight move) is a NOTE and never a pass.
+    Not in the form stage (the bodies are still solid) and not without a
+    plan. res["assembly"]: the rows."""
+    if os.environ.get(ASSEMBLY_OFF_ENV):
+        return
+    try:
+        import atech_assembly
+        import atech_geom
+        import p2p_plan
+    except ImportError:
+        return
+    t = time.time()
+    try:
+        layout = _plan_layout(ws, doc, ends)
+        if layout is None or p2p_plan.stage(ws) == "form":
+            return
+        plan = layout["plan"]
+
+        def tris(o):
+            try:
+                if o.TypeId == "Mesh::Feature":
+                    return atech_geom._mesh_triangles(o.Mesh)
+                return atech_geom._tess(o.Shape)[1]
+            except Exception:                           # noqa: BLE001
+                return None
+        bodies, order = {}, []
+        for x in layout["order"]:
+            if x == p2p_plan.BOARD_ID:
+                if layout["board"] is not None:
+                    bodies[x] = {"label": "the board", "T": tris(layout["board"]),
+                                 "kind": "board", "move": True}
+                    order.append(x)
+            elif x in layout["modules"]:
+                o = layout["modules"][x]
+                bodies[x] = {"label": o.Label, "T": tris(o), "kind": "module",
+                             "move": False}
+                order.append(x)
+            else:
+                for k, o in enumerate(layout["parts"].get(x, [])):
+                    bid = x if k == 0 else "%s#%d" % (x, k + 1)
+                    bodies[bid] = {"label": o.Label, "T": tris(o), "kind": "part",
+                                   "move": True, "plan_id": x}
+                    order.append(bid)
+        joints = []
+        for a, b, kind in p2p_plan.edges(plan):
+            for ia in [i for i in order if bodies[i].get("plan_id", i) == a]:
+                for ib in [i for i in order if bodies[i].get("plan_id", i) == b]:
+                    joints.append((ia, ib, kind))
+        rows = atech_assembly.check_order(bodies, order, joints)
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("the assembly check could not run: %s" % exc)
+        return
+    res["assembly"] = [{k: v for k, v in r.items() if k != "all"} for r in rows]
+    res["assembly_seconds"] = round(time.time() - t, 2)
+    for r in rows:
+        if r.get("ok") is False:
+            res["problems"].append(atech_assembly.sentence(r))
+        elif r.get("ok") is None:
+            res["notes"].append(atech_assembly.sentence(r))
+
+
+#: R1741: what stays a problem in the FORM stage. The bodies are still solid
+#: there and nothing is hollowed, split, opened or fastened yet, so the board
+#: lies inside material, every sensor is sealed in and no part is held: those
+#: findings are the next stage's work, said as notes. What must already be
+#: right: the script runs, the plan's hardware is in place on its ports, each
+#: cable reaches, the user's numbers, and sound solids.
+FORM_KEEPS = ("PLAN:", "CABLE:")
+FORM_KEEPS_WORDS = ("port_rule FAIL", "shape is INVALID", "shape is INSIDE OUT",
+                    ": no solid")
+FORM_LATER = "NEXT STAGE (not a fault of the form): "
+
+
+def _form_stage(res, ws):
+    """R1741: in the form stage, the findings that belong to the next stage
+    leave the problems and are said as notes (res["later"] lists them)."""
+    try:
+        import p2p_plan
+        if p2p_plan.stage(ws) != "form":
+            return
+    except ImportError:
+        return
+    intent = set(res.get("intent_problems") or [])
+    keep, later = [], []
+    for p in res.get("problems") or []:
+        if p in intent or p.startswith(FORM_KEEPS) or \
+                any(w in p for w in FORM_KEEPS_WORDS):
+            keep.append(p)
+        else:
+            later.append(p)
+    if not later:
+        return
+    res["problems"] = keep
+    res["later"] = later
+    res["notes"].append(
+        "FORM STAGE: %d finding%s about the shell, the openings and what holds "
+        "the hardware %s left for the next stage (the bodies are still solid): "
+        "they do not fail this stage. check_report.txt lists them."
+        % (len(later), "" if len(later) == 1 else "s",
+           "is" if len(later) == 1 else "are"))
+    res["notes"].extend(FORM_LATER + p for p in later)
+
+
 def _plan(res, ws, ends):
     """R1721: the build against the product plan (plan.json in the chat
     folder, p2p_plan.compare): a planned module that is missing or on
@@ -3402,8 +3588,14 @@ def _atech_port_check(doc, res):
         return
     t = time.time()
     fitted = _fitted_after(doc, res)
+    layout = None
+    try:
+        ends = res.get("_ends") or []
+        layout = _plan_layout(os.path.dirname(res["script"]), doc, ends)
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("the plan's order could not be read: %s" % exc)
     kw = {}
-    if fitted:
+    if fitted and layout is None:
         import inspect
         try:
             takes = "fitted_after" in inspect.signature(ap.check).parameters
@@ -3416,7 +3608,22 @@ def _atech_port_check(doc, res):
                 "intent.json fitted_after is not known to this Atech library: "
                 "the slide paths were checked with those parts in place")
     try:
-        verdicts = ap.check(doc, **kw)
+        if layout is not None:
+            # R1740: with a plan, what is out of a module's way is what the
+            # plan fits after it - per module, not one list the agent wrote
+            per = _plan_fitted_after(layout)
+            res["fitted_after_plan"] = {
+                (doc.getObject(n).Label if doc.getObject(n) is not None else n): v
+                for n, v in per.items()}
+            verdicts = {}
+            planned = set(per)
+            for name, after in per.items():
+                verdicts.update(ap.check(doc, only=[name], fitted_after=after))
+            rest = [o.Name for o in mods if o.Name not in planned]
+            if rest:
+                verdicts.update(ap.check(doc, only=rest))
+        else:
+            verdicts = ap.check(doc, **kw)
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("Atech port check could not run: %s" % exc)
         return
@@ -3890,6 +4097,13 @@ def _say_summary(res):
     for r in res.get("mates") or []:
         if r.get("parts") and all(x.get("verdict") == "PASS" for x in r["parts"]):
             _say("MATES " + atech_geom_mates_text(r))
+    for r in res.get("assembly") or []:                 # R1740
+        if r.get("ok"):
+            try:
+                import atech_assembly
+                _say(atech_assembly.sentence(r))
+            except Exception:                           # noqa: BLE001
+                pass
     for j in res.get("joints") or []:
         if j.get("engaged") and j.get("fastened"):
             _say("JOINT %s fastened to %s: %s" % (j["part"], j["engaged"], j["fastened"]))

@@ -145,11 +145,13 @@ def run_one(name, src, out_dir, tree, fc, tier=None):
         with open(os.path.join(out_dir, name + ".json"), "w",
                   encoding="utf-8") as fh:
             json.dump(data, fh, indent=1, sort_keys=True)
+        # every line of the check: the report file when ./check printed a
+        # digest (R1705), else its own output
         full = out
         text_report = os.path.join(ws, "check_report.txt")
         if os.path.isfile(text_report):
             with open(text_report, encoding="utf-8", errors="replace") as fh:
-                full = fh.read() + "\n" + out
+                full = fh.read()
         with open(os.path.join(out_dir, name + ".verdict.txt"), "w",
                   encoding="utf-8") as fh:
             fh.write(verdict_text(full, ws))
