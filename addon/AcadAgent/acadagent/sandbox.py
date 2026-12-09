@@ -116,6 +116,7 @@ PROTECTED = ("check", "atech_cad.py", "atech_form.py", "atech_detail.py",
              # R1401: build.KIT_READABLE, and the style the build is graded
              # against (a missing file is skipped)
              "atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py",
+             "atech_hw.py",                            # R1737: the hardware calls
              "style.json")
 # R140: fonts for Part.makeWireString. The usual host locations first (a
 # stable path - model.py keeps it), then the bundled tree's own copy under

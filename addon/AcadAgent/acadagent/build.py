@@ -65,7 +65,8 @@ KIT_MODULES = ("atech_cad.py", "atech_form.py", "atech_detail.py")
 #: R1401: kit files copied beside them for the agent to Read and Grep, but
 #: never parsed for the helper card (KIT_MODULES feeds helper_card). A kit
 #: without one skips it; sandbox.PROTECTED keeps them read-only.
-KIT_READABLE = ("atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py")
+KIT_READABLE = ("atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py",
+                "atech_hw.py")          # R1737: the hardware calls, when the kit has them
 #: R232: agent_kit/reference/*.md go to <ws>/reference/ (= panel's
 #: REFERENCE_DIR, where ATECH_API.md is written).
 REFERENCE_DIR = "reference"
@@ -1785,22 +1786,135 @@ calls of a product example (examples/*.py are for reading a technique,
 never for copying a product).
 """
 
+# R1737: the hardware half of the prompt for a product with a plan. The
+# long constraint list of ATECH_FIT_HEAD (fences 0.25 mm off the edges, a
+# stop 0.2 mm off every module, ribbons routed with via=, parts listed in
+# "fitted_after") described by hand what atech_hw now draws and measures;
+# with a plan the agent is told which call does it, not how to draw it.
+HW_DESIGN_PLAN = """\
+- The Atech board and modules live INSIDE and never set the outer shape:
+  the hardware sets a minimum inner pocket, nothing more. A body that is the
+  board's bounding box plus a wall, or a slab, is a failure however well it
+  fits and passes ./check.
+- Choose the board orientation to suit the form (flat in a low body, upright
+  in a tall one or behind a face), not the form to suit the board.
+- THE PLAN names the modules; put each where its job is with hw.mount:
+  lights as headlights or eyes, the screen as a face or a dial, buttons and
+  knobs under the fingers, a distance sensor where it looks, a motor at what
+  it drives. A ribbon is a real cable of one length: place the BOARD near
+  the things on cables.
+"""
+
+ATECH_FIT_PLAN = """\
+2. FIT THE REAL HARDWARE - through the hw.* calls
+The person prints it, fits the real board and modules and plugs in USB-C.
+The plan fixes the modules and their ports; the hw.* calls draw what holds
+them, with the clearances that printed, and measure what they drew. You
+decide where things go. Other fit sizes come from ap.bbox, cad.bound_of, a
+kit call or the FIT NUMBERS tables, never from memory; name the (A) values
+you used in the final reply as "test on the first print".
+- ROOM: the cavity is at least the hardware (cad.bound_of(board, *modules,
+  *ribbons)) + {slide} per side; walls {wall} mm, never below {wall_min}. The form
+  outside it is yours.
+- HELD: hw.board_cradle for the board, hw.pocket for each cabled module,
+  hw.motor_saddle under a motor, hw.stop_wall where a plugged-in module
+  could slide off. Never a hand-drawn box for a pocket.
+- SHAFTS: a wheel or hub on a dc_motor shaft takes the printed D-bore
+  with the shaft's own flat: s = cad.motor_shaft(motor), then
+  cad.wheel(..., flat=s["flat"], axis=s["axis"]) or cad.d_bore(...,
+  flat=s["flat"]); a round bore has no key and fails ./check. A hole a shaft
+  turns in: cad.shaft_hole (holes print {hole_shrink} mm small).
+- WORKING FACES OPEN: the opening table B gives, centred on ap.bbox(module),
+  through the wall in front only (cad.opening_for(..., axis=...)); lenses,
+  light pipes and key caps are their own parts, listed in intent.json
+  "covers". Never a solid wall over a working face.
+- USB-C REACHABLE: hw.usbc_opening through the outer wall, on the back or a
+  side, never facing the desk.
+- CABLES: hw.mount routes each ribbon and measures it. A ReachError means
+  the module stands too far from its port: move it nearer, or move or turn
+  the board so that port is near it - never stretch the route, never
+  another port.
+- ASSEMBLY: the parts go on in THE PLAN's order, and ./check tries each one's
+  way in. Every part that is in place before the modules goes through
+  part = hw.clear(doc, part, "its plan id"), so each module and plug can
+  still get in. Split
+  with cad.split(..., lip={lip_loose}); fasten as the plan's joints say, with
+  {screw_boss} (boss OD >= {boss_od_rule}) or cad.snap_fit_pair(...,
+  max_strain={snap_strain}).
+- PRINTABLE: each part has one flat bed face; gaps along print Z 0 or >=
+  {layer} mm; holes across the bed +{hole_z} mm in Z or a teardrop; no horizontal
+  pin under {pin_min} mm; wheels, axles, key caps and lenses are separate parts;
+  it rests at z = 0; {material} unless intent.json says otherwise. ./check's
+  PRINT lines say which side of each part goes down, its FIT lines what
+  each shaft-in-bore prints as.
+
+"""
+
+#: R1737: said before the Atech reference when the chat has a plan.
+ATECH_PLAN_NOTE = """\
+WITH THE PLAN, the board and modules are placed with hw.board, hw.seat_all
+and hw.mount (HARDWARE CALLS above), never with ap.seat or ap.cable and a
+port number of your own: the plan's ports are binding and ./check compares.
+"fitted_after" in intent.json is not read: the plan's order of assembly
+says what goes on after what. ap.bbox and cad.bound_of still measure.
+"""
+
 #: R1731: the hardware calls of the plan (atech_hw).
 HW_CARD = """\
-HARDWARE CALLS: import atech_hw as hw   (they read plan.json: you give places,
-never port numbers or cable waypoints)
+HARDWARE CALLS: import atech_hw as hw   (they read plan.json: you give
+places, never port numbers or cable waypoints; each prints what it measured)
   hw.board(doc, lie="flat" | "upright", at=(x, y, z))   the board, placed
   hw.seat_all(doc)        every plugged-in module of the plan, on its port
   hw.reach(doc, id)       where a cabled module's ribbon leaves the board and
-                          how far it reaches - ask BEFORE you place it
-  hw.mount(doc, id, at=(x, y, z), face="-Y")   a cabled module at its place,
-                          its ribbon routed and measured against its reach
-  hw.keepout(doc, part_id)  what must stay empty so the modules, plugs and
-                          the USB-C plug can go in: cut it from that part
-  fixtures (each returns shapes to fuse or cut and checks its own result):
-  the board's cradle, a module's pocket, the USB-C opening, a motor's saddle,
-  a hold-down - Grep "^def " in atech_hw.py for their names and arguments.
+                          how far it reaches - ask BEFORE you choose a place
+  module, ribbons = hw.mount(doc, id, at=(x, y, z), face="-Y")
+                          a cabled module at its place, its ribbon routed
+                          and measured against the cable's reach
+  hw.board(doc, lie="flat" | "upright" | "landscape", at=...) is given once,
+  before anything is seated; a module is never moved after hw.mount.
+  STAGE 2 - what holds the hardware. Each returns a dict of shapes; fuse or
+  cut them into YOUR parts (Grep "^def name" in atech_hw.py and Read its
+  docstring before the first use):
+  hw.board_cradle(doc)["tray"]         holds the board (["recess"]: the cut alone)
+  hw.pocket(doc, id, enters="+Z")      ["frame"] holds a cabled module, ["way_in"]
+                          to cut from parts in place before it, ["cap"] closes it
+  hw.motor_saddle(doc, id)             ["saddle"] under a motor, ["strap"] over it
+  hw.stop_wall(doc, id, "plan part id")["wall"]   on a part that goes on after
+                          the module: it cannot slide back off its port
+  hw.usbc_opening(doc, wall)["wall"]   the wall with the plug's way in cut
+  part = hw.clear(doc, part, "plan part id")   cuts what must stay empty out of
+                          a part that is in place before the modules go in
+  A call that cannot do its job raises HwError with the numbers and what to
+  change: change the place, never work round the call.
 """
+
+
+def hw_kit():
+    """R1737: True when the kit has the hardware calls (atech_hw.py)."""
+    return _regular(os.path.join(KIT_DIR, "atech_hw.py"))
+
+
+def planned_hw(workspace, atech=True):
+    """R1737: True when this chat builds its hardware from the plan: a
+    product plan, the hardware calls in the kit, and an Atech turn."""
+    try:
+        plan = workspace_plan(workspace)
+        return bool(atech and plan and plan.get("mode") == "product" and hw_kit())
+    except Exception:                                  # noqa: BLE001
+        return False
+
+
+def atech_fit_plan():
+    """R1737: section 2 for a product with a plan (ATECH_FIT_PLAN with
+    atech_fit's values); "" when atech_fit cannot be read."""
+    try:
+        v = dict(_fit_lib().prompt_values())
+    except Exception as exc:                           # noqa: BLE001
+        _log("atech_fit: %r" % (exc,))
+        return ""
+    v["screw_boss"] = ('cad.screw_boss(kind="tap") or kind="insert"'
+                       if _kit_helper("screw_boss") else "screw bosses")
+    return _reflow(ATECH_FIT_PLAN.format(**v))
 
 
 def plan_block(workspace, atech=True):
@@ -1815,8 +1929,7 @@ def plan_block(workspace, atech=True):
     except Exception as exc:                           # noqa: BLE001
         _log("plan_block: %r" % (exc,))
         return NO_PLAN
-    hw = HW_CARD if atech and plan.get("mode") == "product" \
-        and _regular(os.path.join(KIT_DIR, "atech_hw.py")) else ""
+    hw = HW_CARD if planned_hw(workspace, atech) else ""
     return text + "\n" + hw
 
 
@@ -2251,7 +2364,9 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
     if seed:
         # the START FROM rule's work is done: say what model.py already is
         v["fork"] = "\n   " + seeded.rstrip("\n").replace("\n", "\n   ")
-    fit = atech_fit_section() if atech and board_default() else ""
+    planned = planned_hw(workspace, atech)              # R1737
+    fit = (atech_fit_plan() if planned else atech_fit_section()) \
+        if atech and board_default() else ""
     if not fit:
         fit = FIT_PLAIN.format(
             fit_from=("ap.bbox / cad.bound_of / the catalogue" if atech else
@@ -2264,7 +2379,8 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
     hw = atech and library_available()
     kw = dict(v, ws=workspace, script=SCRIPT, intent=INTENT,
               helpers=short_helper_card(),
-              atech=(_atech_note(levels=bool(ladder), assembly=False)
+              atech=((ATECH_PLAN_NOTE if planned else "")
+                     + _atech_note(levels=bool(ladder), assembly=False)
                      + (atech_fit_tables() if fit.startswith("2. FIT THE REAL")
                         else ""))
               if atech else _atech_pointer(),
@@ -2276,7 +2392,7 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
               pace=QUALITY_PACE,
               with_hw=(": a designed form with real Atech electronics working "
                        "inside it" if hw else ": a designed form, not a box"),
-              hw_design=(HW_DESIGN + (
+              hw_design=(HW_DESIGN_PLAN if planned else HW_DESIGN + (
                   "" if "module_plan" in off else
                   HW_MODULE_POINTER if ladder and module_plan() else
                   HW_MODULE_PLAN)) if hw else CAD_DESIGN,

@@ -304,13 +304,14 @@ HW_STAGE = {
         "  silhouette onto the board's box.",
         "; every module of the plan is in place, inside the volume, each cable "
         "within its reach"),
-    2: ("\n- HOLD AND OPEN, with the hw.* fixtures: the board's cradle in the part\n"
-        "  that carries it; a pocket or seat for every cabled module; an opening\n"
-        "  over every module's working face (cad.opening_for; a key cap over a\n"
-        "  button, a lens over a light, a hole field over a speaker or microphone,\n"
-        "  an open aperture in front of the distance sensor, a bezel round a\n"
-        "  screen); the USB-C opening to the outside. Cut hw.keepout out of the\n"
-        "  parts that are in place before the modules go in.",
+    2: ("\n- HOLD AND OPEN, with the hw.* calls: hw.board_cradle in the part that\n"
+        "  carries the board; hw.pocket for every cabled module; hw.motor_saddle\n"
+        "  under a motor; an opening over every module's working face\n"
+        "  (cad.opening_for; a key cap over a button, a lens over a light, a hole\n"
+        "  field over a speaker or microphone, an open aperture in front of the\n"
+        "  distance sensor, a bezel round a screen); hw.usbc_opening to the\n"
+        "  outside. Pass every part that is in place before the modules go in\n"
+        "  through hw.clear, so each module and plug still gets in.",
         "; the board and every module are held, every working face is exposed, "
         "and the Atech check passes"),
 }
