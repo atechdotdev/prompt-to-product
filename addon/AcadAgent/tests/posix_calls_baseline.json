@@ -1,0 +1,95 @@
+{
+ "_doc": "POSIX-only calls per file of acadagent/, counted by test_posix_lint_r1750.py. Counts may only go down.",
+ "files": {
+  "agent_cli.py": {
+   "/bin/sh": 1
+  },
+  "agent_kit/atech_fea.py": {
+   "os.killpg": 1,
+   "start_new_session": 1
+  },
+  "agent_kit/atech_form.py": {
+   "os.fork": 1
+  },
+  "agent_kit/atech_levels.py": {
+   "os.fchmod": 1
+  },
+  "agent_kit/atech_mesh.py": {
+   "os.killpg": 1,
+   "start_new_session": 1
+  },
+  "agent_kit/atech_pairs.py": {
+   "/proc/": 1
+  },
+  "agent_kit/atech_style.py": {
+   "os.fchmod": 1
+  },
+  "agent_kit/check.py": {
+   "import resource": 3
+  },
+  "agent_kit/p2p_fitlog.py": {
+   "os.fchmod": 1
+  },
+  "backend.py": {
+   "os.getuid": 1,
+   "start_new_session": 1
+  },
+  "build.py": {
+   "os.fchmod": 1
+  },
+  "check_broker.py": {
+   "/bin/sh": 1,
+   "dir_fd": 6,
+   "os.O_NOFOLLOW": 2,
+   "os.killpg": 1,
+   "start_new_session": 1
+  },
+  "claude_cli.py": {
+   "/bin/sh": 2,
+   "os.killpg": 1,
+   "preexec_fn": 1,
+   "start_new_session": 3
+  },
+  "cursor_cli.py": {
+   "os.O_NOFOLLOW": 1
+  },
+  "drawing.py": {
+   "start_new_session": 1
+  },
+  "panel.py": {
+   "os.fchmod": 1
+  },
+  "proc_util.py": {
+   "os.killpg": 3,
+   "start_new_session": 2
+  },
+  "promo_video.py": {
+   "os.killpg": 1,
+   "start_new_session": 1
+  },
+  "sandbox.py": {
+   "os.getuid": 1,
+   "os.killpg": 1,
+   "start_new_session": 1
+  },
+  "setup_check.py": {
+   "os.getuid": 1
+  },
+  "setup_ui.py": {
+   "/bin/sh": 2
+  },
+  "shell.py": {
+   "os.getuid": 1
+  },
+  "simulate.py": {
+   "start_new_session": 1
+  },
+  "terminal.py": {
+   "/bin/sh": 1,
+   "import pty": 1,
+   "import termios": 1,
+   "os.getuid": 2,
+   "os.killpg": 1
+  }
+ }
+}
