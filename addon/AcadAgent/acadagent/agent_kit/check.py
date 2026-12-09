@@ -824,6 +824,89 @@ def _seed_fp(o):
     return atech_geom.fingerprint(o.Shape)
 
 
+# R1704: where model.py's time goes. The kit's public functions are timed
+# while model.py runs (only the outermost kit call counts: a call the kit
+# makes inside another is part of it), and ./check says which calls cost
+# the most. MEASURED before this: a saved car's model.py took 66 s and
+# nothing said on what.
+KIT_TIMED = (("atech_cad", "cad"), ("atech_form", "form"),
+             ("atech_detail", "detail"), ("atech_look", "look"),
+             ("atech_style", "style"), ("atech_ports", "ap"),
+             ("atech_gears", "gears"), ("atech_mesh", "mesh"),
+             ("atech_refs", "refs"), ("atech_fea", "fea"))
+_KIT_TIMES = {}             # "cad.box" -> [seconds, calls]
+_KIT_DEPTH = [0]
+KIT_TIMES_SHOWN = 6
+KIT_TIME_MIN_S = 1.0        # a call under this in all is not worth a word
+
+
+def _timed(fn, label):
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        if _KIT_DEPTH[0]:
+            return fn(*args, **kw)
+        _KIT_DEPTH[0] = 1
+        t = time.time()
+        try:
+            return fn(*args, **kw)
+        finally:
+            _KIT_DEPTH[0] = 0
+            rec = _KIT_TIMES.setdefault(label, [0.0, 0])
+            rec[0] += time.time() - t
+            rec[1] += 1
+    run._atech_timed = True
+    return run
+
+
+def _time_kit(code):
+    """Wrap the public functions of the kit modules `code` names. Never
+    raises: a module that cannot be imported here fails in model.py with
+    its own message."""
+    import types
+    _KIT_TIMES.clear()
+    _KIT_DEPTH[0] = 0
+    text = code if isinstance(code, str) else ""
+    for modname, short in KIT_TIMED:
+        if modname not in text and modname not in sys.modules:
+            continue
+        try:
+            mod = __import__(modname)
+            for name, fn in list(vars(mod).items()):
+                if name.startswith("_") or not isinstance(fn, types.FunctionType) \
+                        or fn.__module__ != mod.__name__ \
+                        or getattr(fn, "_atech_timed", False):
+                    continue
+                setattr(mod, name, _timed(fn, "%s.%s" % (short, name)))
+        except Exception:                               # noqa: BLE001
+            continue
+
+
+def kit_times(run_seconds=None):
+    """R1704: {"calls": [{"call", "s", "n"}] slowest first, "kit_s",
+    "other_s"} for the model.py that just ran."""
+    rows = sorted(({"call": k, "s": round(v[0], 2), "n": v[1]}
+                   for k, v in _KIT_TIMES.items()), key=lambda r: -r["s"])
+    kit = round(sum(r["s"] for r in rows), 2)
+    out = {"calls": rows[:12], "kit_s": kit}
+    if run_seconds is not None:
+        out["other_s"] = round(max(0.0, float(run_seconds) - kit), 2)
+    return out
+
+
+def _kit_time_line(res):
+    kt = res.get("kit_times") or {}
+    rows = [r for r in kt.get("calls") or [] if r["s"] >= KIT_TIME_MIN_S]
+    run = res.get("run_seconds")
+    if not rows or not run:
+        return None
+    return "TIME model.py ran %.0f s; the kit calls that took most of it: %s" % (
+        run, ", ".join("%s %.1f s (%d call%s)" % (
+            r["call"], r["s"], r["n"], "" if r["n"] == 1 else "s")
+            for r in rows[:KIT_TIMES_SHOWN]))
+
+
 def _run(App, code_or_tree, script_path, timeout, res=None, context=None):
     """Exec in a fresh document. Returns (doc, error or None, stdout, env,
     {Name: fingerprint} of the seeded context objects, recorded view props)."""
@@ -1330,6 +1413,7 @@ def main():
     import atech_clock
     _STAGE.update(model_own0=atech_clock.now(), model_limit_s=timeout)
     _at("model.py")
+    _time_kit(code)                                     # R1704
     doc, err, out, env, seeded, view = _run(App, tree, script, timeout, res, context)
     if err and _gui_failure(err, script, code):
         res["headless_first_error"] = err[-1500:]
@@ -1338,6 +1422,10 @@ def main():
         res["headless_patched"] = True
         res["headless_rerun"] = True
     res["run_seconds"] = round(time.time() - t_run, 2)
+    try:
+        res["kit_times"] = kit_times(res["run_seconds"])    # R1704
+    except Exception:                                   # noqa: BLE001
+        pass
     # R1330: model.py's own time (what its limit counts), and it is done
     _STAGE["model_own_s"] = _model_own()
     _STAGE["model_done"] = True
@@ -1563,6 +1651,22 @@ def main():
     _fastening(res, ends, code, ws)                     # R441
     _holders(res, ends, items)                          # R442
     res["geometry_seconds"] = round(time.time() - t_g, 3)
+    try:
+        res["pair_times"] = atech_geom.pair_times()     # R1703
+        if atech_geom.PAIR_HELPERS:
+            res["pair_helpers"] = dict(atech_geom.PAIR_HELPERS)
+        seen = set()
+        for la, lb, n_in, n_t in atech_geom.SAMPLED_PAIRS:
+            if (la, lb) in seen:
+                continue
+            seen.add((la, lb))
+            res["notes"].append(
+                "overlap of %s and %s judged on %d sampled points (%d inside): "
+                "their exact intersection took too long to compute, which "
+                "happens when faces of the two lie exactly on each other"
+                % (la, lb, n_t, n_in))
+    except Exception:                                   # noqa: BLE001
+        pass
     _at("walls")
     _walls(res, ends, ws)
     _at("printability")
@@ -3374,6 +3478,9 @@ def _say_summary(res):
         if line:
             _say(line)
     for line in _brief_lines(res, at):                  # R1110
+        _say(line)
+    line = _kit_time_line(res)                          # R1704
+    if line:
         _say(line)
     line = _print_line(res)                             # R1120
     if line:

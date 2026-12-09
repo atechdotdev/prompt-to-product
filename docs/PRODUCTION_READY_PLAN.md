@@ -226,3 +226,23 @@ Atech's as electronics.
 
 - 2026-12-09: plan written. The benchmark numbers of section 1 are the
   starting line.
+- 2026-12-09, steps 0.1 and 0.3 done (`tools/dev_tree.py`,
+  `tools/bench_check.py`). The starting line, each model checked once with
+  no cache on an idle machine (`bench-0-base/`, outside git):
+
+  | model | parts | whole check s | model.py | overlaps | joints | ports | pictures | output bytes | verdict |
+  |---|---|---|---|---|---|---|---|---|---|
+  | the saved car (2 Dec chat) | 32 | 427.5 | 65.9 | 175.2 | 133.2 | 7.0 | 12.2 | 74 536 | pass |
+  | the saved RC car (28 Nov chat) | 31 | 90.0 | 14.5 | 22.1 | 9.0 | 6.7 | 8.6 | 62 315 | pass |
+  | `examples/toy_car.py` | 32 | 176.5 | 52.6 | 55.9 | 13.4 | 7.0 | 12.2 | 69 478 | fail (slide paths) |
+  | `examples/desk_robot.py` | 20 | 62.1 | 28.1 | 9.3 | 5.5 | 3.1 | 8.3 | 45 649 | fail (a button sealed in) |
+  | `examples/bracket.py` | 1 | 4.5 | 0.2 | 0.0 | | | 1.9 | 5 540 | pass |
+
+  Two shipped examples fail the check as plain files (no `intent.json`
+  beside them); not looked into, the examples are out of scope.
+- 2026-12-09, part of step 1.5 done early (R1702): usage limit, busy
+  service and lost session are named and pause the run with Resume. The
+  run log and the resume of a whole run come with phase 3's driver.
+- 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
+  1 by one Opus agent in its own worktree; it shares no file with phase 1
+  except `build.board_default` and one call site in `panel.py`.
