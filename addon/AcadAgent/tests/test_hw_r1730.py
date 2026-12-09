@@ -204,8 +204,13 @@ class FitAndKitAgree(unittest.TestCase):
         self.assertNotIn("lip_friction", atech_fit.KIT_APPLIED)
         with open(os.path.join(KIT, "atech_form.py"), encoding="utf-8") as fh:
             src = fh.read()
-        self.assertIn('def split(body, plane_axis="Z", at=None, lip=0.0, clearance=None)', src)
-        self.assertIn('atech_fit.value("lip_loose")', src)
+        import ast
+        fn = next(n for n in ast.walk(ast.parse(src))
+                  if isinstance(n, ast.FunctionDef) and n.name == "split")
+        names = [a.arg for a in fn.args.args]
+        default = fn.args.defaults[names.index("clearance") - (len(names) - len(fn.args.defaults))]
+        # the agreed signature shows the number; it is the table's
+        self.assertEqual(ast.literal_eval(default), atech_fit.value("lip_loose"))
 
     def test_snap_default_limit_is_the_table(self):
         with open(os.path.join(KIT, "atech_cad.py"), encoding="utf-8") as fh:
@@ -303,9 +308,14 @@ class Proofs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as ws:
             for f in ("model.py", "plan.json", "intent.json"):
                 shutil.copyfile(os.path.join(PROOFS, name, f), os.path.join(ws, f))
+            repo = os.path.dirname(os.path.dirname(ADDON))
+            libs = [d for d in (os.path.join(repo, "projects"), os.path.join(ADDON, "projects"))
+                    if os.path.isdir(d)]
             env = dict(os.environ, ATECH_CHECK_SCRIPT=os.path.join(ws, "model.py"),
                        ATECH_CHECK_PNG="", ATECH_CHECK_TIMEOUT="600",
+                       ATECH_CHECK_PATH=os.pathsep.join(libs),
                        QT_QPA_PLATFORM="offscreen")
+            env.setdefault("ATECH_ARTIFACTS", os.path.join(repo, "models"))
             env.pop("ATECH_CHECK_DIGEST", None)
             p = subprocess.run([fc, os.path.join(KIT, "check.py")], env=env, cwd=ws,
                                capture_output=True, text=True, timeout=1500)

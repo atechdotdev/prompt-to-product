@@ -2356,17 +2356,7 @@ def _split_plane(body, n, at, half):
     return _clean(body.common(half(-1))), _clean(body.common(half(+1)))
 
 
-def split_clearance():
-    """R1730: the groove clearance cad.split leaves round its lip when none
-    is given: the FIT table's lip_loose (0.2 without the table)."""
-    try:
-        import atech_fit
-        return float(atech_fit.value("lip_loose"))
-    except ImportError:
-        return 0.2
-
-
-def split(body, plane_axis="Z", at=None, lip=0.0, clearance=None):
+def split(body, plane_axis="Z", at=None, lip=0.0, clearance=0.2):
     """Split a (hollow) body at plane_axis = at into (lower, upper), each one
     solid; lip > 0 raises an inner-half-wall lip on lower that keys into a
     matching groove in upper.
@@ -2375,8 +2365,9 @@ def split(body, plane_axis="Z", at=None, lip=0.0, clearance=None):
     at=None splits at the middle. The lip is the inner half of the measured
     wall (the upper keeps >= 0.9 mm of skin) plus 1 mm standing into the
     cavity, kept inside the outer skin up to its top; the upper's groove
-    leaves `clearance` all round: by default the FIT table's lip_loose
-    (0.2, R1730: a lip that locates while screws or snaps hold; pass
+    leaves `clearance` all round: by default the FIT table's lip_loose,
+    0.2 (R1730, test_hw_r1730 keeps the two equal: a lip that locates
+    while screws or snaps hold; pass
     clearance=cad.fit("lip_friction") for a lid held by its lip alone).
     MEASURED (R230) on the 143 mm car shell:
     0.6 s without a lip, 3.8-5.7 s with one. R270: a lip that cannot be
@@ -2385,8 +2376,6 @@ def split(body, plane_axis="Z", at=None, lip=0.0, clearance=None):
     gives an invalid half is moved up to 3 mm (printed NOTE).
     """
     what = "split"
-    if clearance is None:
-        clearance = split_clearance()
     key = str(plane_axis).strip().upper().lstrip("+-")
     if key not in ("X", "Y", "Z"):
         raise _err("split: plane_axis is 'X', 'Y' or 'Z'")

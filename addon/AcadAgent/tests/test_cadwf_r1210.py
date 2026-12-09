@@ -121,8 +121,13 @@ class PrintedValues(unittest.TestCase):
         self.assertEqual(round(d, 2), atech_fit.hole_for(3.0, "press"))
         self.assertEqual(atech_fit.fit_word(round(atech_fit.printed_clearance(d, 3.0), 3)),
                          "press")
+        # R1730: Gustav's module pocket (box insert, PETG-CF) and board
+        # recess (scale v4) were printed too, each with its source
         self.assertEqual(sorted(k for k, v in atech_fit.FIT.items() if v[1] == "P"),
-                         ["dbore_d3", "dbore_depth"])
+                         ["board_recess_clear", "dbore_d3", "dbore_depth",
+                          "pocket_clear", "pocket_corner_r"])
+        for k in ("board_recess_clear", "pocket_clear", "pocket_corner_r"):
+            self.assertIn("Gustav", atech_fit.SOURCES[k]["by"])
         text = " ".join(str(v[2]) for v in atech_fit.FIT.values())
         self.assertNotIn("snug by hand", text)
 

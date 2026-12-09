@@ -358,8 +358,12 @@ def t_screw_boss_insert():
     # deep as a tap pilot would (min(12, 4 d + 1) = 12), at one width
     check("pocket has room for the screw tip", not res.isInside(V(21.8, 20, 14 - 11.5), 1e-6, True)
           and res.isInside(V(21.8, 20, 14 - 12.5), 1e-6, True))
-    check("boss wall 1.6 round the pocket", res.isInside(V(20 + 2.0 + 1.5, 20, 12.0), 1e-6, True)
-          and not res.isInside(V(20 + 2.0 + 1.75, 20, 12.5), 1e-6, True))
+    # R1730: the boss is the larger of the table's rule (max(2.5 d, 5) =
+    # 7.5 for M3) and the pocket + 2 x 1.6 (7.2): 1.75 of wall round it
+    r_boss = 0.5 * max(__import__("atech_fit").boss_od(3.0), 4.0 + 3.2)
+    check("boss wall >= 1.6 round the pocket, as wide as the boss rule",
+          res.isInside(V(20 + r_boss - 0.1, 20, 12.0), 1e-6, True)
+          and not res.isInside(V(20 + r_boss + 0.1, 20, 12.5), 1e-6, True), r_boss)
     short = cad.screw_boss(tub, V(20, 20, 6.5), "-Z", size="M3", kind="insert", ribs=0)
     check("a 4.5 mm boss takes the 4 mm insert + 0.5",
           not short.isInside(V(21.8, 20, 6.5 - 4.4), 1e-6, True)
