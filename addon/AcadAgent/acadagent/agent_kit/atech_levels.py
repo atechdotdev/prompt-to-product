@@ -271,10 +271,11 @@ STAGES = (
     ("Finish: details, colour and material, and the release check",
      "detail design and design freeze",
      "- DETAIL LIST, the hero feature first: the features that make the product\n"
-     "  recognisable, in real 3D, each in its own `with cad.detail(\"name\"):` block,\n"
-     "  one feature per Edit, ./check after every Edit that adds a boolean or a\n"
-     "  fillet. A part of another material is its own part: lenses, glass, tyres,\n"
-     "  key caps.\n"
+     "  recognisable, in real 3D, each in its own `with cad.detail(\"name\"):` block\n"
+     "  (a detail that fails is skipped and named, it cannot break the build), one\n"
+     "  feature per Edit, and ONE ./check after each group of three or four - a\n"
+     "  check costs half a minute, and most of this stage's time. A part of\n"
+     "  another material is its own part: lenses, glass, tyres, key caps.\n"
      "- Colour and material: two or three main materials plus accents; where the\n"
      "  material changes, the part changes. Grilles and vents with real open area,\n"
      "  a constant parting-line reveal, lettering, texture where hands or the\n"

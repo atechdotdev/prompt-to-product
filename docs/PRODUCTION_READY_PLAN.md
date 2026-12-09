@@ -221,6 +221,9 @@ Atech's as electronics.
 | Date | What | Tokens (subagents / runs) |
 |---|---|---|
 | 2026-12-09 | Six analysis agents | 1.62 M |
+| 2026-12-09 | The New project sheet (one Opus agent) | 0.44 M |
+| 2026-12-09 | The hardware calls (one Opus agent) | running |
+| 2026-12-09 | Test runs through the `claude` CLI: one plan turn, four runs of the hinged box (two stopped early) | about 12 USD at API prices; cad4 alone 65.7 k output and 7.0 M input tokens, nearly all read from cache |
 
 ## 8. Log and changes
 
@@ -294,6 +297,25 @@ Atech's as electronics.
   "pause after this step" (R1733). Plan-first applies to projects started
   from the New project sheet; a message typed into a chat that never saw
   the sheet goes out as before.
+- 2026-12-09, phase 2: the assembly check (R1740, `atech_assembly`), the
+  form stage's rule (R1741), the assembly paper from the plan (R1742), and
+  the shaft-bore and electrical gates for planned products (R1743).
+- 2026-12-09, **the first end-to-end runs of the new flow** (step 3.5), a
+  shape-only product: "a small box with a hinged lid and a snap catch, to
+  keep my earbuds in", claude-opus-5-5, one run at a time:
+
+  | run | what was different | result |
+  |---|---|---|
+  | cad1 | effort high for every turn | Stage 1 built the WHOLE product (hinge, pin, snap, liner, lettering; a good design, nothing copied) and was still refining at 25 min: stopped |
+  | cad2 | the stage text says "stop the moment it passes" | 11 min of reading hinge and snap helpers before the first write: stopped |
+  | cad3 | the first build message ends with START NOW (write the volume model first), effort medium | Stage 1 done in 92 s, first write at 17 s; the run ended there: the ladder only started for Atech products |
+  | **cad4** | every planned product is staged; effort medium for plan and form, high for build and finish | **Finished: 24.6 min, 6.61 USD.** Plan 16 s; form 51 s; build 9.0 min (14 checks); finish 13.3 min (15 checks). 8 parts, passes `./check`. 31 checks took 753 s in all: half the run |
+
+  G1 (at most 60 min, wish 20-30) and G2 (something to look at within
+  5 min: 67 s) are met for this product. What the numbers say next: the
+  check is half the run even on a small model, and the finish stage ran a
+  check per detail; its text now asks for one check per group of three or
+  four details.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
