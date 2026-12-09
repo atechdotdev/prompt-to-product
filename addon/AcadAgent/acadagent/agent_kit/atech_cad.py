@@ -70,6 +70,7 @@ __all__ = [
     "chamfer_safe", "edges_parallel", "faces_at", "rounded_box", "shell",
     "hole", "counterbore", "countersink", "linear_pattern", "polar_pattern",
     "revolve", "snap_fit_cantilever", "snap_fit_pair", "cantilever_strain",
+    "snap_strain_limit",
     "last_reason",
     "spur_gear", "gear_shift_for", "bound_of", "place_on", "wedge",
     "pin_hinge", "socket_opening", "detail",
@@ -1400,11 +1401,32 @@ def _runs_on_line(shape, p0, p1):
 
 
 SNAP_LEAD_DEG = 30.0        # lead-in ramp of the hooks (snap_fit_cantilever)
+#: R1730: snap_fit_pair's default max_strain: the FIT table's snap_strain
+#: for its default material (PLA 1.5 %), not "no limit"
+SNAP_STRAIN_TABLE = "table"
+_SNAP_STRAIN_DEFAULTS = {"PLA": 0.015, "PETG": 0.03}
+
+
+def snap_strain_limit(material=None):
+    """R1730: the permissible bending strain of a snap hook in `material`
+    (default: the FIT table's default material), from the FIT table's
+    snap_strain row - the number snap_fit_pair holds its hooks to."""
+    try:
+        table = fit("snap_strain")
+        mat = material or fit("material")
+    except CadError:
+        table, mat = _SNAP_STRAIN_DEFAULTS, material or "PLA"
+    key = str(mat).upper()
+    for k, v in table.items():
+        if str(k).upper() == key:
+            return float(v)
+    raise CadError("snap_fit_pair: no snap strain for %r in the FIT table (it has %s)"
+                   % (mat, ", ".join(sorted(table))))
 
 
 def snap_fit_pair(case, lid, count=4, beam_l=10.0, beam_t=1.2, beam_w=8.0,
                   engage=None, clearance=0.2, walls="auto", direction="+Z",
-                  max_strain=None):
+                  max_strain=SNAP_STRAIN_TABLE):
     """Matched snap-fit hooks on the lid and catch windows through the case walls, placed in one step from one list of positions; returns (case, lid).
 
     case       the open box, as built; `lid` seated ON it, assembled
@@ -1420,9 +1442,14 @@ def snap_fit_pair(case, lid, count=4, beam_l=10.0, beam_t=1.2, beam_w=8.0,
                shallow case); beam_t its thickness (toward the inside);
                beam_w its width along the wall
     engage     how far the hook reaches into the wall (default: the
-               smaller of 1.0 and 0.8 x the measured wall)
+               smaller of 1.0 and 0.8 x the measured wall, and no more
+               than max_strain allows on that beam - R1730)
     clearance  gap beam-to-wall and round each hook in its window
     direction  the side the lid is on ("+Z": on top)
+    max_strain the bending strain a hook may take to clear its catch.
+               Default (R1730): the FIT table's snap_strain for its
+               default material (PLA 1.5 %; cad.snap_strain_limit("PETG")
+               for another); None: no limit (say why in the reply)
 
     Everything else is MEASURED: the wall top (the joint), each wall's
     inner and outer face at the hook, the floor. Each hook's retaining
@@ -1440,6 +1467,11 @@ def snap_fit_pair(case, lid, count=4, beam_l=10.0, beam_t=1.2, beam_w=8.0,
     if count < 2 or count % 2:
         raise CadError("snap_fit_pair: count must be even and >= 2 (hooks go in "
                        "pairs on opposite walls), got %r" % (count,))
+    if isinstance(max_strain, str):
+        if max_strain != SNAP_STRAIN_TABLE:
+            raise CadError("snap_fit_pair: max_strain is a number (0.015 = 1.5 %%), "
+                           "None or %r, not %r" % (SNAP_STRAIN_TABLE, max_strain))
+        max_strain = snap_strain_limit()
     for n, v in (("beam_l", beam_l), ("beam_t", beam_t), ("beam_w", beam_w)):
         if v <= 0:
             raise CadError("snap_fit_pair: %s must be > 0" % n)
@@ -1528,6 +1560,20 @@ def snap_fit_pair(case, lid, count=4, beam_l=10.0, beam_t=1.2, beam_w=8.0,
                     "snap_fit_pair: the case is too shallow for a hook: %.2f mm from "
                     "the wall top to the floor, a %.2f mm hook with its lead-in needs "
                     ">= %.2f" % (z0 - floor, hd, 3.0 + ramp + 2 * cl + 1.0))
+            if engage is None and max_strain is not None \
+                    and cantilever_strain(Lh, t, eng) > max_strain:
+                # R1730: the default hook engages only as far as the
+                # material bends (a shorter hook only lengthens the beam)
+                eng = max_strain * Lh * Lh / (1.5 * t)
+                if eng < 0.3:
+                    raise CadError(
+                        "snap_fit_pair: a %.2f mm beam of %.2f mm bends only %.2f mm "
+                        "within max_strain %.2f%% - a hook needs 0.3: a longer beam_l "
+                        "(a deeper case) or a thinner beam_t" % (
+                            Lh, t, eng, max_strain * 100))
+                hd = eng + cl
+                ramp = hd * ramp_k
+                Lh = min(float(beam_l), z0 - floor - ramp - 2 * cl - 1.0)
             lengths.append(Lh)
             engs.append(eng)
             strains.append(cantilever_strain(Lh, t, eng))
@@ -1591,9 +1637,11 @@ def snap_fit_pair(case, lid, count=4, beam_l=10.0, beam_t=1.2, beam_w=8.0,
         at = [ri.multVec(a0 * p + mid)[ka] for p in pos]
     print("snap_fit_pair: %d hooks on the +-%s walls at %s = %s; beams %.2f long x "
           "%.2f x %.2f mm, engaging %.2f .. %.2f mm into walls %.2f .. %.2f mm, "
-          "clearance %.2f; bending strain to clear a hook %.2f %% (compare with your "
-          "material)" % (count, wl, al, ", ".join("%.2f" % (p + 0.0) for p in sorted(at)),
-                          min(lengths), t, bw, min(engs), max(engs), min(walls_mm), max(walls_mm), cl, strain * 100))
+          "clearance %.2f; bending strain to clear a hook %.2f %% (%s)" % (
+              count, wl, al, ", ".join("%.2f" % (p + 0.0) for p in sorted(at)),
+              min(lengths), t, bw, min(engs), max(engs), min(walls_mm), max(walls_mm), cl,
+              strain * 100, "no limit given: compare with your material"
+              if max_strain is None else "limit %.2f %%" % (max_strain * 100)))
     return _one(c), _one(l)
 
 

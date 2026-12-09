@@ -168,6 +168,27 @@ FIT = {
                   "screen 100 % of the active area"),
 
     # ---- C. FDM fit classes (per side; "Z" = the part's own print Z).
+    # R1730: the module pocket and the board recess that printed
+    "pocket_clear": (0.90, "P",
+                     "drawn per side round a 1x1 module's case in a pocket "
+                     "it drops into: 0.4 per side bound, 0.9 went in "
+                     "(atech_hw.pocket)"),
+    "pocket_corner_r": (2.2, "P",
+                        "most corner radius of a module pocket: an r3 corner "
+                        "bound on the modules' r1.5 case corners "
+                        "(atech_hw.pocket)"),
+    "module_corner_r": (1.5, "CAD",
+                        "the 1x1 modules' case corners (Gustav's cad_solids, "
+                        "button; the module STLs agree)"),
+    "board_recess_clear": (0.60, "P",
+                           "drawn per side round the board in the recess it "
+                           "drops into: 0.3 was too tight, 0.6 went in "
+                           "(atech_hw.board_cradle)"),
+    "module_floor_gap": (0.30, "P/A",
+                         "a surface round the board stays this far under the "
+                         "modules' undersides: a deep pocket hit the module "
+                         "bodies (v1 of the printed scale); the 0.3 is "
+                         "Gustav's rule, not a measured fit"),
     "slide": (0.30, "A",
               "cavity round hardware, corridors, cabled pockets. Known from "
               "a print: a sleeve drawn at exactly the board socket's width "
@@ -255,6 +276,10 @@ FIT = {
     "usbc_open": ((13.5, 7.5), "STD/A",
                   "full wall depth; clears a ~12.35 x 6.5 USB-IF overmold"),
     "usbc_r": (3.25, "STD/A", "usbc_open corner radius"),
+    "usbc_plug_body": ((12.35, 6.5), "STD/A",
+                       "a USB-C plug's overmold, the ~12.35 x 6.5 USB-IF "
+                       "size usbc_open's note names (not re-read from the "
+                       "standard here): the body hw.usbc_opening must clear"),
     "usbc_keepout": ((13.5, 7.5, 25.0), "A", "kept clear outward"),
     "usbc_land": ((1.5, 0.2), "CAD/A",
                   "lands over/under the receptacle: width, gap"),
@@ -301,7 +326,9 @@ KIT_APPLIED = frozenset((
     "usbc_r", "usbc_keepout", "usbc_land",           # cad.usbc_port
     "pilot", "insert", "boss_od_rule",               # ad.screw_boss
     "dbore_d3", "dbore_depth",                       # cad.wheel(flat=True), cad.d_bore
-    "lip_friction",                                  # cad.split default
+    # R1730: cad.split's groove is the loose lid lip (0.2, as it always
+    # drew); this said lip_friction (0.15), which no kit call applies
+    "lip_loose",                                     # cad.split default
 ))
 
 #: The {placeholders} of prompt rules R6-R12 and procedure 4.1 (plan 3.4).
@@ -355,6 +382,39 @@ SOURCES = {
                   "running and clearance are assumed"},
 }
 SOURCES["fit_targets"] = SOURCES["fit_bands"]
+# R1730: the pocket and recess numbers atech_hw draws with
+SOURCES["pocket_clear"] = {
+    "by": _GUSTAV, "date": "2026-10-26", "printer": "Bambu H2S, 0.4 nozzle",
+    "material": "PETG-CF",
+    "ref": "builds/box_insert/insert.py (P1S = 21.3, P1 = 20.3) and its "
+           "README, 'Small tray v3'",
+    "result": "the 1-port cells drawn 20.3 for the 19.5 case (0.4 per side) "
+              "were 'way too tight for the 1x1 modules'; drawn 21.3 (0.9 per "
+              "side) they go in"}
+SOURCES["pocket_corner_r"] = {
+    "by": _GUSTAV, "date": "2026-10-26", "printer": "Bambu H2S, 0.4 nozzle",
+    "material": "PETG-CF",
+    "ref": "builds/box_insert/insert.py (R_POCKET_1P = 2.2) and its README, "
+           "'Small tray v3'",
+    "result": "r3 pocket corners bound on the modules' r1.5 corners (0.06 mm "
+              "left along the diagonal before shrink); pockets under 25 mm "
+              "got r2.2"}
+SOURCES["board_recess_clear"] = {
+    "by": _GUSTAV, "date": "2026-11-26", "printer": _BAMBU,
+    "material": "not recorded",
+    "ref": "partsmith/models/scale_dims.py (MB_CLEAR = 0.6, 'v4: was 0.3, "
+           "too tight')",
+    "result": "the board in its bottom cover did not drop into a recess "
+              "drawn 0.3 per side; 0.6 per side is what v4 used. His board "
+              "was in its 62 x 122 bottom cover; the fit is taken as the "
+              "same for the board's own outline"}
+SOURCES["module_floor_gap"] = {
+    "by": _GUSTAV, "date": "2026-11-26", "printer": _BAMBU,
+    "material": "not recorded",
+    "ref": "partsmith/models/scale_dims.py (header comment: 'the base surface "
+           "around the board must stay >= 0.3 mm below ... (v1 bug)')",
+    "result": "v1 sat the board in a deep pocket and the module bodies hit "
+              "the base; the 0.3 is the rule he then drew with"}
 
 
 def source(key):
@@ -402,6 +462,20 @@ def hole_for(shaft_d, fit="running"):
                        % ", ".join(FIT_ORDER))
     d = float(shaft_d) + targets[fit] + value("hole_shrink")
     return round(round(d / 0.05) * 0.05, 2)
+
+
+_BOSS_RULE = re.compile(r"^\s*max\(\s*([0-9.]+)\s*d\s*,\s*([0-9.]+)\s*\)\s*$")
+
+
+def boss_od(d):
+    """R1730: the outer diameter of a screw boss for an M`d` screw, read
+    from boss_od_rule ("max(2.5d, 5.0)"): the number cad.screw_boss
+    draws, so the rule the prompt prints and the boss agree."""
+    m = _BOSS_RULE.match(str(value("boss_od_rule")))
+    if not m:
+        raise ValueError("atech_fit: boss_od_rule %r is not 'max(<k>d, <mm>)'"
+                         % (value("boss_od_rule"),))
+    return max(float(m.group(1)) * float(d), float(m.group(2)))
 
 
 # ------------------------------------------------------------- user values
