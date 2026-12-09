@@ -13,6 +13,13 @@ change applies from the next message on.
                still respected; a request that names Atech hardware still
                gets the Atech section (wants_atech), because the user asked.
 
+R1710: the mode is a project's own. The New project sheet stores it in the
+project (setup.json, agent_kit/p2p_setup.py) and the app tells this module
+how to read the current project's mode (set_project_source). get() then
+answers in this order: $ATECH_HARDWARE_MODE, the current project's own
+mode, the stored setting (a project made before R1710 has no mode of its
+own and keeps following the setting, as before), ELECTRONICS.
+
 No Qt and no FreeCAD here, so it is testable anywhere.
 """
 import os
@@ -25,12 +32,40 @@ MODES = (CAD_ONLY, ELECTRONICS)          # the switch's order, left to right
 LABELS = {CAD_ONLY: "Only CAD", ELECTRONICS: "CAD + electronics"}
 
 
-def get(cfg=None):
+#: R1710: fn() -> the current project's own mode (one of MODES) or None.
+_SOURCE = {"fn": None}
+
+
+def set_project_source(fn):
+    """R1710: how the current project's own mode is read (None: no project
+    modes, the stored setting for everything). The app sets it."""
+    _SOURCE["fn"] = fn if callable(fn) else None
+
+
+def project_mode():
+    """R1710: the current project's own mode, or None (no source, no
+    project, a project without a mode of its own, or the source failed)."""
+    fn = _SOURCE["fn"]
+    if fn is None:
+        return None
+    try:
+        mode = fn()
+    except Exception:                                  # noqa: BLE001
+        return None
+    return mode if mode in MODES else None
+
+
+def get(cfg=None, project=True):
     """The current mode: $ATECH_HARDWARE_MODE when it names one (the eval
-    and tests), else the stored setting, else ELECTRONICS."""
+    and tests), else (project=True) the current project's own mode, else
+    the stored setting, else ELECTRONICS."""
     env = (os.environ.get(ENV) or "").strip().lower()
     if env in MODES:
         return env
+    if project:
+        own = project_mode()
+        if own is not None:
+            return own
     if cfg is None:
         try:
             from . import settings      # lazy: settings imports Qt
@@ -42,7 +77,8 @@ def get(cfg=None):
 
 
 def set(mode):                                         # noqa: A001
-    """Store the mode. Returns True when saved; an unknown mode raises."""
+    """Store the mode as the setting. Returns True when saved; an unknown
+    mode raises."""
     if mode not in MODES:
         raise ValueError("hardware mode must be one of %s, not %r" % (MODES, mode))
     from . import settings
