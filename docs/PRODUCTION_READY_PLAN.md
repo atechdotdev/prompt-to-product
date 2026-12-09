@@ -224,6 +224,7 @@ Atech's as electronics.
 | 2026-12-09 | The New project sheet (one Opus agent) | 0.44 M |
 | 2026-12-09 | The hardware calls (one Opus agent, 2 h 11 min) | 0.80 M |
 | 2026-12-09 | Test runs through the `claude` CLI: one plan turn, four runs of the hinged box (two stopped early) | about 12 USD at API prices; cad4 alone 65.7 k output and 7.0 M input tokens, nearly all read from cache |
+| 2026-12-09 | Test runs through the `claude` CLI: four plan turns (0.08 to 0.14 USD each) and the car runs one to four | not summed: the runs that were stopped left no cost record |
 
 ## 8. Log and changes
 
@@ -372,6 +373,26 @@ Atech's as electronics.
   modules in and cables at most four, never a two-port one; plugged-in
   motors get facing ports; `hw.mount` takes the nearest free port and
   `plan.json` follows.
+- 2026-12-09, **the car, runs two and three**, and what each showed:
+
+  | run | result | what it showed, and the fix |
+  |---|---|---|
+  | car2 | Form in 8.5 min, every module placed and every cable within reach; first passing check at 4 min 45 s. Stopped by hand in the fix turn that followed | The app's own build gate did not know about steps and failed the volume model for "Body_Shell and motherboard intersect" (the masses are solid in Form). `build.failures` now judges Form as `./check` does (R1753) |
+  | car3 | Form built and accepted in 4 min 7 s. Build drew the whole car (28 parts) and was 8 problems from passing when the harness's 25 minutes for one step ran out; the step was then rolled back | Five faults of the system, each fixed: the speaker was planned on ports it cannot seat on (R1756); the USB-C module was put last in the order of assembly (R1755); the checker crashed on an empty body (R1755); `hw.clear(..., "Chassis")` was refused for the part "chassis" (R1757); and a step that does not pass was rolled back, throwing its work away (R1757: the work is kept and Go on takes it up) |
+
+  The car of run three is in `e2e/car3_stopped/review.png`: a faceted
+  wedge on four wheels, nothing like the toy car every earlier car was a
+  copy of.
+- 2026-12-09, **a scripted walk through the real app** (R1754, R1758;
+  `tools/ui_shots/surfaces/walk.py`): the app offscreen with a stand-in
+  engine, 15 s a run, no tokens. It walks New project, the plan card,
+  Build it, Form, the look check, Build with a pause, Go on, Finish, Make
+  it; and a second time with a Build step that never passes. Clean at
+  1440 x 900 and 1024 x 640 in both themes. It found three faults in the
+  app on its first runs (an assembly video started after every step; Go on
+  offered beside the look check; the pause switch shown while something
+  waited), fixed with it. This is G7's "scripted walk"; `ui_numbers` was
+  not rerun.
 - End-to-end runs use a frozen checkout (`.claude/worktrees/e2e-run`) so
   work in progress here cannot change a run under way.
 - 2026-12-09: step 4.1 (the New project sheet) was started alongside phase
