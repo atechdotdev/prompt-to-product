@@ -20,6 +20,10 @@ RUN
 import ast
 import json
 import os
+# R1730: these tests pin the look check on the nine-level ladder ("LEVEL 2
+# of 9"); with the three steps it is walked in the real app
+# (tools/ui_shots/surfaces/walk.py).
+os.environ["ATECH_LADDER"] = "nine"
 import subprocess
 import sys
 import time

@@ -87,12 +87,13 @@ BTN_WAIT = "Wait for me"
 BTN_SEND = "Send"
 #: the line an answered card shows, by choice
 DONE_LINES = {
-    "go": "Going on to level 2.",
-    "timeout": "Went on to level 2 after the countdown.",
+    # R1757: no "level 2" - the person sees steps with names
+    "go": "Going on to the next step.",
+    "timeout": "Went on to the next step after the countdown.",
     "palette": "New colours. Going on.",
-    "form": "Redoing level 1 in the new style.",
-    "words": "Redoing level 1 with your changes.",
-    "redo-limit": "Going on to level 2.",
+    "form": "Redoing the shape in the new style.",
+    "words": "Redoing the shape with your changes.",
+    "redo-limit": "Going on to the next step.",
     "superseded": "You took over, so the design steps stopped.",
     "closed": "The document was closed, so the design steps stopped.",
 }

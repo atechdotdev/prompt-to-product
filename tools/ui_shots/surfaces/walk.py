@@ -3,6 +3,9 @@
     walk_flow    New project (as the sheet starts one) -> the plan turn ->
                  the plan card -> "Build it" -> Form -> the look check ->
                  Build -> Finish -> "Make it" in the run header
+    walk_step_fails   the same, with a Build step whose check never passes:
+                 the fixes run out, the work is kept, "Build is not
+                 finished" offers Go on, and the run ends well from there
 
 The app is the real one (shell, chat panel, the sandboxed build, the three
 stages); only the AI engine is a stand-in: a small program that answers
@@ -85,11 +88,18 @@ elif "STAGE 3 of 3" in text:
     kind, reply = "finish", "Finished: the lid has its grip."
     write("model.py", MODEL % {"w": "72.0", "h": "22.0", "extra":
           "lid = lid.fuse(Part.makeBox(20, 6, 3, App.Vector(26, 22, H + 0.2 + LID)))"})
+elif "STAGE 2 of 3" in text and "Go on with this step where the work stopped" not in text \
+        and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        "fail_build")):
+    # the walk of a step that does not pass: the lid is drawn into the base
+    kind, reply = "build_bad", "Built, I think."
+    write("model.py", MODEL % {"w": "72.0", "h": "22.0", "extra":
+          "lid = Part.makeBox(W, D, LID, App.Vector(0, 0, H - 5.0))"})
+elif "Go on with this step where the work stopped" in text:
+    kind, reply = "resume", "Taken up again: the lid sits on the base now."
+    write("model.py", MODEL % {"w": "72.0", "h": "22.0", "extra": ""})
 elif "STAGE 2 of 3" in text:
     kind, reply = "build", "Built: the box is 72 mm wide now."
-    write("model.py", MODEL % {"w": "72.0", "h": "22.0", "extra": ""})
-elif "Go on with this step where the work stopped" in text:
-    kind, reply = "resume", "Taken up again."
     write("model.py", MODEL % {"w": "72.0", "h": "22.0", "extra": ""})
 elif "THE DIRECTION THEY PICKED" in text:
     kind, reply = "form", "The shape: a low box with a flat lid."
@@ -150,6 +160,14 @@ def write_fake(folder):
 
 
 def build_walk(ctx):
+    return _walk(ctx, "walk", fail_build=False)
+
+
+def build_walk_step_fails(ctx):
+    return _walk(ctx, "walkfail", fail_build=True)
+
+
+def _walk(ctx, stem, fail_build):
     from acadagent import build, claude_cli, settings
     out_dir = os.environ.get("ATECH_GUI_OUT") or os.getcwd()
     tag = os.environ.get("GRAB_UI_TAG") or "walk"
@@ -158,7 +176,7 @@ def build_walk(ctx):
     t0 = time.time()
 
     def shot(name):
-        path = os.path.join(out_dir, "walk_%d_%s__%s.png" % (len(steps) + 1, name, tag))
+        path = os.path.join(out_dir, "%s_%d_%s__%s.png" % (stem, len(steps) + 1, name, tag))
         try:
             ctx.mw.grab().save(path, "PNG")
         except Exception as exc:                        # noqa: BLE001
@@ -199,7 +217,7 @@ def build_walk(ctx):
         rec = {"steps": steps, "problems": problems,
                "seconds": round(time.time() - t0, 1)}
         try:
-            with open(os.path.join(out_dir, "walk__%s.json" % tag), "w") as fh:
+            with open(os.path.join(out_dir, "%s__%s.json" % (stem, tag)), "w") as fh:
                 json.dump(rec, fh, indent=1)
         except OSError:
             pass
@@ -212,7 +230,12 @@ def build_walk(ctx):
     fake_dir = os.path.join(out_dir, "_walk_bin")
     os.makedirs(fake_dir, exist_ok=True)
     fake = write_fake(fake_dir)
-    os.environ["WALK_FAKE_LOG"] = os.path.join(out_dir, "walk_engine__%s.jsonl" % tag)
+    flag = os.path.join(fake_dir, "fail_build")
+    if fail_build:
+        open(flag, "w").close()
+    elif os.path.exists(flag):
+        os.unlink(flag)
+    os.environ["WALK_FAKE_LOG"] = os.path.join(out_dir, "%s_engine__%s.jsonl" % (stem, tag))
     try:
         os.unlink(os.environ["WALK_FAKE_LOG"])
     except OSError:
@@ -295,6 +318,9 @@ def build_walk(ctx):
         if h and h["go_on"]:
             problems.append("the header offers Go on while the look check waits")
         g.on_go()                               # "Looks right, go on"
+    if fail_build:
+        return _walk_fail(ctx, pan, state, doc, ws, flag, step, wait, header, level,
+                          problems, steps, finish)
     # ---- 4. Build
     wait("Build started", lambda: pan._busy and level() == 2, 60)
     step("build_turn")
@@ -363,6 +389,61 @@ def build_walk(ctx):
     return finish()
 
 
+def _walk_fail(ctx, pan, state, doc, ws, flag, step, wait, header, level, problems,
+               steps, finish):
+    """A Build step whose check never passes (the stand-in draws the lid
+    into the base, and its fix turns change nothing)."""
+    def notice():
+        w = getattr(state, "run_wait", None)
+        return w if w is not None and type(w).__name__ == "Notice" else None
+
+    wait("Build started", lambda: pan._busy and level() == 2, 60)
+    if not wait("the fixes ran out and the step stopped",
+                lambda: not pan._busy and notice() is not None, 240):
+        step("no_stop_notice", level=level())
+        return finish()
+    ctx.pump(500)
+    with open(os.path.join(ws, "model.py"), encoding="utf-8") as fh:
+        kept = "H - 5.0" in fh.read()
+    rec = step("build_not_finished", level=level(), work_kept=kept)
+    if rec["level"] != 2:
+        problems.append("the run left its step (level %r)" % (rec["level"],))
+    if not kept:
+        problems.append("the step's work was rolled back")
+    h = rec["header"]
+    if h and h["go_on"]:
+        problems.append("the header offers Go on beside the notice")
+    if h and h["steps"][2][1] != "now":
+        problems.append("the header does not show Build as the step the run stands in")
+    try:
+        os.unlink(flag)                 # from here the stand-in builds well
+    except OSError:
+        pass
+    pan._run_go_on()                    # the notice's Go on
+    wait("the step was taken up again", lambda: pan._busy, 30)
+    step("build_again")
+    wait("Finish was built", lambda: not pan._busy and level() is None, 240)
+    ctx.pump(800)
+    pan._refresh_run()
+    ctx.pump(300)
+    rec = step("done", level=level(), objects=sorted(o.Label for o in doc.Objects))
+    h = rec["header"]
+    if not h or not all(s == "done" for _t, s in h["steps"]) or not h["make_it"]:
+        problems.append("at the end the header does not show every step done with "
+                        "Make it: %r" % (h,))
+    try:
+        with open(os.environ["WALK_FAKE_LOG"], encoding="utf-8") as fh:
+            kinds = [json.loads(ln)["kind"] for ln in fh if ln.strip()]
+    except OSError:
+        kinds = []
+    steps.append({"step": "engine", "turns": kinds})
+    design = [k for k in kinds if k != "other"]
+    if design != ["plan", "form", "build_bad", "resume", "finish"]:
+        problems.append("the engine was asked %r" % (kinds,))
+    return finish()
+
+
 SURFACES = [
     ("walk_flow", build_walk),
+    ("walk_step_fails", build_walk_step_fails),
 ]

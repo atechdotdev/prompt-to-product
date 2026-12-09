@@ -7413,7 +7413,7 @@ class AgentPanel(QtWidgets.QWidget):
             return
         self._attempt = 0
         title = self._level_title(message)
-        self._flash_hint("Next design level: %s" % title)
+        self._flash_hint("Next: %s" % title)
         self._send_claude("%s\n\n%s" % (note, message) if note else message,
                           state=self._cur, title=title)
 
