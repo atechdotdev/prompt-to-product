@@ -291,6 +291,8 @@ STAGES = (
      "nothing a design lead would send back"),
 )
 
+#: R1745: how a stage's closing line begins (STAGES, stage 1)
+STAGE_STOP = "- Then STOP."
 #: R1730: the hardware lines of a stage (a working product; a shape-only
 #: design has none): (checklist lines, gate words).
 HW_STAGE = {
@@ -633,10 +635,18 @@ def level_text(n, details=25, exterior=15, flaws=5, brief_lines=25,
     hw_plan = HW_STAGE if staged else MODULE_PLAN
     fw_plan = FIRMWARE_STAGE if staged else FIRMWARE_PLAN
     if module_plan and n in hw_plan:
-        checklist += hw_plan[n][0]
+        more = hw_plan[n][0]
+        if firmware and n in fw_plan:
+            more += fw_plan[n][0]
+        # R1745: a stage's hardware lines go before its closing line
+        # ("Then STOP ..."), not after it
+        at = checklist.rfind(STAGE_STOP) if staged else -1
+        if at >= 0:
+            checklist = checklist[:at] + more.lstrip("\n") + "\n" + checklist[at:]
+        else:
+            checklist += more
         gate += hw_plan[n][1]
         if firmware and n in fw_plan:
-            checklist += fw_plan[n][0]
             gate += fw_plan[n][1]
     if archetype and n in ARCHETYPE_LEVELS:
         checklist += ARCHETYPE_NOTE % archetype

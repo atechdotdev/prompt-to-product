@@ -357,7 +357,7 @@ def with_power(plan):
     mid = USBC_ID if USBC_ID not in ids else "usbc_power"
     holder = next((m["part"] for m in plan["modules"] if m["part"]), None)
     plan["modules"].append({"id": mid, "module": USBC,
-                            "does": "power in, and where the code is loaded",
+                            "does": "brings power in, and is where the code is loaded",
                             "where": "on the board's USB-C port, reachable from outside",
                             "link": "board", "ports": [USBC_PORT], "part": holder})
     return plan

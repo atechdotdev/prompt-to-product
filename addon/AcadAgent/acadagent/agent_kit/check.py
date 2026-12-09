@@ -1105,7 +1105,8 @@ KIT_TIMED = (("atech_cad", "cad"), ("atech_form", "form"),
              ("atech_detail", "detail"), ("atech_look", "look"),
              ("atech_style", "style"), ("atech_ports", "ap"),
              ("atech_gears", "gears"), ("atech_mesh", "mesh"),
-             ("atech_refs", "refs"), ("atech_fea", "fea"))
+             ("atech_refs", "refs"), ("atech_fea", "fea"),
+             ("atech_hw", "hw"))                       # R1745: the hardware calls
 _KIT_TIMES = {}             # "cad.box" -> [seconds, calls]
 _KIT_DEPTH = [0]
 KIT_TIMES_SHOWN = 6

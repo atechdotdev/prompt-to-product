@@ -65,6 +65,10 @@ KIT_MODULES = ("atech_cad.py", "atech_form.py", "atech_detail.py")
 #: R1401: kit files copied beside them for the agent to Read and Grep, but
 #: never parsed for the helper card (KIT_MODULES feeds helper_card). A kit
 #: without one skips it; sandbox.PROTECTED keeps them read-only.
+#: R1745: one complete script on the hw.* calls (the desk gadget of
+#: tests/data/hw_r1730, which a test keeps equal and builds), copied to
+#: examples/ of a chat whose product has a plan.
+HW_EXAMPLE = "hw_example.py"
 KIT_READABLE = ("atech_style.py", "atech_look.py", "atech_fea.py", "atech_mesh.py",
                 "atech_hw.py")          # R1737: the hardware calls, when the kit has them
 #: R232: agent_kit/reference/*.md go to <ws>/reference/ (= panel's
@@ -356,11 +360,34 @@ def prepare_workspace(workspace, reset_intent=True, doc=None, request=None):
             os.unlink(ex_dir)
         os.makedirs(ex_dir, exist_ok=True)
         src_dir = os.path.join(KIT_DIR, "examples")
+        # R1745: a product built from a plan places its hardware with the
+        # hw.* calls. The examples that seat modules on typed ports and
+        # draw their pockets by hand would teach the old way (and one of
+        # them is always "the car"): a chat with a plan does not get them,
+        # and a working product gets one complete script on the hw.* calls.
+        planned = planned_hw(workspace)
+        with_plan = workspace_plan(workspace) is not None
         for f in sorted(os.listdir(src_dir)):
-            if f.endswith(".py"):
-                with open(os.path.join(src_dir, f), "rb") as fh:
-                    if _write_if_changed(os.path.join(ex_dir, f), fh.read(), 0o444):
-                        written.append("examples/" + f)
+            if not f.endswith(".py"):
+                continue
+            with open(os.path.join(src_dir, f), "rb") as fh:
+                data = fh.read()
+            dst = os.path.join(ex_dir, f)
+            if with_plan and b"atech_ports" in data:
+                if os.path.lexists(dst):
+                    try:
+                        os.chmod(dst, 0o644)
+                        os.unlink(dst)
+                    except OSError:
+                        pass
+                continue
+            if _write_if_changed(dst, data, 0o444):
+                written.append("examples/" + f)
+        hw_src = os.path.join(KIT_DIR, HW_EXAMPLE)
+        if planned and _regular(hw_src):
+            with open(hw_src, "rb") as fh:
+                if _write_if_changed(os.path.join(ex_dir, HW_EXAMPLE), fh.read(), 0o444):
+                    written.append("examples/" + HW_EXAMPLE)
     except OSError as exc:
         _log("kit copy failed: %r" % (exc,))
     try:
@@ -1887,22 +1914,22 @@ WITH THE PLAN, the board and modules are placed with hw.board, hw.seat_all
 and hw.mount (HARDWARE CALLS above), never with ap.seat or ap.cable and a
 port number of your own: the plan's ports are binding and ./check compares.
 "fitted_after" in intent.json is not read: the plan's order of assembly
-says what goes on after what. ap.bbox and cad.bound_of still measure.
+says what goes on after what.
 """
 
 #: R1731: the hardware calls of the plan (atech_hw).
 HW_CARD = """\
 HARDWARE CALLS: import atech_hw as hw   (they read plan.json: you give
 places, never port numbers or cable waypoints; each prints what it measured)
-  hw.board(doc, lie="flat" | "upright", at=(x, y, z))   the board, placed
+  hw.board(doc, lie="flat" | "upright" | "landscape", at=(x, y, z))
+                          the board, placed - once, before anything is seated
   hw.seat_all(doc)        every plugged-in module of the plan, on its port
   hw.reach(doc, id)       where a cabled module's ribbon leaves the board and
                           how far it reaches - ask BEFORE you choose a place
   module, ribbons = hw.mount(doc, id, at=(x, y, z), face="-Y")
                           a cabled module at its place, its ribbon routed
                           and measured against the cable's reach
-  hw.board(doc, lie="flat" | "upright" | "landscape", at=...) is given once,
-  before anything is seated; a module is never moved after hw.mount.
+                          (a module is never moved after hw.mount)
   STAGE 2 - what holds the hardware. Each returns a dict of shapes; fuse or
   cut them into YOUR parts (Grep "^def name" in atech_hw.py and Read its
   docstring before the first use):
@@ -1917,6 +1944,9 @@ places, never port numbers or cable waypoints; each prints what it measured)
                           a part that is in place before the modules go in
   A call that cannot do its job raises HwError with the numbers and what to
   change: change the place, never work round the call.
+  examples/hw_example.py is one complete small product on these calls (an
+  upright board behind a face, two shells, screws): Read it once before
+  your first hw.* fixture, for HOW the calls are used - never for its shape.
 """
 
 
@@ -2411,7 +2441,8 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
     kw = dict(v, ws=workspace, script=SCRIPT, intent=INTENT,
               helpers=short_helper_card(),
               atech=((ATECH_PLAN_NOTE if planned else "")
-                     + _atech_note(levels=bool(ladder), assembly=False)
+                     + _atech_note(levels=bool(ladder), assembly=False,
+                                   planned=planned)
                      + (atech_fit_tables() if fit.startswith("2. FIT THE REAL")
                         else ""))
               if atech else _atech_pointer(),
@@ -2462,6 +2493,20 @@ def quality_prompt(workspace, atech, ladder=None, seed=None, request=None):
 # R230/R600: the Atech card in quality mode - the library calls, the board
 # presets and the cabling, short. atech_case.py is read for its calls, never
 # copied for its shape; the product examples are started from (fork_rule).
+#: R1745: the card's head for a product built from a plan: the board and
+#: the modules come from the hw.* calls, so the seat-and-cable lessons, the
+#: board presets and the pointer to atech_case.py are not said.
+ATECH_PLAN_HEAD = """\
+This section and the card after it are the COMPLETE Atech reference: never
+read or grep atech_ports.py, atech_modules.py or any other library source.
+The board and the modules come from the hw.* calls (HARDWARE CALLS): never
+model one, never move one by hand. They are Mesh features (no .Shape):
+ap.bbox(obj) and cad.bound_of(board, *modules, *ribbons) give world boxes
+(import atech_ports as ap - for measuring only). ./check runs the port
+check (never in model.py).
+The plan already keeps the port rules: USB-C on port 8, port 12 empty.{products}
+"""
+
 ATECH_QUALITY_HEAD = """\
 This section and the card after it are the COMPLETE Atech API: never read
 or grep atech_ports.py, atech_modules.py or any other library source.
@@ -3260,7 +3305,7 @@ one, with pegs or screws). The user orders with Get it made by Atech.
 """
 
 
-def _atech_note(levels=False, assembly=True):
+def _atech_note(levels=False, assembly=True, planned=False):
     """The Atech section - only when the module library really works here
     (R37): the note says MUST use atech_ports, which fails every build when
     the meshes are missing. The card below is the ONE Atech reference
@@ -3273,7 +3318,7 @@ def _atech_note(levels=False, assembly=True):
     doc = assembly_doc() if assembly else None
     if doc is not None:
         note += "(%s is background only, not needed to build.)\n" % doc
-    card = _api_card().rstrip("\n")
+    card = _api_card(planned=planned).rstrip("\n")
     return note + card + "\n" + VOUCHER_RULE
 
 
@@ -3309,10 +3354,27 @@ def _quality_card(card):
     return "\n".join(lines)
 
 
-def _api_card():
+def _planned_card(card):
+    """R1745: the generated card for a product built from a plan: without
+    its CALLS section (ap.seat, ap.cable and the cable lesson - the hw.*
+    calls do that work), the tables kept."""
+    lines, skip = [], False
+    for l in card.splitlines():
+        if l.startswith("CALLS ("):
+            skip = True
+        elif skip and not l.startswith(" "):
+            skip = False
+        if not skip:
+            lines.append(l)
+    return "\n".join(lines)
+
+
+def _api_card(planned=False):
     """The Atech reference: the rules above plus the generated API/frame
     card, computed once per session. The panel also writes it to
-    reference/ATECH_API.md, which non-Atech prompts point to."""
+    reference/ATECH_API.md, which non-Atech prompts point to. R1745:
+    `planned` gives the card of a product built from a plan (quality mode:
+    ATECH_PLAN_HEAD, no CALLS section)."""
     global _CARD
     if not library_available():
         return ""
@@ -3321,11 +3383,18 @@ def _api_card():
     # The user's imported parts are on the card (user_parts.py): a part
     # imported mid-session makes a new card, never a stale one.
     mode = ("quality" if quality_mode() else "fast", _user_parts_sig())
+    planned = bool(planned) and mode[0] == "quality"
+    if planned:
+        mode = mode + ("planned",)
     if mode not in _CARD:
         card = _generated_card()
         closed = kit_reads_fitted_after()
         slide = SLIDE_CLOSED if closed else SLIDE_OPEN
-        if mode[0] == "quality":
+        if planned:
+            text = ATECH_PLAN_HEAD.format(
+                products=PRODUCTS_Q if _products_line() else "")
+            card = _planned_card(card)
+        elif mode[0] == "quality":
             # R600: the short card (ATECH_QUALITY_HEAD / _TAIL)
             cables = ("" if "cables" in prompt_off() or not library_has_cable()
                       else QUALITY_CABLES)
