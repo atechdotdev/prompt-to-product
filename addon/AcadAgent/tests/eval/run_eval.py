@@ -531,7 +531,8 @@ def item_style(value):
     return out
 
 
-def production_argv(root, seed=None, request=None, style=None, levels=True):
+def production_argv(root, seed=None, request=None, style=None, levels=True,
+                    workspace=None):
     """A chat workspace made by production's build.new_workspace() under
     `root`, and the claude command templates production builds for it
     (fc_build.py mode "argv"). `request` is the user's request text, given
@@ -542,8 +543,14 @@ def production_argv(root, seed=None, request=None, style=None, levels=True):
     Returns the payload: workspace, first, resume,
     stdin_first, stdin_resume, source, document_brief, private_dirs,
     workspace_files."""
-    job = {"mode": "argv", "workspace_root": root, "message": MSG_PH,
+    job = {"mode": "argv", "message": MSG_PH,
            "session": SID_PH, "seed": seed, "request": request}
+    # R1731: `workspace` computes the command for a chat folder that is
+    # already there (the build turns after the plan turn)
+    if workspace:
+        job["workspace"] = workspace
+    else:
+        job["workspace_root"] = root
     if style is not None:
         job["style"] = style
     if not levels:
@@ -615,6 +622,41 @@ def with_effort(argv, effort):
         i += 1
     if not done:
         out[1:1] = ["--effort", effort]
+    return out
+
+
+MODEL_ENV = "ATECH_EVAL_MODEL"
+
+
+def eval_model(environ=None):
+    """R1731: the $ATECH_EVAL_MODEL override (a model name for --model), or
+    None: the runs then use what production would (the person's setting,
+    else the CLI's own default)."""
+    env = os.environ if environ is None else environ
+    v = (env.get(MODEL_ENV) or "").strip()
+    return v or None
+
+
+def with_model(argv, model):
+    """`argv` with its --model set to `model` (replaced, else inserted
+    right after the executable). None: argv unchanged."""
+    if not model:
+        return list(argv)
+    out, i, done = [], 0, False
+    while i < len(argv):
+        a = argv[i]
+        if a == "--model" and i + 1 < len(argv):
+            out += ["--model", model]
+            i, done = i + 2, True
+            continue
+        if a.startswith("--model="):
+            out.append("--model=" + model)
+            i, done = i + 1, True
+            continue
+        out.append(a)
+        i += 1
+    if not done:
+        out[1:1] = ["--model", model]
     return out
 
 
@@ -1253,6 +1295,105 @@ def _levels_mod():
         return None
 
 
+def _flow_mod():
+    """R1731: agent_kit/p2p_flow of the live addon, or None."""
+    kit = os.path.join(ADDON, "acadagent", "agent_kit")
+    if kit not in sys.path:
+        sys.path.append(kit)
+    try:
+        import p2p_flow
+        return p2p_flow
+    except ImportError:
+        return None
+
+
+#: R1731: the plan turn's effort (it writes one small file; no geometry),
+#: and its kill time. $ATECH_EVAL_EFFORT overrides the effort as for every
+#: turn; $ATECH_EVAL_PLAN_EFFORT only the plan turn's.
+PLAN_EFFORT = "medium"
+PLAN_TURN_TIMEOUT_S = 10 * 60
+
+
+def plan_first(item, levels=None):
+    """R1731: True when this item starts with a plan turn: the three-stage
+    ladder runs (not $ATECH_LADDER=nine), the item does not switch levels
+    or the plan off, and it brings no model.py of its own (a seed)."""
+    lv = levels if levels is not None else _levels_mod()
+    if lv is None or not hasattr(lv, "nine") or lv.nine():
+        return False
+    if _flow_mod() is None or item.get("levels") is False or item.get("plan") is False:
+        return False
+    return not item.get("seed") and not item.get("edit")
+
+
+def run_plan(item, root, res, extra, run_number=0):
+    """R1731: the plan turn of an item, as the app runs it: the agent
+    writes plan.json; the proposal is read back; a plan with errors goes
+    back once; the questions take their defaults and the direction is the
+    item's own ("direction": index) or the one `run_number` picks.
+    Returns (workspace, the first build message, the plan-turn records)
+    or raises RuntimeError when no usable plan came of it."""
+    F = _flow_mod()
+    style_words = ""
+    st = extra.get("style")
+    if isinstance(st, dict):
+        style_words = st.get("label") or st.get("preset") or ""
+    msg = F.plan_message(item["prompt"], item.get("choices") or "", style_words)
+    prod = production_argv(root, None, msg, **extra)
+    ws = prod["workspace"]
+    effort = os.environ.get("ATECH_EVAL_PLAN_EFFORT") or eval_effort() or PLAN_EFFORT
+    for key in ("first", "resume"):
+        prod[key] = with_model(with_effort(prod[key], effort), eval_model())
+    turns, session, text = [], None, "%s\n\n---\n%s" % (msg, prod["document_brief"])
+    proposal = None
+    for attempt in (1, 2):
+        key = "resume" if session else "first"
+        argv = render_argv(prod[key], text, session)
+        _TURN_LIMIT.s = PLAN_TURN_TIMEOUT_S
+        try:
+            turn = claude_turn(argv, ws, render_stdin(prod.get("stdin_" + key), text))
+        finally:
+            _TURN_LIMIT.s = None
+        session = turn["session"] or session
+        proposal = F.read_proposal(ws)
+        turns.append({"wall_s": turn["wall_s"], "ok": turn["ok"],
+                      "cost_usd": turn.get("cost_usd"),
+                      "output_tokens": turn.get("output_tokens"),
+                      "input_tokens": turn.get("input_tokens"),
+                      "model": turn.get("model"), "tools": turn.get("tools"),
+                      "found": proposal["found"],
+                      "errors": [e["text"] for e in proposal["errors"]],
+                      "changes": proposal["changes"], "effort": effort})
+        log("[%s] plan turn %d: %.0f s, plan %s, %d error(s)" % (
+            item["id"], attempt, turn["wall_s"],
+            "found" if proposal["found"] else "missing", len(proposal["errors"])))
+        if proposal["found"] and not proposal["errors"]:
+            break
+        if not turn["ok"]:
+            break
+        text = F.repair_message(proposal["errors"] or [
+            {"text": "No plan.json was written.", "fix": ""}])
+    res["plan_turns"] = turns
+    if proposal is None or not proposal["found"] or proposal["errors"]:
+        raise RuntimeError("the plan turn left no usable plan: %s" % (
+            "; ".join(e["text"] for e in (proposal or {}).get("errors") or [])
+            or "no plan.json"))
+    pick = item.get("direction")
+    number = pick if isinstance(pick, int) else run_number
+    direction = F.pick_direction(proposal["directions"], number)
+    F.save_choice(ws, {}, direction, number)
+    res["plan"] = {"name": proposal["plan"].get("name"),
+                   "modules": [(m["id"], m["module"], m["ports"], m["link"])
+                               for m in proposal["plan"]["modules"]],
+                   "parts": [p["name"] for p in proposal["plan"]["parts"]],
+                   "warnings": [p["text"] for p in proposal["problems"]
+                                if p["level"] != "error"],
+                   "questions": proposal["questions"],
+                   "directions": proposal["directions"],
+                   "direction": direction, "number": number}
+    return ws, F.build_message(item["prompt"], proposal["questions"], {}, direction), prod
+
+
 def next_level_message(ws, levels=None):
     """R400: after a level built cleanly, (level number, its message) when
     production's design ladder runs in `ws` (the marker build.start_levels
@@ -1431,7 +1572,16 @@ def run_prompt(item, out_root, render=True, max_level=None):
         extra["style"] = item_style(item["style"])
     if item.get("levels") is False:
         extra["levels"] = False
-    prod = production_argv(root, seed, item["prompt"], **extra)
+    first_message = item["prompt"]
+    plan_res, plan_private = {}, []
+    if plan_first(item):
+        # R1731: the plan turn, then the build turns in the same chat folder
+        ws0, first_message, plan_prod = run_plan(
+            item, root, plan_res, extra, run_number=int(item.get("run_number") or 0))
+        plan_private = list(plan_prod.get("private_dirs") or [])
+        prod = production_argv(root, seed, first_message, workspace=ws0, **extra)
+    else:
+        prod = production_argv(root, seed, item["prompt"], **extra)
     ws = prod["workspace"]
     brief = prod["document_brief"]
     sp_first = system_prompt_of(prod["first"])
@@ -1465,9 +1615,19 @@ def run_prompt(item, out_root, render=True, max_level=None):
     if override:
         for key in ("first", "resume"):
             prod[key] = with_effort(prod[key], override)
+    if eval_model():
+        for key in ("first", "resume"):
+            prod[key] = with_model(prod[key], eval_model())     # R1731
+        res["model_override"] = eval_model()
     res["effort"] = effort_of(prod["first"])
     res["effort_override"] = override
-    message = "%s\n\n---\n%s" % (item["prompt"], brief)
+    res.update(plan_res)                                # R1731
+    if plan_res.get("plan_turns"):
+        res["plan_s"] = round(sum(t["wall_s"] or 0 for t in plan_res["plan_turns"]), 1)
+        plan_copy = os.path.join(ws, "plan.json")
+        if os.path.isfile(plan_copy) and not os.path.islink(plan_copy):
+            shutil.copyfile(plan_copy, os.path.join(dest, "plan.json"))
+    message = "%s\n\n---\n%s" % (first_message, brief)
     session, attempt, last_mtime = None, 0, None
     transcript = []
     # R173: an item's "edit" is a SECOND user request on the same session,
