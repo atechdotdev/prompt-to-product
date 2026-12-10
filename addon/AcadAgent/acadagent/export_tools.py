@@ -2324,7 +2324,8 @@ VIDEO_TEXT = "Assembly video"
 VIDEO_TIP = ("Make the assembly video of the design as it is now: the finished "
              "product, then how it goes together, step by step. It is made only "
              "when you press this - press it again after a change. It takes a "
-             "few minutes in the background; its progress and the movie show "
+             "while in the background (about ten minutes for thirty parts); its "
+             "progress and the movie show "
              "in the chat.")
 
 
@@ -2369,7 +2370,7 @@ def video_button(parent=None, doc_fn=_active_doc, panel_fn=None):
         job = p.make_video(doc)
         if job is not None:
             say("Making the assembly video of %s. Its progress is in the chat; "
-                "it takes a few minutes." % getattr(doc, "Label", "the design"))
+                "it takes about ten minutes." % getattr(doc, "Label", "the design"))
         return job
     b.make = make
     b.clicked.connect(lambda _=False: _guard(make))

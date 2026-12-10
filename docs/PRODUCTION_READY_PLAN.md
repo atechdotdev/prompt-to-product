@@ -585,7 +585,8 @@ stay on the safe side of the half Julius set.
   editor's dotted floor, which the 3D view now has too. The reply that
   "directed" each video is gone with the nine themed stages. A 41 s
   video of the robot (17 steps, 374 000 triangles) took 11 minutes with
-  8 worker processes; the job now takes every core but two. Not done: the
+  8 worker processes and 11.6 with 14 while tests ran beside it; not
+  measured on an idle machine. Not done: the
   three videos in `docs/videos` are the old style; the floor and the
   button were checked in the app off screen (pictures and the scene
   graph), not by a person on a screen; streaks remain where a face is

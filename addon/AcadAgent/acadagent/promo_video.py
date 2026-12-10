@@ -1,7 +1,7 @@
 """The assembly video of a design (R730; R1782-R1784).
 
 Made when the person presses Assembly video on the view bar (or the Atech
-menu's entry), and only then: it takes a few minutes of every core, and a
+menu's entry), and only then: it takes about ten minutes of every core, and a
 design that is still changing does not need a new one after every build
 (Julius, 2026-12-10). It shows the finished product, then the product
 going together step by step in the order ./check checked - each part from

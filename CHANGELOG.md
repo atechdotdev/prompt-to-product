@@ -26,9 +26,9 @@ he could not follow).
   passing build once the Form and Build steps are done.
 - **The assembly video is made when you ask for it.** The view bar has an
   **Assembly video** button, by name; the "Ready to make it" notice has
-  one too. No build starts a video by itself any more (it takes a few
-  minutes of every core, and a design that is still changing does not
-  need a new one each time). Press it again after a change. The two video
+  one too. No build starts a video by itself any more (it takes about
+  ten minutes of every core for a product of thirty parts, and a design
+  that is still changing does not need a new one each time). Press it again after a change. The two video
   settings are gone.
 - **The video shows the assembly that was checked.** It follows the plan's
   order and brings each part in from the direction `./check` measured it
