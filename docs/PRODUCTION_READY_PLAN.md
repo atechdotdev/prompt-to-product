@@ -637,8 +637,22 @@ stay on the safe side of the half Julius set.
   above" was free too. MEASURED on a copy of that robot: `./check`
   passes, 27 steps (19 before), wheels "from the -Y side" and "from the
   +Y side", seven step sheets. A 47.7 s video of it (1145 frames, 549 000
-  triangles) took 15.2 minutes with 14 worker processes while tests ran
-  beside it; the app now says ten to fifteen minutes. Not done: the
+  triangles) took 14.8 minutes with 14 worker processes on a machine
+  doing nothing else; the app now says ten to fifteen minutes. Found by
+  running `./check` on that copy and fixed the same day: the build
+  itself read the plan's errors, so the design failed on its own PIR
+  sensor the moment the module was held (now a plan is refused for a
+  held module when it is made, and a design that has one keeps it, with
+  a note); and the light, which drops down a chimney of the shell,
+  started out of sight (a module whose way in is free now starts
+  outside the part that holds it). Three of the four modules in that
+  shell have no free way into their pockets (188 to 201 mm2 in the
+  way); the step sheets now say so for the agent to judge. Tests: 142
+  modules that touch the changed code; the ones that fail are the ones
+  that fail on the commit before (the example builds among them, 35 of
+  them before and after), and four that failed only while the machine
+  was busy passed alone (the toy car's check: 132 s after, 131 s
+  before). Not done: the
   running app was not restarted and nobody has watched the video on a
   screen but its author, frame by frame; the look-over rounds read seven
   step sheets for this robot where they read five, and what that adds
