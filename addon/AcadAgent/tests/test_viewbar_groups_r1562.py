@@ -1,6 +1,8 @@
 """R1562: the view bar from 23 controls to 11 (SPEC-ui F.3, F.5), headless.
+R1782: 12 - Assembly video came back out of the Share menu, by name (the
+person could not find how a video is made; it is now made only there).
 
-    [Fit] [View v] | Measure Section Show Explode Simulate |
+    [Fit] [View v] | Measure Section Show Explode Simulate [Assembly video] |
     [Change v] [Share and export v] | [Full screen] [Add screenshot to context]
 
 The View menu holds fit selection, every named view and the camera
@@ -24,7 +26,7 @@ from PySide6 import QtWidgets
 from test_integration_r380 import Case
 
 APP = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
-MAX_CONTROLS = 11
+MAX_CONTROLS = 12
 
 
 def direct_controls(bar):
@@ -46,7 +48,7 @@ def direct_controls(bar):
 
 
 class TestLevelZero(Case):
-    def test_at_most_eleven_controls(self):
+    def test_at_most_twelve_controls(self):
         bar = self.bar()
         bar.set_level(0)
         ctl = direct_controls(bar)
@@ -54,10 +56,14 @@ class TestLevelZero(Case):
         print("\n  [R1562] level 0: %d controls %s" % (len(ctl), names))
         self.assertLessEqual(len(ctl), MAX_CONTROLS, names)
         for n in ("Fit all", "More views", "Measure", "Section view",
-                  "Show and hide", "Exploded view", "Simulate", "Change",
+                  "Show and hide", "Exploded view", "Simulate",
+                  "Make assembly video", "Change",
                   "Share and export", "Full-screen 3D",
                   "Add screenshot to context"):
             self.assertIn(n, names)
+        # R1782: the video button says what it is
+        video = [c for c in ctl if c.accessibleName() == "Make assembly video"][0]
+        self.assertEqual(video.text(), "Assembly video")
         # the camera button that did what the primary does is gone
         self.assertFalse(hasattr(bar, "btn_shot"))
         self.assertNotIn("Add this view to the chat", names)
@@ -93,7 +99,8 @@ class TestLevelZero(Case):
         s = self.shell
         self.assertEqual(s.TOOL_GROUPS[0], s.TOOL_INLINE)
         self.assertEqual(s.TOOL_GROUPS[0],
-                         ("measure", "section", "show", "explode", "simulate"))
+                         ("measure", "section", "show", "explode", "simulate",
+                          "video"))
         self.assertEqual([label for _k, label, _keys in s.TOOL_MENUS],
                          ["Change", "Share and export"])
         for mkey, _label, keys in s.TOOL_MENUS:

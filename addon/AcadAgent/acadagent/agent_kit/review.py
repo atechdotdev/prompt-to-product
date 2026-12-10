@@ -409,14 +409,16 @@ def fit_scale(scene, cam, W, H, margin=0.08):
 
 
 def render_view(scene, cam, W, H, shadow, ss=2, margin=0.08, fit=None,
-                focus=None, scale=None, section=None):
+                focus=None, scale=None, section=None, placed=None):
     """RGB float image (H, W, 3), the px-per-mm scale and the offsets.
 
     shadow None = the key light follows the camera (upper left of the
     viewer), no cast shadows. focus = object index: parts in front of its
     middle depth are cut away (a close-up of a part inside a case).
     section = bool per object: its back faces (a wall seen through a cut)
-    are drawn hatched, as a section."""
+    are drawn hatched, as a section. placed = a dict that is given "ox",
+    "oy" and "scale": a world point is at pixel (ox + scale * x, oy -
+    scale * y) for its project()ed x, y (R1780: arrows drawn over it)."""
     Ws, Hs = W * ss, H * ss
     T, N, O = scene["T"], scene["N"], scene["obj"]
     if shadow is None:
@@ -438,6 +440,8 @@ def render_view(scene, cam, W, H, shadow, ss=2, margin=0.08, fit=None,
         s = scale * ss
     ox = Ws / 2 - s * (cx.max() + cx.min()) / 2
     oy = Hs / 2 + s * (cy.max() + cy.min()) / 2
+    if placed is not None:
+        placed.update(ox=ox / ss, oy=oy / ss, scale=s / ss)
 
     x, y, _ = project(cam, T)
     xy = np.stack([ox + s * x, oy - s * y], -1)
@@ -879,7 +883,8 @@ def clear(out_dir):
     except OSError:
         return
     for nm in names:
-        if nm == "review.png" or (nm.startswith("review_") and nm.endswith(".png")):
+        if nm == "review.png" or (nm.endswith(".png") and nm.startswith(
+                ("review_", LOOK_PREFIX, STEPS_PREFIX))):
             _remove(os.path.join(out_dir, nm))
 
 
@@ -890,8 +895,9 @@ def draw(items, out_dir, title="", notes=(), banner=None, closeups=(),
 
     banner: None, or ("FAILED CHECK" | "PARTIAL BUILD", one-line reason).
     Returns {"sheet", "inside", "closeups": {label: path}, "missing":
-    [labels not found], "hero", "seconds", "timings", "triangles"} -
-    "sheet" None plus "why" when nothing could be drawn."""
+    [labels not found], "hero", "seconds", "timings", "triangles",
+    "scene": what was drawn, for draw_looks and draw_steps} - "sheet"
+    None plus "why" when nothing could be drawn."""
     from PIL import Image, ImageDraw
     t0 = time.time()
     clear(out_dir)
@@ -904,6 +910,7 @@ def draw(items, out_dir, title="", notes=(), banner=None, closeups=(),
         out["why"] = "nothing to draw (no shape with triangles)"
         out["seconds"] = round(time.time() - t0, 2)
         return out
+    out["scene"] = scene              # R1780: for draw_looks / draw_steps
     out["triangles"] = int(len(scene["T"]))
     if out["triangles"] > MAX_TRIANGLES:
         out["why"] = "%d triangles: too many to draw" % out["triangles"]
@@ -1030,6 +1037,228 @@ def draw(items, out_dir, title="", notes=(), banner=None, closeups=(),
         _stamp(im, banner)
         im.save(p, compress_level=3)
         out["closeups"][lab] = os.path.abspath(p)
+    out["seconds"] = round(time.time() - t0, 2)
+    return out
+
+
+# ------------------------------------------- R1780: the six sides, the steps
+# The sheet shows six views at 600 x 450: enough to judge a silhouette, too
+# small to see a tab that pokes out of a smooth shell or the stub a cut left
+# behind. MEASURED 2026-12-10 on a product whose owner saw "leftover bits
+# sticking out": at 1500 px a side the same build shows them plainly (a clip
+# through the back wall, a square stub under a socket).
+LOOK_PREFIX = "look_"
+STEPS_PREFIX = "steps_"
+LOOKS = [  # file name, title, toward-the-viewer, up
+    ("front", "FRONT  (from -Y)", (0, -1, 0), (0, 0, 1)),
+    ("back", "BACK  (from +Y)", (0, 1, 0), (0, 0, 1)),
+    ("left", "LEFT  (from -X)", (-1, 0, 0), (0, 0, 1)),
+    ("right", "RIGHT  (from +X)", (1, 0, 0), (0, 0, 1)),
+    ("top", "TOP  (from +Z, +Y up)", (0, 0, 1), (0, 1, 0)),
+    ("bottom", "BOTTOM  (from -Z, +Y up)", (0, 0, -1), (0, 1, 0)),
+]
+LOOK_SIZE = (1500, 1125)
+STEP_SIZE = (780, 585)            # four to a sheet: 1560 x 1170
+STEPS_PER_SHEET = 4
+STEPS_MAX = 40                    # ten sheets: more steps than this are not drawn
+MOVING = (1.0, 0.55, 0.10)        # the part a step puts on
+GHOST = (1.0, 0.82, 0.60)         # ... where it starts from
+DIMMED = (0.82, 0.83, 0.85)       # what is already in place leans to this
+
+
+def _pool(jobs, threads):
+    if threads > 1 and len(jobs) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(threads) as ex:
+            return list(ex.map(lambda j: j(), jobs))
+    return [j() for j in jobs]
+
+
+def draw_looks(items, out_dir, threads=THREADS, size=LOOK_SIZE, ss=2, scene=None):
+    """R1780: look_front.png ... look_bottom.png in out_dir - the build
+    from its six sides, each a picture of its own, flat (no perspective)
+    and as large as it fits. `scene`: draw()'s own (out["scene"]), so the
+    build is not tessellated twice. Returns {"files": {name: path},
+    "seconds"}, with "why" when nothing was drawn."""
+    from PIL import Image
+    t0 = time.time()
+    out = {"files": {}}
+    if scene is None:
+        scene = scene_from(items)
+    if scene is None or len(scene["T"]) > MAX_TRIANGLES:
+        out["why"] = "nothing to draw" if scene is None else "too many triangles"
+        return out
+    W, H = size
+    diag = float(np.linalg.norm(scene["max"] - scene["min"]))
+    ctr = (scene["min"] + scene["max"]) / 2
+
+    def one(spec):
+        key, name, v, up = spec
+
+        def job():
+            try:
+                cam = camera(v, up, ctr, diag, False)
+                img, scale = render_view(scene, cam, W, H, None, ss=ss, margin=0.05)
+                im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+                _annotate(im, name, cam, scale, W, H)
+                path = os.path.join(out_dir, "%s%s.png" % (LOOK_PREFIX, key))
+                im.save(path, compress_level=3)
+                return key, os.path.abspath(path), None
+            except Exception as exc:                    # noqa: BLE001
+                return key, None, "%s: %s" % (type(exc).__name__, exc)
+        return job
+    for key, path, why in _pool([one(s) for s in LOOKS], threads):
+        if path:
+            out["files"][key] = path
+        elif why:
+            out.setdefault("errors", []).append("look %s: %s" % (key, why))
+    out["seconds"] = round(time.time() - t0, 2)
+    return out
+
+
+def _step_scene(scene, step, view, index):
+    """The scene of one step: what is in place (dimmed), the parts it puts
+    on in MOVING at their place and in GHOST where they start. Returns
+    (scene, [(start middle, home middle)] for the arrows, fit box)."""
+    n = len(scene["labels"])
+    lab_k = {lab: k for k, lab in enumerate(scene["labels"])}
+    cols = scene["colors"] * 0.45 + np.asarray(DIMMED) * 0.55
+    cols = np.concatenate([cols, np.tile(np.asarray(GHOST), (n, 1))])
+    show = np.zeros(n, bool)
+    for k in index["placed"]:
+        show[k] = True
+    Ts, Ns, Os, arrows = [], [], [], []
+    los, his = [], []
+    for m in step["moves"]:
+        ks = [lab_k[x] for x in [m["label"]] + list(m.get("with") or ()) if x in lab_k]
+        if not ks:
+            continue
+        sel = np.isin(scene["obj"], ks)
+        show[ks] = True
+        cols[ks] = MOVING
+        P = scene["T"][sel].reshape(-1, 3)
+        los.append(P.min(0))
+        his.append(P.max(0))
+        if m.get("from") is None or not view["travel"]:
+            continue
+        off = np.asarray(m["from"], float) * view["travel"]
+        Ts.append(scene["T"][sel] + off)
+        Ns.append(scene["N"][sel])
+        Os.append(scene["obj"][sel] + n)
+        los.append(P.min(0) + off)
+        his.append(P.max(0) + off)
+        mid = (P.min(0) + P.max(0)) / 2
+        arrows.append((mid + off, mid))
+    keep = show[scene["obj"]]
+    T = np.concatenate([scene["T"][keep]] + Ts)
+    N = np.concatenate([scene["N"][keep]] + Ns)
+    O = np.concatenate([scene["obj"][keep]] + Os)
+    P = T.reshape(-1, 3)
+    sc = {"T": T, "N": N, "obj": O, "colors": cols, "labels": scene["labels"] * 2,
+          "kinds": scene["kinds"] * 2, "problem": np.zeros(2 * n, bool),
+          "min": P.min(0), "max": P.max(0)}
+    tgt, rad = np.asarray(view["target"], float), float(view["radius"])
+    lo = np.min(los + [tgt - rad * 0.6], axis=0)
+    hi = np.max(his + [tgt + rad * 0.6], axis=0)
+    return sc, arrows, (np.maximum(lo, sc["min"]), np.minimum(hi, sc["max"]))
+
+
+def _arrow(d, a, b, width=4, fill=(20, 22, 28)):
+    ax, ay = a
+    bx, by = b
+    L = float(np.hypot(bx - ax, by - ay))
+    if L < 14:
+        return
+    ux, uy = (bx - ax) / L, (by - ay) / L
+    head = min(22.0, 0.4 * L)
+    tip = (bx - ux * 6, by - uy * 6)
+    base = (tip[0] - ux * head, tip[1] - uy * head)
+    d.line([(ax, ay), base], fill=fill, width=width)
+    d.polygon([tip, (base[0] - uy * head * 0.45, base[1] + ux * head * 0.45),
+               (base[0] + uy * head * 0.45, base[1] - ux * head * 0.45)], fill=fill)
+
+
+def draw_steps(items, steps, views, out_dir, threads=THREADS, size=STEP_SIZE, ss=2,
+               per_sheet=STEPS_PER_SHEET, scene=None):
+    """R1780: steps_1.png, steps_2.png ... in out_dir - the assembly one
+    step to a panel, four panels to a sheet: what is in place so far
+    (pale), the part the step puts on (orange) at its place and, paler,
+    where it comes from, with an arrow; each from the side that shows the
+    step best (atech_steps.views). At most STEPS_MAX steps are drawn
+    ("left_out": how many were not). Returns {"files": [paths], "steps":
+    n, "seconds"}, with "why" when nothing was drawn."""
+    from PIL import Image, ImageDraw
+    import atech_steps
+    t0 = time.time()
+    out = {"files": [], "steps": 0}
+    if scene is None:
+        scene = scene_from(items)
+    if scene is None or not steps or len(scene["T"]) > MAX_TRIANGLES:
+        out["why"] = "nothing to draw"
+        return out
+    W, H = size
+    lab_k = {lab: k for k, lab in enumerate(scene["labels"])}
+    said = len(steps)                 # the captions count every step
+    if len(steps) > STEPS_MAX:
+        out["left_out"] = len(steps) - STEPS_MAX
+        steps, views = steps[:STEPS_MAX], views[:STEPS_MAX]
+    total = len(steps)
+
+    def one(i):
+        st, vw = steps[i], views[i]
+        before = [lab_k[x] for s in steps[:i] for x in atech_steps.labels_of(s) if x in lab_k]
+
+        def job():
+            try:
+                sc, arrows, fit = _step_scene(scene, st, vw, {"placed": before})
+                diag = float(np.linalg.norm(fit[1] - fit[0]))
+                cam = camera(vw["v"], (0, 0, 1), (fit[0] + fit[1]) / 2, max(diag, 1.0), True)
+                at = {}
+                img, _scale = render_view(sc, cam, W, H, None, ss=ss, margin=0.10, fit=fit,
+                                          placed=at)
+                im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+                d = ImageDraw.Draw(im)
+                for a, b in arrows:
+                    xa, ya, _ = project(cam, np.asarray(a, float))
+                    xb, yb, _ = project(cam, np.asarray(b, float))
+                    _arrow(d, (at["ox"] + at["scale"] * float(xa), at["oy"] - at["scale"] * float(ya)),
+                           (at["ox"] + at["scale"] * float(xb), at["oy"] - at["scale"] * float(yb)))
+                lines = _wrap(atech_steps.caption(st, said), 74)[:3]
+                d.rectangle([0, 0, W, 12 + 20 * len(lines)], fill=(250, 250, 251))
+                for j, line in enumerate(lines):
+                    d.text((10, 6 + 20 * j), line, fill=(20, 22, 28), font=_font(16))
+                d.text((10, H - 22), "in place before it: %d part%s" % (
+                    len(before), "" if len(before) == 1 else "s"),
+                    fill=(90, 92, 100), font=_font(13))
+                return i, im, None
+            except Exception as exc:                    # noqa: BLE001
+                return i, None, "%s: %s" % (type(exc).__name__, exc)
+        return job
+    panels = {}
+    for i, im, why in _pool([one(i) for i in range(total)], threads):
+        if im is not None:
+            panels[i] = im
+        elif why:
+            out.setdefault("errors", []).append("step %d: %s" % (i + 1, why))
+    cols = 2 if per_sheet > 1 else 1
+    for s0 in range(0, total, per_sheet):
+        ks = [k for k in range(s0, min(s0 + per_sheet, total)) if k in panels]
+        if not ks:
+            continue
+        rows = (min(per_sheet, total - s0) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * W, rows * H), (250, 250, 251))
+        for k in ks:
+            j = k - s0
+            sheet.paste(panels[k], ((j % cols) * W, (j // cols) * H))
+        d = ImageDraw.Draw(sheet)
+        for c in range(1, cols):
+            d.line([(c * W, 0), (c * W, rows * H)], fill=(215, 216, 220), width=1)
+        for r in range(1, rows):
+            d.line([(0, r * H), (cols * W, r * H)], fill=(215, 216, 220), width=1)
+        path = os.path.join(out_dir, "%s%d.png" % (STEPS_PREFIX, s0 // per_sheet + 1))
+        sheet.save(path, compress_level=3)
+        out["files"].append(os.path.abspath(path))
+    out["steps"] = len(panels)
     out["seconds"] = round(time.time() - t0, 2)
     return out
 

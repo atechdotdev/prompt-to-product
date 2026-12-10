@@ -93,8 +93,9 @@ class TestR380ViewBarTools(Case):
     # R800: Edit shapes (manual_edit.py) sits after Dimensions.
     # R810/R811: Simulate after Exploded view, Make assembly video last.
     # R885: Edit part (part_edit.py) after Edit shapes.
-    KEYS = ["measure", "section", "show", "explode", "simulate", "dims", "shape",
-            "part", "colour", "export", "files", "share", "video"]
+    # R1782: Assembly video is on the bar after Simulate, with its name.
+    KEYS = ["measure", "section", "show", "explode", "simulate", "video", "dims",
+            "shape", "part", "colour", "export", "files", "share"]
 
     def test_six_tools_in_order_with_names_and_icons(self):
         bar = self.bar()
@@ -102,10 +103,10 @@ class TestR380ViewBarTools(Case):
         self.assertEqual(keys, self.KEYS)
         names = [w.accessibleName() for w in bar.tools()]
         self.assertEqual(names, ["Measure", "Section view", "Show and hide",
-                                 "Exploded view", "Simulate", "Dimensions",
+                                 "Exploded view", "Simulate",
+                                 "Make assembly video", "Dimensions",
                                  "Edit shapes", "Edit part", "Colour",
-                                 "Print", "Export", "Share",
-                                 "Make assembly video"])
+                                 "Print", "Export", "Share"])
         for w in bar.tools():
             self.assertEqual(w.objectName(), "VBtn")
             self.assertTrue(w.toolTip())
@@ -120,7 +121,8 @@ class TestR380ViewBarTools(Case):
         order = [lay.itemAt(i).widget() for i in range(lay.count())]
         i_sep = order.index(bar._group_sep)
         self.assertEqual([w.property("atechTool") for w in order[:i_sep]],
-                         ["measure", "section", "show", "explode", "simulate"])
+                         ["measure", "section", "show", "explode", "simulate",
+                          "video"])
 
     def levels(self, bar):
         out = {}
@@ -135,14 +137,14 @@ class TestR380ViewBarTools(Case):
     def check_narrow(self, bar):
         """True when narrowing the bar moves tools into More tools and
         each level is narrower than the last. R1562: level 2 moves Exploded
-        view and Simulate; a tool in the Change or Share and export menu
-        stays in its menu at every level."""
+        view and Simulate (R1782: and Assembly video); a tool in the Change
+        or Share and export menu stays in its menu at every level."""
         lv = self.levels(bar)
         widths = [lv[i][0] for i in sorted(lv)]
         return (lv[0][1] == [] and not lv[0][2]
                 and lv[1][1] == [] and not lv[1][2]
-                and lv[2][1] == ["explode", "simulate"] and lv[2][2]
-                and lv[3][1] == ["explode", "simulate"] and lv[3][2]
+                and lv[2][1] == ["explode", "simulate", "video"] and lv[2][2]
+                and lv[3][1] == ["explode", "simulate", "video"] and lv[3][2]
                 and all(a > b for a, b in zip(widths, widths[1:])))
 
     def test_narrow_bar_moves_tools_into_more_tools(self):
@@ -178,7 +180,7 @@ class TestR380ViewBarTools(Case):
         bar = self.bar()
         bar.set_level(2)
         self.assertEqual(bar._fill_more_tools(),
-                         ["Explode the parts", "Simulate"])
+                         ["Explode the parts", "Simulate", "Assembly video"])
         acts = {a.text(): a for a in bar.more_menu.actions()}
         acts["Explode the parts"].trigger()
         self.assertEqual(hits, [1])

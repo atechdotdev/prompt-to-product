@@ -127,7 +127,7 @@ class TestPages(Base):
         self.assertIs(engine_page, d.pages.widget(0).widget())
         for w in (d.engine, d.agent_budget, d.agent_model, d.backend, d.key):
             self.assertTrue(engine_page.isAncestorOf(w), w)
-        for w in (d.projects_folder, d.show_cost, d.ws_btn, d.assembly_video):
+        for w in (d.projects_folder, d.show_cost, d.ws_btn):
             self.assertFalse(engine_page.isAncestorOf(w), w)
             self.assertTrue(d.pages.widget(1).isAncestorOf(w), w)
         # the reserved rows: setup first, agent LAST

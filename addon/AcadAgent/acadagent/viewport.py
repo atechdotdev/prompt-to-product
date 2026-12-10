@@ -344,10 +344,21 @@ def apply_view_theme():
         if nav_changed:
             _apply_nav_to_open_views(g, nav)
         _studio_look()
+        _floor()                        # R1784
         return True
     except Exception as exc:
         FreeCAD.Console.PrintWarning("Atech: view theme not applied (%s)\n" % exc)
         return False
+
+
+def _floor():
+    """The studio editor's floor under the design (floor.py: a mat of
+    dots sized to the product; display only). Idempotent; report-only."""
+    try:
+        from . import floor
+        floor.install()
+    except Exception as exc:                           # noqa: BLE001
+        FreeCAD.Console.PrintLog("Atech: floor not installed (%s)\n" % exc)
 
 
 def _studio_look():
@@ -882,7 +893,16 @@ def _scene_sphere(v):
     coin = _coin()
     w, h = _size(v)
     act = coin.SoGetBoundingBoxAction(coin.SbViewportRegion(int(w), int(h)))
-    act.apply(v.getSceneGraph())
+    try:
+        from . import floor
+        guard = floor.hidden(v)         # R1784: the floor is not the design
+    except Exception:                                  # noqa: BLE001
+        guard = None
+    if guard is not None:
+        with guard:
+            act.apply(v.getSceneGraph())
+    else:
+        act.apply(v.getSceneGraph())
     box = act.getBoundingBox()
     if box.isEmpty():
         return None

@@ -25,6 +25,7 @@ the panel, the eval harness and the unit tests can all read it.
 """
 import json
 import os
+import re
 
 #: The workspace file that holds the ladder's state (read-only to the agent).
 MARKER = ".atech_levels.json"
@@ -722,11 +723,13 @@ def read(workspace):
     return state
 
 
-def write(workspace, level, seed=None, archetype=None):
+def write(workspace, level, seed=None, archetype=None, look=None):
     """Record LEVEL `level` as the running one (read-only to the agent;
     a link planted at the marker is removed, never followed). R432:
     `archetype` (build.archetype_note's line) is kept for the levels that
-    show it; the key is only written when there is one."""
+    show it; the key is only written when there is one. R1781: `look`
+    ({"round": n, "sha": model.py's when the round was sent}) while the
+    finished build is being looked over."""
     p = _path(workspace)
     if os.path.islink(p):
         os.unlink(p)
@@ -741,6 +744,8 @@ def write(workspace, level, seed=None, archetype=None):
         state = {"level": int(level), "count": COUNT, "seed": seed}
         if archetype:
             state["archetype"] = str(archetype)
+        if look:
+            state["look"] = {"round": int(look["round"]), "sha": look.get("sha")}
         json.dump(state, fh)
         if hasattr(os, "fchmod"):       # not on Windows; the file is the app's
             os.fchmod(fh.fileno(), 0o444)
@@ -797,17 +802,161 @@ def clear(workspace):
     _write_stage(workspace, None)
 
 
+# ------------------------------------------------ R1781: look it over
+# Julius, 2026-12-10, on a product whose smooth shell had "little leftover
+# bits sticking out": "I suspect a lot of these smaller issues are due to
+# the agent not really seeing the spatial relationships of all parts ...
+# forcing the agent to actually look at the build (combined with measuring
+# tools) and then edit -> iterate is a good pattern, with some limits on
+# number of iterations so that it does not loop forever." The last stage's
+# own REVIEW line asks for it in words, in the same turn that adds twenty
+# details, on a sheet of six small views. So once the last stage has
+# passed, Prompt2Product itself sends the agent back to LOOK: at the
+# pictures ./check drew of the six sides at full size and of the assembly
+# step by step (check._look_pictures). A round that changes nothing ends
+# it; LOOK_ROUNDS is the most there are.
+LOOK_ROUNDS = 2
+LOOK_ROUNDS_ENV = "ATECH_LOOK_ROUNDS"      # 0: no look-over
+LOOK_HEAD = "LOOK IT OVER"
+LOOK_SIDES = ("front", "back", "left", "right", "top", "bottom")
+LOOK_TEXT = """\
+%(head)s - round %(n)d of %(of)d. The product is built and passes. Before it
+is handed over, look at it the way the person who gets it will.
+./check drew it from its six sides, each a full-size picture:
+  %(sides)s%(steps)s
+1. Read EVERY one of these pictures.
+2. For each, write one line: what is there that should not be, or is
+   missing. On the sides: a bit that sticks out of a smooth surface, the
+   stub or sliver a cut left behind, a part that pokes through another or
+   hangs in the air, a gap or a step where two parts should meet, a detail
+   that is cut off, mirrored or in the wrong place.%(steps_judge)s
+3. Measure what you found before you change it, fix each thing in
+   model.py, run ./check and Read again the pictures of what you changed.
+   A fix that cannot be made to pass is undone.
+If you find nothing, change nothing and say so in one line.
+"""
+LOOK_STEPS = """
+and the assembly one step at a time, in its order (the part a step
+puts on is orange at its place and pale where it comes from; what was put
+on before it is pale grey):
+  %s"""
+LOOK_STEPS_JUDGE = """
+   In the steps: a part with nothing to sit on or hold it when it goes on,
+   one that has to pass through another to reach its place, one that goes
+   on before what carries it, one no hand or tool could reach then."""
+LOOK_AGAIN = """\
+%(head)s - round %(n)d of %(of)d. ./check has drawn the same pictures again
+from the build as you left it:
+  %(sides)s%(steps)s
+Read every one again. Write one line for each: what is still wrong, and
+what the last round's fixes broke. Fix it as before: measure, change
+model.py, run ./check, look again. If you find nothing, change nothing and
+say so in one line.
+"""
+
+
+def look_rounds():
+    """How many look-over rounds follow the last level (0: none)."""
+    v = os.environ.get(LOOK_ROUNDS_ENV)
+    if v is None or not str(v).strip():
+        return LOOK_ROUNDS
+    try:
+        return max(0, min(5, int(v)))
+    except ValueError:
+        return LOOK_ROUNDS
+
+
+def look_files(workspace):
+    """(the six sides' pictures, the step sheets) ./check left in
+    `workspace` (file names; review.LOOK_PREFIX / STEPS_PREFIX)."""
+    try:
+        names = set(os.listdir(workspace))
+    except OSError:
+        return [], []
+    sides = ["look_%s.png" % k for k in LOOK_SIDES if "look_%s.png" % k in names]
+    steps = sorted((n for n in names if re.match(r"steps_\d+\.png$", n)),
+                   key=lambda n: int(n[6:-4]))
+    return sides, steps
+
+
+def look_message(n, of, sides, steps=()):
+    """The message that sends the agent to look the finished build over
+    (round n of `of`); it ends as a level message does (is_level_turn)."""
+    v = {"head": LOOK_HEAD, "n": n, "of": of, "sides": ", ".join(sides),
+         "steps": LOOK_STEPS % ", ".join(steps) if steps else "",
+         "steps_judge": LOOK_STEPS_JUDGE if steps else ""}
+    return (LOOK_TEXT if n == 1 else LOOK_AGAIN) % v + TURN_TAIL
+
+
+def is_look_turn(request):
+    """True when `request` is a look-over message (look_message)."""
+    return is_level_turn(request) and str(request).lstrip().startswith(LOOK_HEAD)
+
+
+def _model_sha(workspace):
+    import hashlib
+    try:
+        with open(os.path.join(workspace, "model.py"), "rb") as fh:
+            return hashlib.sha1(fh.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def _look_over(workspace, state):
+    """The next look-over message after the last level, or None when the
+    looking is done: every round was used, the last one changed nothing
+    (model.py is as it was when the round was sent), or ./check left no
+    pictures to look at. The round is recorded in the marker."""
+    of = look_rounds()
+    look = state.get("look") if isinstance(state.get("look"), dict) else {}
+    try:
+        done = int(look.get("round") or 0)
+    except (TypeError, ValueError):
+        done = 0
+    sha = _model_sha(workspace)
+    if done >= of or (done and sha is not None and sha == look.get("sha")):
+        return None
+    sides, steps = look_files(workspace)
+    if not sides:
+        return None
+    arch = state.get("archetype")
+    write(workspace, state["level"], state.get("seed"),
+          arch if isinstance(arch, str) else None,
+          look={"round": done + 1, "sha": sha})
+    return look_message(done + 1, of, sides, steps)
+
+
+def look_again(workspace, state=None):
+    """The look-over message of the round that runs in `workspace` (a
+    stopped run takes it up again), or None when none does."""
+    state = read(workspace) if state is None else state
+    look = (state or {}).get("look")
+    if not isinstance(look, dict):
+        return None
+    sides, steps = look_files(workspace)
+    try:
+        n = int(look.get("round") or 0)
+    except (TypeError, ValueError):
+        return None
+    if n < 1 or not sides:
+        return None
+    return look_message(n, max(n, look_rounds()), sides, steps)
+
+
 def advance(workspace, **kw):
     """After LEVEL n built cleanly: record n + 1 and return its message, or
     None when no ladder runs or the last level is done (the marker then
-    goes, so a later turn is an ordinary one)."""
+    goes, so a later turn is an ordinary one). R1781: after the last level
+    come the look-over rounds (_look_over), then None."""
     state = read(workspace)
     if state is None:
         return None
     nxt = state["level"] + 1
     if nxt > COUNT:
-        clear(workspace)
-        return None
+        msg = _look_over(workspace, state)              # R1781
+        if msg is None:
+            clear(workspace)
+        return msg
     # R430/R432: the seed and the archetype line ride along to every level
     # (a caller's own keyword wins).
     seed, arch = state.get("seed"), state.get("archetype")

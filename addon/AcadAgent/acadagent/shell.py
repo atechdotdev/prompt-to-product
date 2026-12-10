@@ -2365,16 +2365,18 @@ class OrbitHint(QtWidgets.QFrame):
 #: R303: view-bar slots for tools other workstreams provide. Their buttons
 #: sit between the view toggles and Spin, in this order; a key not listed
 #: here goes after them. See register_view_tool().
-TOOL_ORDER = ("measure", "section", "show", "explode", "simulate", "dims", "shape",
-              "part", "colour", "export", "files", "share", "video")
+TOOL_ORDER = ("measure", "section", "show", "explode", "simulate", "video", "dims",
+              "shape", "part", "colour", "export", "files", "share")
 _TOOLS = {}
 #: R1562 (SPEC-ui F.3): the ways of looking stay on the bar; the tools that
 #: change the design or send it somewhere sit in two labelled menus. A menu
 #: key starts with "menu_", so it never equals a tool key ("share" is one).
 #: A key in neither list (another module's tool) goes inline.
-TOOL_INLINE = ("measure", "section", "show", "explode", "simulate")
+#: R1782: Assembly video is on the bar with its name: in the Share menu
+#: nobody found it, and it is now the only way a video is made.
+TOOL_INLINE = ("measure", "section", "show", "explode", "simulate", "video")
 TOOL_MENUS = (("menu_change", "Change", ("dims", "shape", "part", "colour")),
-              ("menu_share", "Share and export", ("export", "files", "share", "video")))
+              ("menu_share", "Share and export", ("export", "files", "share")))
 #: The menus' icons when the bar is narrow (their names are in the tooltip).
 TOOL_MENU_ICONS = {"menu_change": "edit", "menu_share": "upload"}
 #: R380: two groups, inspect | output, with a thin line between them (kept,
@@ -2390,7 +2392,7 @@ TOOL_GROUPS = (TOOL_INLINE,
 TOOL_DROP_LEVEL = {"measure": 99, "section": 99, "show": 99, "explode": 2,
                    "simulate": 2, "dims": 99, "shape": 99, "part": 99,
                    "colour": 99, "export": 99, "files": 99, "share": 99,
-                   "video": 99}
+                   "video": 2}
 
 
 def tool_menu_of(key):
@@ -2516,7 +2518,7 @@ EDIT_TOOLS = (("show", "Show and hide"), ("dims", "Dimensions"),
               ("shape", "Edit shapes"), ("part", "Edit part"))
 #: R810/R811: Simulate (simulate.py) and Make assembly video (promo_video,
 #: through export_tools.video_button) on the bar, not only in a menu.
-MAKE_TOOLS = (("simulate", "Simulate"), ("video", "Make assembly video"))
+MAKE_TOOLS = (("simulate", "Simulate"), ("video", "Assembly video"))
 
 
 def _measure_button(bar, key):

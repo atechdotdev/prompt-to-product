@@ -73,8 +73,21 @@ A strip above the chat shows where the design stands:
 | **Build** | The masses become real parts: hollow shells with even walls, the split between parts, screws and snaps, what holds the board and each module, the openings in front of sensors, lights and the USB-C socket. | Tick **Pause after this step** while it works, and the design waits for you before the last step. |
 | **Finish** | The details that make it recognisable, colours and materials, the last check. | When it is done the strip says **Next: print it and put it together** with **Make it**. |
 
+After Finish the agent **looks the product over**: it reads pictures of
+the finished product from its six sides and of the assembly step by step,
+writes down what does not belong (a bit sticking out of a smooth surface,
+a part that hangs in the air, a step no hand could do), fixes it and looks
+again. The chat shows these turns as "Looking it over (1 of 2)"; there are
+at most two, and a round that finds nothing ends it.
+
 You can write to the agent at any time. A message of your own ends the
 three steps: the agent then does what you asked, as in any chat.
+
+**Assembly video** on the view bar makes a video of the design as it is
+now: the finished product, then how it goes together, step by step, in
+the order and from the directions the check checked. It is made only when
+you press the button (a few minutes, in the background); press it again
+after a change.
 
 ### If it stops
 

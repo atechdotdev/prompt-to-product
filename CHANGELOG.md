@@ -7,6 +7,50 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### The agent looks at what it built, and an assembly video you ask for (R1780-R1784)
+
+From Julius's own trial of 10 December 2026 (a cat-chasing robot whose
+smooth shell had small leftover bits sticking out, and an assembly video
+he could not follow).
+
+- **The agent looks the finished product over.** When the last step has
+  passed, Prompt2Product sends the agent back to look: at the product from
+  its six sides, each a full-size picture (`look_front.png` ...
+  `look_bottom.png`), and at the assembly one step to a panel
+  (`steps_1.png` ...), in the plan's order, each step drawn from the side
+  that shows it. It writes down what does not belong (a bit that sticks
+  out of a smooth surface, a part that hangs in the air, a step no hand
+  could do), measures, fixes it and looks again. At most two rounds; a
+  round that changes nothing ends it. The chat shows these turns as
+  "Looking it over (1 of 2)". `./check` draws the pictures for every
+  passing build once the Form and Build steps are done.
+- **The assembly video is made when you ask for it.** The view bar has an
+  **Assembly video** button, by name; the "Ready to make it" notice has
+  one too. No build starts a video by itself any more (it takes a few
+  minutes of every core, and a design that is still changing does not
+  need a new one each time). Press it again after a change. The two video
+  settings are gone.
+- **The video shows the assembly that was checked.** It follows the plan's
+  order and brings each part in from the direction `./check` measured it
+  can come in from; a module slides along its port, a cabled module comes
+  with the part that holds it, a screw turns in along its own length. For
+  each step the camera goes to the side that shows the part and its way
+  in, and under the product for what goes in from below. No tumbling
+  parts, no confetti.
+- **It looks like a photograph of the product.** Light is added in linear
+  values; every surface has a roughness; the key light stands to one side
+  and throws a soft shadow; there are no ink outlines. The Atech board and
+  modules are drawn from their own models and materials (the white board,
+  black housings, gold pins, clear lids), as the 3D view shows them. One
+  stage instead of nine themed ones: the floor of the studio editor.
+  Nothing is sent to an AI engine to style the video any more.
+- **The studio editor's floor, in the video and in the 3D view.** A round
+  mat of dots under the design, sized to it by the editor's own rule (dots
+  10 mm apart up to a product about 130 mm across, then spread in
+  proportion), fading out toward its rim. In the 3D view it is display
+  only: it cannot be picked, is not saved with the design, and Fit all
+  does not count it.
+
 ### A plan first, three steps, and checks that can be afforded (R1700-R1759)
 
 The round of 9 December 2026: the brief and the plan are in

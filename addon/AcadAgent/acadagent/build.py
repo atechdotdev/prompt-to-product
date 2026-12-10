@@ -893,6 +893,12 @@ def resume_message(workspace):
         kw["archetype"] = arch if isinstance(arch, str) else None
         kw["style"] = lv.load_style(workspace)
         text = untimed(lv.level_message(state["level"], **kw))
+        # R1781: a run stopped while the finished build was being looked
+        # over takes that round up again, not the last step's checklist
+        again = getattr(lv, "look_again", None)
+        look = again(workspace, state) if callable(again) else None
+        if look:
+            return look
         return "%s\n\n%s" % (_flow().resume_lines(workspace), text)
     except Exception as exc:                           # noqa: BLE001
         _log("resume_message: %r" % (exc,))

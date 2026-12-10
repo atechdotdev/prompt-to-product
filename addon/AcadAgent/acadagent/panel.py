@@ -6249,10 +6249,14 @@ class AgentPanel(QtWidgets.QWidget):
             from . import electrical_suite
             electrical_suite.open_suite(doc, "overview", self.window())
 
+        def video():
+            self.make_video(doc)                        # R1782
+
         has_modules = any(getattr(o, "AtechRole", None) == "module" for o in doc.Objects)
         actions = [("Make it\u2026", make_it)]
         if has_modules:
             actions.append(("Electrical suite", electrical))
+        actions.append(("Assembly video", video))
         return self.show_notice(self.MAKE_IT_TITLE,
                                 self.MAKE_IT_BODY % (doc.Label or "The design"),
                                 actions=actions)
@@ -6311,9 +6315,6 @@ class AgentPanel(QtWidgets.QWidget):
         self._set_sending(False)
         self.set_backend_state("idle")
         self._refresh_run_soon()        # R1733, R1754
-        due, self._video_due = getattr(self, "_video_due", None), None
-        if due is not None and not self._stopped:
-            QtCore.QTimer.singleShot(800, functools.partial(self._video_after_build, due))
 
     # assembly video (R730) ---------------------------------------------
     def _videos(self):
@@ -6322,30 +6323,11 @@ class AgentPanel(QtWidgets.QWidget):
             self._video_runner = promo_video.Runner(self, ToolCard)
         return self._video_runner
 
-    def _video_after_build(self, state):
-        """R730: the assembly video of the build that just landed, when
-        Settings has it on (the default)."""
-        try:
-            from . import promo_video
-            if not promo_video.enabled():
-                return
-            # R1754: not between the steps of a design. MEASURED in the
-            # scripted walk: every step's clean build started a video -
-            # an engine call of its own and a render, while the next step
-            # was already at work. The finished design gets the video.
-            if self._ladder_level(state.ws) is not None:
-                return
-            doc = self._state_doc(state)
-            if doc is None:
-                return
-            self._videos().start(doc, ws=state.ws, request=getattr(self, "_last_text", None),
-                                 key=state.key)
-        except Exception as exc:                       # noqa: BLE001
-            _log("assembly video: %r" % (exc,))
-
     def make_video(self, doc=None):
-        """R730: an assembly video of `doc` (default: the active one) now,
-        whatever the setting (the Atech menu's Make assembly video)."""
+        """R730: an assembly video of `doc` (default: the active one) now.
+        R1782: this is the only way one is made - the view bar's Assembly
+        video button, the Atech menu's entry and the Ready to make it
+        notice call it; no build starts one by itself."""
         import FreeCAD
         doc = doc or FreeCAD.ActiveDocument
         if doc is None:
@@ -7084,10 +7066,6 @@ class AgentPanel(QtWidgets.QWidget):
             if not preview:
                 self._autosave_after_build(state)       # R363
         if not preview:
-            # R730: a final build that landed cleanly gets its assembly
-            # video when the turn ends (a failed one cancels it).
-            self._video_due = state if (res.ok and status[1] == "ok") else None
-        if not preview:
             # R98: what the script on disk measured, for a fix turn that
             # leaves it unchanged.
             state.failed = (built_hash, fix) if fix and built_hash else None
@@ -7555,6 +7533,10 @@ class AgentPanel(QtWidgets.QWidget):
         surfaces" for the turn's card."""
         m = re.match(r"(LEVEL|STAGE) (\d+) of (\d+) - ([^(\n]+)", message or "")
         if not m:
+            # R1781: the look-over rounds after the last step
+            k = re.match(r"LOOK IT OVER - round (\d+) of (\d+)", message or "")
+            if k:
+                return "Looking it over (%s of %s)" % (k.group(1), k.group(2))
             return "Designing"
         name = m.group(4).strip().capitalize()
         try:

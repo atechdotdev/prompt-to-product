@@ -555,3 +555,40 @@ stay on the safe side of the half Julius set.
   example pictures are built from the examples at build time and were not
   rebuilt here, and a project made before this keeps the name in its
   `model.py` until the agent is asked to take it off.
+- 2026-12-10, from the same trial, five things in one message: R1780 to
+  R1784. (1) "Little leftover bits sticking out from the otherwise smooth
+  exterior ... I suspect letting it take actual pictures of the product
+  will remedy that." The agent did get a picture: one sheet of six views
+  at 600 x 450. MEASURED on his cat robot: at 1500 px a side the same
+  build shows a clip's lugs through the back wall and the lettering lying
+  sideways on the nose. `./check` now draws the six sides one picture each
+  and (2) the assembly one step to a panel, from the plan's order and the
+  ways in it already measured (`atech_steps`); the app's own build keeps
+  the steps and draws nothing. Looking is not left to the last step's
+  checklist: once that step has passed, the engine sends up to two
+  look-over turns and stops at the first that changes nothing
+  (`atech_levels`, "with some limits on number of iterations so that it
+  does not loop forever"). One live round on a copy of the robot, a fresh
+  session that had not built it: it read all eleven pictures, moved the
+  clip's lugs inside (they stood 1.5 to 2 mm out of the tail tunnel),
+  stopped the eye's bore short of the shell's bottom edge and took the
+  lettering off; three checks, 15.4 minutes on a machine that was also
+  running the tests, 0.95 M tokens of which 0.86 M were re-read. Not
+  measured: a second round, a whole product run with the rounds in it,
+  and what the rounds add to the time of a product (the hour is the
+  limit; `ATECH_LOOK_ROUNDS` sets how many there are). (3) The video has
+  a named button on the view bar and nothing else makes one; the bar has
+  12 controls, not the 11 of SPEC-ui F.3. (4, 5) The video follows the
+  checked steps, each watched from the side that shows it, and is drawn
+  as a photograph would be: linear light, roughness, a side light with a
+  soft shadow, the modules' own models and materials, the studio
+  editor's dotted floor, which the 3D view now has too. The reply that
+  "directed" each video is gone with the nine themed stages. A 41 s
+  video of the robot (17 steps, 374 000 triangles) took 11 minutes with
+  8 worker processes; the job now takes every core but two. Not done: the
+  three videos in `docs/videos` are the old style; the floor and the
+  button were checked in the app off screen (pictures and the scene
+  graph), not by a person on a screen; streaks remain where a face is
+  meshed in long thin triangles next to lettering. A multi-agent review
+  of this change was refused by the permission rules of the session, so
+  it was reviewed by its author only.

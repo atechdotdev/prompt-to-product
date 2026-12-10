@@ -1590,6 +1590,137 @@ def _review_items(doc, seeded, view, bad):
     return items
 
 
+#: R1780: what _review drew (review.draw's scene), for _look_pictures.
+_REVIEW_SCENE = [None]
+LOOKS_OFF_ENV = "ATECH_LOOKS_OFF"
+
+
+def _step_inputs(res, ws, doc, ends, scene):
+    """(bodies, order, dirs) for atech_steps.build from this build: every
+    drawn part's triangles and kind, a seated module's slide, a cabled
+    module's holder and a cable's module; the plan's order of assembly
+    with its own names; and the way in ./check measured for each part
+    (res["assembly"]). Without a plan the order is guessed."""
+    import atech_steps
+    bodies, by_label = {}, {}
+    for o in doc.Objects:
+        by_label.setdefault(o.Label, o)
+    for k, lab in enumerate(scene["labels"]):
+        kind = scene["kinds"][k]
+        if lab in bodies or kind == "user":
+            continue
+        b = {"T": scene["T"][scene["obj"] == k], "kind": kind}
+        o = by_label.get(lab)
+        if o is not None and kind == "module":
+            ax = getattr(o, "AtechSlideAxis", None)
+            if ax is not None and float(getattr(o, "AtechSlideOut", 0.0) or 0.0) > 0:
+                b["slide"] = (float(ax.x), float(ax.y), float(ax.z))
+            try:
+                b["ports"] = [int(p) for p in (getattr(o, "AtechPorts", None) or [])]
+            except Exception:                           # noqa: BLE001
+                pass
+        elif o is not None and kind == "cable":
+            m = doc.getObject(str(getattr(o, "AtechCableModule", "") or ""))
+            if m is not None:
+                b["cable_of"] = m.Label
+        bodies[lab] = b
+    order, dirs = [], {}
+    layout = None
+    try:
+        layout = _plan_layout(ws, doc, ends)
+    except Exception:                                   # noqa: BLE001
+        layout = None
+    board = next((x for x, b in bodies.items() if b["kind"] == "board"), None)
+    for r in res.get("assembly") or []:
+        lab = board if r.get("label") == "the board" else r.get("label")
+        if lab in bodies and r.get("dir"):
+            dirs[lab] = r["dir"]
+    if layout is None:
+        for lab, h in atech_steps.guess_holders(bodies).items():
+            bodies[lab]["holder"] = h
+        return bodies, atech_steps.guess_order(bodies), dirs
+    import p2p_plan
+    plan = layout["plan"]
+    names = {p["id"]: p.get("name") or p["id"] for p in plan["parts"]}
+    recs = {m["id"]: m for m in plan["modules"]}
+    for mid, o in layout["modules"].items():
+        rec = recs.get(mid) or {}
+        held = layout["parts"].get(rec.get("part")) or []
+        if rec.get("link") == "cable" and held and o.Label in bodies:
+            bodies[o.Label]["holder"] = held[0].Label
+    for x in layout["order"]:
+        if x == p2p_plan.BOARD_ID:
+            if layout["board"] is not None:
+                order.append(("Atech board", [layout["board"].Label]))
+        elif x in layout["modules"]:
+            order.append((atech_steps.pretty(x), [layout["modules"][x].Label]))
+        else:
+            labs = [o.Label for o in layout["parts"].get(x, [])]
+            if labs:
+                order.append((atech_steps.pretty(names.get(x, x)), labs))
+    return bodies, order, dirs
+
+
+#: The pictures are left out when the agent's patience has less than this
+#: left (s): a passing check must not end UNFINISHED for them.
+LOOKS_RESERVE_S = 75.0
+
+
+def _look_pictures(res, ws, doc, ends, png):
+    """R1780: once the build is past the Form and Build stages and passes,
+    work out the steps of its assembly (res["steps"]: the assembly video
+    follows them) and, in the agent's ./check, draw the build from its six
+    sides at full size (look_<side>.png) and the assembly one step to a
+    panel (steps_<n>.png). The agent is sent to look at them
+    (atech_levels.look_message). Studio's own build (ATECH_CHECK_OUT)
+    keeps the steps and draws nothing: nobody reads pictures there. With
+    too little of the agent's patience left the pictures are left out and
+    the check says so. Never raises."""
+    scene, _REVIEW_SCENE[0] = _REVIEW_SCENE[0], None
+    if scene is None or os.environ.get(LOOKS_OFF_ENV):
+        return
+    t = time.time()
+    rv = res.setdefault("review", {})
+    try:
+        import atech_steps
+        import p2p_plan
+        import review
+        if p2p_plan.stage(ws) in ("form", "build"):
+            return
+        bodies, order, dirs = _step_inputs(res, ws, doc, ends, scene)
+        steps = atech_steps.build(bodies, order, dirs)
+        views = atech_steps.views(steps, bodies)
+        res["steps"] = [dict(s, view=dict(w)) for s, w in zip(steps, views)]
+        if os.environ.get("ATECH_CHECK_OUT"):
+            return
+
+        def left():
+            pat = _patience()
+            return None if not pat else pat[0] + pat[1] - time.time()
+        out_dir = os.path.dirname(os.path.abspath(png))
+        for kind in ("looks", "steps"):
+            room = left()
+            if room is not None and room < LOOKS_RESERVE_S:
+                rv["looks_skipped"] = ("the computer was busy and this check had no time "
+                                       "left for them: run ./check again, nothing needs to "
+                                       "change")
+                break
+            if kind == "looks":
+                got = review.draw_looks(None, out_dir, scene=scene)
+                rv["looks"] = got.get("files") or {}
+            else:
+                got = review.draw_steps(None, steps, views, out_dir, scene=scene)
+                rv["steps"] = got.get("files") or []
+                if got.get("left_out"):
+                    rv["steps_left_out"] = got["left_out"]
+            for e in got.get("errors") or ():
+                res["warnings"].append("review: " + e)
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("look pictures: %s: %s" % (type(exc).__name__, exc))
+    finally:
+        rv["looks_seconds"] = round(time.time() - t, 2)
+
+
 def _review(res, doc, seeded, view, env, png, ws, banner=None, notes=(), hero=False):
     """R230: draw review.png (+ review_inside.png, review_<label>.png, and
     check.png as the hero view when `hero`) next to `png`. Returns True
@@ -1614,6 +1745,7 @@ def _review(res, doc, seeded, view, env, png, ws, banner=None, notes=(), hero=Fa
         out = review.draw(items, os.path.dirname(os.path.abspath(png)), title=title,
                           notes=notes, banner=banner, closeups=wanted,
                           hero_path=png if hero else None)
+        _REVIEW_SCENE[:] = [out.pop("scene", None)]     # R1780
     except Exception as exc:                            # noqa: BLE001
         rv["skipped"] = "review failed: %s: %s" % (type(exc).__name__, exc)
         res["warnings"].append("review: " + rv["skipped"])
@@ -2031,6 +2163,10 @@ def main():
                                "fix them, then look again" % (n_p, "" if n_p == 1 else "s"))
                        if failed else None,
                        notes=["PROBLEM " + p for p in res["problems"]], hero=not failed)
+    if png and drew and not failed:
+        _at("look pictures")
+        _look_pictures(res, ws, doc, ends, png)         # R1780
+    _REVIEW_SCENE[0] = None
     if png and failed:
         # S39: check.png (the old picture) stays a passing build's only, and
         # no stale one from an earlier run is left to be mistaken for it.
@@ -4273,6 +4409,21 @@ def _say_review(res):
              "and what is inside" % rv["inside"])
     for lab, p in sorted((rv.get("closeups") or {}).items()):
         _say("REVIEW %s  <- close-up of %s (REVIEW_CLOSEUPS)" % (p, lab))
+    looks = rv.get("looks") or {}
+    if looks:                                           # R1780
+        _say("LOOK %s  <- the six sides, each a full-size picture: what "
+             "sticks out, floats or does not meet shows here" % " ".join(
+                 os.path.basename(looks[k]) for k in
+                 ("front", "back", "left", "right", "top", "bottom") if k in looks))
+    if rv.get("steps"):
+        n = len(res.get("steps") or ())
+        _say("STEPS %s  <- the assembly, one step to a panel (%s): the "
+             "part a step puts on is orange, pale where it comes from" % (
+                 " ".join(os.path.basename(p) for p in rv["steps"]),
+                 "%d steps" % n if not rv.get("steps_left_out") else
+                 "the first %d of %d steps" % (n - rv["steps_left_out"], n)))
+    if rv.get("looks_skipped"):
+        _say("LOOK not drawn: %s" % rv["looks_skipped"])
     if rv.get("skipped"):
         _say("REVIEW not drawn: %s" % rv["skipped"])
 

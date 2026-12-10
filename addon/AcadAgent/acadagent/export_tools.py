@@ -2319,20 +2319,31 @@ def view_bar_buttons(parent=None, doc_fn=_active_doc, selection_fn=_selected):
     return out
 
 
+#: R1782: the view bar's video button and what it says.
+VIDEO_TEXT = "Assembly video"
+VIDEO_TIP = ("Make the assembly video of the design as it is now: the finished "
+             "product, then how it goes together, step by step. It is made only "
+             "when you press this - press it again after a change. It takes a "
+             "few minutes in the background; its progress and the movie show "
+             "in the chat.")
+
+
 def video_button(parent=None, doc_fn=_active_doc, panel_fn=None):
-    """R810: the view bar's Make assembly video button (the Atech menu had
-    the only way to it): the design assembles itself in a ~25 s movie,
-    made in the background; its progress and the movie show in the chat."""
+    """R810: the view bar's video button. R1782 (Julius, 2026-12-10: "it is
+    not obvious to me when the assembly video is created. It should have a
+    clear button for only that and you should manually press it after the
+    build has been updated"): it carries its name, it is on the bar and
+    not in a menu, and pressing it is the only thing that makes a video.
+    The movie is made in the background; its progress and the finished
+    movie show in the chat."""
     from PySide6 import QtCore, QtWidgets
 
-    b = QtWidgets.QPushButton("", parent)
+    b = QtWidgets.QPushButton(VIDEO_TEXT, parent)
     b.setObjectName("VBtn")
     b.setCursor(QtCore.Qt.PointingHandCursor)
-    b.setToolTip("Make an assembly video: the design builds itself, part by "
-                 "part, in about 25 s (saved to your Movies folder)")
+    b.setToolTip(VIDEO_TIP)
     b.setAccessibleName("Make assembly video")
     b.setIconSize(QtCore.QSize(16, 16))
-    b.setFixedWidth(34)
     b.setProperty("atech_icon", "clapperboard")
 
     def say(text):
@@ -2358,7 +2369,7 @@ def video_button(parent=None, doc_fn=_active_doc, panel_fn=None):
         job = p.make_video(doc)
         if job is not None:
             say("Making the assembly video of %s. Its progress is in the chat; "
-                "it takes a minute or two." % getattr(doc, "Label", "the design"))
+                "it takes a few minutes." % getattr(doc, "Label", "the design"))
         return job
     b.make = make
     b.clicked.connect(lambda _=False: _guard(make))
