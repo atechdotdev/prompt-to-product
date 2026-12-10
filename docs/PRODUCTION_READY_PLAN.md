@@ -593,3 +593,53 @@ stay on the safe side of the half Julius set.
   meshed in long thin triangles next to lettering. A multi-agent review
   of this change was refused by the permission rules of the session, so
   it was reviewed by its author only.
+- **2026-12-10, later: R1785-R1786** (Julius's second trial that day, the
+  robot that follows a cat). (1) "The firmware and module selection
+  should follow studio ... we do not have a PIR sensor so that is just
+  wrong. We need a consistent way to bring in module and firmware updates
+  from the atech_docs." MEASURED: the app knew the Atech SDK 1.0.0a11 (a
+  copy of 26 October); the `atech` on the machine was 1.0.0a12, the
+  newest on PyPI 1.0.0a16; the SDK dropped the PIR sensor on 31 October
+  and `atech emulate` on 1 November; atech_docs has no doc of a PIR
+  module at all. Now `tools/vendor_atech.py` brings in the SDK's catalog
+  at one release and, from atech_docs, which modules are available; a
+  module is offered when atech_docs says it is available, the SDK has
+  firmware for it and the library has its shape (`atech_catalog.py`).
+  Held: pir, load_cell, power_jack (no doc), robot_arm (`driver-only`),
+  stepper_motor (`firmware-only`). Offered: 14 modules and USB-C; the
+  studio offers 13 (it has the microSD card, which has no shape here,
+  and holds the camera and the soil sensor for reasons of its own
+  editor). The studio's vendoring was the model (a script a person
+  runs, a pushed clean commit, a record, `--check`, `--dirty`), with one
+  difference that is not a choice: the studio mirrors atech_docs whole,
+  and it is private; this repository is public and every atech_docs doc
+  is `visibility: internal`, so nothing of its text or code is copied
+  here, only a few words per module the public SDK already ships. The
+  firmware of a product is still built by the SDK (`atech build`), whose
+  drivers come from atech_docs: the script compares them file by file
+  (51 compared at 1.0.0a16 against atech_docs 8de1fe3, 2 differ, both
+  screens', newer in atech_docs). Not done, and Julius's to decide: ten
+  of the 64 kit examples use a held module (bird_cam, cat_wand, key_hook,
+  motion_light; drawing_bot, mail_notifier, tea_steeper; arm_dock;
+  coffee_scale, hydration_coaster), and so do shipped example projects
+  made from them; they are unchanged and still build, and a plan made
+  from one is sent back for the held module. No shape for the microSD
+  card. No whole product run was made on the new catalog. (2) The
+  assembly video: the modules in the shell and every cable arrived inside
+  the shell, unseen; the wheels came down from above. Now a cabled module
+  and its cable are steps of their own (`atech_steps.build`: "fit",
+  "cable"), shown while the part that holds them waits lifted where its
+  own step brings it from; a cable is drawn from the waiting module to
+  the board (its corners take a share of the lift by how far they are
+  from either end). Of several free ways in, the one away from the
+  part's mate is tried first (`atech_assembly.outward`): the thin motor
+  shaft blocks less than the 3 mm2 the measurement can tell, so "from
+  above" was free too. MEASURED on a copy of that robot: `./check`
+  passes, 27 steps (19 before), wheels "from the -Y side" and "from the
+  +Y side", seven step sheets. A 47.7 s video of it (1145 frames, 549 000
+  triangles) took 15.2 minutes with 14 worker processes while tests ran
+  beside it; the app now says ten to fifteen minutes. Not done: the
+  running app was not restarted and nobody has watched the video on a
+  screen but its author, frame by frame; the look-over rounds read seven
+  step sheets for this robot where they read five, and what that adds
+  to a round was not measured.

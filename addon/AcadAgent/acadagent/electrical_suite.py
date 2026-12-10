@@ -653,6 +653,9 @@ class ElectricalSuite(QtWidgets.QDialog):
                           % (len(entries), "" if len(entries) == 1 else "s", where), "ElText"))
         if self.sdk:
             cl.addWidget(_lab("Atech SDK: %s" % self.sdk, "ElMuted", select=True))
+            note = sdk_tools.version_note(self.sdk)
+            if note:                    # R1785: another release than the app's
+                cl.addWidget(_lab(note, "ElText", select=True))
         else:
             cl.addWidget(_lab("The Atech SDK is not installed. In a terminal: %s  (or %s). %s"
                               % (sdk_tools.INSTALL_COMMAND, sdk_tools.INSTALL_ALT,
@@ -758,9 +761,9 @@ class ElectricalSuite(QtWidgets.QDialog):
             self.btn_stop.setEnabled(False)
         except RuntimeError:                            # page rebuilt meanwhile
             pass
-        if code == 0 and key in ("build", "upload", "validate", "emulate"):
-            mark = {"build": "firmware_built", "upload": "flashed", "validate": "validated",
-                    "emulate": "emulated"}[key]
+        if code == 0 and key in ("build", "upload", "validate"):
+            mark = {"build": "firmware_built", "upload": "flashed",
+                    "validate": "validated"}[key]
             product.mark(self.folder(), mark)
             if key == "upload":
                 product.mark(self.folder(), "firmware_built")

@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(os.path.dirname(HERE), "acadagent", "agent_kit")
 sys.path.insert(0, KIT)
 
+import atech_catalog  # noqa: E402
 import atech_firmware  # noqa: E402
 import atech_electrical as E  # noqa: E402
 
@@ -49,6 +50,11 @@ class Facts(unittest.TestCase):
         for cad, f in E.FACTS.items():
             sid = atech_firmware.SDK_ID.get(cad, cad)
             if not f.get("quote"):
+                continue
+            if sid not in CAT["modules"]:
+                # R1785: a module the SDK dropped (the PIR sensor) is held
+                # back from new designs; its old facts quote nothing
+                self.assertFalse(atech_catalog.is_offered(cad), cad)
                 continue
             desc = CAT["modules"][sid]["description"]
             self.assertIn(f["quote"], desc, cad)

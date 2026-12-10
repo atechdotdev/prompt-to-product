@@ -86,7 +86,7 @@ three steps: the agent then does what you asked, as in any chat.
 **Assembly video** on the view bar makes a video of the design as it is
 now: the finished product, then how it goes together, step by step, in
 the order and from the directions the check checked. It is made only when
-you press the button (about ten minutes for a product of thirty parts, in
+you press the button (ten to fifteen minutes for a product of thirty parts, in
 the background); press it again
 after a change.
 

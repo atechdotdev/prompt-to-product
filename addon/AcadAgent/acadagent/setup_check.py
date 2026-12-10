@@ -313,8 +313,10 @@ def _sdk_check(deep, env, home=None):
     from . import sdk_tools
     path = sdk_tools.locate() if deep else sdk_tools.find()
     if path:
+        note = sdk_tools.version_note(path)             # R1785
         return _check("sdk", PASS, tilde("Atech SDK at %s. Used for the "
-                                         "board's firmware." % path, home))
+                                         "board's firmware.%s"
+                                         % (path, " " + note if note else ""), home))
     if not deep:
         return _check("sdk", UNKNOWN, NOT_YET)
     detail = "Not installed. You need it only for the board's firmware."

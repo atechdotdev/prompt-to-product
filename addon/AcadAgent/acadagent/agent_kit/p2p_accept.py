@@ -40,7 +40,9 @@ UNMEASURED = ("clear", "transparent")
 SIZE_SLACK = 1.0
 
 #: brief trigger/action module -> the firmware instance the code must use
-#: (atech_firmware.INSTANCE through SDK_ID); None: no SDK driver yet.
+#: (atech_firmware.INSTANCE through SDK_ID); None: this check does not know
+#: the module's code (no SDK driver, or one newer than this table: since
+#: R1785 the soil sensor, the camera and the big screen have one).
 INSTANCE = {
     "button": "btn", "light": "led", "screen": "screen", "speaker": "spk",
     "microphone": "mic", "dc_motor": "motor", "orientation": "imu",

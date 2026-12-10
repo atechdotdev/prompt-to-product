@@ -110,11 +110,11 @@ class Steps(unittest.TestCase):
 
     def test_the_plans_order_then_what_it_left_out_screws_last(self):
         self.assertEqual([[m["label"] for m in s["moves"]] for s in self.steps],
-                         [["Tray"], ["board"], ["knob"], ["Lid"],
+                         [["Tray"], ["board"], ["knob"], ["eye"], ["eye_cable"], ["Lid"],
                           ["Foot_1", "Foot_2"], ["Screw_1", "Screw_2"]])
-        self.assertEqual([s["n"] for s in self.steps], [1, 2, 3, 4, 5, 6])
+        self.assertEqual([s["n"] for s in self.steps], [1, 2, 3, 4, 5, 6, 7, 8])
         self.assertEqual([s["kind"] for s in self.steps],
-                         ["base", "place", "slide", "place", "place", "screw"])
+                         ["base", "place", "slide", "fit", "cable", "place", "place", "screw"])
 
     def test_where_each_part_comes_from(self):
         self.assertIsNone(self.by("Tray")["moves"][0]["from"])          # the base is put down
@@ -129,13 +129,61 @@ class Steps(unittest.TestCase):
         for m in self.by("Screw")["moves"]:
             self.assertAlmostEqual(abs(m["from"][2]), 1.0, places=6)
 
-    def test_a_cabled_module_and_its_ribbon_go_on_with_the_part_that_holds_it(self):
-        lid = self.by("Lid")["moves"][0]
-        self.assertEqual(lid["with"], ["eye", "eye_cable"])
-        self.assertEqual(self.S.labels_of(self.by("Lid")), ["Lid", "eye", "eye_cable"])
-        # every part is in exactly one step
-        named = [x for s in self.steps for x in self.S.labels_of(s)]
-        self.assertEqual(sorted(named), sorted(self.B))
+    def test_a_cabled_module_goes_into_its_holder_and_is_plugged_in_before_it_goes_on(self):
+        """R1786: the module and its ribbon are steps of their own, shown
+        while the part that holds them waits where it will come from; that
+        part's step then brings all of it on together."""
+        fit, cable, lid = self.by("Eye"), self.by("Eye cable"), self.by("Lid")
+        self.assertEqual(fit["into"], "Lid")
+        self.assertEqual(fit["stage"], {"holder": "Lid", "dir": (0.0, 0.0, 1.0),
+                                        "shown": ["Lid"]})
+        # the eye sits under the lid: it goes into it from below, measured
+        self.assertEqual(fit["moves"][0]["from"], (0.0, 0.0, -1.0))
+        self.assertTrue(fit["moves"][0]["measured"])
+        self.assertEqual(cable["joins"], {"module": "eye", "ports": [7]})
+        self.assertEqual(cable["stage"]["shown"], ["Lid", "eye"])
+        self.assertIsNone(cable["moves"][0]["from"])
+        self.assertEqual(lid["moves"][0]["with"], ["eye", "eye_cable"])
+        self.assertEqual(self.S.labels_of(lid), ["Lid", "eye", "eye_cable"])
+        # every part is put on in exactly one step of its own
+        moved = [m["label"] for s in self.steps for m in s["moves"]]
+        self.assertEqual(sorted(moved), sorted(self.B))
+
+    def test_where_the_holder_waits_and_how_the_cable_reaches_it(self):
+        plan = self.S.lifts(self.steps, self.B, 60.0)
+        by = {s["title"]: p for s, p in zip(self.steps, plan)}
+        lift = by["Eye"][1]
+        self.assertIsNotNone(lift)
+        np.testing.assert_allclose(lift[:2], 0.0)
+        # the lid waits exactly where its own step then brings it from ...
+        self.assertAlmostEqual(float(lift[2]), by["Lid"][0])
+        np.testing.assert_allclose(by["Eye cable"][1], lift)
+        self.assertIsNone(by["Lid"][1])
+        self.assertIsNone(by["Atech board"][1])
+        # ... far enough off that the eye, coming into it from below,
+        # starts clear of the product
+        self.assertGreater(float(lift[2]), by["Eye"][0])
+        # the cable gives along its length: all of the lift at the module,
+        # next to none at the board
+        cable = self.B["eye_cable"]["T"].reshape(-1, 3)
+        w = self.S.stretch(cable, self.B["eye"]["T"], self.B["board"]["T"])
+        self.assertAlmostEqual(float(w[cable[:, 2] >= 26].min()), 1.0)
+        self.assertLess(float(w[cable[:, 2] <= 8].max()), 0.1)
+
+    def test_a_holder_that_stands_in_its_place_takes_its_modules_there(self):
+        """The first part is put down, not brought in: a module it holds
+        goes into it where it stands, after it."""
+        B = product()
+        B["eye"]["holder"] = "Tray"
+        steps = self.S.build(B, ORDER, DIRS)
+        self.assertEqual([m["label"] for s in steps[:2] for m in s["moves"]], ["Tray", "eye"])
+        fit = steps[1]
+        self.assertEqual((fit["kind"], fit["into"]), ("fit", "Tray"))
+        self.assertNotIn("stage", fit)
+        # its cable waits for the board
+        self.assertEqual([s["title"] for s in steps[2:4]], ["Atech board", "Eye cable"])
+        self.assertNotIn("stage", steps[3])
+        self.assertTrue(all(p[1] is None for p in self.S.lifts(steps, B, 60.0)))
 
     def test_a_given_way_in_may_be_a_vector(self):
         steps = self.S.build(self.B, ORDER, {"Lid": [0, 3, 0], "board": "+Z"})
@@ -144,16 +192,35 @@ class Steps(unittest.TestCase):
         self.assertTrue(lid["measured"])
 
     def test_captions(self):
-        self.assertEqual(self.S.caption(self.by("Atech board"), 6),
-                         "2 of 6  Atech board - from above")
-        self.assertEqual(self.S.caption(self.by("Lid"), 6),
-                         "4 of 6  Lid - from above, with eye, eye_cable")
+        self.assertEqual(self.S.caption(self.by("Atech board"), 8),
+                         "2 of 8  Atech board - from above")
+        self.assertEqual(self.S.caption(self.by("Lid"), 8),
+                         "6 of 8  Lid - from above, with eye, eye_cable")
         # for a person: the sides in plain words, the ribbon not named
-        self.assertEqual(self.S.caption(self.by("Lid"), 6, plain=True, names={"eye": "Eye"}),
-                         "4 of 6  Lid - from above, with Eye")
-        self.assertEqual(self.S.caption(self.by("Knob"), 6), "3 of 6  Knob - from the left (-X)")
-        self.assertEqual(self.S.caption(self.by("Knob"), 6, plain=True),
-                         "3 of 6  Knob - from the left")
+        self.assertEqual(self.S.caption(self.by("Lid"), 8, plain=True, names={"eye": "Eye"}),
+                         "6 of 8  Lid - from above, with Eye")
+        self.assertEqual(self.S.caption(self.by("Knob"), 8), "3 of 8  Knob - from the left (-X)")
+        self.assertEqual(self.S.caption(self.by("Knob"), 8, plain=True),
+                         "3 of 8  Knob - from the left")
+        # R1786: a module into its holder, and its cable
+        self.assertEqual(self.S.caption(self.by("Eye"), 8),
+                         "4 of 8  Eye - into Lid from below, before Lid goes on")
+        self.assertEqual(self.S.caption(self.by("Eye cable"), 8),
+                         "5 of 8  Eye cable - from Eye to port 7 on the board")
+        # in a picture a sideways way in is named as the picture shows it:
+        # the knob comes from -X, which is the right of a picture taken
+        # from behind the product
+        back = self.S.direction(180.0, 20.0)
+        self.assertEqual(self.S.caption(self.by("Knob"), 8, plain=True, view=back),
+                         "3 of 8  Knob - from the right")
+        self.assertEqual(self.S.words((0, -1, 0), True, view=self.S.direction(0.0, 20.0)),
+                         "from the front")
+        self.assertEqual(self.S.words((0, 0, 1), True, view=back), "from above")
+        # for the agent, a way in that is not free says so
+        hit = dict(self.by("Lid"), moves=[dict(self.by("Lid")["moves"][0], blocked_mm2=188.0)])
+        self.assertIn("NOT a free way in: it passes through 188 mm2",
+                      self.S.caption(hit, 8))
+        self.assertNotIn("NOT a free", self.S.caption(hit, 8, plain=True))
         self.assertIn("x2", self.S.caption(self.by("Foot")))
         self.assertIn("from below", self.S.caption(self.by("Foot")))
         self.assertIn("everything else goes onto", self.S.caption(self.by("Tray")))
@@ -195,7 +262,20 @@ class Steps(unittest.TestCase):
         feet = [s for s in self.steps if s["title"] == "Foot"]
         blind = {k: dict(v, T=v["T"][:0]) if k == "Tray" else v for k, v in self.B.items()}
         self.assertGreater(self.S.views(feet, blind)[0]["el"], 0)
-        self.assertLess(self.S.views(self.steps, self.B)[4]["el"], 0)
+        at = [s["title"] for s in self.steps].index("Foot")
+        self.assertLess(self.S.views(self.steps, self.B)[at]["el"], 0)
+
+    def test_a_module_in_a_waiting_holder_is_watched_from_its_open_side(self):
+        """The eye goes in under the lid, and the lid waits lifted: only
+        from below is it seen (MEASURED on a robot: with the lid outside
+        the depth pictures every side counted as showing it)."""
+        views = self.S.views(self.steps, self.B)
+        by = {s["title"]: v for s, v in zip(self.steps, views)}
+        self.assertLess(by["Eye"]["el"], 0)
+        self.assertGreater(by["Eye"]["seen"], 0.5)
+        self.assertGreater(by["Eye"]["lift"][2], 0)
+        self.assertIsNone(by["Lid"]["lift"])
+        self.assertAlmostEqual(by["Lid"]["travel"], by["Eye"]["lift"][2])
 
 
 @unittest.skipUnless(HAVE, "numpy and PIL")
@@ -251,20 +331,50 @@ class Pictures(unittest.TestCase):
         views = self.S.views(steps, self.B)
         got = self.R.draw_steps(None, steps, views, self.out, scene=self.scene,
                                 size=(320, 240), threads=1)
-        self.assertEqual(got["steps"], 6)
+        self.assertEqual(got["steps"], 8)
         self.assertEqual([os.path.basename(p) for p in got["files"]],
                          ["steps_1.png", "steps_2.png"])
         self.assertEqual(Image.open(got["files"][0]).size, (640, 480))   # four panels
-        self.assertEqual(Image.open(got["files"][1]).size, (640, 240))   # the last two
-        # the part a step puts on is drawn in the moving colour
+        self.assertEqual(Image.open(got["files"][1]).size, (640, 480))   # the last four
+
+        def moving(im, row, col):
+            panel = im[240 * row:240 * row + 240, 320 * col:320 * col + 320]
+            return float((np.abs(panel - np.array(self.R.MOVING)).sum(-1) < 0.45).mean())
         im = np.asarray(Image.open(got["files"][0]).convert("RGB"), float) / 255.0
-        panel = im[240:480, 320:640]                                   # step 4: the lid
-        orange = (np.abs(panel - np.array(self.R.MOVING)).sum(-1) < 0.45).mean()
-        self.assertGreater(float(orange), 0.02)
+        im2 = np.asarray(Image.open(got["files"][1]).convert("RGB"), float) / 255.0
+        # the part a step puts on is drawn in the moving colour
+        orange = moving(im2, 0, 1)                                     # step 6: the lid
+        self.assertGreater(orange, 0.02)
         # ... and what is already in place is not
-        first = im[0:240, 320:640]                                     # step 2: the board
-        tray = (np.abs(first - np.array(self.R.MOVING)).sum(-1) < 0.45).mean()
-        self.assertLess(float(tray), float(orange))
+        self.assertLess(moving(im, 0, 1), orange)                      # step 2: the board
+        # R1786: the eye going into the lid that waits, and its cable, are
+        # pictures of their own with the moving part in them
+        self.assertGreater(moving(im, 1, 1), 0.001)                    # step 4: the eye
+        self.assertGreater(moving(im2, 0, 0), 0.0005)                  # step 5: its cable
+
+    def test_what_waits_is_drawn_where_it_waits(self):
+        """In the eye's step the lid is not on the tray: it is drawn
+        lifted, and the cable's step draws the cable up to it."""
+        steps = self.S.build(self.B, ORDER, DIRS)
+        views = self.S.views(steps, self.B)
+        lab_k = {lab: k for k, lab in enumerate(self.scene["labels"])}
+        at = [s["title"] for s in steps].index("Eye")
+        before = [lab_k[x] for s in steps[:at] for x in self.S.labels_of(s)]
+        sc, arrows, _fit = self.R._step_scene(self.scene, steps[at], views[at],
+                                              {"placed": before, "cable_of": {}})
+        lift = views[at]["lift"][2]
+        lid = sc["T"][sc["obj"] == lab_k["Lid"]].reshape(-1, 3)
+        self.assertAlmostEqual(float(lid[:, 2].min()), 30.0 + lift)
+        self.assertEqual(len(arrows), 1)
+        self.assertAlmostEqual(arrows[0][1][2], 28.0 + lift)           # the eye's place, lifted
+        self.assertLess(arrows[0][0][2], arrows[0][1][2])              # it comes up from below
+        cb = at + 1
+        before = [lab_k[x] for s in steps[:cb] for x in self.S.labels_of(s)]
+        sc, _a, _f = self.R._step_scene(self.scene, steps[cb], views[cb],
+                                        {"placed": before, "cable_of": {"eye_cable": "eye"}})
+        cable = sc["T"][sc["obj"] == lab_k["eye_cable"]].reshape(-1, 3)
+        self.assertAlmostEqual(float(cable[:, 2].max()), 26.0 + lift)  # at the waiting eye
+        self.assertLess(float(cable[:, 2].min()), 8.0 + 0.1 * lift)    # still at the board
 
     def test_no_more_sheets_than_the_limit(self):
         steps = self.S.build(self.B, ORDER, DIRS)
@@ -272,7 +382,7 @@ class Pictures(unittest.TestCase):
         with mock.patch.object(self.R, "STEPS_MAX", 4):
             got = self.R.draw_steps(None, steps, views, self.out, scene=self.scene,
                                     size=(160, 120), threads=1)
-        self.assertEqual((got["steps"], got["left_out"], len(got["files"])), (4, 2, 1))
+        self.assertEqual((got["steps"], got["left_out"], len(got["files"])), (4, 4, 1))
 
     def test_an_old_checks_pictures_are_cleared(self):
         for name in ("look_front.png", "steps_3.png", "review_Lid.png", "review.png",

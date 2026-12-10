@@ -58,12 +58,29 @@ class TestModules(unittest.TestCase):
         self.assertTrue(b["print_only"])
         self.assertEqual(B.brief("a camera mount for a tripod")["modules"], [])
 
-    def test_stepper_needs_a_power_jack(self):
+    def test_a_module_that_cannot_be_had_is_said_not_used(self):
+        """R1785: until then a stepper prompt got a stepper driver and a
+        power jack. Atech sells neither yet (atech_docs), so the brief
+        says so instead of promising them."""
         b = B.brief("a turntable driven by a stepper motor")
-        self.assertIn("stepper_motor", mods(b))
-        self.assertIn("power_jack", mods(b))
+        self.assertNotIn("stepper_motor", mods(b))
+        self.assertNotIn("power_jack", mods(b))
         self.assertNotIn("dc_motor", mods(b))
-        self.assertEqual(b["power"], "wall")
+        self.assertEqual([u["module"] for u in b["unavailable"]], ["stepper_motor"])
+        self.assertEqual(b["unavailable"][0]["reason"], "Atech does not sell this module yet")
+        self.assertFalse(b["print_only"], "electronics were asked for")
+        self.assertIn("**Not available:**", B.markdown(b))
+        self.assertIn("Asked for and NOT available: stepper_motor", B.agent_text(b))
+        self.assertFalse([a for a in b["acceptance"] if a.get("module") == "stepper_motor"])
+        # a motion sensor: Atech makes none (MEASURED 2026-12-10: a robot
+        # was designed round one)
+        b = B.brief("a night light that comes on when someone walks by")
+        self.assertNotIn("pir", mods(b))
+        self.assertEqual(b["unavailable"][0]["reason"], "Atech makes no such module")
+        # asked for later, it is not added either
+        b2 = B.update(B.brief("a desk lamp with a light"), "add a motion sensor")
+        self.assertNotIn("pir", mods(b2))
+        self.assertTrue([c for c in b2["changes"] if c.startswith("not available: ")], b2["changes"])
 
 
 class TestSize(unittest.TestCase):

@@ -201,6 +201,21 @@ def known_modules():
     return sorted(names | set(EXTRA_SIZE))
 
 
+def why_held(module):
+    """R1785: why a new design may not use `module` (atech_catalog), or ""
+    when it may."""
+    try:
+        return _kit("atech_catalog").why(module)
+    except Exception:                                   # noqa: BLE001
+        return ""
+
+
+def offered_modules():
+    """The CAD module names a plan may use NOW: known_modules() less the
+    ones that are held (why_held)."""
+    return [m for m in known_modules() if not why_held(m)]
+
+
 def cable_reach_mm():
     """The longest route a cabled module's ribbon may take in the model."""
     return round(max(CABLE_STOCK_MM) * CABLE_USABLE, 1)
@@ -635,11 +650,21 @@ def problems(plan, cat=None):
             out.append(_p(ERROR, "modules", "Nothing powers the board.",
                           "Add the USB-C module (port 8)."))
         taken = {}
+        offered = offered_modules()
         for m in mods:
             if m["module"] not in known:
                 out.append(_p(ERROR, m["id"], "There is no Atech module called "
                               "\"%s\"." % m["module"],
-                              "Use one of: %s." % ", ".join(sorted(known))))
+                              "Use one of: %s." % ", ".join(offered)))
+                continue
+            held = why_held(m["module"])
+            if held:
+                # R1785: a part nobody can buy makes a product nobody can make
+                out.append(_p(ERROR, m["id"], "The module \"%s\" (%s) cannot be used: %s."
+                              % (m["module"], m["id"], held),
+                              "Do its job with one of: %s. If none can, leave it out "
+                              "and say in the summary what the product then cannot do."
+                              % ", ".join(x for x in offered if x != USBC)))
                 continue
             if not m["ports"]:
                 out.append(_p(ERROR, m["id"], "No port is free for %s (%s)." % (

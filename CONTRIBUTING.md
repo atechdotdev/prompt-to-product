@@ -140,21 +140,66 @@ Some Qt suites (`test_chat_robustness`, `test_ws_chat_panel`, rounds 5 and
 11, one shell test) measure Linux-only things (`/proc`, DejaVu font metrics,
 `PR_SET_PDEATHSIG`) and fail on macOS. They run in Linux CI.
 
-### The Atech SDK catalog
+### Atech's modules and firmware (`tools/vendor_atech.py`)
 
-The agent learns what each module does (its C++ API, events, actions,
-cautions and the ports the firmware accepts) from the Atech SDK
-(`pip install atech`). `agent_kit/atech_firmware.py` uses the installed
-package when Studio's Python can import it, and otherwise the snapshot in
-`agent_kit/atech_sdk_catalog.json`. After a new SDK release, refresh the
-snapshot (the SDK needs Python 3.10 or newer, and it is a pre-release):
+Three things have to be true of a module before a design may use it, and
+each has one source:
+
+| | Source | Read by |
+|---|---|---|
+| The module exists and is sold | `atech_docs`: its module doc says `status: available` | `tools/vendor_atech.py` |
+| Firmware can be built for it | the Atech SDK (`atech` on PyPI) at ONE release | `tools/vendor_atech.py` |
+| A design can be drawn round it | `models/presets.yaml`: its shape | the app |
+
+`tools/vendor_atech.py` brings the first two into the repository. It
+writes two files into `addon/AcadAgent/acadagent/agent_kit/`:
+
+- `atech_sdk_catalog.json`: the SDK's catalog at that release (each
+  module's C++ API, events, actions, cautions and the ports the firmware
+  accepts). The agent's firmware reference is made from it.
+- `atech_vendor.json`: for each module of this app, whether `atech_docs`
+  says it is available, whether the SDK has firmware for it and whether
+  the SDK's driver is `atech_docs`' driver; the `atech_docs` commit and
+  the SDK release they came from; a hash of the catalog.
+
+`agent_kit/atech_catalog.py` reads them and decides what is **offered**
+and what is **held** (with the reason a person is shown). A held module
+is not listed on the New project sheet, not picked from a prompt, not
+shown to the planner, and a plan that names it is sent back. Its shape
+and its examples stay, and a design that already has it still builds.
+
+Run it when `atech_docs` moves or the SDK has a new release:
 
 ```bash
-uv run --no-project --python 3.12 --prerelease=allow --with atech \
-    python addon/AcadAgent/acadagent/agent_kit/atech_firmware.py --sync
+python3 tools/vendor_atech.py                  # the SDK release already vendored
+python3 tools/vendor_atech.py --sdk 1.0.0a16   # move to another release
+python3 tools/vendor_atech.py --check          # compare, write nothing
 ```
 
-Then run `tests/test_firmware_r630.py`.
+Then run `tests/test_catalog_r1785.py` and `tests/test_firmware_r630.py`.
+
+- It needs `atech_docs` checked out beside this repository (or `--docs`,
+  `$ATECH_DOCS`) and `uv`, which fetches the SDK release (or
+  `--sdk-python`, an interpreter that already has it). Nothing at run
+  time needs either.
+- A writing run takes only a **pushed, clean commit** of `atech_docs`, so
+  the record names a commit everybody can fetch. `--dirty` writes a
+  working copy for a local test, recorded as `<sha>+dirty`; the tests
+  fail on it.
+- **This repository is public and `atech_docs` is not.** Every doc there
+  is marked `visibility: internal`. The script copies none of its text
+  or code: it writes a few words per module the public SDK already ships
+  (available or not, how many ports, "same driver"). Keep it that way;
+  the studio, a private repository, mirrors `atech_docs` whole and this
+  one must not.
+- The two tables this app owns are `atech_catalog.DOCS_ID` (a shape's
+  name here -> its doc in `atech_docs`) and `atech_firmware.SDK_ID` (->
+  its id in the SDK). A new module needs a shape in `models/`, a row in
+  both, and a vendor run; the script stops when a table and its source
+  disagree.
+- The app asks for the SDK release it was brought up to (`uv tool install
+  atech==<release>`) and tells the person when the `atech` it finds is
+  another one (`sdk_tools.version_note`).
 
 ## Rules that matter
 

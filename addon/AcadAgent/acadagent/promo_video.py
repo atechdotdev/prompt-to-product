@@ -1,7 +1,7 @@
 """The assembly video of a design (R730; R1782-R1784).
 
 Made when the person presses Assembly video on the view bar (or the Atech
-menu's entry), and only then: it takes about ten minutes of every core, and a
+menu's entry), and only then: it takes ten to fifteen minutes of every core, and a
 design that is still changing does not need a new one after every build
 (Julius, 2026-12-10). It shows the finished product, then the product
 going together step by step in the order ./check checked - each part from
@@ -426,7 +426,12 @@ def checked_steps(ws, labels=()):
                   "with": [str(x) for x in (m.get("with") or [])]}
                  for m in s["moves"] if isinstance(m, dict)]
         named += [m["label"] for m in moves]
-        out.append({"title": str(s.get("title") or ""), "moves": moves})
+        step = {"title": str(s.get("title") or ""), "moves": moves}
+        if s.get("kind") in ("fit", "cable"):       # R1786 (atech_steps.build)
+            step["kind"] = s["kind"]
+            if s.get("into"):
+                step["into"] = str(s["into"])
+        out.append(step)
     have = set(labels)
     if have and named and sum(1 for x in named if x in have) * 2 < len(named):
         return []

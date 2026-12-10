@@ -1118,8 +1118,13 @@ def draw_looks(items, out_dir, threads=THREADS, size=LOOK_SIZE, ss=2, scene=None
 
 def _step_scene(scene, step, view, index):
     """The scene of one step: what is in place (dimmed), the parts it puts
-    on in MOVING at their place and in GHOST where they start. Returns
-    (scene, [(start middle, home middle)] for the arrows, fit box)."""
+    on in MOVING at their place and in GHOST where they start. A step
+    that happens in a part which is not on the product yet (its "stage",
+    atech_steps.build) shows that part and what is in it where they
+    wait: lifted by view["lift"], a cable drawn from there to the board.
+    Returns (scene, [(start middle, home middle)] for the arrows, fit
+    box)."""
+    import atech_steps
     n = len(scene["labels"])
     lab_k = {lab: k for k, lab in enumerate(scene["labels"])}
     cols = scene["colors"] * 0.45 + np.asarray(DIMMED) * 0.55
@@ -1127,6 +1132,33 @@ def _step_scene(scene, step, view, index):
     show = np.zeros(n, bool)
     for k in index["placed"]:
         show[k] = True
+    T_all = scene["T"]
+    lift = view.get("lift")
+    held_box = None
+    if lift is not None:
+        lift = np.asarray(lift, float)
+        T_all = T_all.copy()
+        board = next((k for k, kind in enumerate(scene["kinds"]) if kind == "board"), None)
+        cable_of = index.get("cable_of") or {}
+        waits = list((step.get("stage") or {}).get("shown") or ()) \
+            + [m["label"] for m in step["moves"]]
+        for lab in dict.fromkeys(waits):
+            k = lab_k.get(lab)
+            if k is None:
+                continue
+            sel = scene["obj"] == k
+            show[k] = True
+            if step.get("kind") == "fit" and lab == (step.get("stage") or {}).get("holder"):
+                P = scene["T"][sel].reshape(-1, 3)      # all of it is in the picture
+                held_box = (P.min(0) + lift, P.max(0) + lift)
+            if scene["kinds"][k] == "cable":
+                mk = lab_k.get(cable_of.get(lab))
+                w = atech_steps.stretch(
+                    T_all[sel], scene["T"][scene["obj"] == mk] if mk is not None else None,
+                    scene["T"][scene["obj"] == board] if board is not None else None)
+                T_all[sel] += w[..., None] * lift
+            else:
+                T_all[sel] += lift
     Ts, Ns, Os, arrows = [], [], [], []
     los, his = [], []
     for m in step["moves"]:
@@ -1136,13 +1168,13 @@ def _step_scene(scene, step, view, index):
         sel = np.isin(scene["obj"], ks)
         show[ks] = True
         cols[ks] = MOVING
-        P = scene["T"][sel].reshape(-1, 3)
+        P = T_all[sel].reshape(-1, 3)
         los.append(P.min(0))
         his.append(P.max(0))
         if m.get("from") is None or not view["travel"]:
             continue
         off = np.asarray(m["from"], float) * view["travel"]
-        Ts.append(scene["T"][sel] + off)
+        Ts.append(T_all[sel] + off)
         Ns.append(scene["N"][sel])
         Os.append(scene["obj"][sel] + n)
         los.append(P.min(0) + off)
@@ -1150,7 +1182,7 @@ def _step_scene(scene, step, view, index):
         mid = (P.min(0) + P.max(0)) / 2
         arrows.append((mid + off, mid))
     keep = show[scene["obj"]]
-    T = np.concatenate([scene["T"][keep]] + Ts)
+    T = np.concatenate([T_all[keep]] + Ts)
     N = np.concatenate([scene["N"][keep]] + Ns)
     O = np.concatenate([scene["obj"][keep]] + Os)
     P = T.reshape(-1, 3)
@@ -1158,8 +1190,11 @@ def _step_scene(scene, step, view, index):
           "kinds": scene["kinds"] * 2, "problem": np.zeros(2 * n, bool),
           "min": P.min(0), "max": P.max(0)}
     tgt, rad = np.asarray(view["target"], float), float(view["radius"])
-    lo = np.min(los + [tgt - rad * 0.6], axis=0)
-    hi = np.max(his + [tgt + rad * 0.6], axis=0)
+    if held_box is not None:
+        lo, hi = np.min(los + [held_box[0]], axis=0), np.max(his + [held_box[1]], axis=0)
+    else:
+        lo = np.min(los + [tgt - rad * 0.6], axis=0)
+        hi = np.max(his + [tgt + rad * 0.6], axis=0)
     return sc, arrows, (np.maximum(lo, sc["min"]), np.minimum(hi, sc["max"]))
 
 
@@ -1184,7 +1219,9 @@ def draw_steps(items, steps, views, out_dir, threads=THREADS, size=STEP_SIZE, ss
     step to a panel, four panels to a sheet: what is in place so far
     (pale), the part the step puts on (orange) at its place and, paler,
     where it comes from, with an arrow; each from the side that shows the
-    step best (atech_steps.views). At most STEPS_MAX steps are drawn
+    step best (atech_steps.views). R1786: a module that goes into a part
+    before that part goes on, and its cable, are steps of their own, the
+    part drawn where it waits (_step_scene). At most STEPS_MAX steps are drawn
     ("left_out": how many were not). Returns {"files": [paths], "steps":
     n, "seconds"}, with "why" when nothing was drawn."""
     from PIL import Image, ImageDraw
@@ -1204,13 +1241,17 @@ def draw_steps(items, steps, views, out_dir, threads=THREADS, size=STEP_SIZE, ss
         steps, views = steps[:STEPS_MAX], views[:STEPS_MAX]
     total = len(steps)
 
+    cable_of = {s["moves"][0]["label"]: (s.get("joins") or {}).get("module")
+                for s in steps if s.get("kind") == "cable" and s.get("moves")}
+
     def one(i):
         st, vw = steps[i], views[i]
         before = [lab_k[x] for s in steps[:i] for x in atech_steps.labels_of(s) if x in lab_k]
 
         def job():
             try:
-                sc, arrows, fit = _step_scene(scene, st, vw, {"placed": before})
+                sc, arrows, fit = _step_scene(scene, st, vw, {"placed": before,
+                                                              "cable_of": cable_of})
                 diag = float(np.linalg.norm(fit[1] - fit[0]))
                 cam = camera(vw["v"], (0, 0, 1), (fit[0] + fit[1]) / 2, max(diag, 1.0), True)
                 at = {}

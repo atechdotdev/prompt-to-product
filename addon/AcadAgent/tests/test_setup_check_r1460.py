@@ -401,7 +401,10 @@ class SetupCheckCases(_SetupIsolated):
         self.assertEqual(sdk.fix_url, sc.UV_URL)
         self.fake_bin("uv", "#!/bin/sh\nexit 0\n")
         sdk = _by_id(sc.run_checks(["sdk"]))["sdk"]
-        self.assertEqual(sdk.fix_command, "uv tool install atech")
+        from acadagent import sdk_tools
+        # R1785: the release the app is made for, not whatever is newest
+        self.assertEqual(sdk.fix_command, sdk_tools.INSTALL_COMMAND)
+        self.assertRegex(sdk.fix_command, r"^uv tool install atech==\d")
         self.assertFalse(sdk.required)
         self.assertEqual(sc.short_version("2.1.332 (Claude Code)"), "2.1.332")
         self.assertEqual(sc.short_version("codex-cli 0.162.1"), "0.162.1")

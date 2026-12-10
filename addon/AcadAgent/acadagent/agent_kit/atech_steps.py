@@ -46,8 +46,10 @@ AXIS = {name: d for name, d in asm.AXES}
 #: (degrees above the floor; one row looks up from below it).
 AZIMUTHS = tuple(range(0, 360, 30))
 ELEVATIONS = (14.0, 32.0, 56.0, -24.0)
-#: The depth images are this many pixels across the product.
-RES = 112
+#: The depth images are this many pixels across the product, and never
+#: more than RES_MAX across the product and where a lifted holder waits.
+RES_HOME = 112
+RES_MAX = 224
 #: A body is sampled to at most this many points.
 POINTS = 9000
 #: What a side scores besides what it shows (see views()).
@@ -104,13 +106,23 @@ PLAIN = {"+Z": "from above", "-Z": "from below", "+X": "from the right",
          "-X": "from the left", "+Y": "from the back", "-Y": "from the front"}
 
 
-def words(vec, plain=False):
+def words(vec, plain=False, view=None):
     """"from above" for (0, 0, 1); a slanted way in is named by its
     largest part. For the agent a sideways one carries its axis ("from
     the right (+X)": it works in coordinates); `plain` leaves that out
-    (the video's captions are for a person)."""
+    (the video's captions are for a person). view: the unit vector toward
+    the viewer of the picture the words go with: a sideways way in is then
+    named as that picture shows it ("from the left": from the left of the
+    picture), whichever way the product was drawn (R1786: a left wheel
+    that comes in along -Y read "from the front")."""
     if vec is None:
         return ""
+    if view is not None and abs(vec[2]) < 0.7:
+        r, _u, v = _frame(view)
+        x, z = sum(a * b for a, b in zip(vec, r)), sum(a * b for a, b in zip(vec, v))
+        if abs(x) >= abs(z):
+            return "from the right" if x > 0 else "from the left"
+        return "from the front" if z > 0 else "from behind"
     k = max(range(3), key=lambda i: abs(vec[i]))
     name = ("+" if vec[k] > 0 else "-") + "XYZ"[k]
     if plain or k == 2:
@@ -220,8 +232,8 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
     bodies: {label: {"T": triangles (m,3,3), "kind": "body" | "board" |
         "module" | "cable", "slide": the way a module moves INTO its port
         or None, "holder": the label of the part a cabled module sits in
-        (it goes on with that part) or None, "cable_of": the module a
-        cable ends at or None, "name": a title or None}}.
+        or None, "cable_of": the module a cable ends at or None, "name":
+        a title or None, "ports": a module's ports}}.
     order: [(title, [labels])] in the plan's order. What it leaves out
         comes after it: the parts of one name together, fasteners last.
     dirs: {label: "+Z" | ... | (x, y, z)} where ./check found the part
@@ -229,15 +241,47 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
         part without one gets its way in measured here
         (atech_assembly.way_in), within budget_s.
 
-    Returns [{"n": 1.., "title", "kind": "base" | "place" | "slide" |
-    "screw", "moves": [{"label", "from": (x, y, z) unit vector from its
-    place toward where it comes from, or None (it is put down in place),
-    "with": [labels that go on with it], "measured": bool, "blocked_mm2":
-    what stands in the way along that direction, or None}]}]."""
+    Returns [{"n": 1.., "title", "kind", "moves": [{"label", "from": (x,
+    y, z) unit vector from its place toward where it comes from, or None
+    (it is put down in place), "with": [labels that move with it],
+    "measured": bool, "blocked_mm2": what stands in the way along that
+    direction, or None}]}]. kind is
+
+      "base"   the first part: everything else goes onto it
+      "place"  a part brought to its place
+      "slide"  a module pushed into its port on the board
+      "screw"  fasteners
+      "fit"    a module on a cable put into the part that holds it
+               ("into": that part's label), BEFORE that part goes on: the
+               step's "stage" says where the two are while it happens
+      "cable"  a cable plugged in ("joins": {"module": label, "ports"})
+
+    R1786 (Julius, 2026-12-10: "the button at the back is never shown how
+    it is put there ... same with the sensors up front ... the wires are
+    never shown"). Until then a cabled module and its cable went on
+    WITH the part that holds them, inside it, where nobody sees them. Now
+    each is a step of its own. The holder is not on the product yet when
+    its modules go into it: a "fit" or "cable" step carries
+
+      "stage": {"holder": label, "dir": the holder's own way in (it waits
+               that way off, lifted clear of the product, see lifts()) or
+               None (the holder is in its place already), "shown":
+               [labels that wait there with it: the holder and what was
+               fitted into it in earlier steps]}
+
+    and the holder's own step then brings all of it on together (its
+    "with"). A cable is plugged in once both its ends are there: with
+    the holder still waiting when the board is already in place (the
+    cable is drawn from the waiting module to the board, see stretch()),
+    else after the later of the two."""
     np = _np()
     dirs = dirs or {}
     t0 = now()
     have = [x for x in bodies if bodies[x].get("T") is not None and len(bodies[x]["T"])]
+    listed_at = {}
+    for i, (_title, labels) in enumerate(order):
+        for lab in labels:
+            listed_at.setdefault(lab, i)
     riders, riding = {}, set()
     for lab in have:
         b = bodies[lab]
@@ -245,6 +289,8 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
         if b.get("kind") == "module" and h in have and h != lab:
             riders.setdefault(h, []).append(lab)
             riding.add(lab)
+    for h in riders:                    # in the plan's order, else by name
+        riders[h].sort(key=lambda x: (listed_at.get(x, 1 << 30), x))
     cables = [x for x in have if bodies[x].get("kind") == "cable"]
     seq, listed = [], set()
     for title, labels in order:
@@ -264,7 +310,7 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
                 seq[-1][1].append(lab)
             else:
                 seq.append((bodies[lab].get("name") or pretty(stem(lab)), [lab]))
-    # a cable goes on with the later of the two things it joins
+    # where each thing is first there: (index in seq, the label it is on with)
     step_of = {}
     for i, (_t, labs) in enumerate(seq):
         for lab in labs:
@@ -272,23 +318,82 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
             for r in riders.get(lab, ()):
                 step_of[r] = (i, lab)
     board = next((x for x in have if bodies[x].get("kind") == "board"), None)
-    for c in cables:
+    # a cable is plugged in when the later of the two things it joins is there
+    cables_of = {}                      # carrier label -> [cables]
+    for c in sorted(cables):
         ends = [step_of.get(x) for x in (bodies[c].get("cable_of"), board)]
         ends = [e for e in ends if e is not None]
         if ends:
-            _i, carrier = max(ends)
-            riders.setdefault(carrier, []).append(c)
+            cables_of.setdefault(max(ends)[1], []).append(c)
         elif seq:
-            riders.setdefault(seq[-1][1][0], []).append(c)
-    steps, placed = [], []
+            cables_of.setdefault(seq[-1][1][0], []).append(c)
+    steps, placed, cache = [], [], {}
 
-    def put(lab):
-        pts, area, normals = asm.samples(bodies[lab]["T"])
-        placed.append({"id": lab, "label": lab, "pts": pts, "area": area,
-                       "normals": normals})
+    def sample(lab):
+        if lab not in cache:
+            pts, area, normals = asm.samples(bodies[lab]["T"])
+            cache[lab] = {"id": lab, "label": lab, "pts": pts, "area": area,
+                          "normals": normals}
+        return cache[lab]
+
+    def name_of(lab):
+        return bodies[lab].get("name") or pretty(lab)
+
+    def add(title, kind, moves, **more):
+        steps.append(dict({"n": len(steps) + 1, "title": title, "kind": kind,
+                           "moves": moves},
+                          **{k: v for k, v in more.items() if v is not None}))
+
+    def fit(holder, frm_h):
+        """The steps that put `holder`'s cabled modules into it, and plug
+        in the cables that can be; returns what then moves with it.
+        frm_h: the holder's own way in (it waits that way off), or None:
+        it stands in its place."""
+        there = [holder]
+        inside = [sample(holder)]
+
+        def stage():
+            if frm_h is None:
+                return None
+            return {"holder": holder, "dir": frm_h, "shown": list(there)}
+        for r in riders.get(holder, ()):
+            frm, measured, blocked = None, False, None
+            if _given(dirs.get(r)) is not None:
+                frm, measured = _given(dirs[r]), True
+            elif now() - t0 <= budget_s:
+                # most pockets open toward the inside of the part: the
+                # side it meets the product with
+                lean = tuple(-x for x in frm_h) if frm_h is not None else None
+                got = asm.way_in(bodies[r]["T"], inside, lean=lean)
+                if got.get("dir") in AXIS:
+                    frm = tuple(float(x) for x in AXIS[got["dir"]])
+                    measured, blocked = True, float(got.get("blocked_mm2") or 0.0)
+            if frm is None:
+                frm = tuple(-x for x in frm_h) if frm_h is not None else (0.0, 0.0, 1.0)
+            add(name_of(r), "fit",
+                [{"label": r, "from": frm, "with": [], "measured": measured,
+                  "blocked_mm2": blocked}], into=holder, stage=stage())
+            there.append(r)
+            inside.append(sample(r))
+        plug(holder, stage, there)
+        return [x for x in there if x != holder]
+
+    def plug(carrier, stage=None, there=None):
+        for c in cables_of.get(carrier, ()):
+            m = bodies[c].get("cable_of")
+            more = {"joins": {"module": m, "ports": list(bodies.get(m, {}).get("ports") or [])
+                              if m in bodies else []}}
+            if stage is not None:
+                more["stage"] = stage()
+            add("%s cable" % name_of(m) if m in bodies else pretty(c), "cable",
+                [{"label": c, "from": None, "with": [], "measured": False,
+                  "blocked_mm2": None}], **more)
+            if there is not None:
+                there.append(c)
 
     for i, (title, labs) in enumerate(seq):
         moves, kind = [], "place"
+        along = {}                      # label -> what moves with it
         for lab in labs:
             b = bodies[lab]
             frm, measured, blocked = None, False, None
@@ -318,7 +423,8 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
                 frm = tuple(float(x) for x in ax * sign)
                 kind = "screw"
             elif now() - t0 <= budget_s:
-                got = asm.way_in(b["T"], placed)
+                lean = asm.outward(b["T"], [p["pts"] for p in placed])
+                got = asm.way_in(b["T"], placed, lean=lean)
                 if got.get("dir") in AXIS:
                     frm = tuple(float(x) for x in AXIS[got["dir"]])
                     measured, blocked = True, float(got.get("blocked_mm2") or 0.0)
@@ -326,17 +432,28 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
                 frm = (0.0, 0.0, 1.0)
             if frm is None and placed:
                 frm = (0.0, 0.0, 1.0)
-            moves.append({"label": lab, "from": frm, "with": list(riders.get(lab, ())),
+            if frm is not None and riders.get(lab):
+                # its modules go into it first, while it waits lifted
+                along[lab] = fit(lab, frm)
+            moves.append({"label": lab, "from": frm, "with": list(along.get(lab, ())),
                           "measured": measured, "blocked_mm2": blocked})
         if not placed:
             kind = "base"
         elif kind == "place" and all(FASTENER.search(x) for x in labs):
             kind = "screw"              # however its way in was found
-        steps.append({"n": i + 1, "title": title, "kind": kind, "moves": moves})
+        add(title, kind, moves)
         for lab in labs:
-            put(lab)
+            placed.append(sample(lab))
+            if lab not in along:
+                # a holder that is put down in place (the first part): its
+                # modules go into it where it stands; a board or a seated
+                # module: its cables are plugged in now
+                if riders.get(lab):
+                    fit(lab, None)
+                else:
+                    plug(lab)
             for r in riders.get(lab, ()):
-                put(r)
+                placed.append(sample(r))
     return steps
 
 
@@ -349,25 +466,48 @@ def labels_of(step):
     return out
 
 
-def caption(step, total=None, plain=False, names=None):
+def caption(step, total=None, plain=False, names=None, view=None):
     """"5 of 12  Shell - from above, with eyes, glow". `plain`: a person's
     words for the sides; `names`: {label: what to call a part that rides
-    along} (a label left out of it is not named)."""
+    along} (a label left out of it is not named); `view`: the side the
+    picture is taken from (words())."""
     moves = step["moves"]
     head = "%d%s  %s" % (step["n"], " of %d" % total if total else "", step["title"])
     if len(moves) > 1:
         head += "  x%d" % len(moves)
     froms = []
     for m in moves:
-        w = words(m.get("from"), plain)
+        w = words(m.get("from"), plain, view)
         if w and w not in froms:
             froms.append(w)
+    def called(lab):
+        if names is not None and names.get(lab):
+            return names[lab]
+        return pretty(lab)
     if step["kind"] == "base":
         tail = "the part everything else goes onto"
+    elif step["kind"] == "fit" and step.get("into"):
+        tail = "into %s%s" % (called(step["into"]),
+                              " " + " and ".join(froms) if froms else "")
+        if (step.get("stage") or {}).get("dir") is not None:
+            tail += ", before %s goes on" % called(step["into"])
+    elif step["kind"] == "cable":
+        j = step.get("joins") or {}
+        ports = [str(x) for x in (j.get("ports") or [])]
+        tail = "from %s to %s" % (
+            called(j["module"]) if j.get("module") else "its module",
+            "port %s on the board" % "+".join(ports) if ports else "the board")
     elif froms:
         tail = " and ".join(froms)
     else:
         tail = "put in its place"
+    if not plain:
+        # for the agent: a way in that is not free is said, with how much
+        # stands in it (a press or snap fit passes through a little; more
+        # is a part that cannot get there)
+        hit = max([float(m.get("blocked_mm2") or 0.0) for m in moves] or [0.0])
+        if hit > asm.CLEAR_MM2:
+            tail += " (NOT a free way in: it passes through %.0f mm2 on the way)" % hit
     rides = [r for m in moves for r in (m.get("with") or ())]
     if names is not None:
         rides = [names[r] for r in rides if names.get(r)]
@@ -410,6 +550,73 @@ def travel(step, bodies, radius):
     return min(out, 1.5 * radius) if out else 0.0
 
 
+#: A holder never waits farther off than this many product radii.
+LIFT_MAX = 2.2
+
+
+def lifts(steps, bodies, radius):
+    """For each step (travel mm, lift): how far its parts start from
+    their place, and - for a "fit" or "cable" step whose holder is not on
+    the product yet (its "stage") - the vector by which the holder and
+    what is in it are lifted off their places while the step happens:
+    the holder's own way in, as far as the holder's own step then brings
+    it down (so that step starts exactly where they waited). The holder
+    waits far enough off that a module coming into it from the product's
+    side starts clear of the product. lift is None for every other step."""
+    np = _np()
+    tr = [travel(st, bodies, radius) for st in steps]
+    out = [(t, None) for t in tr]
+    i = 0
+    while i < len(steps):
+        stage = steps[i].get("stage")
+        if not stage or stage.get("dir") is None:
+            i += 1
+            continue
+        h, d = stage["holder"], np.asarray(stage["dir"], dtype=float)
+        j = i
+        need = 0.0
+        while j < len(steps) and (steps[j].get("stage") or {}).get("holder") == h:
+            for m in steps[j]["moves"]:
+                if m.get("from") is not None:
+                    need = max(need, tr[j] * max(0.0, -float(np.dot(m["from"], d))))
+            j += 1
+        # the holder's own step: the next one that moves it
+        k = next((x for x in range(j, len(steps))
+                  if any(m["label"] == h for m in steps[x]["moves"])), None)
+        if k is None:
+            i = j
+            continue
+        dist = min(tr[k] + need, LIFT_MAX * radius)
+        out[k] = (dist, None)
+        for x in range(i, j):
+            out[x] = (tr[x], d * dist)
+        i = j
+    return out
+
+
+def stretch(P, module_T, board_T):
+    """How much of a waiting holder's lift each point of a cable takes
+    (0..1): all of it at the module's end, none at the board's, by how
+    far the point is from the two (their boxes). The cable is then drawn
+    from the module, lifted with its holder, down to the board."""
+    np = _np()
+    P = np.asarray(P, dtype=float)
+    shape = P.shape[:-1]
+    Q = P.reshape(-1, 3)
+
+    def away(T):
+        if T is None or not len(T):
+            return None
+        lo, hi = _box(T)
+        return np.linalg.norm(np.maximum(np.maximum(lo - Q, Q - hi), 0.0), axis=1)
+    dm, db = away(module_T), away(board_T)
+    if dm is None:
+        return np.ones(shape)
+    if db is None:
+        return np.ones(shape)
+    return (db / np.maximum(db + dm, 1e-9)).reshape(shape)
+
+
 def views(steps, bodies, hero_az=HERO_AZ, prev=None):
     """For each step where to watch it from:
     [{"v": unit vector toward the viewer, "az", "el", "seen": 0..1 how
@@ -424,7 +631,20 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
     los, his = zip(*[_box(bodies[x]["T"]) for x in labs])
     lo, hi = np.min(los, axis=0), np.max(his, axis=0)
     ctr, R = (lo + hi) / 2, max(float(np.linalg.norm(hi - lo)) / 2, 1.0)
-    half = 1.05 * R
+    cell = 2 * 1.05 * R / RES_HOME
+    # a holder that waits lifted is outside the product's own box: the
+    # depth images take in where it waits, at the same cell size (MEASURED:
+    # with images the size of the product a module going into a lifted
+    # shell counted as seen from every side - nothing of the shell was in
+    # the picture to hide it)
+    plan = lifts(steps, bodies, R)
+    flo, fhi = lo.copy(), hi.copy()
+    for (_tr, lift) in plan:
+        if lift is not None:
+            flo, fhi = np.minimum(flo, lo + lift), np.maximum(fhi, hi + lift)
+    ctr_f = (flo + fhi) / 2
+    half = 1.05 * max(float(np.linalg.norm(fhi - flo)) / 2, 1.0)
+    RES = int(min(RES_MAX, math.ceil(2 * half / cell)))
     cell = 2 * half / RES
     pts = {x: _points(bodies[x]["T"], cell) for x in labs}
     cands = [(az, el, np.asarray(direction(az, el))) for el in ELEVATIONS for az in AZIMUTHS]
@@ -433,7 +653,7 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
 
     def cells(P, k):
         r, u, v = frames[k]
-        Q = P - ctr
+        Q = P - ctr_f
         x = np.floor((Q @ r + half) / cell).astype(np.int64)
         y = np.floor((Q @ u + half) / cell).astype(np.int64)
         return x, y, Q @ v
@@ -467,18 +687,38 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
     last = np.asarray(prev, dtype=float) if prev is not None else \
         np.asarray(direction(hero_az, ELEVATIONS[1]))
     front = np.asarray(direction(hero_az, ELEVATIONS[1]))
-    for st in steps:
-        tr = travel(st, bodies, R)
+    board = next((x for x in labs if bodies[x].get("kind") == "board"), None)
+
+    def waiting(lab, lift):
+        """The points of `lab` while its holder waits lifted by `lift`."""
+        if bodies[lab].get("kind") == "cable":
+            m = bodies[lab].get("cable_of")
+            w = stretch(pts[lab], bodies[m]["T"] if m in bodies else None,
+                        bodies[board]["T"] if board else None)
+            return pts[lab] + w[:, None] * lift
+        return pts[lab] + lift
+
+    for st, (tr, lift) in zip(steps, plan):
+        staged = lift is not None
         move_pts = []
         for m in st["moves"]:
-            P = np.concatenate([pts[x] for x in [m["label"]] + list(m.get("with") or ())
-                                if x in pts] or [np.zeros((0, 3))])
+            group = [x for x in [m["label"]] + list(m.get("with") or ()) if x in pts]
+            P = np.concatenate([waiting(x, lift) if staged else pts[x] for x in group]
+                               or [np.zeros((0, 3))])
             off = np.asarray(m["from"], dtype=float) * tr if m.get("from") is not None \
                 else np.zeros(3)
             move_pts.append((P, off, m.get("from")))
         P_all = np.concatenate([p for p, _o, _f in move_pts]) if move_pts else np.zeros((0, 3))
         best, scores = None, []
+        kept = zb
+        if staged:
+            # the holder and what is in it are in the way too, where they wait
+            zb = [z.copy() for z in kept]
+            for x in (st.get("stage") or {}).get("shown") or ():
+                if x in pts and x not in [m["label"] for m in st["moves"]]:
+                    add(waiting(x, lift))
         zs_all = [spread(z) for z in zb]
+        zb = kept
         for k, (az, el, v) in enumerate(cands):
             s_home = s_way = 0.0
             for P, off, frm in move_pts:
@@ -500,7 +740,9 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
             s = 0.6 * scores[k][0] / top_home + 0.4 * scores[k][1] / top_way
             s += FRONT * 0.5 * (1.0 + float(np.dot(v, front)))
             if el < 0:
-                s -= BELOW
+                # a holder that waits lifted has no floor under it: its
+                # open side is where its modules go in
+                s -= 0.0 if staged else BELOW
             elif el > 45:
                 s -= STEEP
             base.append(s)
@@ -526,10 +768,12 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
         t = (rad - 0.5 * R) / (0.5 * R)
         out.append({"v": tuple(float(x) for x in v), "az": float(az), "el": float(el),
                     "seen": round(scores[k][0] / top_home, 3), "travel": float(tr),
+                    "lift": tuple(float(x) for x in lift) if staged else None,
                     "target": tuple(float(x) for x in pc + (ctr - pc) * t),
                     "radius": float(rad)})
         last = v
-        for P, _off, _f in move_pts:
-            if len(P):
-                add(P)
+        if not staged:                  # what waits lifted is not in place yet
+            for P, _off, _f in move_pts:
+                if len(P):
+                    add(P)
     return out

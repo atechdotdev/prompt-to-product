@@ -133,6 +133,7 @@ def render_frames(job, frames, scene=None, ctx=None):
                     shadows[name] = render.Shadow(scene, T, O, key)
                 return shadows[name]
             img = render.render(scene, st["xf"], st["cam"], env, W, H, ss,
+                                glow=st.get("glow"),
                                 shadow=shadow_for(st["xf"], st.get("shadow_key")))
             fade = st.get("fade")
             if fade:

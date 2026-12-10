@@ -196,8 +196,13 @@ def module_table():
     except Exception:                                   # noqa: BLE001
         pass
     rows = []
+    held = []
     for key in P.known_modules():
         if key == P.USBC:
+            continue
+        why = P.why_held(key)
+        if why:                         # R1785: not shown as a choice
+            held.append("%s (%s)" % (names.get(key, key.replace("_", " ")), why))
             continue
         spec = P.module_spec(key, cat)
         does = ""
@@ -209,6 +214,9 @@ def module_table():
             "" if spec["size"] == 1 else "s (a pair)",
             "" if spec["sdk"] or key == "power_jack" else "; no firmware yet",
             ": " + does if does else ""))
+    if held:
+        rows.append("  These are the only modules there are. NOT available, whatever "
+                    "an example or a reference shows: %s." % "; ".join(held))
     return "\n".join(rows)
 
 

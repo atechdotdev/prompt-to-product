@@ -42,10 +42,12 @@ class TestLibrary(unittest.TestCase):
             self.assertIn(n, keys)
             self.assertIn(n, bl.SLUG)
             self.assertIn(n, bl.OFFSETS_MM)
-            # No SDK driver yet: no firmware entry, not an unknown module.
+            # A known module; R1785: the SDK has had firmware for three of
+            # them since 1.0.0a12 / a13, the other two carry none.
             self.assertIn(n, fw.SDK_ID)
-            self.assertIsNone(fw.SDK_ID[n])
-        self.assertEqual(fw.plan([{"module": "soil_sensor", "ports": [3]},
+            self.assertEqual(fw.SDK_ID[n], {"big_screen": "st7789_tft", "camera": "camera",
+                                            "soil_sensor": "soil_sensor"}.get(n))
+        self.assertEqual(fw.plan([{"module": "load_cell", "ports": [3]},
                                   {"module": "button", "ports": [1]}], cat={"modules": {}}),
                          [{"id": "button", "instance": "btn", "cad": "button", "ports": [1]}])
 

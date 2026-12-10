@@ -838,12 +838,18 @@ If you find nothing, change nothing and say so in one line.
 LOOK_STEPS = """
 and the assembly one step at a time, in its order (the part a step
 puts on is orange at its place and pale where it comes from; what was put
-on before it is pale grey):
+on before it is pale grey; a module on a cable goes into the part that
+holds it BEFORE that part goes on, so in its step, and in the step that
+plugs its cable in, that part is drawn where it waits - lifted off the
+product - and the cable is drawn stretched from there to the board):
   %s"""
 LOOK_STEPS_JUDGE = """
    In the steps: a part with nothing to sit on or hold it when it goes on,
-   one that has to pass through another to reach its place, one that goes
-   on before what carries it, one no hand or tool could reach then."""
+   one that has to pass through another to reach its place (a caption
+   that says NOT a free way in), one that goes on before what carries it,
+   one no hand or tool could reach then, a module with no opening to get
+   into its pocket by. Do not judge a cable's length from its step: it is
+   drawn stretched, and ./check measures its length itself."""
 LOOK_AGAIN = """\
 %(head)s - round %(n)d of %(of)d. ./check has drawn the same pictures again
 from the build as you left it:

@@ -83,9 +83,9 @@ modules that sit where they really go.
   hold a drawing sheet per printed part, with its sizes and a hole table.
 - **An electrical engineer suite.** Rule checks with fixes, a block
   schematic, the 14-port map, a 5 V power budget against your supply, a
-  bring-up checklist, and the firmware: Check, Build, **Run without a board**
-  (the Atech SDK's emulator) and **Flash to board**, with the
-  [Atech SDK](https://atech.dev/docs) (`uv tool install atech`).
+  bring-up checklist, and the firmware: Check, Build and **Flash to
+  board**, with the [Atech SDK](https://atech.dev/docs) (the app shows the
+  install command for the release it is made for).
 - **Parts that fit, drawn for your printer.** A wheel pushes onto the DC
   Motor's D-shaft with the bore that was printed and fitted (in PETG and
   PETG-CF), not a guessed one. The agent's check says how each part will

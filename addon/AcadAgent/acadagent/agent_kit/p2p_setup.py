@@ -169,9 +169,21 @@ def library_modules(paths=None):
 
 def catalog(paths=None):
     """[(key, plain name)] the sheet offers: MODULE_NAMES, less any the
-    module library here does not have (all of them without a library)."""
+    module library here does not have (all of them without a library),
+    and less the modules a new design may not use (R1785,
+    atech_catalog: Atech makes no such module, does not sell it yet, or
+    the SDK has no firmware for it)."""
     have = library_modules(paths)
-    return [(k, n) for k, n in MODULE_NAMES if have is None or k in have]
+    out = [(k, n) for k, n in MODULE_NAMES if have is None or k in have]
+    try:
+        import sys
+        if HERE not in sys.path:
+            sys.path.append(HERE)
+        import atech_catalog
+        out = [(k, n) for k, n in out if atech_catalog.is_offered(k)]
+    except Exception:                                   # noqa: BLE001
+        pass
+    return out
 
 
 def _int(v, lo, hi, fallback):

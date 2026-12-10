@@ -184,11 +184,16 @@ class Director(unittest.TestCase):
 class Timeline(unittest.TestCase):
     def test_the_video_follows_the_checked_steps(self):
         sc, plan = scene_and_plan()
+        # R1786: the cable is a step of its own, after the module it ends at
         self.assertEqual(labels_of(sc, plan), [
-            ["Base"], ["motherboard"], ["light_p14"], ["button_p6", "motor_cable"],
+            ["Base"], ["motherboard"], ["light_p14"], ["button_p6"], ["motor_cable"],
             ["Shell"], ["Lid"], ["Screw_1", "Screw_2"]])
         self.assertEqual([s.kind for s in plan.steps],
-                         ["base", "place", "slide", "slide", "place", "place", "screw"])
+                         ["base", "place", "slide", "slide", "cable", "place", "place",
+                          "screw"])
+        cable = plan.steps[4]
+        self.assertEqual((cable.title, cable.sub),
+                         ("Button cable", "From Button to port 6 on the board"))
         self.assertIn("x2", plan.steps[-1].title)
         self.assertEqual(plan.steps[1].sub, "From above")
         self.assertEqual(plan.steps[2].sub, "From the right")       # a person's words
@@ -217,6 +222,101 @@ class Timeline(unittest.TestCase):
         s, m = by["Screw_1"]
         pose = plan.state(int((s.t_in + 0.4 * s.t_move) * plan.fps))["xf"][m["ks"][0]]
         np.testing.assert_allclose(pose["R"] @ np.array([0, 0, 1.0]), [0, 0, 1], atol=1e-9)
+
+    def test_a_module_goes_into_the_part_that_waits_and_its_cable_is_plugged_in(self):
+        """R1786 (Julius, 2026-12-10: "the button at the back is never
+        shown how it is put there ... the wires are never shown"). The
+        shell waits lifted where its own step brings it from; the eye goes
+        into it there; the cable is drawn from the waiting eye down to the
+        board; then all of it comes down together."""
+        import numpy as np
+        import render
+        import timeline
+        recs, tris = [], []
+
+        def add(rec, lo, hi):
+            recs.append(rec)
+            tris.append(box(lo, hi))
+        add({"label": "Base", "kind": "body", "color": [0.3, 0.3, 0.3]}, (0, 0, 0), (60, 40, 4))
+        add({"label": "motherboard", "kind": "board", "name": "Atech board",
+             "color": [0.2, 0.2, 0.2]}, (5, 5, 4), (55, 35, 7))
+        add({"label": "Shell", "kind": "body", "color": [0.9, 0.5, 0.6]},
+            (0, 0, 24), (60, 40, 28))
+        add({"label": "eye", "kind": "module", "name": "Distance sensor", "ports": [6],
+             "slide_out": 0.0, "color": [0.3, 0.3, 0.3]}, (40, 14, 20), (52, 26, 24))
+        add({"label": "eye_cable_p6", "kind": "cable", "cable_of": "eye",
+             "cable_to": "Distance sensor", "color": [0.85, 0.85, 0.82]},
+            (44, 20, 7), (46, 22, 20))
+        T = np.concatenate([t for t, _n in tris])
+        N = np.concatenate([n for _t, n in tris])
+        sc = render.Scene(recs, T, N, np.cumsum([0] + [len(t) for t, _n in tris]))
+        # a report from before R1786: the eye and its cable ride with the shell
+        told = [{"title": "Base", "moves": [{"label": "Base", "from": None, "with": []}]},
+                {"title": "Atech board",
+                 "moves": [{"label": "motherboard", "from": [0, 0, 1], "with": []}]},
+                {"title": "Shell", "moves": [{"label": "Shell", "from": [0, 0, 1],
+                                              "with": ["eye", "eye_cable_p6"]}]}]
+        plan = timeline.Plan(sc, {"title": "Box"}, {"steps": told}, fps=24)
+        idx = {p["label"]: i for i, p in enumerate(sc.parts)}
+        self.assertEqual([(s.kind, s.title) for s in plan.steps],
+                         [("base", "Base"), ("place", "Atech board"), ("fit", "Distance sensor"),
+                          ("cable", "Distance sensor cable"), ("place", "Shell")])
+        fit, cable, shell = plan.steps[2:]
+        self.assertEqual(fit.sub, "Into Shell from below, before Shell goes on")
+        self.assertEqual(cable.sub, "From Distance sensor to port 6 on the board")
+        lift = fit.lift
+        self.assertGreater(lift[2], 10.0)
+        self.assertAlmostEqual(float(lift[2]), shell.travel)
+        # before the eye's step neither the shell nor the eye is there
+        st = plan.state(int((fit.t_in - 0.05) * 24))
+        self.assertTrue(st["xf"][idx["Shell"]].get("hidden"))
+        self.assertTrue(st["xf"][idx["eye"]].get("hidden"))
+        # in it the shell waits lifted, and the eye comes into it from below
+        st = plan.state(int((fit.t_in + 0.5 * fit.t_move) * 24))
+        np.testing.assert_allclose(st["xf"][idx["Shell"]]["t"], lift)
+        eye = st["xf"][idx["eye"]]["t"]
+        self.assertLess(eye[2], lift[2] - 1.0)
+        self.assertGreater(eye[2], 0.0)
+        self.assertTrue(st["xf"][idx["eye_cable_p6"]].get("hidden"))
+        # the eye is in: it waits with the shell
+        st = plan.state(int((fit.t_end - 0.02) * 24))
+        np.testing.assert_allclose(st["xf"][idx["eye"]]["t"], lift)
+        # the cable's step: lit, and stretched from the waiting eye to the board
+        f = int((cable.t_in + cable.t_move + 0.1) * 24)
+        st = plan.state(f)
+        self.assertEqual(list(st["glow"]), [idx["eye_cable_p6"]])
+        x = st["xf"][idx["eye_cable_p6"]]
+        np.testing.assert_allclose(x["t"], lift)
+        Tc, _n, O = sc.pose({idx["eye_cable_p6"]: x})[:3]
+        P = Tc[O == idx["eye_cable_p6"]].reshape(-1, 3)
+        self.assertAlmostEqual(float(P[:, 2].max()), 20.0 + lift[2], places=5)
+        self.assertLess(float(P[:, 2].min()), 7.0 + 0.2 * lift[2])
+        # its picture rests: the frames of the hold are one drawing
+        self.assertEqual(plan.key(f), plan.key(f + 3))
+        self.assertIsNone(plan.state(int((shell.t_in + 0.1) * 24)).get("glow"))
+        # the shell's step brings all of it down, from exactly where it waited
+        st = plan.state(int(shell.t_in * 24))
+        np.testing.assert_allclose(st["xf"][idx["Shell"]]["t"], lift, atol=1.0)
+        self.assertIsNone(st["fade"], "nothing appears: it was all there, waiting")
+        mid = plan.state(int((shell.t_in + 0.5 * shell.t_move) * 24))
+        for lab in ("Shell", "eye"):
+            self.assertLess(mid["xf"][idx[lab]]["t"][2], lift[2] - 1.0)
+            self.assertGreater(mid["xf"][idx[lab]]["t"][2], 0.5)
+        np.testing.assert_allclose(mid["xf"][idx["eye_cable_p6"]]["t"],
+                                   mid["xf"][idx["Shell"]]["t"])
+        self.assertIn("w", mid["xf"][idx["eye_cable_p6"]])
+        end = plan.state(int((shell.t_end + 0.01) * 24))
+        self.assertEqual(end["xf"], {})
+        # a report from after R1786 names the steps itself: the same video
+        new = told[:2] + [
+            {"title": "Eye", "kind": "fit", "into": "Shell",
+             "moves": [{"label": "eye", "from": [0, 0, -1], "with": []}]},
+            {"title": "Eye cable", "kind": "cable",
+             "moves": [{"label": "eye_cable_p6", "from": None, "with": []}]},
+            told[2]]
+        again = timeline.Plan(sc, {"title": "Box"}, {"steps": new}, fps=24)
+        self.assertEqual([(s.kind, s.title) for s in again.steps],
+                         [(s.kind, s.title) for s in plan.steps])
 
     def test_without_a_report_the_order_is_worked_out(self):
         sc, plan = scene_and_plan(steps=[])
@@ -539,11 +639,12 @@ class Job(unittest.TestCase):
         self.assertTrue(res.get("ok"), res.get("error") or p.stderr)
         self.assertTrue(os.path.getsize(res["path"]) > 1000)
         self.assertTrue(res["path"].endswith((".mp4", ".mov")))
-        self.assertEqual(res["steps"], len(CHECKED))
+        self.assertEqual(res["steps"], len(CHECKED) + 1)               # + the cable's
         self.assertFalse(os.path.isdir(os.path.join(job, "frames")))   # cleaned up
         with open(os.path.join(job, "steps.json")) as fh:
             told = json.load(fh)
-        self.assertEqual([s["title"].split("  ")[0] for s in told],
+        self.assertEqual([s["title"].split("  ")[0] for s in told
+                          if s["title"] != "Button cable"],
                          [s["title"] for s in CHECKED])
 
 

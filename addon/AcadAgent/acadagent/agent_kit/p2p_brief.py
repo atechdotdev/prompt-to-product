@@ -528,6 +528,34 @@ def brief_lines(b):
     return ["CHARACTER: " + " · ".join(parts)]
 
 
+def hold_back(b):
+    """R1785: the modules of brief `b` that a new design may not use
+    (atech_catalog: Atech makes no such module, does not sell it yet, or
+    the SDK has no firmware for it) leave b["modules"] for
+    b["unavailable"]: [{"module", "why" (the words that asked for it),
+    "reason"}]. The brief then says so, instead of promising a part nobody
+    can buy (MEASURED 2026-12-10: a robot designed round a "motion
+    sensor"). Returns the modules moved."""
+    try:
+        import sys
+        if HERE not in sys.path:
+            sys.path.append(HERE)
+        import atech_catalog
+    except Exception:                                   # noqa: BLE001
+        return []
+    out = b.setdefault("unavailable", [])
+    moved = []
+    for m in list(b.get("modules") or []):
+        reason = atech_catalog.why(m["module"])
+        if not reason:
+            continue
+        b["modules"].remove(m)
+        moved.append(m["module"])
+        if not any(x["module"] == m["module"] for x in out):
+            out.append({"module": m["module"], "why": m.get("why") or "", "reason": reason})
+    return moved
+
+
 def brief(prompt, ws=None):
     """The brief for a prompt (see the module docstring). R1405: `ws` (the
     workspace) gives the character block from its style.json."""
@@ -544,7 +572,11 @@ def brief(prompt, ws=None):
                 mods.append({"module": mod, "count": 1, "why": "behaviour: %s" % (
                     r["when"] if mod == r["trigger"] else r["then"])})
                 names.add(mod)
-    smart = bool(mods) or _find(low, SMART_WORDS) is not None or (
+    asked = bool(mods)                  # electronics were asked for, offered or not
+    held = {"modules": mods}
+    hold_back(held)
+    names = {m["module"] for m in mods}
+    smart = asked or _find(low, SMART_WORDS) is not None or (
         _find(low, VEHICLE_WORDS) is not None
         and _find(low, PRINT_ONLY_WORDS) is None)
     print_only = not smart and (_find(low, PRINT_ONLY_WORDS) is not None or not mods)
@@ -564,11 +596,12 @@ def brief(prompt, ws=None):
         "modules": mods, "without": without, "size": sz, "power": pw,
         "places": places(text), "behaviours": rules, "colours": colours(text),
         "quantity": quantity(text), "print_only": print_only,
-        "character": character(ws),
+        "character": character(ws), "unavailable": held.get("unavailable") or [],
     }
     s = setup(ws)
     if s is not None:
         apply_setup(b, s)
+        hold_back(b)                    # a form filled in before a module was held
     b["questions"] = questions(b, smart)
     b["acceptance"] = acceptance(b)
     return b
@@ -825,6 +858,11 @@ def update(b, request, ws=None):
             continue
         if x["module"] not in have:
             nb["modules"].append(x)
+            if hold_back(nb):           # R1785: asked for, and not to be had
+                changes.append("not available: %s (%s)" % (
+                    module_label(x["module"], False),
+                    nb["unavailable"][-1]["reason"]))
+                continue
             changes.append("added %s" % module_label(x["module"], False))
             if x["module"] in nb["without"]:
                 nb["without"].remove(x["module"])
@@ -897,6 +935,9 @@ def markdown(b):
     L += ["- **Character:** %s" % ln[len("CHARACTER: "):] for ln in brief_lines(b)]
     if b["without"]:
         L.append("- **Without:** %s" % ", ".join(module_label(w) for w in b["without"]))
+    if b.get("unavailable"):
+        L.append("- **Not available:** %s" % "; ".join(
+            "%s (%s)" % (module_label(u["module"]), u["reason"]) for u in b["unavailable"]))
     if b["behaviours"]:
         L += ["", "## What it does", ""]
         L += ["- When %s, it %s." % (r["when"], r["then"]) for r in b["behaviours"]]
@@ -924,6 +965,11 @@ def agent_text(b):
             for m in mods))
     if b["without"]:
         L.append("- Leave out: %s." % ", ".join(b["without"]))
+    if b.get("unavailable"):
+        L.append("- Asked for and NOT available: %s. Do not use it. Do its job with a "
+                 "module that is offered if one can, and tell the person plainly what "
+                 "the product then does differently or cannot do." % "; ".join(
+                     "%s (%s)" % (u["module"], u["reason"]) for u in b["unavailable"]))
     if b["size"]["max_mm"]:
         L.append("- Must fit in %s mm (from \"%s\")." % (
             " x ".join("any" if d is None else "%g" % d for d in b["size"]["max_mm"]),

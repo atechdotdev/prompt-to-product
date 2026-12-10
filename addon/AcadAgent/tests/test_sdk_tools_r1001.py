@@ -44,7 +44,8 @@ class TestPure(unittest.TestCase):
                          ["/bin/atech", "validate", "/x/fw"])
         self.assertEqual(S.argv("upload", "/x/fw", exe="atech", port="/dev/cu.usb1"),
                          ["atech", "upload", "/x/fw", "--port", "/dev/cu.usb1"])
-        self.assertEqual(S.argv("emulate", "/f", exe="a")[:3], ["a", "emulate", "/f"])
+        with self.assertRaises(KeyError):
+            S.argv("emulate", "/f", exe="a")           # R1785: the SDK dropped it
         self.assertEqual(S.argv("check", "/f", exe="a"), ["a", "check"])
         with self.assertRaises(KeyError):
             S.argv("rm", "/f")
@@ -54,7 +55,10 @@ class TestPure(unittest.TestCase):
         for k in S.ORDER:
             words, _args, board, what = S.COMMANDS[k]
             self.assertTrue(words and what)
-        self.assertFalse(S.COMMANDS["emulate"][2])     # no board needed
+        self.assertFalse(S.COMMANDS["build"][2])       # no board needed
+        # R1785: `atech emulate` left the SDK on 2026-11-01; the app offered
+        # it until it was brought up to a release without it
+        self.assertNotIn("emulate", S.COMMANDS)
         self.assertTrue(S.COMMANDS["upload"][2])
 
     def test_folders(self):
@@ -92,11 +96,55 @@ class TestPure(unittest.TestCase):
         self.assertIn("No board found", S.summarise("upload", 2, "no serial port found"))
         self.assertIn("PlatformIO", S.summarise("build", 1, "PlatformIO not found"))
         self.assertIn("code 3", S.summarise("build", 3, "boom"))
-        self.assertEqual(S.summarise("emulate", 1, "x\nerror: port 'port_12' not found on board '14port'"),
+        self.assertEqual(S.summarise("validate", 1, "x\nerror: port 'port_12' not found on board '14port'"),
                          "The Atech SDK stopped: port 'port_12' not found on board '14port'. "
                          "The Overview page has the fix.")
-        self.assertEqual(S.summarise("emulate", 0, "boot report: POWERON; btn ok"),
-                         "Ran on the emulated board: POWERON; btn ok")
+        self.assertEqual(S.summarise("check", 0, "boot report: POWERON; btn ok"),
+                         "Board health: POWERON; btn ok")
+
+    def test_the_release_the_app_is_made_for(self):
+        """R1785: the install command asks for the SDK release the app
+        was brought up to (agent_kit/atech_vendor.json), and an `atech` of
+        another release is said to be one. MEASURED 2026-12-10: the app
+        knew 1.0.0a11, the machine had 1.0.0a12."""
+        import json
+        import tempfile
+        want = S.wanted_version()
+        with open(S.VENDOR, encoding="utf-8") as fh:
+            self.assertEqual(want, json.load(fh)["sdk"]["version"])
+        self.assertEqual(S.INSTALL_COMMAND, "uv tool install atech==%s" % want)
+        self.assertEqual(S.INSTALL_ALT, "pip install atech==%s" % want)
+        self.assertIsNone(S.wanted_version("/no/such/file.json"))
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+
+        def venv(name, version):
+            root = os.path.join(d, name)
+            os.makedirs(os.path.join(root, "bin"))
+            os.makedirs(os.path.join(root, "lib", "python3.12", "site-packages",
+                                     "atech-%s.dist-info" % version))
+            exe = os.path.join(root, "bin", "atech")
+            open(exe, "w").close()
+            return exe
+        same, other = venv("a", want), venv("b", "1.0.0a12")
+        self.assertEqual(S.installed_version(same), want)
+        self.assertEqual(S.installed_version(other), "1.0.0a12")
+        # through the link a tool installer leaves on PATH
+        link = os.path.join(d, "atech")
+        os.symlink(other, link)
+        self.assertEqual(S.installed_version(link), "1.0.0a12")
+        self.assertEqual(S.version_note(same), "")
+        note = S.version_note(link)
+        self.assertIn("is 1.0.0a12", note)
+        self.assertIn("made for %s" % want, note)
+        self.assertIn("uv tool install --force atech==%s" % want, note)
+        # a release that cannot be told is not called wrong
+        bare = os.path.join(d, "c", "bin", "atech")
+        os.makedirs(os.path.dirname(bare))
+        open(bare, "w").close()
+        self.assertIsNone(S.installed_version(bare))
+        self.assertEqual(S.version_note(bare), "")
+        self.assertEqual(S.version_note(None), "")
 
     def test_child_env_drops_bundle_python(self):
         os.environ["PYTHONHOME"] = "/x"

@@ -69,6 +69,9 @@ BUDGET_S = 25.0
 #: Joints that work by interference, and joints whose part does not come
 #: in by a straight move at all.
 SNAP_JOINTS = ("snap", "clip", "press")
+#: A part lies "outward" of what it is joined to when their middles are
+#: at least this share of the part's own diagonal apart.
+LEAN_MIN = 0.2
 EXEMPT_JOINTS = ("thread", "hinge", "rests")
 
 
@@ -193,17 +196,55 @@ def blocked(moving_T, fixed_pts, fixed_area, d, fixed_normals=None):
     return float(area[hits].sum()), where
 
 
-def way_in(moving_T, placed, axes=AXES, allow=None):
+def leaning(axes, lean):
+    """`axes` with the ones that point most along `lean` first (a vector,
+    or None: as they are). Directions about as much along it keep their
+    order, so "from above" still comes before the sides."""
+    if lean is None:
+        return tuple(axes)
+    np = _np()
+    v = np.asarray(lean, dtype=float)
+    n = float(np.linalg.norm(v))
+    if n < 1e-9:
+        return tuple(axes)
+    v = v / n
+    return tuple(sorted(axes, key=lambda a: -round(4.0 * float(np.dot(a[1], v))) / 4.0))
+
+
+def outward(moving_T, mates):
+    """Where a part lies from what it is joined to: the vector from the
+    middle of `mates` (their sample points) to the middle of the part, or
+    None when the two middles are closer than LEAN_MIN of the part's own
+    size (a part inside its mate lies nowhere from it)."""
+    np = _np()
+    P = np.asarray(moving_T, dtype=float).reshape(-1, 3)
+    Q = [np.asarray(m, dtype=float).reshape(-1, 3) for m in mates]
+    Q = [q for q in Q if len(q)]
+    if not len(P) or not Q:
+        return None
+    lo, hi = P.min(axis=0), P.max(axis=0)
+    mid = np.concatenate(Q)
+    mlo, mhi = mid.min(axis=0), mid.max(axis=0)
+    v = (lo + hi) / 2 - (mlo + mhi) / 2
+    if float(np.linalg.norm(v)) < LEAN_MIN * float(np.linalg.norm(hi - lo)):
+        return None
+    return tuple(float(x) for x in v)
+
+
+def way_in(moving_T, placed, axes=AXES, allow=None, lean=None):
     """The best direction to bring a body in, given what is in place.
 
     placed: [{"id", "label", "pts", "area", "normals"}] (samples of each
     body in place). allow: {id: mm2} a body the moving one may pass through by
-    that much (a snap's hook). Returns {"dir", "blocked_mm2", "by" (the
+    that much (a snap's hook). lean: a vector the part most likely comes
+    in from (outward()): the directions along it are tried first, so of
+    several free ways in the one that is taken is the one a hand would
+    use (R1786). Returns {"dir", "blocked_mm2", "by" (the
     label that blocks most, or None), "at", "ok", "all": {dir: mm2}}; the
     direction is where the part LEAVES along, so it comes in from there."""
     allow = allow or {}
     best, every = None, {}
-    for name, d in axes:
+    for name, d in leaning(axes, lean):
         total, worst, worst_area, at = 0.0, None, 0.0, None
         for body in placed:
             area, where = blocked(moving_T, body["pts"], body["area"], d,
@@ -268,7 +309,15 @@ def check_order(bodies, order, joints=(), budget_s=BUDGET_S, now=time.time):
                 here = {p["id"] for p in there}
                 allow = {o: SNAP_MM2 for o, k in near.get(bid, ())
                          if k in SNAP_JOINTS and o in here}
-                got = way_in(body["T"], there, allow=allow)
+                # R1786: of several free ways in, the one that leads away
+                # from what the part is joined to. MEASURED on a robot: a
+                # wheel on a motor shaft "came down from above", because
+                # the thin shaft blocks less than the noise of the
+                # sampling and "from above" was tried first.
+                mates = {o for o, _k in near.get(bid, ())}
+                lean = outward(body["T"], [p["pts"] for p in there
+                                           if p["id"] in mates])
+                got = way_in(body["T"], there, allow=allow, lean=lean)
                 row.update(ok=got["ok"], dir=got["dir"],
                            blocked_mm2=got["blocked_mm2"], by=got["by"],
                            at=got["at"], all=got["all"],

@@ -141,7 +141,7 @@ class Scene(object):
 
     def pose(self, xf, materials=False):
         """(T, N, O) of every shown part placed by `xf` {k: {"R", "pivot",
-        "t", "clip": (point, normal), "hidden"}} (missing k = at home);
+        "t", "w", "clip": (point, normal), "hidden"}} (missing k = at home);
         with `materials` also each triangle's material, (T, N, O, M)."""
         Ts, Ns, Os, Ms = [], [], [], []
         for k in range(len(self.parts)):
@@ -156,7 +156,11 @@ class Scene(object):
                 N = N @ R.T
             t = x.get("t")
             if t is not None:
-                T = T + np.asarray(t, float)
+                w = x.get("w")
+                # "w": how much of the move each corner takes (a cable
+                # that gives along its length); without it the part is rigid
+                T = T + (np.asarray(t, float) if w is None
+                         else np.asarray(w, float)[..., None] * np.asarray(t, float))
             O = np.full(len(T), k, np.int32)
             clip = x.get("clip")
             if clip is not None and len(T):

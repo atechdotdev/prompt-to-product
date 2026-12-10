@@ -239,5 +239,68 @@ class Order(unittest.TestCase):
         self.assertEqual([r["id"] for r in rows], ["board"])
 
 
+class Outward(unittest.TestCase):
+    """R1786: of several free ways in, the one that leads away from what
+    the part is joined to. MEASURED 2026-12-10 on a robot: a wheel pressed
+    on a motor shaft "came down from above" in the assembly video. The
+    thin shaft blocks less than the noise of the sampling, so the wheel
+    is free from above as well as from the side, and "from above" was
+    tried first."""
+
+    def setUp(self):
+        # a motor with a thin shaft out of its +Y end, a wheel (a ring of
+        # four walls) round the shaft
+        shaft = box(29.6, 20, 5.6, 30.4, 23, 6.4)
+        self.bodies = {
+            "chassis": body("Chassis", box(0, 0, 0, 60, 20, 2)),
+            "motor": body("motor", join(box(24, 4, 2, 36, 20, 10), shaft),
+                          kind="module", move=False),
+            "wheel": body("Wheel", join(
+                box(20, 20.5, -4, 40, 22.5, 5), box(20, 20.5, 7, 40, 22.5, 16),
+                box(20, 20.5, 5, 29, 22.5, 7), box(31, 20.5, 5, 40, 22.5, 7))),
+        }
+        self.order = ["chassis", "motor", "wheel"]
+
+    def test_the_directions_along_a_lean_come_first(self):
+        names = [n for n, _d in A.leaning(A.AXES, (0, 3, 0.2))]
+        self.assertEqual(names[0], "+Y")
+        self.assertEqual(names[-1], "-Y")
+        # what is as much along it keeps its order: "from above" before the sides
+        self.assertLess(names.index("+Z"), names.index("+X"))
+        self.assertEqual(A.leaning(A.AXES, None), A.AXES)
+        self.assertEqual(A.leaning(A.AXES, (0, 0, 0)), A.AXES)
+
+    def test_where_a_part_lies_from_its_mate(self):
+        got = A.outward(self.bodies["wheel"]["T"], [self.bodies["motor"]["T"]])
+        self.assertGreater(got[1], 5.0)                 # out along the shaft
+        self.assertLess(abs(got[0]), 1.0)
+        # a part in the middle of its mate lies nowhere from it
+        self.assertIsNone(A.outward(box(28, 11.5, 4, 32, 15.5, 8), [self.bodies["motor"]["T"]]))
+        self.assertIsNone(A.outward(self.bodies["wheel"]["T"], []))
+
+    def test_a_wheel_on_a_shaft_comes_in_along_the_shaft(self):
+        rows = A.check_order(self.bodies, self.order, [("wheel", "motor", "shaft")])
+        row = [r for r in rows if r["id"] == "wheel"][0]
+        self.assertTrue(row["ok"])
+        self.assertEqual(row["dir"], "+Y")
+
+    def test_sabotage_without_the_joint_it_is_from_above_again(self):
+        """The joint is what says where the wheel lies from: without it
+        the first free direction is taken, as before."""
+        rows = A.check_order(self.bodies, self.order, [])
+        row = [r for r in rows if r["id"] == "wheel"][0]
+        self.assertTrue(row["ok"])
+        self.assertEqual(row["dir"], "+Z")
+
+    def test_a_direction_that_is_blocked_is_still_not_taken(self):
+        """Leaning toward a side does not make it free: a wall in the way
+        sends the part round by the next one."""
+        self.bodies["fender"] = body("Fender", box(15, 26, -6, 45, 28, 18))
+        rows = A.check_order(self.bodies, ["chassis", "motor", "fender", "wheel"],
+                             [("wheel", "motor", "shaft")])
+        row = [r for r in rows if r["id"] == "wheel"][0]
+        self.assertTrue(row["ok"])
+        self.assertNotEqual(row["dir"], "+Y")
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,6 +12,13 @@
   finale   ~4 s    the camera pulls back and walks round the finished
                    product
 
+A module on a cable goes into the part that holds it BEFORE that part
+goes on, and its cable is plugged in: steps of their own (R1786,
+atech_steps.build). While they happen the holder waits where its own
+step will bring it from - lifted clear of the product - with what is
+already in it, and a plugged cable is drawn from the waiting module down
+to the board; the holder's step then brings all of it down together.
+
 R1782 (Julius, 2026-12-10: "it does not show the best viewing direction
 after each step, some parts look like they slide in and just disappear
 ... this also makes it hard to validate if the assembly instructions are
@@ -40,8 +47,14 @@ T_MOVE = 1.05          # a part's way in
 T_HOLD = 0.45          # the picture rests after it
 T_FINALE = 4.2
 T_CAM_MIN, T_CAM_MAX = 0.30, 1.15
-#: The assembly is kept near this long: a long one goes a little faster.
+#: The assembly is kept near this long: a long one goes a little faster,
+#: but a step is never given less than STEP_SECONDS of it.
 ASSEMBLY_SECONDS = 34.0
+STEP_SECONDS = 1.5
+#: A plugged cable is lit for its step (linear light, times the accent),
+#: and its picture rests this much longer: nothing moves in it.
+CABLE_GLOW = 0.55
+CABLE_HOLD = 0.45
 FASTEST = 0.6
 HERO_EL = 20.0
 #: A step is never framed tighter than this share of what is built so far.
@@ -106,6 +119,9 @@ class Step(object):
         self.t0 = self.t_cam = self.t_move = self.t_hold = 0.0
         self.travel = 0.0
         self.cam = None                 # {"az", "el", "zoom", "target"}
+        self.lift = None                # where its holder waits (a vector), or None
+        self.waits = []                 # the parts that wait there with it
+        self.fresh = []                 # the parts that are first seen in it
 
     @property
     def parts(self):
@@ -155,14 +171,23 @@ def assembly(scene, context=None):
     order, dirs = [], {}
     for s in told:
         labs = []
+        kind = s.get("kind")
+        if kind == "cable":
+            continue                    # build() plugs the cables in itself
         for m in s.get("moves") or []:
             lab = str(m.get("label"))
             if lab not in bodies:
                 continue
-            labs.append(lab)
             frm = m.get("from")
             if isinstance(frm, (list, tuple)) and len(frm) == 3:
                 dirs[lab] = tuple(float(x) for x in frm)
+            if kind == "fit":
+                # a module put into the part that holds it: build() makes
+                # the step again, from where ./check measured it goes in
+                if str(s.get("into")) in bodies and bodies[lab]["kind"] == "module":
+                    bodies[lab]["holder"] = str(s.get("into"))
+                continue
+            labs.append(lab)
             for r in m.get("with") or ():
                 r = str(r)
                 if r in bodies and bodies[r]["kind"] == "module":
@@ -213,10 +238,13 @@ class Plan(object):
         names = {str(p.get("label")): (p.get("name") or pretty(p.get("label")))
                  for p in sc.parts if p.get("kind") == "module"}
         self.steps, shown = [], set()
+        self.weights = {}               # a cable part -> how much of a lift each corner takes
+        board = next((lab for lab, b in bodies.items() if b["kind"] == "board"), None)
         last_az = self.az
         built = []                      # the boxes of what is in place so far
         for st, vw in zip(raw, views):
             moves = []
+            lift = np.asarray(vw["lift"], float) if vw.get("lift") is not None else None
             for m in st["moves"]:
                 ks = [k for lab in [m["label"]] + list(m.get("with") or ())
                       for k in by_label.get(lab, ())]
@@ -224,13 +252,40 @@ class Plan(object):
                 axis = frm if st["kind"] == "screw" else None
                 moves.append({"ks": ks, "from": frm, "axis": axis})
                 shown.update(ks)
-            cap = atech_steps.caption(st, total, plain=True, names=names)
+            cap = atech_steps.caption(st, total, plain=True, names=names, view=vw["v"])
             sub = cap.split(" - ", 1)[1] if " - " in cap else ""
             s = Step(st["n"], st["title"] + ("  x%d" % len(moves) if len(moves) > 1 else ""),
                      sub[:1].upper() + sub[1:], st["kind"], moves)
             s.travel = float(vw["travel"])
+            if lift is not None:
+                s.lift = lift
+                s.waits = [k for lab in (st.get("stage") or {}).get("shown") or ()
+                           for k in by_label.get(lab, ())]
+                shown.update(s.waits)
+                if st["kind"] == "cable":
+                    mod = (st.get("joins") or {}).get("module")
+                    for k in s.parts:
+                        self.weights[k] = atech_steps.stretch(
+                            sc.T[k], bodies[mod]["T"] if mod in bodies else None,
+                            bodies[board]["T"] if board else None)
             az = _near(float(vw["az"]), last_az)
             last_az = az
+
+            def box_of(ks):
+                """The box of parts where this step shows them."""
+                los, his = [], []
+                for k in ks:
+                    if lift is None:
+                        los.append(self.box[k][0])
+                        his.append(self.box[k][1])
+                    elif k in self.weights:
+                        P = (sc.T[k] + self.weights[k][..., None] * lift).reshape(-1, 3)
+                        los.append(P.min(0))
+                        his.append(P.max(0))
+                    else:
+                        los.append(self.box[k][0] + lift)
+                        his.append(self.box[k][1] + lift)
+                return np.min(los, 0), np.max(his, 0)
             # what the picture has to hold: the product as far as it is
             # built, and each part's whole way in. A small part is shown
             # closer, never so close that where it goes is out of sight.
@@ -238,16 +293,25 @@ class Plan(object):
             for m in moves:
                 if not m["ks"]:
                     continue
-                lo = np.min([self.box[k][0] for k in m["ks"]], 0)
-                hi = np.max([self.box[k][1] for k in m["ks"]], 0)
+                lo, hi = box_of(m["ks"])
                 homes.append((lo, hi))
                 off = m["from"] * s.travel if m["from"] is not None else np.zeros(3)
                 paths.append(((lo + hi) / 2, (lo + hi) / 2 + off,
                               float(np.linalg.norm(hi - lo)) / 2))
-            built += homes
-            if built:
-                blo = np.min([b[0] for b in built], 0)
-                bhi = np.max([b[1] for b in built], 0)
+            there = list(built)
+            if lift is None:
+                built += homes
+                there = built
+            elif s.waits and s.kind == "fit":
+                # a module goes into the part that waits lifted: the
+                # picture is of that part, not of the product under it
+                there = [box_of(s.waits)] + homes
+            elif s.waits:
+                # a cable from the part that waits to the board: both
+                there = there + [box_of(s.waits)] + homes
+            if there:
+                blo = np.min([b[0] for b in there], 0)
+                bhi = np.max([b[1] for b in there], 0)
             else:
                 blo, bhi = sc.min, sc.max
             c_now, r_now = (blo + bhi) / 2, max(float(np.linalg.norm(bhi - blo)) / 2, 1.0)
@@ -261,10 +325,21 @@ class Plan(object):
             focus = clamp(1.7 * path_r, CLOSEST * r_now, r_now)
             x = (focus - CLOSEST * r_now) / max((1 - CLOSEST) * r_now, 1e-6)
             tgt = lerp(path_c, c_now, x)
+            if lift is not None and s.waits and s.kind == "fit":
+                wlo, whi = box_of(s.waits)      # look at the part it goes into
+                tgt = lerp(path_c, (wlo + whi) / 2, 0.6)
             need = focus
             for home, start, r in paths:
                 need = max(need, float(np.linalg.norm(start - tgt)) + 0.6 * r,
                            float(np.linalg.norm(home - tgt)) + 0.6 * r)
+            if lift is not None and s.waits and s.kind == "fit":
+                # the whole part the module goes into is in the picture (as
+                # large as the finished product is in the opening shot)
+                wlo, whi = box_of(s.waits)
+                need = float(np.linalg.norm((wlo + whi) / 2 - tgt)) \
+                    + 0.36 * float(np.linalg.norm(whi - wlo))
+                for home, start, r in paths:
+                    need = max(need, float(np.linalg.norm(start - tgt)) + 0.6 * r)
             zoom = clamp(self.R * 1.12 / max(need * 1.18, 1e-6), 0.72, 3.4)
             s.cam = {"az": az, "el": float(vw["el"]), "zoom": zoom, "target": tuple(tgt)}
             self.steps.append(s)
@@ -283,9 +358,10 @@ class Plan(object):
                        for k in s.parts] or [0.0]) / (2 * self.R)
             s.t_move = (T_MOVE * (0.8 + 0.45 * clamp(big)) + 0.18 * (n - 1)) \
                 if any(m["from"] is not None for m in s.moves) else T_FADE
-            s.t_hold = T_HOLD
+            s.t_hold = T_HOLD + (CABLE_HOLD if s.kind == "cable" else 0.0)
             prev = s.cam
         total = sum(s.t_cam + s.t_move + s.t_hold for s in self.steps)
+        budget = max(budget, STEP_SECONDS * len(self.steps))
         if total > budget:
             f = max(FASTEST, budget / total)
             for s in self.steps:
@@ -300,6 +376,17 @@ class Plan(object):
         self.t_end = self.t_asm1 + self.t_finale
         self.t_hero = self.t_intro                 # the poster frame is taken in it
         self.frames = int(math.ceil(self.t_end * self.fps))
+        # when each part is first seen, and until when it waits lifted
+        self.appear, self.lifted = {}, {}
+        for s in self.steps:
+            for k in list(s.waits) + s.parts:
+                if k not in self.appear:
+                    self.appear[k] = s.t_in
+                    s.fresh.append(k)
+                if s.lift is not None:
+                    self.lifted.setdefault(k, [s.lift, self.t_asm1])
+                elif k in self.lifted and self.lifted[k][1] >= self.t_asm1:
+                    self.lifted[k][1] = s.t_in     # its holder's step brings it down
 
     # ------------------------------------------------------------ camera
     def _cam(self, c):
@@ -382,29 +469,37 @@ class Plan(object):
             return info
         if t < self.t_asm1:
             info["phase"] = "assembly"
-            for i, s in enumerate(self.steps):
-                if t >= s.t_end:
-                    continue
-                if t < s.t_in:                      # not there yet
-                    for k in s.parts:
-                        xf[k] = {"hidden": True}
-                    continue
-                for j, m in enumerate(s.moves):
-                    pose = self._pose(s, m, j, t)
-                    if pose is not None:
-                        for k in m["ks"]:
-                            xf[k] = pose
-            for s in self.steps:                    # the part that is appearing
-                a = (t - s.t_in) / T_FADE
-                if 0 <= a < 1:
-                    before = dict(xf)
-                    for k in s.parts:
-                        before[k] = {"hidden": True}
-                    info["fade"] = (smooth(a), before)
+            for k, at in self.appear.items():       # not there yet
+                if t < at:
+                    xf[k] = {"hidden": True}
+            for k, (lift, until) in self.lifted.items():
+                if k not in xf and t < until:       # waiting in its holder, lifted
+                    xf[k] = {"t": lift}
             cur = next((i for i, s in enumerate(self.steps) if t < s.t_end), None)
             if cur is not None:
                 s = self.steps[cur]
+                if t >= s.t_in:
+                    for j, m in enumerate(s.moves):
+                        pose = self._pose(s, m, j, t)
+                        if pose is None:
+                            continue
+                        for k in m["ks"]:
+                            base = (xf.get(k) or {}).get("t")
+                            xf[k] = dict(pose, t=pose["t"] + base) if base is not None else pose
+                    a = (t - s.t_in) / T_FADE       # the part that is appearing
+                    if 0 <= a < 1 and s.fresh:
+                        before = dict(xf)
+                        for k in s.fresh:
+                            before[k] = {"hidden": True}
+                        info["fade"] = (smooth(a), before)
+                    if s.kind == "cable":
+                        info["glow"] = {k: tuple(CABLE_GLOW * c for c in self.accent)
+                                        for k in s.parts}
                 info["step"] = (cur, s, clamp((t - s.t0) / 0.2))
+            for k, w in self.weights.items():       # a cable gives along its length
+                x = xf.get(k)
+                if x is not None and x.get("t") is not None:
+                    xf[k] = dict(x, w=w)
             info["progress"] = clamp((t - self.t_asm0) / max(self.t_asm1 - self.t_asm0, 1e-6))
             return info
         info["phase"] = "finale"
@@ -433,5 +528,7 @@ class Plan(object):
             return tuple(out)
         cam = st["cam"]
         fade = st["fade"]
+        glow = st.get("glow")
         return (poses(st["xf"]), rnd(cam["v"]), rnd(cam["ctr"]), round(cam["zoom"], 5),
-                (round(fade[0], 4), poses(fade[1])) if fade else None)
+                (round(fade[0], 4), poses(fade[1])) if fade else None,
+                tuple(sorted((k, rnd(c)) for k, c in glow.items())) if glow else None)

@@ -7,6 +7,53 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### Only modules Atech makes; an assembly video that shows every part going in (R1785-R1786)
+
+From Julius's second trial of 10 December 2026 (a robot that follows a
+cat: designed round a "motion sensor", a module Atech does not make; in
+its video the button, the sensors and every wire were never seen going
+in, and the wheels dropped onto their axles from above).
+
+- **A design uses only modules that exist.** The modules a design may use
+  now follow `atech_docs` (the module exists and is sold) and one release
+  of the Atech SDK (firmware can be built for it). Five modules the app
+  offered are held back: the motion sensor, the weight sensor and the
+  power jack (Atech makes no such module), the robot arm and the stepper
+  motor (not sold yet). The New project sheet does not list them, a
+  prompt that asks for one is told so in the brief, the planner is not
+  shown them, and a plan that names one is sent back with the reason.
+  Their shapes and examples stay, and a design that already has one still
+  opens and builds.
+- **Brought up to the Atech SDK 1.0.0a16** (it knew 1.0.0a11 of 26
+  October). The big screen, the camera and the soil sensor now have
+  firmware: a design with one gets its `project.yaml` entry and the agent
+  its C++ API. "Run without a board" is gone from the firmware page: the
+  SDK dropped `atech emulate` on 1 November. The app asks for this SDK
+  release by number and says so when the `atech` on the machine is
+  another one.
+- **One step brings Atech's modules and firmware in:**
+  `tools/vendor_atech.py` (see CONTRIBUTING). It reads `atech_docs` at a
+  pushed commit and the SDK at one release, writes the catalog and a
+  record of where it came from, and `--check` says when either has moved
+  on. It also compares the SDK's drivers with `atech_docs`' own (at this
+  release two of 51 differ: the two screens', newer in `atech_docs`).
+  Built like the studio's vendoring, except that it copies no text or
+  code of `atech_docs`: this repository is public.
+- **The video shows each module going into the part that holds it, and
+  each cable being plugged in.** A module on a cable used to arrive
+  inside the part that holds it, unseen, and its cable with it. Now the
+  part waits lifted off the product; each of its modules goes into it,
+  watched from the side that shows the pocket (from underneath, for a
+  shell); each cable is lit and drawn from the waiting module down to its
+  port on the board; then the part comes down with all of it. The step
+  pictures `./check` draws for the agent show the same steps.
+- **A wheel goes onto its shaft from the side.** Of several free ways in,
+  the one that leads away from what the part is joined to is taken (a
+  thin shaft blocks less than the measurement can tell, so "from above"
+  was free too, and it was tried first).
+- In the video a sideways way in is named as the picture shows it ("from
+  the left" is the left of the picture).
+
 ### The agent looks at what it built, and an assembly video you ask for (R1780-R1784)
 
 From Julius's own trial of 10 December 2026 (a cat-chasing robot whose
@@ -26,8 +73,8 @@ he could not follow).
   passing build once the Form and Build steps are done.
 - **The assembly video is made when you ask for it.** The view bar has an
   **Assembly video** button, by name; the "Ready to make it" notice has
-  one too. No build starts a video by itself any more (it takes about
-  ten minutes of every core for a product of thirty parts, and a design
+  one too. No build starts a video by itself any more (it takes ten to
+  fifteen minutes of every core for a product of thirty parts, and a design
   that is still changing does not need a new one each time). Press it again after a change. The two video
   settings are gone.
 - **The video shows the assembly that was checked.** It follows the plan's

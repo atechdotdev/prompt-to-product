@@ -114,10 +114,14 @@ no Qt); the hooks are small and guarded.
 Found on the way (open):
 
 - The Atech SDK removed the PIR sensor (python-sdk 0e79b96); the app's
-  catalog snapshot (1.0.0a11) still has it, so a PIR product fails `atech
-  build` on the current SDK. The current CLI has no `atech emulate`, which
-  Make it offers. Resyncing the snapshot changes examples (motion light, cat
-  wand): not done, a decision for the product owner.
+  catalog snapshot (1.0.0a11) still had it, so a PIR product failed `atech
+  build` on the current SDK, and the CLI has no `atech emulate`, which
+  Make it offered. **Closed by R1785 (2026-12-10):** the catalog is brought
+  in by `tools/vendor_atech.py` (1.0.0a16 now), the PIR sensor and four
+  other modules are held back from new designs (`atech_catalog.py`), and
+  "Run without a board" is gone. Still open, a decision for the product
+  owner: the shipped examples that use a held module (motion light, cat
+  wand, arm dock, and others) are unchanged.
 - A pack's "Passes ./check" is "not known" unless a check ran: Make it does
   not know the last check's verdict yet.
 - Filament price: a labelled planning figure until the user writes

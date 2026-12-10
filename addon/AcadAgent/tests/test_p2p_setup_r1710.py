@@ -108,7 +108,14 @@ class TestForm(Tmp):
         lib = P.library_modules()
         if lib is None:
             self.skipTest("no models/presets.yaml here")
-        self.assertEqual([k for k, _n in P.catalog()], [k for k, _n in P.MODULE_NAMES])
+        # R1785: every module the form names, less the ones that are held
+        # back (atech_catalog): Atech makes or sells no such module
+        import atech_catalog
+        held = set(atech_catalog.held())
+        self.assertEqual(held, {"pir", "load_cell", "power_jack", "robot_arm",
+                                "stepper_motor"})
+        self.assertEqual([k for k, _n in P.catalog()],
+                         [k for k, _n in P.MODULE_NAMES if k not in held])
         self.assertNotIn("usbc", [k for k, _n in P.catalog()])
         for k, _n in P.MODULE_NAMES:
             self.assertIn(k, lib)
@@ -120,7 +127,9 @@ class TestForm(Tmp):
             fh.write("button:\n  display_name: Button\n  category: module\n"
                      "n20_wheel:\n  category: wheel\nlight:\n  category: module\n")
         self.assertEqual(P.catalog([p]), [("button", "Button"), ("light", "Light")])
-        self.assertEqual(len(P.catalog([os.path.join(d, "none.yaml")])), len(P.MODULE_NAMES))
+        import atech_catalog
+        self.assertEqual(len(P.catalog([os.path.join(d, "none.yaml")])),
+                         len([k for k, _n in P.MODULE_NAMES if atech_catalog.is_offered(k)]))
 
     def test_printers(self):
         keys = P.printer_keys()
