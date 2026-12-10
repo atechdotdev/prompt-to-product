@@ -423,7 +423,8 @@ def checked_steps(ws, labels=()):
         if not isinstance(s, dict) or not isinstance(s.get("moves"), list):
             continue
         moves = [{"label": str(m.get("label")), "from": m.get("from"),
-                  "with": [str(x) for x in (m.get("with") or [])]}
+                  "with": [str(x) for x in (m.get("with") or [])],
+                  "blocked_mm2": m.get("blocked_mm2")}
                  for m in s["moves"] if isinstance(m, dict)]
         named += [m["label"] for m in moves]
         step = {"title": str(s.get("title") or ""), "moves": moves}

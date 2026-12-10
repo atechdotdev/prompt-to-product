@@ -170,6 +170,26 @@ class Steps(unittest.TestCase):
         self.assertAlmostEqual(float(w[cable[:, 2] >= 26].min()), 1.0)
         self.assertLess(float(w[cable[:, 2] <= 8].max()), 0.1)
 
+    def test_a_module_down_a_well_starts_outside_the_part(self):
+        """A light dropped down a chimney of the shell: its own length
+        above its place it is still down the chimney, unseen (MEASURED on
+        a robot). When its way is free it starts outside the part; when
+        it is not, it is not drawn coming through a wall."""
+        B = {"Shell": {"T": box((0, 0, 0), (60, 60, 50)), "kind": "body"},
+             "glow": {"T": box((20, 20, 10), (40, 40, 14)), "kind": "module"}}
+        step = {"kind": "fit", "into": "Shell", "moves": [
+            {"label": "glow", "from": (0.0, 0.0, 1.0), "blocked_mm2": 0.0}]}
+        free = self.S.travel(step, B, 60.0)
+        self.assertGreater(free, 40.0)                  # 50 - 10: its underside clears the top
+        step["moves"][0]["blocked_mm2"] = 188.0
+        self.assertLess(self.S.travel(step, B, 60.0), 20.0)
+        step["moves"][0]["blocked_mm2"] = None          # not measured: as any part
+        self.assertLess(self.S.travel(step, B, 60.0), 20.0)
+        # what ./check measured comes back with a step read from its report
+        steps = self.S.build(self.B, ORDER, dict(DIRS, eye=(0, 0, -1)), blocked={"eye": 0.0})
+        eye = [s for s in steps if s["title"] == "Eye"][0]["moves"][0]
+        self.assertEqual((eye["from"], eye["blocked_mm2"]), ((0.0, 0.0, -1.0), 0.0))
+
     def test_a_holder_that_stands_in_its_place_takes_its_modules_there(self):
         """The first part is put down, not brought in: a module it holds
         goes into it where it stands, after it."""

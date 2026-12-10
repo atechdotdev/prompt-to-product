@@ -168,7 +168,7 @@ def assembly(scene, context=None):
     check report's own), else guessed and measured here."""
     bodies = bodies_of(scene)
     told = [s for s in ((context or {}).get("steps") or []) if isinstance(s, dict)]
-    order, dirs = [], {}
+    order, dirs, hit = [], {}, {}
     for s in told:
         labs = []
         kind = s.get("kind")
@@ -181,6 +181,8 @@ def assembly(scene, context=None):
             frm = m.get("from")
             if isinstance(frm, (list, tuple)) and len(frm) == 3:
                 dirs[lab] = tuple(float(x) for x in frm)
+            if isinstance(m.get("blocked_mm2"), (int, float)):
+                hit[lab] = float(m["blocked_mm2"])
             if kind == "fit":
                 # a module put into the part that holds it: build() makes
                 # the step again, from where ./check measured it goes in
@@ -198,7 +200,7 @@ def assembly(scene, context=None):
         for lab, h in atech_steps.guess_holders(bodies).items():
             bodies[lab]["holder"] = h
         order = atech_steps.guess_order(bodies)
-    return bodies, atech_steps.build(bodies, order, dirs)
+    return bodies, atech_steps.build(bodies, order, dirs, blocked=hit)
 
 
 class Plan(object):

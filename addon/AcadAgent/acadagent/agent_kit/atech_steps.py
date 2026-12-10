@@ -226,7 +226,7 @@ def guess_holders(bodies, reach=4.0):
     return out
 
 
-def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
+def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time, blocked=None):
     """The steps of the assembly, first to last.
 
     bodies: {label: {"T": triangles (m,3,3), "kind": "body" | "board" |
@@ -240,6 +240,9 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
         comes in from (atech_assembly's rows, or a step's own "from"); a
         part without one gets its way in measured here
         (atech_assembly.way_in), within budget_s.
+    blocked: {label: mm2} what stood in the way of a part whose way in is
+        given in `dirs` (a step read back from ./check's report keeps what
+        was measured).
 
     Returns [{"n": 1.., "title", "kind", "moves": [{"label", "from": (x,
     y, z) unit vector from its place toward where it comes from, or None
@@ -276,6 +279,7 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
     else after the later of the two."""
     np = _np()
     dirs = dirs or {}
+    told = blocked or {}
     t0 = now()
     have = [x for x in bodies if bodies[x].get("T") is not None and len(bodies[x]["T"])]
     listed_at = {}
@@ -360,6 +364,8 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time):
             frm, measured, blocked = None, False, None
             if _given(dirs.get(r)) is not None:
                 frm, measured = _given(dirs[r]), True
+                if told.get(r) is not None:
+                    blocked = float(told[r])
             elif now() - t0 <= budget_s:
                 # most pockets open toward the inside of the part: the
                 # side it meets the product with
@@ -541,12 +547,24 @@ def travel(step, bodies, radius):
     where it goes and the whole move still fits one close picture."""
     np = _np()
     out = 0.0
+    into = step.get("into") if step.get("kind") == "fit" else None
     for m in step["moves"]:
         if m.get("from") is None:
             continue
+        d = np.asarray(m["from"], dtype=float)
         lo, hi = _box(bodies[m["label"]]["T"])
-        along = abs(float((hi - lo) @ np.asarray(m["from"])))
+        along = abs(float((hi - lo) @ d))
         out = max(out, 1.2 * along + max(0.10 * radius, 12.0))
+        hit = m.get("blocked_mm2")
+        if into in bodies and hit is not None and hit <= asm.CLEAR_MM2:
+            # a module that drops into a well of the part that holds it
+            # (a light down a chimney) starts OUTSIDE that part, where it
+            # is seen: its own length away it is still down the well. Only
+            # when the way is free: one that is not would be drawn coming
+            # through a wall.
+            hlo, hhi = _box(bodies[into]["T"])
+            reach = float(np.where(d > 0, hhi, hlo) @ d - np.where(d > 0, lo, hi) @ d)
+            out = max(out, reach + max(0.05 * radius, 6.0))
     return min(out, 1.5 * radius) if out else 0.0
 
 
