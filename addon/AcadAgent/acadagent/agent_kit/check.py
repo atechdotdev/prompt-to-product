@@ -3835,6 +3835,7 @@ def _plan(res, ws, ends):
                  "parts": [o.Label for o in ends if _designed(o)]}
         probs, notes = p2p_plan.compare(plan, built, parts_to_come=(st == "form"))
         probs = bad + probs
+        notes = list(notes) + p2p_plan.held_notes(plan)     # R1785
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("the plan could not be compared: %s" % exc)
         return

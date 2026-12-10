@@ -659,13 +659,16 @@ def problems(plan, cat=None):
                 continue
             held = why_held(m["module"])
             if held:
-                # R1785: a part nobody can buy makes a product nobody can make
-                out.append(_p(ERROR, m["id"], "The module \"%s\" (%s) cannot be used: %s."
-                              % (m["module"], m["id"], held),
-                              "Do its job with one of: %s. If none can, leave it out "
-                              "and say in the summary what the product then cannot do."
-                              % ", ".join(x for x in offered if x != USBC)))
-                continue
+                # R1785: a part nobody can buy makes a product nobody can
+                # make. "held": errors() leaves it out - a plan is accepted
+                # or sent back when it is made, not while a design that was
+                # accepted with the module is being built.
+                out.append(dict(_p(
+                    ERROR, m["id"], "The module \"%s\" (%s) cannot be used: %s."
+                    % (m["module"], m["id"], held),
+                    "Do its job with one of: %s. If none can, leave it out "
+                    "and say in the summary what the product then cannot do."
+                    % ", ".join(x for x in offered if x != USBC)), held=True))
             if not m["ports"]:
                 out.append(_p(ERROR, m["id"], "No port is free for %s (%s)." % (
                     m["id"], m["module"]),
@@ -890,7 +893,30 @@ def _order_problems(plan, ns):
 
 
 def errors(plan, cat=None):
-    return [p for p in problems(plan, cat) if p["level"] == ERROR]
+    """The errors a BUILD of the plan stops for: problems()'s, less a
+    module that is held back (R1785, why_held). A plan is accepted or sent
+    back for such a module when it is MADE (p2p_flow.read_proposal reads
+    problems() itself); a design whose plan was accepted with one keeps
+    it (the studio's rule) and held_notes() says so. It is left out HERE,
+    for every caller, because a chat folder keeps its own copy of
+    atech_hw.py until its next turn: an older copy must not fail a design
+    on the day a module is held."""
+    return [p for p in problems(plan, cat) if p["level"] == ERROR and not p.get("held")]
+
+
+def held_notes(plan):
+    """Sentences for ./check on the modules of `plan` a new design could
+    not have: the build goes on, and the agent is told."""
+    out = []
+    for m in clean(plan)["modules"]:
+        why = why_held(m["module"])
+        if why:
+            out.append("PLAN note: the module \"%s\" (%s) is not available for a new "
+                       "design (%s). This design keeps it, because its plan was accepted "
+                       "with it; do not add another, and if the person asks for a "
+                       "product that can be made, plan it without." % (
+                           m["module"], m["id"], why))
+    return out
 
 
 # ---------------------------------------------------------- other shapes

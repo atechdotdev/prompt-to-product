@@ -155,8 +155,10 @@ class Gates(unittest.TestCase):
                     {"id": "cat_sense", "module": "pir", "link": "cable", "part": "shell"},
                     {"id": "eyes", "module": "distance_sensor", "link": "cable",
                      "part": "shell"},
-                    {"id": "power", "module": "usbc", "link": "board", "ports": [8]}],
+                    {"id": "power", "module": "usbc", "link": "board", "ports": [8],
+                     "part": "shell"}],
                 "parts": [{"id": "shell", "name": "Shell", "kind": "printed"}],
+                "joints": [{"a": "board", "b": "shell", "type": "slot"}],
                 "assembly": ["shell", "board", "eyes", "cat_sense", "power"]}
         probs = P.problems(P.assign_ports(plan)[0])
         bad = [p for p in probs if p["where"] == "cat_sense"]
@@ -168,6 +170,27 @@ class Gates(unittest.TestCase):
         self.assertNotIn("pir", bad[0]["fix"])
         self.assertNotIn("stepper_motor", bad[0]["fix"])
         self.assertFalse([p for p in probs if p["where"] == "eyes" and p["level"] == "error"])
+        # ... when it is MADE. A design whose plan was accepted with the
+        # module still builds (MEASURED: ./check of the robot that had one
+        # failed on its own plan), and ./check says what it keeps
+        self.assertTrue(bad[0]["held"])
+        self.assertEqual(P.errors(P.assign_ports(plan)[0]), [])
+        import p2p_flow
+        ws = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, ws, True)
+        with open(os.path.join(ws, P.PLAN_FILE), "w") as fh:
+            json.dump(plan, fh)
+        made = p2p_flow.read_proposal(ws)
+        self.assertEqual([e["where"] for e in made["errors"]], ["cat_sense"])
+        self.assertIn("cannot be used: Atech makes no such module",
+                      p2p_flow.repair_message(made["errors"]))
+        notes = P.held_notes(plan)
+        self.assertEqual(len(notes), 1)
+        self.assertIn('the module "pir" (cat_sense) is not available for a new design '
+                      '(Atech makes no such module). This design keeps it', notes[0])
+        import atech_hw
+        settled = P.assign_ports(plan)[0]
+        self.assertEqual(atech_hw._settle(settled, "here")["name"], "Cat robot")
         self.assertNotIn("pir", P.offered_modules())
         self.assertIn("pir", P.known_modules(), "it is still a known name: old designs open")
         self.assertEqual(P.why_held("button"), "")
