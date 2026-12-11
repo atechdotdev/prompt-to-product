@@ -29,7 +29,8 @@ two halves:
                                            runs this and writes the snapshot)
     python3 atech_firmware.py --reference  print ATECH_FIRMWARE.md
 
-Python 3.9+, no third-party imports. $ATECH_SDK_CATALOG=installed reads an
+Python 3.11+ (the module records are TOML), no third-party imports.
+$ATECH_SDK_CATALOG=installed reads an
 `atech` package this Python can import instead of the snapshot (to try an
 SDK release before it is vendored); until R1785 that was the default,
 which made what the app knows depend on what happened to be installed.
@@ -39,48 +40,30 @@ import os
 import re
 import sys
 
+try:
+    import atech_records as _records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records as _records
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-SNAPSHOT = os.path.join(HERE, "atech_sdk_catalog.json")
+SNAPSHOT = os.path.join(HERE, "modules", "atech_sdk_catalog.json")
 PROJECT = "project.yaml"
 BOARD = "14port"             # the CAD library's board (motherboard_14_port)
 RESET_PORT = 12              # the reset port: a button there is the board's reset
 REFERENCE = "ATECH_FIRMWARE.md"
 
 #: CAD module name (presets.yaml) -> Atech SDK module id. None: the module
-#: carries no firmware (the SDK guide: power modules need no entry).
-SDK_ID = {
-    "button": "button",
-    "light": "neopixel",
-    "screen": "st7735_tft",
-    "speaker": "speaker",
-    "microphone": "microphone",
-    "dc_motor": "dc_motor",
-    "orientation": "icm40608",
-    "temp_humidity": "aht20",
-    "distance_sensor": "distance_sensor",
-    "knob": "rotary_encoder",
-    "pir": "pir",
-    "scd40_air_quality": "scd40_air_quality",
-    "robot_arm": "robot_arm",
-    "stepper_motor": "stepper_motor",
-    "usbc": None,
-    "power_jack": None,
-    # R1785: the SDK has had these three since 1.0.0a12 / a13
-    "big_screen": "st7789_tft", "camera": "camera", "soil_sensor": "soil_sensor",
-    # an Atech product the SDK has no driver for (its catalog's products/,
-    # not modules/): no firmware entry until it has one.
-    "load_cell": None,
-}
+#: carries no firmware entry (a power module needs none; the load cell is an
+#: Atech product the SDK has no driver for). Read from the module records
+#: (modules/<name>.toml, `atech.sdk`): one place says it (R1787).
+SDK_ID = {n: _records.get(n, "atech.sdk") for n in sorted(_records.records())}
 
-#: SDK id -> the instance name plan() gives (btn, btn2, ...).
-INSTANCE = {
-    "button": "btn", "neopixel": "led", "st7735_tft": "screen",
-    "speaker": "spk", "microphone": "mic", "dc_motor": "motor",
-    "icm40608": "imu", "aht20": "th", "distance_sensor": "tof",
-    "rotary_encoder": "knob", "stepper_motor": "stepper", "pir": "pir",
-    "scd40_air_quality": "co2", "robot_arm": "arm",
-    "st7789_tft": "big", "camera": "cam", "soil_sensor": "soil",
-}
+#: SDK id -> the instance name plan() gives (btn, btn2, ...): the records'
+#: `atech.instance`.
+INSTANCE = {sid: _records.get(n, "atech.instance")
+            for n, sid in SDK_ID.items() if sid and _records.get(n, "atech.instance")}
 
 _CATALOG = {}                # "cat" -> the loaded catalog
 
@@ -525,6 +508,18 @@ def reference_md(cat=None):
     if held:
         out += ["", "NOT available for a new design, whatever a row above or an example "
                 "shows: %s." % "; ".join("%s (%s)" % (m, held[m]) for m in sorted(held))]
+    try:
+        import atech_catalog as pages
+        paged = [m for m in sorted(SDK_ID) if SDK_ID[m] in mods and pages.page_path(m)]
+    except Exception:                                   # noqa: BLE001
+        pages, paged = None, []
+    if paged:
+        out += ["", "**Atech's own page of each module** is beside this file: "
+                "`%s` (for example `%s`). It says what the module is, gives its C++ "
+                "class method by method, its usage notes and worked examples. Read the "
+                "page of a module before you write code for it. Pages: %s."
+                % (pages.AGENT_PAGE % "<CAD name>", pages.AGENT_PAGE % paged[0],
+                   ", ".join(paged))]
     extra = sorted(set(mods) - set(cad_of))
     if extra:
         out += ["", "SDK modules with no CAD model yet (model.py cannot place "

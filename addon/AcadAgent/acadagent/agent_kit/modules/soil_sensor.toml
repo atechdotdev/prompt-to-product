@@ -1,0 +1,38 @@
+# soil_sensor: what this app knows of Atech's Soil Sensor module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Soil moisture sensor"
+label = "Soil Sensor"
+phrase = "a soil sensor"
+
+[atech]
+docs = "soil_sensor"
+sdk = "soil_sensor"
+shop = "soil-sensor"
+shop_name = "Soil Sensor"
+instance = "soil"
+
+[use]
+needs = "Its two prongs must stand out of the product and go into the soil; the rest of it stays dry."
+
+[words]
+asks = ["soil", "plant needs water", "moisture", "watering"]
+when = ["soil", "dry", "thirsty", "needs water"]
+
+[electrical]
+chip = "CH32V003 co-processor"
+signal = "I2C"
+i2c = ["0x37"]
+source = "Atech module notes"
+
+[plan]
+ports = 1
+
+[manual]
+what = "Push the soil sensor's probe into the soil."
+
+[model]
+glb = "soil-sensor"
+cells = 1

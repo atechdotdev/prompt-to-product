@@ -33,6 +33,17 @@
         19.72
       ]
     },
+    "co2-sensor": {
+      "bytes": 477860,
+      "faces": 21416,
+      "file": "co2-sensor.glb",
+      "sha256": "0ccc99dd8d6aac75b5c70666475821fbeb1d7ae977870eae40fef278204f701d",
+      "size_mm": [
+        19.5,
+        10.44,
+        19.72
+      ]
+    },
     "dc-motor": {
       "bytes": 606884,
       "faces": 34704,
@@ -86,6 +97,17 @@
         19.5,
         9.54,
         19.5
+      ]
+    },
+    "micro-sd": {
+      "bytes": 1949460,
+      "faces": 100152,
+      "file": "micro-sd.glb",
+      "sha256": "77578577fa87e2882a0d9ef49fcbd8725d24731c2e1a039bb887b4b802057a15",
+      "size_mm": [
+        39.5,
+        9.52,
+        19.72
       ]
     },
     "microphone": {
@@ -159,9 +181,9 @@
   "origin": "footprint centre, shell bottom on y=0, outer (board-edge) face toward -z; +y up",
   "release": {
     "asset": "atech_module_glb.zip",
-    "asset_sha256": "19cc1b36a9df7e6647ae14bec06a36d29724bea8f9cdd99c5643419372c5a8d3",
+    "asset_sha256": "6ab39591c2f0879529940d04c44d76f2032fc3aed2781537fd9e8a1126970f81",
     "repo": "atechdotdev/atech-module-renders",
-    "tag": "v1.15",
+    "tag": "v1.17",
     "variant": "glb_plain"
   },
   "units": "m"

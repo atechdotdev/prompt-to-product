@@ -21,45 +21,14 @@ nothing here claims a CE/FCC/UKCA mark. Python 3.9+, stdlib only.
 import html
 import re
 
+import atech_records
 import p2p_brief
 
-#: per module: (how to use it, what the person may notice, a fix)
-MODULE_NOTES = {
-    "button": ("Press the button.", None, None),
-    "knob": ("Turn the knob; press it to click.", None, None),
-    "light": ("The light is the 3x3 grid on the front.",
-              "The light is not very bright.",
-              "That is on purpose: its brightness is capped at 20 % so it is easy on the eyes."),
-    "screen": ("The small screen shows what the product is doing.",
-               "The screen takes a moment to change.",
-               "It redraws about 4 times a second at most; that is normal."),
-    "speaker": ("Sounds come from the speaker grille.",
-                "No sound.", "Check the volume in the firmware, and that nothing covers the grille."),
-    "microphone": ("It listens through the small hole in the case.",
-                   "It does not react to sound.", "Keep the microphone hole clear."),
-    "temp_humidity": ("It measures the temperature and humidity of the air around it.",
-                      "The temperature reads a little high.",
-                      "The board warms the case slightly; give it a few minutes, and keep "
-                      "it out of the sun."),
-    "scd40_air_quality": ("It measures CO2 in the room.",
-                          "The CO2 reads 0 right after switching on.",
-                          "The sensor needs about 5 seconds for its first reading."),
-    "distance_sensor": ("It sees how far things are in front of it.",
-                        "It does not notice something close.",
-                        "Keep the sensor window clean and uncovered."),
-    "pir": ("It notices when someone moves nearby.",
-            "It does not react for the first half minute.",
-            "The motion sensor settles for about 30 seconds after power-on."),
-    "orientation": ("It knows when it is tilted, turned over or shaken.", None, None),
-    "dc_motor": ("It has a motor.", "The motor does not turn.",
-                 "Check that nothing blocks the wheel or shaft."),
-    "stepper_motor": ("It has a stepper motor (needs the 12-24 V supply).",
-                      "The motor hums but does not move.",
-                      "Use the power supply that came with it: USB alone can't drive it."),
-    "soil_sensor": ("Push the soil sensor's probe into the soil.", None, None),
-    "load_cell": ("Put things on top to weigh them.", None, None),
-    "camera": ("The camera looks out through the lens window.", None, None),
-}
+#: per module: (how to use it, what the person may notice, a fix): the
+#: records' `manual.what`, `manual.trouble` and `manual.fix`
+#: (agent_kit/modules/<name>.toml).
+MODULE_NOTES = {m: (n.get("what"), n.get("trouble"), n.get("fix"))
+                for m, n in atech_records.column("manual").items()}
 
 
 def _cap(s):

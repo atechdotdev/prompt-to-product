@@ -1,0 +1,62 @@
+# dc_motor: what this app knows of Atech's DC Motor module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Motor (wheels, fans)"
+label = "DC Motor"
+phrase = "a DC motor"
+
+[atech]
+docs = "dc_motor"
+sdk = "dc_motor"
+shop = "dc-motor"
+shop_name = "DC Motor"
+instance = "motor"
+
+[use]
+needs = "Its shaft must come out of the product: the wheel, fan or arm goes on the shaft. The module is 48 mm long."
+
+[words]
+asks = [
+    "dc motor", "wheels", "wheel", "drives", "drive", "spins", "spin", "fan", "motor",
+]
+not = ["spin top", "fidget spinner"]
+then = [
+    "spin", "spins", "drive", "drives", "move", "moves", "motor", "wheel", "wheels",
+    "stop", "stops", "reverse", "reverses", "turn away", "turns away", "back up",
+    "backs up",
+]
+
+[electrical]
+chip = "H-bridge driver"
+signal = "2 lines, PWM speed and direction"
+quote = "Two GPIO lines drive a small DC motor"
+lines = { A = "drive", B = "drive" }
+
+[plan]
+shaft = true
+
+[mount]
+aka = "N20 + DRV8833"
+size = "19.50x19.14x48.30"
+conn = "1"
+face = "out (shaft)"
+exposed = "shaft 3.0 D, **10.14 mm above the PCB top**, 8.8 mm beyond the body; body overhangs the board edge 20.4, the shaft tip 29.2"
+opening = "a hole >= 5 round the shaft (a soft square avoids a \"hole through 2 walls\" warning); a printed wheel or hub straight on the shaft takes the D-bore that printed and fitted, 3.4 / 2.9, with the shaft's own flat: `s = cad.motor_shaft(motor)`, then `cad.wheel(..., flat=s[\"flat\"], axis=s[\"axis\"])` or `cad.d_bore(..., flat=s[\"flat\"])`"
+
+[test]
+do = "Run the motor both ways."
+expect = "It turns freely, no grinding."
+
+[manual]
+what = "It has a motor."
+trouble = "The motor does not turn."
+fix = "Check that nothing blocks the wheel or shaft."
+
+[model]
+glb = "dc-motor"
+cells = 1
+offset = [10.15, -2.54, 10.1]
+sprite = "dc-motor"
+sim = "motor"

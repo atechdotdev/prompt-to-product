@@ -53,7 +53,7 @@ import time
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from . import shop, style
+from . import module_records, shop, style
 
 SLIDE_MS = 450
 SLIDE_STEPS = 18
@@ -824,14 +824,9 @@ CELLS = {
     11: ((19.5, -10.0), (1, 0)), 12: ((19.5, 10.0), (1, 0)),
     13: ((19.5, 29.99), (1, 0)), 14: ((19.5, 49.99), (1, 0)),
 }
-#: presets.yaml module name -> studio sprite (studio hw_models.MODULE_SLUG).
-SPRITE_FOR = {
-    "button": "button", "light": "led-grid", "usbc": "usb-c",
-    "screen": "screen", "speaker": "speaker", "dc_motor": "dc-motor",
-    "orientation": "orientation-sensor", "temp_humidity": "temp-sensor",
-    "distance_sensor": "distance-sensor", "knob": "knob",
-    "microphone": "microphone",
-}
+#: presets.yaml module name -> studio sprite (studio hw_models.MODULE_SLUG):
+#: `model.sprite` in the module's record (agent_kit/modules/<name>.toml).
+SPRITE_FOR = module_records.column("model.sprite")
 _SPRITES = {}
 
 

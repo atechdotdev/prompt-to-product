@@ -179,8 +179,13 @@ class Instructions(unittest.TestCase):
                 with self.subTest(step=row[0]):
                     self.assertNotIn("logo", text.lower())
         said = [r[0] for rows in (lv.LEVELS_NINE, lv.STAGES) for r in rows
-                if "no brand name unless asked" in " ".join(" ".join(str(x) for x in r).split())]
+                if "where the person indicated it or it obviously belongs"
+                in " ".join(" ".join(str(x) for x in r).split())]
         self.assertEqual(len(said), 2, said)       # the refinement level and the last stage
+        # R1788: and neither invites lettering as a detail to add
+        for rows in (lv.LEVELS_NINE, lv.STAGES):
+            for row in rows:
+                self.assertNotIn("lettering", " ".join(str(x) for x in row).lower(), row[0])
 
     def prompt(self, style=None):
         ws = os.path.join(self.tmp, "ws")
@@ -201,7 +206,8 @@ class Instructions(unittest.TestCase):
     def test_without_a_style_the_prompt_says_it_itself(self):
         plain = self.prompt()
         self.assertIn(build.NO_BRAND_RULE, plain)
-        self.assertIn("no brand, logo or maker's name", " ".join(build.NO_BRAND_RULE.split()))
+        self.assertIn("no brand, logo or maker's name unless asked",
+                      " ".join(build.NO_BRAND_RULE.split()))
         styled = self.prompt({"preset": "retro"})
         self.assertNotIn(build.NO_BRAND_RULE, styled)      # the block's Lettering line says it
         self.assertIn(S.NO_BRAND, " ".join(styled.split()))

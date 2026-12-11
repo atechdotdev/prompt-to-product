@@ -67,7 +67,7 @@ user's whole evening or their money.
    reply with a fresh $25 quality budget. Add a budget for the whole
    request, a running total, and the level count in the mode tooltip.
 4. **Ports 8 and 12 are reserved, but the examples use them (N29).** The
-   Atech SDK catalog (`agent_kit/atech_sdk_catalog.json`, 14port) marks
+   Atech SDK catalog (`agent_kit/modules/atech_sdk_catalog.json`, 14port) marks
    ports 8 and 12 as reserved, so `./check` warns "the firmware cannot drive
    a module there". Yet the product reference teaches "a nose sensor ahead
    of FLAT port 8", and 8 of the 10 seeds use port 8 or the pair 11+12

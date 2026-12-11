@@ -33,11 +33,20 @@ import os
 import re
 import struct
 
+from . import module_records
+
 #: modules whose shaft turns
-MOTOR_MODULES = ("dc_motor", "stepper_motor", "nema17_stepper")
-LIGHT_MODULES = ("light",)
-SCREEN_MODULES = ("screen", "big_screen")
-SENSOR_MODULES = ("distance_sensor",)
+def _sim(kind):
+    """The modules the simulation treats as `kind`: `model.sim` in each
+    module's record (agent_kit/modules/<name>.toml)."""
+    return tuple(m for m, k in module_records.column("model.sim").items() if k == kind)
+
+
+#: nema17_stepper is the motor a stepper driver turns: a part, not a module.
+MOTOR_MODULES = _sim("motor") + ("nema17_stepper",)
+LIGHT_MODULES = _sim("light")
+SCREEN_MODULES = _sim("screen")
+SENSOR_MODULES = _sim("sensor")
 #: a part this close to a shaft's end (mm) is on the shaft
 DRIVE_GAP_MM = 3.0
 #: the distance sensor's beam: length (mm), half-angle (deg), as a VL53L1

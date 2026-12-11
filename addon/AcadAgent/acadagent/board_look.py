@@ -26,10 +26,10 @@ shifted by a pure translation, OFFSETS_MM. Every module follows one rule:
 the GLB origin (its connector, on the cell centre) lands at x = 10 mm per
 port + 0.15, y = -2.54, z = 10.0; a table entry that breaks it is a red
 flag (tests/test_board_look.py).
-  * Every module but usbc comes from the atech-module-simready dataset
+  * Most modules come from the atech-module-simready dataset
     (models/SIMREADY.json): projects/import_simready.py writes its STL from
     the dataset's meshes WITH this rule. The dataset was built from renders
-    v1.7; the GLB drawn is the same model in renders v1.15, the release
+    v1.7; the GLB drawn is the same model in renders v1.17, the release
     studio serves (projects/vendor_renders.py, models/glb/RELEASE.json).
     Between the two only materials, normals and animations changed
     (MEASURED 2026-12-02: every bounding box equal to 0.01 mm), so GLB and
@@ -37,14 +37,18 @@ flag (tests/test_board_look.py).
     speaker, whose STLs keep their old library frame (LIBRARY_FRAME there:
     scripts and saved projects place them by it); the speaker's STL frame
     differs in y (its body hangs below the board plane).
-  * The DERIVED modules (pir, scd40_air_quality, robot_arm,
-    stepper_motor, soil_sensor, load_cell, power_jack: no Atech CAD
-    exists) have no renders GLB; the import writes one from the same
-    dataset meshes. power_jack plugs into one port but its housing is two
-    cells long, footprint centred like the screen's: the two-cell rule.
+  * micro_sd_card and scd40_air_quality (R1787) are not in the dataset as
+    Atech CAD: projects/release_stl.py makes each STL from the release GLB
+    itself WITH this rule (models/RELEASE_STL.json), so GLB and STL are
+    the same triangles but for the pin header.
+  * The DERIVED modules (pir, robot_arm, stepper_motor, soil_sensor,
+    load_cell, power_jack: no Atech CAD exists) have no renders GLB; the
+    import writes one from the same dataset meshes. power_jack plugs into
+    one port but its housing is two cells long, footprint centred like the
+    screen's: the two-cell rule.
   * usbc is not in the dataset: its STL is the v1.5 one, MEASURED
     2026-10-20 against the v1.5 GLB (median nearest-vertex 0.03-0.12 mm),
-    z = 9.875; the v1.15 GLB drawn now has the same bounding box.
+    z = 9.875; the v1.17 GLB drawn now has the same bounding box.
 The board's offset is the one atech_ports measures from the same GLB
 (measure_board()["offset_glb_to_stl"]), so board and housings agree.
 
@@ -63,41 +67,26 @@ import struct
 
 import numpy as np
 
+from . import module_records
+
 PARAM_PATH = "User parameter:BaseApp/Preferences/Mod/AcadAgent"
 SETTING = "StudioLook"
 GLB_TAG = "atech_board_look"         # name of the node we add (and find again)
 HIDE_TAG = "atech_board_look_hide"   # the draw style that hides the mesh
 
 #: presets.yaml name -> GLB file (the atech.dev slug, as studio's
-#: hw_models.MODULE_SLUG).
-SLUG = {
-    "motherboard_14_port": "frame-2",
-    "button": "button", "light": "led-grid", "usbc": "usb-c",
-    "screen": "screen", "speaker": "speaker", "dc_motor": "dc-motor",
-    "orientation": "orientation-sensor", "temp_humidity": "temp-sensor",
-    "distance_sensor": "distance-sensor", "knob": "knob",
-    "microphone": "microphone",
-    # derived (import_simready.py writes these GLBs; no Atech CAD exists)
-    "pir": "pir", "scd40_air_quality": "scd40-air-quality",
-    "robot_arm": "robot-arm", "stepper_motor": "stepper-motor",
-    "soil_sensor": "soil-sensor", "load_cell": "load-cell",
-    "power_jack": "power-jack",
-    # Atech CAD, added with dataset 0ba167be
-    "big_screen": "big-screen", "camera": "camera",
-}
-#: GLB frame -> STL frame, mm (see the module docstring). The board's comes
-#: from atech_ports.measure_board() at run time.
+#: hw_models.MODULE_SLUG): the board's, and each module's from its record
+#: (agent_kit/modules/<name>.toml, `model.glb`). A derived module's GLB is
+#: written by import_simready.py (no Atech CAD exists).
+SLUG = dict({"motherboard_14_port": "frame-2"}, **module_records.column("model.glb"))
+#: GLB frame -> STL frame, mm (see the module docstring): the one rule by
+#: the module's port cells (`model.cells`), unless its record carries an
+#: `offset` of its own. The board's comes from atech_ports.measure_board()
+#: at run time.
 _ONE, _TWO = (10.15, -2.54, 10.0), (20.15, -2.54, 10.0)
-OFFSETS_MM = {
-    "button": _ONE, "light": _ONE, "usbc": (10.15, -2.54, 9.875),
-    "screen": _TWO, "speaker": (20.15, 24.261, 10.101),
-    "dc_motor": (10.15, -2.54, 10.1), "orientation": _ONE,
-    "temp_humidity": _ONE, "distance_sensor": _ONE, "knob": _TWO,
-    "microphone": _TWO, "pir": _ONE, "scd40_air_quality": _ONE,
-    "robot_arm": _TWO, "stepper_motor": _TWO,
-    "soil_sensor": _ONE, "load_cell": _ONE, "power_jack": _TWO,
-    "big_screen": _TWO, "camera": _TWO,
-}
+OFFSETS_MM = {m: tuple(module_records.get(m, "model.offset")
+                       or (_TWO if module_records.get(m, "model.cells") == 2 else _ONE))
+              for m in module_records.column("model.glb")}
 #: Board materials not drawn: under the central cover, invisible from
 #: outside (atech_ports.HIDDEN_MATERIALS, measured by ray casting there).
 BOARD_HIDDEN = ("grey", "satin")

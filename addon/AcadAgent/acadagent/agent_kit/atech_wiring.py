@@ -24,10 +24,18 @@ So nothing here names a pin, a wire colour, a current or a bus.
     svg(w, layout, theme=None)   the diagram as SVG Tiny ("panel" for the
                                  sidebar, "sheet" for export and print)
 
-Python 3.9+, standard library only (no FreeCAD, no Qt), like atech_firmware.
+Python 3.11+, standard library only (no FreeCAD, no Qt), like atech_firmware.
 """
+import os
 import re
 from xml.sax.saxutils import escape
+
+try:
+    import atech_records as _records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records as _records
 
 SCHEMA = 1
 BOARD_ID = "14port"
@@ -35,9 +43,11 @@ PORTS = tuple(range(1, 15))
 LINES = ("DATA1", "DATA2", "GND", "3.3 V", "5 V", "12 V")
 PIN_ORDER_KNOWN = False
 
-#: CAD modules that bring power to the board (presets.yaml names).
-POWER_MODULES = ("usbc", "power_jack")
-POWER_WORDS = {"usbc": "USB-C", "power_jack": "Power jack"}
+#: CAD modules that bring power to the board (presets.yaml names), and what
+#: a sentence calls each: `electrical.power_in` and `electrical.power_name`
+#: in the module's record (agent_kit/modules/<name>.toml).
+POWER_MODULES = _records.where("electrical.power_in")
+POWER_WORDS = _records.column("electrical.power_name")
 
 #: The 14-port board's port rules (Atech, 25 Nov 2026): port 8 is the USB-C
 #: port (the USB-C module only, and the USB-C module on no other port);

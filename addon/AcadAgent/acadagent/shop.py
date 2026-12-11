@@ -24,48 +24,28 @@ import os
 import uuid
 from collections import Counter
 
+from . import module_records
+
 #: $ATECH_SITE points the links and the print request at another site
 #: (staging: https://staging.atech.dev)
 SITE = (os.environ.get("ATECH_SITE") or "https://atech.dev").rstrip("/")
 SHOP = SITE + "/modules"
 BOARD = "motherboard_14_port"
 
-#: presets.yaml name -> the shop's product slug
-SHOP_SLUGS = {
-    "motherboard_14_port": "frame-2",
-    "button": "button",
-    "light": "led-grid",
-    "usbc": "usb-c",
-    "screen": "screen",
-    "big_screen": "big-screen",
-    "speaker": "speaker",
-    "microphone": "microphone",
-    "dc_motor": "dc-motor",
-    "orientation": "orientation-sensor",
-    "temp_humidity": "temp-sensor",
-    "distance_sensor": "distance-sensor",
-    "knob": "knob",
-    "scd40_air_quality": "co2-sensor",
-    "soil_sensor": "soil-sensor",
-    "camera": "camera",
-    "robot_arm": "robot-arm",
-    "power_jack": "power-jack",
-    "load_cell": "load-cell",
-}
+#: presets.yaml name -> the shop's product slug: the board's, and each
+#: module's from its record (agent_kit/modules/<name>.toml, `atech.shop`).
+SHOP_SLUGS = dict({BOARD: "frame-2"}, **module_records.column("atech.shop"))
 
-#: the shop's own product names (the site's src/lib/pricing.ts)
-SHOP_NAMES = {
-    "frame-2": "14-Port Motherboard", "button": "Button", "led-grid": "Light Grid",
-    "usb-c": "USB-C", "screen": "Screen", "big-screen": "Big Screen", "speaker": "Speaker",
-    "microphone": "Microphone", "dc-motor": "DC Motor", "orientation-sensor": "Orientation Sensor",
-    "temp-sensor": "Temp & Humidity", "distance-sensor": "Distance Sensor", "knob": "Knob",
-    "co2-sensor": "CO\u2082 Sensor", "soil-sensor": "Soil Sensor", "camera": "Camera",
-    "robot-arm": "Robot Arm Integrator", "power-jack": "Power Jack", "load-cell": "Load Cell",
-    "print-voucher": "3D print voucher",
-}
+#: the shop's own product names (the site's src/lib/pricing.ts): the
+#: records' `atech.shop_name`, and the two things that are not modules.
+SHOP_NAMES = dict({"frame-2": "14-Port Motherboard", "print-voucher": "3D print voucher"},
+                  **{module_records.get(m, "atech.shop"): n
+                     for m, n in module_records.column("atech.shop_name").items()})
 
-#: shop slugs with a product page but not yet in the cart ("coming soon")
-COMING_SOON = {"load-cell"}
+#: shop slugs with a product page but not yet in the cart ("coming soon":
+#: `atech.coming_soon` in the module's record)
+COMING_SOON = {module_records.get(m, "atech.shop")
+               for m in module_records.column("atech.coming_soon")}
 
 #: R850 the 3D print voucher: its slug and what one print may be (the
 #: site's PRINT_VOUCHER and PRINT_VOUCHER_SIZE: "34 x 32 x 34" cm, 350 g; 500 g until 6 Nov 2026)

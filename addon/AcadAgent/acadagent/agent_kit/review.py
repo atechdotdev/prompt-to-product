@@ -762,14 +762,18 @@ def ortho_image(T, O, v, up, px, lo, hi, back=False):
 # failure. Round 1's weakest builds were 6-9 parts in one or two colours.
 BLOCKOUT_PARTS = 12             # fewer parts than this...
 BLOCKOUT_MATERIALS = 3          # ...or fewer chosen colours: a placeholder
+#: R1788: cad.text is not one of them any more. The design steps ask for a
+#: number of exterior details and this count is what the agent is shown of
+#: its own: lettering counted, so a line of text was the cheapest detail to
+#: add (MEASURED 2026-12-11: "hi, cat!" on a robot nobody asked text for).
 DETAIL_CALLS = ("cut", "hole", "counterbore", "countersink", "groove_ring",
-                "groove_outline", "grille", "speaker_grille", "text", "knurl",
+                "groove_outline", "grille", "speaker_grille", "knurl",
                 "opening_for", "socket_opening")
 
 
 def detail_calls(code):
     """R270: {call name: call sites} of the kit's exterior-detail calls
-    (cuts, grooves, grilles, text) in model.py's source. Call SITES: a
+    (cuts, grooves, grilles; not text) in model.py's source. Call SITES: a
     call in a loop counts once."""
     import ast
     out = {}

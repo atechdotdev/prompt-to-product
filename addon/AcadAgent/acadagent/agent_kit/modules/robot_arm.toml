@@ -1,0 +1,33 @@
+# robot_arm: what this app knows of Atech's Robot Arm Integrator module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Robot arm"
+label = "Robot Arm Integrator"
+phrase = "a robot arm"
+
+[atech]
+docs = "robot_arm"
+sdk = "robot_arm"
+shop = "robot-arm"
+shop_name = "Robot Arm Integrator"
+instance = "arm"
+
+[use]
+needs = "A separate robot arm plugged into it, and a supply for the arm's servos."
+
+[words]
+asks = ["robot arm", "robotic arm", "so-101", "so101"]
+
+[electrical]
+chip = "SO-101 arm (Feetech STS3215 servos)"
+signal = "half-duplex UART, 1 Mbps"
+supply = "the board's high-voltage rail, fed by a power module"
+quote = "TX on Line A, RX on Line B"
+own_supply = "the servos run from the high-voltage rail (Atech SDK)"
+lines = { A = "TX", B = "RX" }
+
+[model]
+glb = "robot-arm"
+cells = 2

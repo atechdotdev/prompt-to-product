@@ -52,8 +52,14 @@ class PlanTurn(unittest.TestCase):
         self.assertIn("1+2 4+5 9+10 10+11 13+14", t)       # R1756: the pairs that seat
         self.assertIn("exactly 3", t)
         self.assertNotIn("motherboard_14_port", t, "the board is not a module to pick")
-        self.assertLess(len(t), 8000)
+        # R1787: each module is a card now (what it is, what to reach for it
+        # for, what it needs), not one line: 15,254 characters where there
+        # were under 8,000. The guard stays, round the new size: what is
+        # added to the planner's words after this has to be meant.
+        self.assertLess(len(t), 17000)
+        self.assertLess(len(F.module_table()), 10500)
         cad = F.plan_system_prompt("/ws/chat", product=False)
+        self.assertLess(len(cad), 8000)
         self.assertNotIn("dc_motor", cad)
         # 2026-12-09 (Julius): the one product rule the planner is given -
         # of six planned cars, four stood on two wheels and a caster

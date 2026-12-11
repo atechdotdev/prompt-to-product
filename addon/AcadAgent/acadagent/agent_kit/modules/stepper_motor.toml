@@ -1,0 +1,45 @@
+# stepper_motor: what this app knows of Atech's Stepper Motor Driver module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Stepper motor"
+label = "Stepper Motor Driver"
+phrase = "a stepper motor"
+
+[atech]
+docs = "stepper_motor"
+sdk = "stepper_motor"
+instance = "stepper"
+
+[use]
+needs = "A separate stepper motor wired to it, and its own 12-24 V supply."
+
+[words]
+asks = ["stepper", "precise rotation", "turntable", "linear axis"]
+then = ["rotate", "rotates", "turn by", "step", "steps"]
+
+[electrical]
+chip = "TMC2209 stepper driver"
+signal = "STEP / DIR / ENABLE"
+supply = "its own motor supply, typically 12-24 V"
+quote = "EXTERNAL motor\nsupply (typically 12-24 V)"
+own_supply = "the motor runs from its own 12-24 V supply (Atech SDK)"
+lines = { A1 = "STEP", B1 = "DIR", A2 = "ENABLE" }
+
+[plan]
+shaft = true
+
+[test]
+do = "Run the stepper on the 12-24 V supply."
+expect = "It moves, no skipping."
+
+[manual]
+what = "It has a stepper motor (needs the 12-24 V supply)."
+trouble = "The motor hums but does not move."
+fix = "Use the power supply that came with it: USB alone can't drive it."
+
+[model]
+glb = "stepper-motor"
+cells = 2
+sim = "motor"

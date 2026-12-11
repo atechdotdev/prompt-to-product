@@ -341,7 +341,7 @@ fit, port, print or ./check rule.
 - Colour: S = cad.style(); every ShapeColor = S.color(role): body #2F7F86,
   second #EFE6D2, accent #C8102E (touch points), trim chrome, lens smoked. Not
   the seed's colours.
-- Lettering: font=S.font, upper case; no brand name on it unless asked.
+- Lettering: font=S.font, upper case; text only if indicated or obvious.
 - Details: about 18, each with a job.
 """
 
@@ -369,7 +369,7 @@ class TestBlock(Case):
     def test_sample_a_golden(self):
         t = S.prompt_block({"preset": "retro"})
         self.assertEqual(t, SAMPLE_A)
-        self.assertEqual(len(t), 765)
+        self.assertEqual(len(t), 766)
 
     def test_sample_b_golden(self):
         t = S.prompt_block(F.STYLE_B)

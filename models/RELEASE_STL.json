@@ -1,0 +1,124 @@
+{
+  "frame": "library mm = 1000 * GLB + (10 * cells + 0.15, -2.54, 10.0); each fused pin header replaced by the standard header and pins of temp_humidity.stl on the cell centre",
+  "generated_by": "projects/release_stl.py",
+  "modules": {
+    "micro_sd_card": {
+      "cells": 2,
+      "glb": "micro-sd.glb",
+      "glb_sha256": "77578577fa87e2882a0d9ef49fcbd8725d24731c2e1a039bb887b4b802057a15",
+      "glb_triangles": 100152,
+      "header": {
+        "donor": "temp_humidity.stl",
+        "donor_sha256": "d87bfb643e78dd6e7dd233eb871f83e2714614c297ff38e0d38e2060cd047783",
+        "fused": [
+          {
+            "bbox": [
+              2.613,
+              -2.54,
+              1.201,
+              17.653,
+              -0.02,
+              14.5
+            ],
+            "cell": 0,
+            "row_off": 0.131,
+            "tip_short": 0.229
+          },
+          {
+            "bbox": [
+              22.612,
+              -2.54,
+              1.201,
+              37.652,
+              -0.02,
+              14.5
+            ],
+            "cell": 1,
+            "row_off": 0.131,
+            "tip_short": 0.229
+          }
+        ]
+      },
+      "measured": {
+        "bbox": [
+          0.25,
+          -2.54,
+          0.14,
+          39.75,
+          6.981,
+          19.86
+        ],
+        "faces": [
+          "up"
+        ],
+        "header_front": 8.89,
+        "pin_tip": 14.729,
+        "rows": [
+          10.0,
+          30.0
+        ],
+        "size_mm": [
+          39.5,
+          9.52,
+          19.72
+        ],
+        "triangles": 103088
+      },
+      "slug": "micro-sd",
+      "stl": "micro_sd_card.stl",
+      "stl_sha256": "0692d38e436ddb8f8ca652aa3b93ac0799221d800f1e319bc438cec0cac09949"
+    },
+    "scd40_air_quality": {
+      "cells": 1,
+      "glb": "co2-sensor.glb",
+      "glb_sha256": "0ccc99dd8d6aac75b5c70666475821fbeb1d7ae977870eae40fef278204f701d",
+      "glb_triangles": 21416,
+      "header": {
+        "donor": "temp_humidity.stl",
+        "donor_sha256": "d87bfb643e78dd6e7dd233eb871f83e2714614c297ff38e0d38e2060cd047783",
+        "fused": [
+          {
+            "bbox": [
+              2.548,
+              -2.54,
+              1.345,
+              17.587,
+              -0.019,
+              14.646
+            ],
+            "cell": 0,
+            "row_off": 0.067,
+            "tip_short": 0.084
+          }
+        ]
+      },
+      "measured": {
+        "bbox": [
+          0.25,
+          -2.54,
+          0.14,
+          19.75,
+          7.9,
+          19.86
+        ],
+        "faces": [
+          "up"
+        ],
+        "header_front": 8.89,
+        "pin_tip": 14.729,
+        "rows": [
+          10.0
+        ],
+        "size_mm": [
+          19.5,
+          10.44,
+          19.72
+        ],
+        "triangles": 23124
+      },
+      "slug": "co2-sensor",
+      "stl": "scd40_air_quality.stl",
+      "stl_sha256": "addfd922afa821ffd4d90da6aead2197aadf94c8a1171de8a3d3c077da7ba4c9"
+    }
+  }
+}

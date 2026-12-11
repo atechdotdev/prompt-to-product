@@ -7,7 +7,7 @@ the argument lists. The Qt runner (SdkRun) streams a command's output
 line by line.
 
 R1785: the app is brought up to ONE SDK release at a time
-(tools/vendor_atech.py; agent_kit/atech_vendor.json names it). What the
+(tools/vendor_atech.py; agent_kit/modules/atech_vendor.json names it). What the
 agent is told of each module is that release's, so the install command
 asks for that release, and an `atech` of another release is said to be
 one (version_note): a design made for the modules of one release can
@@ -27,7 +27,7 @@ import shutil
 
 PATH_KEY = "atech_sdk_path"
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_kit",
-                      "atech_vendor.json")
+                      "modules", "atech_vendor.json")
 
 
 def wanted_version(path=None):

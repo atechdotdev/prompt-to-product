@@ -1,0 +1,57 @@
+# distance_sensor: what this app knows of Atech's Distance Sensor module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Distance sensor"
+label = "Distance Sensor"
+phrase = "a distance sensor"
+
+[atech]
+docs = "vl53l5cx_distance"
+sdk = "distance_sensor"
+shop = "distance-sensor"
+shop_name = "Distance Sensor"
+instance = "tof"
+
+[use]
+needs = "An open hole in front of it (no glass over it), pointing at what it measures."
+
+[words]
+asks = ["distance", "proximity", "how far", "range finder", "rangefinder", "tof"]
+when = ["close", "near", "closer", "distance", "approach"]
+
+[electrical]
+chip = "VL53L5CX (8x8 time of flight)"
+signal = "I2C"
+quote = "SDA on Line A, SCL on Line B"
+lines = { A = "SDA", B = "SCL" }
+
+[check]
+open = "sensor"
+placed_open = true
+see_through = true
+sealed = "a distance sensor that cannot see out"
+
+[mount]
+aka = "ToF"
+size = "19.50x9.54x19.50"
+conn = "1"
+face = "up"
+exposed = "funnel ~16 wide to ~4x9; emitter/receiver 4.5 mm apart along the slide axis"
+opening = "an OPEN aperture >= 10x6 (no glass), centred; a grille slot 6.6 x 23 works (toy_car.py)"
+
+[test]
+do = "Move a hand in front of it."
+expect = "The distance follows the hand."
+
+[manual]
+what = "It sees how far things are in front of it."
+trouble = "It does not notice something close."
+fix = "Keep the sensor window clean and uncovered."
+
+[model]
+glb = "distance-sensor"
+cells = 1
+sprite = "distance-sensor"
+sim = "sensor"

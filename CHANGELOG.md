@@ -7,6 +7,70 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### Text on the product only where it is wanted (R1788)
+
+From Julius, 11 December 2026: "the agent should only add text on the
+product if the user has asked for it" (asked for "A robot that follows my
+cat", the agent had written "hi, cat!" on the chassis).
+
+- The design steps no longer list lettering among the details to add, and
+  say: text on the product only where the person indicated it or it
+  obviously belongs. The style's Lettering line and the prompt's own rule,
+  which said only "no brand name unless asked", say the same.
+- It is a hint to the agent and nothing checks it: whether a text was
+  wanted is a matter of reading the person ("add a friendly greeting on
+  the front" names no words).
+- Text is no longer counted as an exterior detail. The steps ask for a
+  number of details on the outside, and a line of lettering was the
+  cheapest one to add.
+- Not changed: 41 of the 64 examples the agent learns from carry text.
+
+### What the app knows about a module is in one place, most of it Atech's own (R1787)
+
+From Julius, 11 December 2026: define what the app knows about each module
+in one place, in a config format; bring most of it in from `atech_docs`;
+and "there should be a model for the SD card reader".
+
+- **One record per module.** `agent_kit/modules/<name>.toml` holds what
+  Atech's own sources do not say of a module: the words a prompt uses for
+  it, what it needs from the product round it, how `./check` judges it, its
+  lines in the manual and the QA sheet, its names in the shop and the model
+  library. Until now those were tables in about twenty files, each to be
+  found and kept in step when a module came or changed. Every one of them
+  is now read from the records. One had already drifted: the check of
+  whether the firmware does what was asked still held that the soil sensor,
+  the camera and the big screen had no firmware, so it never looked for
+  them in the code.
+- **Atech's own page of each module comes with the app.**
+  `tools/vendor_atech.py` now copies, from `atech_docs`, the page of every
+  available module the app has a record for, the 14-port board's page and
+  the drivers (17 pages, 49 driver files), with a manifest of what came
+  from where. Internal blocks are taken out with `atech_docs`' own filter.
+  Pages of modules the app does not know or Atech does not sell yet stay
+  where they are, and so does any driver that is not, byte for byte, a
+  file the public SDK already ships. Until now nothing of `atech_docs`
+  was copied.
+- **The planner is told what a module is for.** Each module's line was its
+  name and the first words of the SDK's description, which is written for
+  whoever codes the firmware. It is now the opening of Atech's page (what
+  the module is; "Reach for it for ...", and what to reach for instead) and
+  one sentence from the record on what it needs from the product: an
+  opening, a line of sight, a finger's reach.
+- **The agent that writes the firmware can read the module's page.** Each
+  page is in its workspace as `reference/MODULE_<name>.md`: the C++ class
+  method by method, the usage notes, worked examples.
+- **A microSD card module.** A design may now use one (two ports; a card
+  slot in its outer face). Its model is Atech's, the one the studio draws.
+- **The CO2 sensor is Atech's own model now.** It was a stand-in (a button
+  shell with placeholder parts, 10.64 mm tall); it is the model the studio
+  draws (10.44 mm, the sensor's can standing 0.9 mm out of the lid).
+- **The module models are release v1.17 of `atech-module-renders`**, the
+  one the studio serves. The fourteen models the app already had are the
+  same files in it.
+- The mounting table the building agent reads
+  (`reference/ATECH_PRODUCTS.md`, section 3) is written from the records
+  and has rows for the microSD card and the CO2 sensor.
+
 ### Only modules Atech makes; an assembly video that shows every part going in (R1785-R1786)
 
 From Julius's second trial of 10 December 2026 (a robot that follows a

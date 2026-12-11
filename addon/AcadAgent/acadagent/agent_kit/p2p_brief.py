@@ -41,55 +41,25 @@ import json
 import os
 import re
 
+try:
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRIEF_FILE = "brief.json"
 VERSION = 1
 
 #: CAD module (models/presets.yaml) -> words in a prompt that ask for it.
-#: Longest phrases first within a module; whole words only.
-MODULE_WORDS = {
-    "button": ["push button", "push-button", "buttons", "button", "press it", "clicker",
-               "click"],
-    "light": ["neopixel", "rgb light", "status light", "night light", "lights", "light",
-              "leds", "led", "glows", "glow", "lamp", "lights up", "blink", "blinks",
-              "flash colour", "colour changing", "color changing"],
-    "screen": ["display", "screens", "screen", "shows the", "show the", "shows text",
-               "readout"],
-    "speaker": ["speaker", "sound", "sounds", "beep", "beeps", "buzzer", "alarm",
-                "melody", "music", "tune", "chime", "plays a", "play a"],
-    "microphone": ["microphone", "mic", "listens", "listen", "clap", "noise level",
-                   "voice"],
-    "temp_humidity": ["temperature", "humidity", "thermometer", "hygrometer", "weather",
-                      "how hot", "how warm", "too hot", "too cold"],
-    "scd40_air_quality": ["co2", "co₂", "air quality", "carbon dioxide", "stuffy"],
-    "distance_sensor": ["distance", "proximity", "how far", "range finder",
-                        "rangefinder", "tof"],
-    "pir": ["motion sensor", "motion", "movement", "someone walks", "presence",
-            "walks by", "walks past", "pir"],
-    "orientation": ["tilt", "tilted", "shake", "shaken", "orientation", "imu",
-                    "accelerometer", "gyro", "flip", "flipped", "upside down"],
-    "knob": ["knob", "dial", "rotary", "turn to", "volume control"],
-    "dc_motor": ["dc motor", "wheels", "wheel", "drives", "drive", "spins", "spin",
-                 "fan", "motor"],
-    "stepper_motor": ["stepper", "precise rotation", "turntable", "linear axis"],
-    "soil_sensor": ["soil", "plant needs water", "moisture", "watering"],
-    "load_cell": ["weigh", "weighs", "weight", "load cell", "kitchen scale"],
-    "camera": ["camera", "photo", "photos", "picture of", "webcam"],
-    "big_screen": ["big screen", "large screen", "large display", "big display"],
-    "robot_arm": ["robot arm", "robotic arm", "so-101", "so101"],
-}
-#: Words that would match a module but mean something else here.
-FALSE_FRIENDS = {
-    "light": ["lightweight", "light weight", "light-weight", "light grey", "light gray",
-              "light blue", "light green", "light pink", "light colour", "light color",
-              "light wood"],
-    "knob": ["door knob", "doorknob"],
-    "motor": [],
-    "dc_motor": ["spin top", "fidget spinner"],
-    "screen": ["phone screen", "screen protector", "screen cleaner", "monitor stand"],
-    "speaker": ["speaker stand", "speaker grill", "speaker mount"],
-    "camera": ["camera mount", "camera stand", "camera holder", "gopro mount"],
-}
+#: Longest phrases first within a module; whole words only. Each module's
+#: words are in its record (agent_kit/modules/<name>.toml, `words.asks`);
+#: modules/_order.toml says in which order the modules are tried (R1787).
+MODULE_WORDS = atech_records.column("words.asks", "asks")
+#: Words that would match a module but mean something else here
+#: (`words.not` in the module's record).
+FALSE_FRIENDS = atech_records.column("words.not")
 #: Prompts that are clearly a print with no electronics.
 PRINT_ONLY_WORDS = ["vase", "holder", "hook", "bracket", "planter", "organiser",
                     "organizer", "coaster", "tray", "stand", "clip", "box", "case",
@@ -151,36 +121,19 @@ KINDS = [
     ("light", ["lamp", "night light", "light"]),
     ("holder", PRINT_ONLY_WORDS),
 ]
-#: action words -> the module that does it (for behaviours).
-ACTIONS = [
-    ("speaker", ["beep", "beeps", "play", "plays", "sound", "sounds", "chime", "chimes",
-                 "alarm", "sing", "sings", "tune", "buzz", "buzzes"]),
-    ("light", ["glow", "glows", "light up", "lights up", "turn red", "turns red",
-               "turn green", "turns green", "turn blue", "turns blue", "blink", "blinks",
-               "flash", "flashes", "colour", "color", "led", "light"]),
-    ("screen", ["show", "shows", "display", "displays", "screen", "print", "prints",
-                "write", "writes"]),
-    ("dc_motor", ["spin", "spins", "drive", "drives", "move", "moves", "motor",
-                  "wheel", "wheels", "stop", "stops", "reverse", "reverses", "turn away",
-                  "turns away", "back up", "backs up"]),
-    ("stepper_motor", ["rotate", "rotates", "turn by", "step", "steps"]),
-]
+#: "timer" is no module: a behaviour that runs on the clock.
+TIMER = "timer"
+TIMER_WORDS = ["every", "each hour", "each minute", "after", "minutes", "seconds",
+               "o'clock", "timer", "countdown"]
+#: action words -> the module that does it (for behaviours): the records'
+#: `words.then`, in the order of modules/_order.toml (the first found wins).
+ACTIONS = list(atech_records.column("words.then", "then").items())
+#: trigger words -> the module that notices it: the records' `words.when`,
+#: in the order of modules/_order.toml, the timer where that file has it.
 TRIGGERS = [
-    ("button", ["button", "press", "pressed", "click", "clicked", "tap", "tapped"]),
-    ("knob", ["knob", "dial", "turn the", "turned"]),
-    ("pir", ["motion", "someone walks", "walks by", "walks past", "movement",
-             "somebody", "someone comes", "someone enters", "presence"]),
-    ("temp_humidity", ["hot", "cold", "warm", "temperature", "humid", "humidity"]),
-    ("scd40_air_quality", ["co2", "stuffy", "air quality", "air is bad"]),
-    ("distance_sensor", ["close", "near", "closer", "distance", "approach"]),
-    ("orientation", ["shake", "shaken", "tilt", "tilted", "flip", "flipped",
-                     "upside down", "picked up"]),
-    ("microphone", ["clap", "loud", "noise", "sound level", "hears"]),
-    ("soil_sensor", ["soil", "dry", "thirsty", "needs water"]),
-    ("load_cell", ["weight", "weighs", "heavier", "lighter"]),
-    ("timer", ["every", "each hour", "each minute", "after", "minutes", "seconds",
-               "o'clock", "timer", "countdown"]),
-]
+    (m, atech_records.get(m, "words.when") if m != TIMER else TIMER_WORDS)
+    for m in atech_records.order("when")
+    if m == TIMER or atech_records.get(m, "words.when")]
 
 
 # ------------------------------------------------------------------ words
@@ -798,17 +751,9 @@ def colour_word(c):
         (x - y) ** 2 for x, y in zip(rgb, COLOUR_RGB[w])))
 
 
-LABELS = {
-    "button": "a button", "light": "a light (3x3 RGB)", "screen": "a screen",
-    "speaker": "a speaker", "microphone": "a microphone",
-    "temp_humidity": "a temperature and humidity sensor",
-    "scd40_air_quality": "a CO2 sensor", "distance_sensor": "a distance sensor",
-    "pir": "a motion sensor", "orientation": "a tilt/shake sensor", "knob": "a knob",
-    "dc_motor": "a DC motor", "stepper_motor": "a stepper motor",
-    "soil_sensor": "a soil sensor", "load_cell": "a load cell", "camera": "a camera",
-    "big_screen": "a big screen", "robot_arm": "a robot arm",
-    "usbc": "the USB-C module", "power_jack": "a power jack",
-}
+#: module -> how a sentence names one ("a distance sensor"): `phrase` in
+#: the module's record (agent_kit/modules/<name>.toml).
+LABELS = atech_records.column("phrase")
 
 
 def module_label(mod, article=True):

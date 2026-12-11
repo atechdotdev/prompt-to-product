@@ -1,0 +1,53 @@
+# button: what this app knows of Atech's Button module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Button"
+label = "Button"
+phrase = "a button"
+
+[atech]
+docs = "button_module"
+sdk = "button"
+shop = "button"
+shop_name = "Button"
+instance = "btn"
+
+[use]
+needs = "A person must be able to press it: its top through an opening in an outer wall, or under a printed cap that pushes it."
+
+[words]
+asks = [
+    "push button", "push-button", "buttons", "button", "press it", "clicker", "click",
+]
+when = ["button", "press", "pressed", "click", "clicked", "tap", "tapped"]
+
+[electrical]
+chip = "push button"
+signal = "digital input (active low, pull-up)"
+quote = "Active-low with internal\npull-up"
+
+[check]
+open = "button"
+placed_open = true
+sealed = "a button no finger can press"
+
+[mount]
+size = "19.50x10.04x19.50"
+conn = "1"
+face = "up"
+exposed = "round cap ~11, centred, only 0.5 mm proud of an 18.5 sq cover (top 10.04 above the PCB)"
+opening = "`cad.button_cap(11.5, h, flange=1.5, at=..., axis=...)` through the wall, its flange 0.1 mm behind the wall, then `cad.opening_for(wall, cap, axis=...)`; fuse a plunger (r 3) down to 0.16 mm above the module's cap. Travel unknown: leave 0.5-1 mm"
+
+[test]
+do = "Press the button."
+expect = "The firmware sees each press once."
+
+[manual]
+what = "Press the button."
+
+[model]
+glb = "button"
+cells = 1
+sprite = "button"

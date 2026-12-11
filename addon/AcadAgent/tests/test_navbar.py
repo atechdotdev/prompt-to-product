@@ -91,7 +91,8 @@ class TestStudioBoard(unittest.TestCase):
         # sprite of yet; the board map draws them as labelled cells.
         off_board = ("n20_wheel", "nema17_stepper")
         no_cad = ("pir", "scd40_air_quality", "robot_arm", "stepper_motor",
-                  "soil_sensor", "load_cell", "power_jack", "big_screen", "camera")
+                  "soil_sensor", "load_cell", "power_jack", "big_screen", "camera",
+                  "micro_sd_card")
         missing = [k for k in modules
                    if k not in mp.SPRITE_FOR and k not in off_board + no_cad]
         self.assertEqual(missing, [])

@@ -1,0 +1,45 @@
+# pir: what this app knows of Atech's PIR Motion Sensor module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Motion sensor"
+label = "PIR Motion Sensor"
+phrase = "a motion sensor"
+
+[atech]
+# docs: atech_docs has no page of such a module
+sdk = "pir"
+instance = "pir"
+
+[use]
+needs = "Its lens dome must see the room: an opening over it, no window."
+
+[words]
+asks = [
+    "motion sensor", "motion", "movement", "someone walks", "presence", "walks by",
+    "walks past", "pir",
+]
+when = [
+    "motion", "someone walks", "walks by", "walks past", "movement", "somebody",
+    "someone comes", "someone enters", "presence",
+]
+
+[electrical]
+chip = "AM312 (passive infrared)"
+signal = "digital output"
+quote = "Uses only Line A"
+lines = { A = "OUT", B = "not used" }
+
+[test]
+do = "Wait 30 s, then walk past."
+expect = "It notices the movement."
+
+[manual]
+what = "It notices when someone moves nearby."
+trouble = "It does not react for the first half minute."
+fix = "The motion sensor settles for about 30 seconds after power-on."
+
+[model]
+glb = "pir"
+cells = 1

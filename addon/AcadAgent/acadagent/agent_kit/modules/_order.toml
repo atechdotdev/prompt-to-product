@@ -1,0 +1,35 @@
+# The order between modules: the one thing about modules that is not a fact of
+# ONE module. Every name is a record in this folder ("timer" is not a module:
+# p2p_brief knows its words).
+
+# the New project sheet lists them so
+sheet = [
+    "button", "light", "screen", "big_screen", "speaker", "microphone", "knob",
+    "dc_motor", "stepper_motor", "distance_sensor", "pir", "orientation",
+    "temp_humidity", "scd40_air_quality", "soil_sensor", "load_cell", "camera",
+    "micro_sd_card", "robot_arm", "power_jack",
+]
+
+# a prompt's words are tried in this order (it is the order of the brief's module list)
+asks = [
+    "button", "light", "screen", "speaker", "microphone", "temp_humidity",
+    "scd40_air_quality", "distance_sensor", "pir", "orientation", "knob", "dc_motor",
+    "stepper_motor", "soil_sensor", "load_cell", "camera", "big_screen", "robot_arm",
+    "micro_sd_card",
+]
+
+# "when ...": the first module whose words are found is the trigger
+when = [
+    "button", "knob", "pir", "temp_humidity", "scd40_air_quality", "distance_sensor",
+    "orientation", "microphone", "soil_sensor", "load_cell", "timer",
+]
+
+# "... then it ...": the first module whose words are found does it
+then = ["speaker", "light", "screen", "dc_motor", "stepper_motor"]
+
+# the rows of the mounting table in reference/ATECH_PRODUCTS.md (section 3)
+mount = [
+    "button", "light", "distance_sensor", "temp_humidity", "orientation",
+    "screen", "microphone", "speaker", "usbc", "dc_motor",
+    "knob", "scd40_air_quality", "micro_sd_card",
+]

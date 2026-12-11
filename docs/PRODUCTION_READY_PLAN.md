@@ -657,3 +657,67 @@ stay on the safe side of the half Julius set.
   screen but its author, frame by frame; the look-over rounds read seven
   step sheets for this robot where they read five, and what that adds
   to a round was not measured.
+- 2026-12-11, R1787 and R1788 (Julius, the same day: "define the
+  information about each module in one place ... for the most part we
+  should vendor from atech_docs"; "the agent should only add text on the
+  product if the user has asked for it", then: a hint, not a check).
+  **R1787.** What the app knows of a module was in some twenty tables in
+  fifteen files. It is now one record per module,
+  `agent_kit/modules/<name>.toml` (21 of them, read by
+  `agent_kit/atech_records.py` with the standard library; TOML because
+  CI runs plain Python without PyYAML), and every one of those tables is
+  a view of the records. A dump of all of them before and after differs
+  only where it was meant to: the microSD card reader is new, three
+  modules got the name the firmware calls them by, an empty key is gone.
+  Atech's own page of each offered module and the firmware drivers are
+  copied from atech_docs (commit `8de1fe3a11b0`) by
+  `tools/vendor_atech.py` into `agent_kit/modules/atech_docs/` with a
+  manifest: 17 pages, 49 driver files. This repo is public and
+  atech_docs is not, so the copy keeps limits: a page only for a module
+  that has a record and is available; blocks marked internal are cut
+  with atech_docs' own filter and any output still carrying the marker
+  is refused; a driver only when it is byte for byte the one in the
+  released SDK (1.0.0a16, MIT) - two newer screen drivers are therefore
+  not copied; the manifest counts what was left out and does not name
+  it. The planner is given a card per module (what it is, what to reach
+  for it for, what it needs) where it had one line ending in the
+  firmware's description; its instructions are 15,254 characters where
+  they were under 8,000, and the test that guards their length was moved
+  to 17,000. The builder gets each offered module's page as
+  `reference/MODULE_<name>.md`. Offered modules: 16 (the microSD card
+  reader and the CO2 sensor now with Atech's own models). The models
+  were compared with atech-module-renders v1.17, which Studio uses: the
+  14 GLBs here are byte for byte the same; `micro-sd.glb` and
+  `co2-sensor.glb` were added and their STLs built from them
+  (`projects/release_stl.py`, which also proves a stored STL is the one
+  it would build). The CO2 sensor's stand-in model is gone.
+  **R1788.** The agent is told, in the three places that spoke of
+  lettering, that text goes on the product only where the person
+  indicated it or it obviously belongs; lettering no longer counts as
+  one of the details a product needs. No check: what a person meant by
+  "a friendly greeting" cannot be measured.
+  MEASURED: the whole suite on the final state, 4,202 tests in 215
+  modules, 7,277 s. 25 modules fail; 19 of them are the ones that fail
+  on the commit before (the example builds among them), one is an
+  environment path (`test_style_eval_hooks_r1409`), one was this change
+  (the planner length guard, moved), two failed only under the load of
+  the suite and pass alone (`test_busy_r1320`, `test_style_kit_r1403`),
+  one is two timing limits of form helpers this change does not touch
+  (`test_kit_form`: 5.73 s where 5 s is allowed, 14.86 s where 7 s is),
+  and one is a broken example build (`test_product_fc_r1004`: the debug
+  duck's port rule). `./check` on a copy of the cat robot passes with
+  the new code. An independent review (one agent, read-only) was
+  acted on before this entry: among what it found and what was fixed, a
+  manifest that named the private files left out, and drivers copied by
+  name where they are now copied only when identical to the SDK's.
+  Not done: no whole product run on this state; the open app was started
+  before it; `micro_sd_card` has no opening for `./check` to judge (the
+  card slot is not checked); the SDK's limits of one card reader a
+  project and of which modules share the SPI bus are not in the plan
+  check; how far a card stands out of the reader was not measured;
+  `--sdk-python` of the vendoring tool needs Python 3.11 or newer. I
+  edited kit code while a product run of Julius's was live in the app
+  that runs from this tree; its transcript shows no failed check. The
+  reader was split so that old and new code can be loaded side by side,
+  and the suite is now started through a guard that stops it when a run
+  begins.

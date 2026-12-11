@@ -37,9 +37,11 @@ import re
 try:                                    # in the agent kit and the app
     import atech_wiring as _wiring
     import atech_firmware as _fw
+    import atech_records as _records
 except ImportError:                     # pragma: no cover - package import
     from . import atech_wiring as _wiring          # type: ignore
     from . import atech_firmware as _fw            # type: ignore
+    from . import atech_records as _records        # type: ignore
 
 SCHEMA = 1
 PORTS = _wiring.PORTS
@@ -51,73 +53,26 @@ SRC_YOU = "you"
 SRC_PRESETS = "Atech module notes"
 
 # ---------------------------------------------------------------- module facts
-#: CAD module -> facts. "lines" quote the SDK's own words for Line A/B
-#: (A1/B1 = the first port, A2/B2 = the second); "quote" is a phrase that
-#: must appear in that module's SDK description (test_electrical_r1000).
-FACTS = {
-    "temp_humidity": {"chip": "AHT20", "signal": "I2C", "i2c": ["0x38"],
-                      "lines": {"A": "SDA", "B": "SCL"},
-                      "quote": "SDA on Line A, SCL on Line B"},
-    "distance_sensor": {"chip": "VL53L5CX (8x8 time of flight)", "signal": "I2C",
-                        "lines": {"A": "SDA", "B": "SCL"},
-                        "quote": "SDA on Line A, SCL on Line B"},
-    "orientation": {"chip": "ICM-40608 or LSM6DSOX (6-axis IMU)", "signal": "I2C",
-                    "i2c": ["0x68", "0x6A"], "lines": {"A": "SDA", "B": "SCL"},
-                    "quote": "SDA on\nLine A, SCL on Line B"},
-    "scd40_air_quality": {"chip": "Sensirion SCD40 (CO2)", "signal": "I2C",
-                          "i2c": ["0x62"], "lines": {"A": "SDA", "B": "SCL"},
-                          "quote": "SDA on Line A, SCL on Line B"},
-    "button": {"chip": "push button", "signal": "digital input (active low, pull-up)",
-               "quote": "Active-low with internal\npull-up"},
-    "pir": {"chip": "AM312 (passive infrared)", "signal": "digital output",
-            "lines": {"A": "OUT", "B": "not used"}, "quote": "Uses only Line A"},
-    "dc_motor": {"chip": "H-bridge driver", "signal": "2 lines, PWM speed and direction",
-                 "lines": {"A": "drive", "B": "drive"},
-                 "quote": "Two GPIO lines drive a small DC motor"},
-    "light": {"chip": "WS2812B / SK6812 LEDs (3x3)", "signal": "LED data (one wire)",
-              "lines": {"A": "LED data (RGB)", "B": "LED data (RGBW)"},
-              "quote": "Drives both Line A (RGB) and Line B\n(RGBW)"},
-    "microphone": {"chip": "ICS-43434 (I2S MEMS mic)", "signal": "I2S in",
-                   "lines": {"A1": "LR select", "B1": "WS", "A2": "SCK", "B2": "SD"},
-                   "quote": "Line A1 = LR select,\nLine B1 = WS, Line A2 = SCK, Line B2 = SD"},
-    "speaker": {"chip": "MAX98357A (3 W class-D I2S amp)", "signal": "I2S out",
-                "quote": "3W Class-D I2S audio amplifier (MAX98357A)"},
-    "screen": {"chip": "ST7735 160x80 colour TFT", "signal": "SPI",
-               "lines": {"A1": "DC", "B1": "CS", "A2": "MOSI", "B2": "SCLK"},
-               "quote": "DC on Line A1, CS on Line B1, MOSI on Line A2, SCLK on Line B2"},
-    "stepper_motor": {"chip": "TMC2209 stepper driver", "signal": "STEP / DIR / ENABLE",
-                      "lines": {"A1": "STEP", "B1": "DIR", "A2": "ENABLE"},
-                      "supply": "its own motor supply, typically 12-24 V",
-                      "quote": "EXTERNAL motor\nsupply (typically 12-24 V)"},
-    "knob": {"chip": "rotary encoder, push switch, 12-LED ring", "signal": "quadrature + switch + LED data",
-             "quote": "18-step quadrature rotary encoder"},
-    "robot_arm": {"chip": "SO-101 arm (Feetech STS3215 servos)", "signal": "half-duplex UART, 1 Mbps",
-                  "lines": {"A": "TX", "B": "RX"},
-                  "supply": "the board's high-voltage rail, fed by a power module",
-                  "quote": "TX on Line A, RX on Line B"},
-    "usbc": {"chip": "USB-C power input", "signal": "power in (5 V)", "power_in": True},
-    "power_jack": {"chip": "DC power jack", "signal": "power in (high-voltage rail)",
-                   "power_in": True},
-    "soil_sensor": {"chip": "CH32V003 co-processor", "signal": "I2C", "i2c": ["0x37"],
-                    "source": SRC_PRESETS},
-    "load_cell": {"chip": "load-cell amplifier", "signal": "not published"},
-    "big_screen": {"chip": "large display", "signal": "not published"},
-    "camera": {"chip": "camera", "signal": "not published"},
-}
+#: CAD module -> facts: the `[electrical]` table of the module's record
+#: (agent_kit/modules/<name>.toml; R1787). "lines" quote the SDK's own
+#: words for Line A/B (A1/B1 = the first port, A2/B2 = the second); "quote"
+#: is a phrase that must appear in that module's SDK description
+#: (test_electrical_r1000).
+_FACT_KEYS = ("chip", "signal", "i2c", "lines", "supply", "quote", "source", "power_in")
+FACTS = {m: {k: (dict(e[k]) if k == "lines" else e[k]) for k in _FACT_KEYS if k in e}
+         for m, e in _records.column("electrical").items()}
 
 # ---------------------------------------------------------------- power
 #: Planning figures (peak mA at 5 V) where the chip's datasheet gives a
 #: number big enough to matter. Everything else is "not known" until the
 #: user types a measured value.
-PLANNING_MA = {
-    "_board": (350, "ESP32-S3 Wi-Fi transmit bursts (ESP32-S3 datasheet, about 350 mA)"),
-    "light": (110, "9 LEDs x 60 mA at full white, and the SDK clamps brightness to 20 %"),
-    "speaker": (700, "MAX98357A at its full 3 W at 5 V (datasheet), about 700 mA"),
-    "knob": (150, "12-LED ring at the SDK's brightness clamp, about 150 mA"),
-}
-#: Loads that run from their own supply: not on the 5 V budget.
-OWN_SUPPLY = {"stepper_motor": "the motor runs from its own 12-24 V supply (Atech SDK)",
-              "robot_arm": "the servos run from the high-voltage rail (Atech SDK)"}
+PLANNING_MA = dict(
+    {"_board": (350, "ESP32-S3 Wi-Fi transmit bursts (ESP32-S3 datasheet, about 350 mA)")},
+    **{m: (ma, _records.get(m, "electrical.peak_why", ""))
+       for m, ma in _records.column("electrical.peak_ma").items()})
+#: Loads that run from their own supply: not on the 5 V budget
+#: (`electrical.own_supply` in the module's record).
+OWN_SUPPLY = _records.column("electrical.own_supply")
 SUPPLIES = {   # key -> (words, mA at 5 V): the USB specifications' figures
     "usb2": ("Computer USB port (USB 2.0)", 500),
     "usb3": ("Computer USB port (USB 3)", 900),
@@ -140,15 +95,9 @@ RAILS_NOTE = ("The rails (GND, 3.3 V, 5 V, 12 V) are drawn as shared by every "
               "port, as on most boards; Atech has not published this.")
 
 
-#: The modules' display names (models/presets.yaml display_name).
-NAMES = {"button": "Button", "light": "Light", "usbc": "USB-C", "screen": "Screen",
-         "speaker": "Speaker", "dc_motor": "DC Motor", "orientation": "Orientation Sensor",
-         "temp_humidity": "Temp / Humidity", "distance_sensor": "Distance Sensor",
-         "knob": "Knob", "microphone": "Microphone", "pir": "PIR Motion Sensor",
-         "scd40_air_quality": "CO2 Sensor (SCD40)", "robot_arm": "Robot Arm Integrator",
-         "stepper_motor": "Stepper Motor Driver", "soil_sensor": "Soil Sensor",
-         "load_cell": "Load Cell Amplifier", "power_jack": "Power Jack",
-         "big_screen": "Big Screen", "camera": "Camera"}
+#: The modules' display names (models/presets.yaml display_name; the
+#: records' `label`).
+NAMES = _records.column("label")
 
 
 def _cat(cat=None):

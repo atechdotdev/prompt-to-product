@@ -67,7 +67,6 @@ MODULES = {
     "knob": ("atech_rotary_encoder", "knob", 2, None),
     "microphone": ("atech_microphone", "microphone", 2, None),
     "pir": ("atech_pir", "pir", 1, "button"),
-    "scd40_air_quality": ("atech_scd40_air_quality", "scd40-air-quality", 1, "button"),
     "robot_arm": ("atech_robot_arm_integrator", "robot-arm", 2, "screen"),
     "stepper_motor": ("atech_stepper_motor", "stepper-motor", 2, "screen"),
     # Added at 0ba167be (the earlier fourteen are byte-identical to 020ea478,
@@ -114,9 +113,13 @@ NOT_IMPORTED = {
                      "each header is one closed body with its pins (no separate pin "
                      "or header part to measure), its pin rows sit 0.13 mm off the "
                      "board's socket rows and its tips 0.23 mm short of every other "
-                     "module's. The microphone already fails the socket interference "
-                     "check at 0.05 mm, so it would not seat. Import it once Atech's "
-                     "CAD has the standard header.",
+                     "module's. Since R1787 the library has it all the same: "
+                     "projects/release_stl.py makes its STL from the release's GLB "
+                     "with the standard header in the fused one's place.",
+    "scd40_air_quality": "The dataset's is a stand-in (a button shell plus placeholder "
+                         "parts). Since R1787 the library's is Atech's own CAD, the "
+                         "release's co2-sensor.glb, made into an STL by "
+                         "projects/release_stl.py (same fused header as the microSD).",
 }
 
 

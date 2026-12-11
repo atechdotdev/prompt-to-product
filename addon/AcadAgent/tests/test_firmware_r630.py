@@ -201,9 +201,10 @@ class TestReference(unittest.TestCase):
         self.assertIn("## Rules for the `code:` block (from the SDK guide)", md)
         self.assertIn("### robot_arm", md)
         self.assertIn("| robot_arm | robot_arm | 1 |", md)
-        # R1785: the SDK can build the microSD card; there is no shape of it here
-        self.assertIn("SDK modules with no CAD model yet (model.py cannot place them): "
-                      "micro_sd_card", md)
+        # R1787: the microSD card has a shape here now, so every module the
+        # SDK can build can be placed
+        self.assertIn("| micro_sd_card | micro_sd_card | 2 |", md)
+        self.assertNotIn("SDK modules with no CAD model yet", md)
         self.assertIn("| big_screen | st7789_tft | 2 |", md)
         self.assertIn("| pir | pir (not in this SDK) |", md)
         self.assertIn("NOT available for a new design", md)
@@ -213,8 +214,11 @@ class TestReference(unittest.TestCase):
 
     def test_workspace_gets_it_read_only(self):
         ws = tempfile.mkdtemp()
-        self.assertEqual(build._write_firmware_reference(ws),
-                         ["reference/" + build.FIRMWARE_MD])
+        wrote = build._write_firmware_reference(ws)
+        self.assertEqual(wrote[0], "reference/" + build.FIRMWARE_MD)
+        # R1787: and Atech's own page of each module, beside it
+        self.assertTrue(all(w.startswith("reference/MODULE_") for w in wrote[1:]), wrote)
+        self.assertIn("reference/MODULE_button.md", wrote)
         p = os.path.join(ws, "reference", build.FIRMWARE_MD)
         self.assertFalse(os.stat(p).st_mode & stat.S_IWUSR)
         self.assertEqual(build._write_firmware_reference(ws), [])   # unchanged

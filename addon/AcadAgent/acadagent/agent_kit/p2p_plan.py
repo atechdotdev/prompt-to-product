@@ -58,6 +58,13 @@ import json
 import os
 import re
 
+try:
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN_FILE = "plan.json"
 VERSION = 1
@@ -100,12 +107,13 @@ JOINTS = {
 #: joints that hold nothing by themselves: fine for a tray, not for a lid
 #: the product is carried by
 LOOSE_JOINTS = ("rests",)
-#: modules with a shaft a "shaft" joint can drive
-SHAFT_MODULES = ("dc_motor", "stepper_motor")
+#: modules with a shaft a "shaft" joint can drive (`plan.shaft` in the
+#: module's record, agent_kit/modules/<name>.toml)
+SHAFT_MODULES = atech_records.where("plan.shaft")
 
-#: CAD modules the SDK has no entry for: how many ports each takes.
-EXTRA_SIZE = {"big_screen": 2, "camera": 2, "soil_sensor": 1, "load_cell": 1,
-              "usbc": 1, "power_jack": 1}
+#: how many ports a module takes when the SDK catalog at hand has no entry
+#: for it (`plan.ports` in its record).
+EXTRA_SIZE = atech_records.column("plan.ports")
 MAX_MODULES = 14
 #: R1749: the most modules a plan may put on cables. MEASURED 2026-12-09,
 #: the first whole-product run ("I want a car"): the planner cabled six

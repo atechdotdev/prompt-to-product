@@ -183,8 +183,18 @@ def repair_message(problems):
 
 
 def module_table():
-    """The Atech modules for the planner: one line each - key, name, how
-    many ports, what it is for."""
+    """The Atech modules for the planner: one card each. The first line is
+    the key, its plain name and how many ports it takes. Under it, what the
+    module is and what to reach for it for (Atech's own page of the module,
+    copied from atech_docs: atech_catalog.describe), then what it needs
+    from the product round it (the module's record here).
+
+    Until R1787 a module had one line, ending in the first 84 characters of
+    the SDK's description, which is written for whoever codes the firmware:
+    it said what bus the module is on, not what it is good for. MEASURED
+    2026-12-10: asked for a robot that follows a cat, the planner chose a
+    motion sensor; the distance sensor's page says "presence detection ...
+    obstacle avoidance" and its line did not."""
     P = _kit("p2p_plan")
     try:
         names = dict(_kit("p2p_setup").MODULE_NAMES)
@@ -195,6 +205,10 @@ def module_table():
         cat = _kit("atech_firmware").catalog() or {}
     except Exception:                                   # noqa: BLE001
         pass
+    try:
+        describe = _kit("atech_catalog").describe
+    except Exception:                                   # noqa: BLE001
+        describe = None
     rows = []
     held = []
     for key in P.known_modules():
@@ -205,15 +219,24 @@ def module_table():
             held.append("%s (%s)" % (names.get(key, key.replace("_", " ")), why))
             continue
         spec = P.module_spec(key, cat)
-        does = ""
-        sdk = (cat.get("modules") or {}).get(spec["sdk"] or "") or {}
-        if sdk.get("description"):
-            does = _short(sdk["description"])
-        rows.append("  %-18s %s; %d port%s%s%s" % (
+        rows.append("  %-18s %s; %d port%s%s" % (
             key, names.get(key, key.replace("_", " ")), spec["size"],
             "" if spec["size"] == 1 else "s (a pair)",
-            "" if spec["sdk"] or key == "power_jack" else "; no firmware yet",
-            ": " + does if does else ""))
+            "" if spec["sdk"] or key == "power_jack" else "; no firmware yet"))
+        said = {}
+        try:
+            said = describe(key) if describe else {}
+        except Exception:                               # noqa: BLE001
+            said = {}
+        if not (said.get("what") or said.get("use")):
+            # no page of it: the SDK's own first words, as before
+            sdk = (cat.get("modules") or {}).get(spec["sdk"] or "") or {}
+            if sdk.get("description"):
+                said = dict(said, what=_short(sdk["description"]))
+        for lead, k in (("", "what"), ("", "use"), ("It needs: ", "needs"),
+                        ("It cannot: ", "limits")):
+            if said.get(k):
+                rows.append("      %s%s" % (lead, said[k]))
     if held:
         rows.append("  These are the only modules there are. NOT available, whatever "
                     "an example or a reference shows: %s." % "; ".join(held))

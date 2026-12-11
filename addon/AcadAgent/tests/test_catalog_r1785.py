@@ -50,10 +50,10 @@ class Vendored(unittest.TestCase):
         self.assertEqual(C.sdk_version(), data["sdk"]["version"])
         self.assertIn("atech_docs %s" % data["atech_docs"]["commit"][:7], C.sources())
         self.assertIn("Atech SDK %s" % data["sdk"]["version"], C.sources())
-        # nothing of atech_docs' text is in it: a few words per module
+        # a few words per module (its page is a file of the copy, not text here)
         for row in data["modules"].values():
-            self.assertEqual(sorted(row), ["docs", "driver", "firmware", "sdk", "size",
-                                           "status"])
+            self.assertEqual(sorted(row), ["docs", "driver", "firmware", "page", "sdk",
+                                           "size", "status"])
             self.assertIn(row["status"], ("available", C.NOT_YET, C.NONE))
 
     def test_what_is_offered_and_what_is_held(self):
@@ -142,7 +142,10 @@ class Gates(unittest.TestCase):
     def test_the_planner_is_not_shown_it_and_is_told_so(self):
         import p2p_flow
         table = p2p_flow.module_table()
-        rows = [ln.split()[0] for ln in table.splitlines() if ln.startswith("  ")
+        # a module's card: its key on a line indented two spaces, what is
+        # said of it on the lines under that, indented six
+        rows = [ln.split()[0] for ln in table.splitlines()
+                if ln.startswith("  ") and not ln.startswith("   ")
                 and not ln.strip().startswith("These")]
         self.assertEqual(sorted(rows), sorted(m for m in C.offered() if m != C.USBC))
         self.assertIn("NOT available, whatever an example or a reference shows", table)
@@ -231,8 +234,50 @@ revisions: [V1.0]
 
 # %(id)s
 
+## Overview
+
+What the %(id)s is.
+
+Reach for it for tests.
+
+<!-- internal:start -->
 SECRET supplier notes that must never leave atech_docs.
+<!-- internal:end -->
+
+## Firmware API
+
+`begin()`.
 """
+
+#: A stand-in for atech_docs' own publish filter (scripts/
+#: build_public_docs.py): the two names tools/vendor_atech.py takes from it.
+FILTER = '''
+class BuildError(Exception):
+    pass
+
+
+def strip_internal_blocks(text, rel):
+    out, depth, n = [], 0, 0
+    for line in text.split("\\n"):
+        mark = line.strip()
+        if "internal:start" in line or "internal:end" in line:
+            if mark not in ("<!-- internal:start -->", "<!-- internal:end -->"):
+                raise BuildError("%s: a marker shares its line" % rel)
+            if mark.endswith("start -->"):
+                if depth:
+                    raise BuildError("%s: nested" % rel)
+                depth, n = 1, n + 1
+            else:
+                if not depth:
+                    raise BuildError("%s: end without start" % rel)
+                depth = 0
+            continue
+        if not depth:
+            out.append(line)
+    if depth:
+        raise BuildError("%s: unclosed" % rel)
+    return "\\n".join(out), n
+'''
 
 DOCS = {
     "button.md": ("button_module", 1, "available"),
@@ -281,10 +326,15 @@ class Vendor(unittest.TestCase):
         self.drivers = {"button.h": b"class ButtonModule {};\n", "button.cpp": b"// b\n",
                         "neopixel.h": b"// n\n", "st7735_tft.h": b"// s NEW\n",
                         "robot_arm.h": b"// r\n", "i2c_interface.h": b"// i\n"}
-        for name, body in self.drivers.items():
+        # a driver atech_docs has and the public SDK does not ship
+        unreleased = {"voice_assistant.h": b"// UNRELEASED\n"}
+        for name, body in dict(self.drivers, **unreleased).items():
             sub = "drivers" if name.startswith("i2c") else "modules"
             with open(os.path.join(self.docs, V.DOCS_DRIVERS, sub, name), "wb") as fh:
                 fh.write(body)
+        os.makedirs(os.path.join(self.docs, "scripts"))
+        with open(os.path.join(self.docs, V.DOCS_FILTER), "w") as fh:
+            fh.write(FILTER)
         remote = os.path.join(self.tmp, "remote.git")
         subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
         subprocess.run(["git", "init", "-q", "-b", "main", self.docs], check=True)
@@ -346,14 +396,17 @@ class Vendor(unittest.TestCase):
         rows = data["modules"]
         self.assertEqual(rows["button"], {"docs": "button_module", "status": "available",
                                           "size": 1, "sdk": "button", "firmware": True,
-                                          "driver": "same"})
+                                          "driver": "same", "page": "modules/button.md"})
         self.assertEqual(rows["screen"]["driver"], "differs")
         self.assertEqual(rows["robot_arm"]["status"], C.NOT_YET)
         self.assertEqual(rows["pir"], {"docs": None, "status": C.NONE, "size": None,
-                                       "sdk": None, "firmware": False, "driver": None})
+                                       "sdk": None, "firmware": False, "driver": None,
+                                       "page": None})
         self.assertEqual(rows["usbc"]["status"], "available")       # passive: sold, no firmware
+        # (the driver the SDK does not ship is not one of the six compared)
         self.assertEqual(data["drivers"], {"compared": 6, "differ": ["st7735_tft.h"],
-                                           "only_in_sdk": []})
+                                           "only_in_sdk": [],
+                                           "sdk_sha256": self.sdk["driver_sha256"]})
         self.assertEqual(data["no_shape_here"], ["micro_sd_card"])
         self.assertEqual(data["board"], {"docs": "14port_board", "sdk": "14port",
                                          "status": "available"})
@@ -370,19 +423,156 @@ class Vendor(unittest.TestCase):
         self.assertIn("drivers: 6 compared with atech_docs, 1 differ (st7735_tft.h)", said)
         self.assertIn("no shape for them: micro_sd_card", said)
 
-    def test_nothing_of_atech_docs_text_or_of_unreleased_hardware_is_written(self):
-        """This repository is public; atech_docs is not."""
+    def copy(self, *rel):
+        return os.path.join(self.out, "atech_docs", *rel)
+
+    def test_what_is_copied_from_atech_docs_and_what_is_left(self):
+        """R1787. This repository is public; atech_docs is not. The pages
+        and drivers were cleared (Julius, 2026-12-11); three limits keep
+        the script from copying more than that."""
         self.assertEqual(self.vendor(), 0)
-        for name in os.listdir(self.out):
-            with open(os.path.join(self.out, name), encoding="utf-8") as fh:
-                text = fh.read()
-            self.assertNotIn("SECRET", text)
-            self.assertNotIn("boost_converter", text)   # a doc of a module not sold yet
-            self.assertNotIn("coming-soon", text)
-            self.assertNotIn("driver-only", text)
-            self.assertNotIn("visibility", text)
         self.assertEqual(sorted(os.listdir(self.out)),
-                         ["atech_sdk_catalog.json", "atech_vendor.json"])
+                         ["atech_docs", "atech_sdk_catalog.json", "atech_vendor.json"])
+        # 1. a page for each module that has a record here AND is available,
+        #    and the board: not the arm's (not sold yet), not the converter's
+        self.assertEqual(sorted(os.listdir(self.copy("modules"))),
+                         ["button.md", "neopixel_grid.md", "screen.md", "usbc.md"])
+        self.assertEqual(os.listdir(self.copy("boards")), ["14_port.md"])
+        rows = self.read()["modules"]
+        self.assertEqual(rows["robot_arm"]["page"], None)
+        self.assertEqual(rows["screen"]["page"], "modules/screen.md")
+        # 3. a driver only when it is, byte for byte, a file the public SDK
+        #    ships: not the one the SDK lacks, not the newer screen driver
+        public = sorted(n for n in self.drivers if n != "st7735_tft.h")
+        self.assertEqual(sorted(os.listdir(self.copy("firmware"))), public)
+        for name in public:
+            with open(self.copy("firmware", name), "rb") as fh:
+                self.assertEqual(hashlib.sha256(fh.read()).hexdigest(),
+                                 self.sdk["driver_sha256"][name], name)
+        # 2. ... and no internal block; nor a word of what was left
+        seen = 0
+        for base, _dirs, names in os.walk(self.out):
+            for name in names:
+                with open(os.path.join(base, name), encoding="utf-8") as fh:
+                    text = fh.read()
+                seen += 1
+                self.assertNotIn("SECRET", text, name)
+                self.assertNotIn("UNRELEASED", text, name)
+                self.assertNotIn("NEW", text, name)             # the newer screen driver
+                self.assertNotIn("voice_assistant", text, name)  # names of what was left
+                self.assertNotIn("boost_converter", text, name)
+                self.assertNotIn("driver-only", text, name)
+                if name.endswith(".md"):
+                    self.assertNotIn("internal:", text, name)
+        self.assertEqual(seen, 2 + 1 + 5 + 5)
+        with open(self.copy("modules", "button.md"), encoding="utf-8") as fh:
+            page = fh.read()
+        self.assertIn("Reach for it for tests.", page)
+        self.assertIn("## Firmware API", page)
+        with open(self.copy("MANIFEST.json"), encoding="utf-8") as fh:
+            man = json.load(fh)
+        self.assertEqual(man["atech_docs"]["commit"], self.head)
+        row = man["files"]["modules/button.md"]
+        self.assertEqual(row["from"], "hardware/prototyping_line/modules/button.md")
+        self.assertEqual(row["internal_blocks_removed"], 1)
+        self.assertEqual(row["sha256"], hashlib.sha256(page.encode("utf-8")).hexdigest())
+        self.assertEqual(man["files"]["firmware/i2c_interface.h"]["from"],
+                         "firmware/esp32/drivers/i2c_interface.h")
+        # what was left is counted; only a file the SDK also has is named
+        left = man["not_copied"]
+        self.assertEqual((left["pages"], left["firmware_not_in_the_sdk"]), (2, 1))
+        self.assertEqual(left["firmware_not_the_sdk_s_file"], ["st7735_tft.h"])
+        self.assertEqual(C.mirror_problems(self.copy(), self.read()), [])
+        self.assertIn("copied:  5 pages (4 internal blocks taken out), 5 driver files; "
+                      "left in atech_docs: 2 pages, 2 driver files (st7735_tft.h: newer "
+                      "than the SDK's)", "\n".join(self.said))
+
+    def test_a_marker_the_filter_does_not_know_stops_the_run(self):
+        # mistyped, so atech_docs' filter leaves the block in; its own build
+        # refuses any output that still says "internal:", and so does this
+        with open(os.path.join(self.docs, V.DOCS_MODULES, "button.md"), "a") as fh:
+            fh.write("<!-- internal: start -->\nSECRET too\n<!-- internal: end -->\n")
+        git(self.docs, "commit", "-q", "-am", "a mistyped marker")
+        git(self.docs, "push", "-q")
+        with self.assertRaises(V.VendorError) as cm:
+            self.vendor()
+        self.assertIn("still says 'internal:' after the filter", str(cm.exception))
+        self.assertEqual(os.listdir(self.out), [], "a refusal writes nothing")
+
+    def test_the_copy_s_own_check_knows_the_limits(self):
+        self.assertEqual(self.vendor(), 0)
+        data = self.read()
+        # a driver that is not the SDK's file, put into the copy by hand
+        with open(self.copy("MANIFEST.json"), encoding="utf-8") as fh:
+            man = json.load(fh)
+        body = b"// s NEW\n"
+        with open(self.copy("firmware", "st7735_tft.h"), "wb") as fh:
+            fh.write(body)
+        man["files"]["firmware/st7735_tft.h"] = {
+            "from": "firmware/esp32/modules/st7735_tft.h", "bytes": len(body),
+            "sha256": hashlib.sha256(body).hexdigest()}
+        man["not_copied"]["pages"] = ["boost_converter.md"]      # names, not a count
+        with open(self.copy("MANIFEST.json"), "w", encoding="utf-8") as fh:
+            json.dump(man, fh)
+        bad = "\n".join(C.mirror_problems(self.copy(), data))
+        self.assertIn("atech_docs/firmware/st7735_tft.h is not the file the public SDK "
+                      "release ships", bad)
+        self.assertIn("the manifest names files that were left in atech_docs", bad)
+        # the copy is written into a real folder only
+        link = os.path.join(self.tmp, "elsewhere")
+        os.makedirs(link)
+        with open(os.path.join(link, "precious.txt"), "w") as fh:
+            fh.write("x")
+        shutil.rmtree(self.copy())
+        os.symlink(link, self.copy())
+        with self.assertRaises(V.VendorError) as cm:
+            self.vendor()
+        self.assertIn("is a link", str(cm.exception))
+        self.assertTrue(os.path.isfile(os.path.join(link, "precious.txt")))
+
+    def test_a_page_the_filter_refuses_is_not_copied(self):
+        with open(os.path.join(self.docs, V.DOCS_MODULES, "button.md"), "a") as fh:
+            fh.write("<!-- internal:start -->\nNEVER CLOSED\n")
+        git(self.docs, "commit", "-q", "-am", "an unclosed block")
+        git(self.docs, "push", "-q")
+        with self.assertRaises(V.VendorError) as cm:
+            self.vendor()
+        self.assertIn("atech_docs' own publish filter refuses this page", str(cm.exception))
+        self.assertEqual(os.listdir(self.out), [], "a refusal writes nothing")
+        # ... and without the filter itself, nothing is copied either
+        git(self.docs, "rm", "-q", V.DOCS_FILTER)
+        git(self.docs, "commit", "-q", "-m", "no filter")
+        git(self.docs, "push", "-q")
+        with self.assertRaises(V.VendorError) as cm:
+            self.vendor()
+        self.assertIn("It owns the filter", str(cm.exception))
+
+    def test_the_copy_is_never_edited_here(self):
+        self.assertEqual(self.vendor(), 0)
+        self.assertEqual(self.vendor(version=None, check=True), 0)
+        # a copied page edited in this repository
+        with open(self.copy("modules", "button.md"), "a") as fh:
+            fh.write("a local note\n")
+        # ... a file that is not atech_docs' ...
+        with open(self.copy("modules", "old_module.md"), "w") as fh:
+            fh.write("left over\n")
+        # ... and a driver gone
+        os.remove(self.copy("firmware", "button.cpp"))
+        del self.said[:]
+        self.assertEqual(self.vendor(version=None, check=True), 1)
+        said = "\n".join(self.said)
+        self.assertIn("differs: atech_docs/modules/button.md", said)
+        self.assertIn("not atech_docs' any more: atech_docs/modules/old_module.md", said)
+        self.assertIn("missing: atech_docs/firmware/button.cpp", said)
+        bad = "\n".join(C.mirror_problems(self.copy(), self.read()))
+        self.assertIn("atech_docs/modules/button.md was edited here", bad)
+        self.assertIn("atech_docs/modules/old_module.md is not a file", bad)
+        self.assertIn("atech_docs/firmware/button.cpp is in the manifest and not in the folder",
+                      bad)
+        # a writing run puts all three right
+        self.assertEqual(self.vendor(version=None), 0)
+        self.assertEqual(C.mirror_problems(self.copy(), self.read()), [])
+        self.assertFalse(os.path.exists(self.copy("modules", "old_module.md")))
 
     def test_the_release_in_use_is_remembered_and_check_compares(self):
         self.assertEqual(self.vendor(), 0)

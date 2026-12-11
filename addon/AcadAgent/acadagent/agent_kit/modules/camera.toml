@@ -1,0 +1,36 @@
+# camera: what this app knows of Atech's Camera module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Camera"
+label = "Camera"
+phrase = "a camera"
+
+[atech]
+docs = "ov5640_camera"
+sdk = "camera"
+shop = "camera"
+shop_name = "Camera"
+instance = "cam"
+
+[use]
+needs = "A hole for its lens, pointing at what it films."
+
+[words]
+asks = ["camera", "photo", "photos", "picture of", "webcam"]
+not = ["camera mount", "camera stand", "camera holder", "gopro mount"]
+
+[electrical]
+chip = "camera"
+signal = "not published"
+
+[plan]
+ports = 2
+
+[manual]
+what = "The camera looks out through the lens window."
+
+[model]
+glb = "camera"
+cells = 2

@@ -35,6 +35,13 @@ import json
 import os
 import re
 
+try:
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
 VERSION = 1
 FILE = "setup.json"
 MAX_BYTES = 64 * 1024
@@ -67,29 +74,11 @@ BOARD_PORTS = 14
 MAX_COUNT = 12
 
 #: The modules a person may pick, in the order the sheet lists them, with
-#: their plain names (models/presets.yaml category "module"; the USB-C
-#: module is always fitted, so it is not offered).
-MODULE_NAMES = (
-    ("button", "Button"),
-    ("light", "Light"),
-    ("screen", "Screen"),
-    ("big_screen", "Big screen"),
-    ("speaker", "Speaker"),
-    ("microphone", "Microphone"),
-    ("knob", "Knob"),
-    ("dc_motor", "Motor (wheels, fans)"),
-    ("stepper_motor", "Stepper motor"),
-    ("distance_sensor", "Distance sensor"),
-    ("pir", "Motion sensor"),
-    ("orientation", "Tilt and shake sensor"),
-    ("temp_humidity", "Temperature and humidity sensor"),
-    ("scd40_air_quality", "Air quality (CO2) sensor"),
-    ("soil_sensor", "Soil moisture sensor"),
-    ("load_cell", "Weight sensor"),
-    ("camera", "Camera"),
-    ("robot_arm", "Robot arm"),
-    ("power_jack", "Power jack (12-24 V)"),
-)
+#: their plain names: each module's record (agent_kit/modules/<name>.toml,
+#: `name`), in the `sheet` order of modules/_order.toml. The USB-C module is
+#: always fitted, so that order leaves it out.
+MODULE_NAMES = tuple((m, atech_records.get(m, "name"))
+                     for m in atech_records.order("sheet"))
 _NAMES = dict(MODULE_NAMES)
 _KEYS = tuple(k for k, _n in MODULE_NAMES)
 
@@ -132,9 +121,8 @@ def printer(key):
 
 def module_name(key):
     """The plain name of a module key ("pir" -> "Motion sensor")."""
-    if key == "usbc":
-        return "USB-C"
-    return _NAMES.get(key) or str(key).replace("_", " ").capitalize()
+    return _NAMES.get(key) or atech_records.get(key, "name") \
+        or str(key).replace("_", " ").capitalize()
 
 
 def _presets_paths():

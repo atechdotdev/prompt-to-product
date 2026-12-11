@@ -30,6 +30,7 @@ Python 3.9+, stdlib only.
 import os
 import re
 
+import atech_records
 import p2p_printers
 
 MET, NOT_MET, UNKNOWN = "met", "not met", "unknown"
@@ -39,18 +40,15 @@ UNMEASURED = ("clear", "transparent")
 #: a chamfer): the brief reads words, not tolerances.
 SIZE_SLACK = 1.0
 
-#: brief trigger/action module -> the firmware instance the code must use
-#: (atech_firmware.INSTANCE through SDK_ID); None: this check does not know
-#: the module's code (no SDK driver, or one newer than this table: since
-#: R1785 the soil sensor, the camera and the big screen have one).
-INSTANCE = {
-    "button": "btn", "light": "led", "screen": "screen", "speaker": "spk",
-    "microphone": "mic", "dc_motor": "motor", "orientation": "imu",
-    "temp_humidity": "th", "distance_sensor": "tof", "knob": "knob",
-    "stepper_motor": "stepper", "pir": "pir", "scd40_air_quality": "co2",
-    "robot_arm": "arm", "timer": "millis", "soil_sensor": None, "load_cell": None,
-    "camera": None, "big_screen": None,
-}
+#: brief trigger/action module -> the firmware instance the code must use:
+#: the module records' `atech.instance` (the names atech_firmware.plan()
+#: gives). None: the module has no firmware, so this check does not know
+#: its code. "timer" is not a module: a timed behaviour reads millis().
+#: Until R1787 this was a table of its own, and it still said None for the
+#: soil sensor, the camera and the big screen after the SDK got their
+#: drivers: their behaviours were never looked for in the code.
+INSTANCE = dict({n: atech_records.get(n, "atech.instance")
+                 for n in sorted(atech_records.records())}, timer="millis")
 
 
 def _row(a, state, detail=""):

@@ -177,10 +177,50 @@ def _write_firmware_reference(workspace):
     if os.path.lexists(ref) and not os.path.isdir(ref):
         os.unlink(ref)
     os.makedirs(ref, exist_ok=True)
+    out = []
     if _write_if_changed(os.path.join(ref, FIRMWARE_MD), text.encode("utf-8"), 0o444):
-        return [REFERENCE_DIR + "/" + FIRMWARE_MD]
-    return []
+        out.append(REFERENCE_DIR + "/" + FIRMWARE_MD)
+    return out + _write_module_pages(ref)
 
+
+def _write_module_pages(ref):
+    """R1787: Atech's own page of each module a new design may use (copied
+    from atech_docs by tools/vendor_atech.py, agent_kit/modules/atech_docs/)
+    as reference/MODULE_<name>.md, read only: what the module is, its C++
+    class, its usage notes and examples, for the agent to Read when it
+    writes the code of a module. Flat in reference/, like every file there
+    (no folder a link could be planted at). A page of a module that is no
+    longer offered is taken away. Returns the files written."""
+    try:
+        _kit_on_path()
+        import atech_catalog
+        names = [n for n in atech_catalog.offered() if atech_catalog.page_path(n)]
+    except Exception as exc:                           # noqa: BLE001
+        _log("module pages: %r" % (exc,))
+        return []
+    out = []
+    want = set()
+    for name in names:
+        try:
+            text = atech_catalog.agent_page(name)
+            if not text:
+                continue
+            want.add(atech_catalog.AGENT_PAGE % name)
+            if _write_if_changed(os.path.join(ref, atech_catalog.AGENT_PAGE % name),
+                                 text.encode("utf-8"), 0o444):
+                out.append(REFERENCE_DIR + "/" + atech_catalog.AGENT_PAGE % name)
+        except Exception as exc:                       # noqa: BLE001
+            _log("module page %s: %r" % (name, exc))
+    try:
+        lead, tail = (atech_catalog.AGENT_PAGE % "\0").split("\0")
+        for f in os.listdir(ref):
+            p = os.path.join(ref, f)
+            if f.startswith(lead) and f.endswith(tail) and f not in want \
+                    and (os.path.islink(p) or os.path.isfile(p)):
+                os.unlink(p)                            # the link itself, never its target
+    except OSError as exc:
+        _log("module pages, old ones: %r" % (exc,))
+    return out
 
 def _levels():
     """R400: the design-levels module (pure python, agent_kit)."""
@@ -219,8 +259,12 @@ def workspace_style(workspace):
 #: (a style block says it on its Lettering line). The kit's examples and
 #: the style's own instructions used to put "ATECH" on every product; what
 #: a person makes carries no maker's name unless they ask for one.
-NO_BRAND_RULE = ("- The product is the person's own: no brand, logo or maker's "
-                 "name on it\n  unless they ask for one.\n")
+#: R1788: and other text only where it is wanted. Julius, 2026-12-11: "the
+#: agent should only add text on the product if the user has asked for
+#: it"; "a hint ... if the user has indicated so or if it is obvious".
+NO_BRAND_RULE = ("- The product is the person's own: text on it only where they "
+                 "indicated it\n  or it obviously belongs, and no brand, logo or "
+                 "maker's name unless asked.\n")
 
 
 def style_block(workspace, levels=False):

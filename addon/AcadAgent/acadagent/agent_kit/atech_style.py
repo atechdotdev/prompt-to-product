@@ -265,7 +265,15 @@ LEVEL9 = ("STYLE: also review against the style direction: its words, its edge "
           "language, its palette and the owner's text on the front.")
 #: R1779: what the Lettering line says when the owner gave no text. A
 #: product is the person's own: it carries no maker's name by default.
-NO_BRAND = "no brand name on it unless asked"
+#: R1788 (Julius, 2026-12-11: "the agent should only add text on the product
+#: if the user has asked for it"; and, the same day: "a hint to the agent
+#: that it should only add text if the user has indicated so or if it is
+#: obvious"). MEASURED that day: a robot asked for with "A robot that
+#: follows my cat" came back with "hi, cat!" written on its chassis.
+#: A HINT, on purpose: whether a text was wanted is a matter of reading the
+#: person ("add a friendly greeting on the front" names no words), so
+#: nothing checks it.
+NO_BRAND = "text only if indicated or obvious"
 SEED_LINE = ("The seeded example's colours, materials and lettering are NOT "
              "kept: the style direction sets them.")
 #: (old, new) replacements of the formatted level texts (level_edits).

@@ -136,7 +136,8 @@ D4. Wheels: `w = cad.wheel(d, width, tread="block", axis="+Y", at=...)`
     gives three bodies that do not overlap: w["tyre"], w["rim"], w["cap"].
     A block-tread wheel takes about 2 s: build ONE and place copies
     (`s = w["tyre"].copy(); s.translate(...)`), never four calls.
-D5. Lettering: `cad.text(body, "ATECH", at, normal, 6)` embosses (or
+D5. Lettering (only where the person indicated it or it obviously
+    belongs): `cad.text(body, "MIA", at, normal, 6)` embosses (or
     `mode="deboss"`) on a flat or curved face as one solid. `at` is ON the
     surface and `normal` points toward the reader. Keep size >= 3 mm.
 D6. Colours: write each one as a direct assignment in model.py, e.g.

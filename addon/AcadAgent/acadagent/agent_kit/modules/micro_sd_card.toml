@@ -1,0 +1,50 @@
+# micro_sd_card: what this app knows of Atech's microSD Card module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "microSD card"
+label = "microSD Card"
+phrase = "a microSD card"
+
+[atech]
+docs = "micro_sd_card"
+sdk = "micro_sd_card"
+shop = "micro-sd"
+shop_name = "Micro-SD Card"
+instance = "sd"
+
+[use]
+needs = "A slot in an outer wall in front of its card slot, so a person can put a card in and take it out."
+
+[words]
+# only words that name a card: "a data logger" may as well send its data to
+# an app, and which it is is the planner's to choose
+asks = ["micro sd", "micro-sd", "microsd", "sd card", "memory card"]
+
+[electrical]
+chip = "microSD socket"
+signal = "SPI (needs a hardware SPI host)"
+quote = "CS on Line A1,\nSCLK on Line B1, MOSI on Line A2, MISO on Line B2"
+lines = { A1 = "CS", B1 = "SCLK", A2 = "MOSI", B2 = "MISO" }
+
+[mount]
+aka = "microSD"
+size = "39.50x9.52x19.72"
+conn = "2 (20 apart)"
+face = "out (its board edge)"
+exposed = "the card slot, **14 x 2.5** in the outer face, centred along the row, its lower edge 4.0 mm above the module's underside (MEASURED from Atech's model; how far a card stands out is not measured)"
+opening = "seat it on a pair at the board's edge; a slot >= 16 x 4 through the wall in front of the card slot, the wall <= 2 mm thick there (or relieved round the slot) so a fingertip reaches the card; nothing over its top is needed"
+
+[test]
+do = "Put a FAT32 card in and let it write a file."
+expect = "The file is on the card when read on a computer."
+
+[manual]
+what = "It saves to a microSD card: push the card into the slot until it clicks."
+trouble = "Nothing is saved to the card."
+fix = "Use a card formatted as FAT32 (cards of 64 GB and more usually are not), pushed fully in."
+
+[model]
+glb = "micro-sd"
+cells = 2

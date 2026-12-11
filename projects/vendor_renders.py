@@ -30,7 +30,9 @@ WHAT IT DOES NOT DO
     material. Before a new tag is taken, compare its bounding boxes with the
     files here and atech_ports.measure_board() before and after
     (MEASURED 2026-12-02, v1.7/v1.5 -> v1.15: every bounding box equal to
-    0.01 mm, the 14 ports and offset_glb_to_stl identical).
+    0.01 mm, the 14 ports and offset_glb_to_stl identical. MEASURED
+    2026-12-11, v1.15 -> v1.17: the fourteen files taken before are
+    byte-identical; only motherboard-10port changed, which is not taken).
 """
 import argparse
 import hashlib
@@ -41,22 +43,22 @@ import sys
 import zipfile
 
 REPO = "atechdotdev/atech-module-renders"
-TAG = "v1.15"
+TAG = "v1.17"
 ASSET = "atech_module_glb.zip"
-ASSET_SHA256 = "19cc1b36a9df7e6647ae14bec06a36d29724bea8f9cdd99c5643419372c5a8d3"
+ASSET_SHA256 = "6ab39591c2f0879529940d04c44d76f2032fc3aed2781537fd9e8a1126970f81"
 VARIANT = "glb_plain"
 PREFIX = "atech_3d_pkg/"
 
 #: Release slugs kept in models/glb: the 14-port board, the USB-C module and
 #: every module with Atech CAD that the library has an STL for (board_look.SLUG
 #: minus the derived modules; tests/test_board_look.py compares the two).
-#: Not taken: micro-sd (its header cannot be measured, import_simready
-#: NOT_IMPORTED), motherboard-10port (this app builds on the 14-port board)
-#: and co2-sensor (the library's scd40_air_quality is still the dataset's
-#: derived model; taking Atech's CAD means a new STL and a new fit check).
+#: micro-sd and co2-sensor (R1787) are not in the simready dataset as Atech
+#: CAD: projects/release_stl.py makes their STLs from these GLBs.
+#: Not taken: motherboard-10port (this app builds on the 14-port board).
 SLUGS = ("frame-2", "usb-c", "button", "led-grid", "temp-sensor",
          "orientation-sensor", "distance-sensor", "dc-motor", "screen",
-         "speaker", "knob", "microphone", "big-screen", "camera")
+         "speaker", "knob", "microphone", "big-screen", "camera",
+         "micro-sd", "co2-sensor")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(os.path.dirname(HERE), "models")

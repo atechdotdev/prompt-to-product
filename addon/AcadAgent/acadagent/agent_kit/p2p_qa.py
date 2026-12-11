@@ -23,25 +23,22 @@ import json
 import os
 import re
 
+try:
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
 QA_FILE = "qa.json"
 PASS, FAIL, SKIP = "pass", "fail", "skip"
 GROUPS = ("Print", "Fit", "Power", "Modules", "Behaviour", "Brief", "Safety")
 
-BRINGUP = {
-    "button": ("Press the button.", "The firmware sees each press once."),
-    "knob": ("Turn the knob both ways and press it.", "It counts both ways and clicks."),
-    "light": ("Watch the light at power-on.", "All 9 LEDs can light, in every colour."),
-    "screen": ("Look at the screen.", "Text is sharp and the right way up."),
-    "speaker": ("Make it play a sound.", "Clear, not distorted, not too loud."),
-    "microphone": ("Clap near it.", "The sound level jumps."),
-    "temp_humidity": ("Compare with a thermometer.", "Within about 1 C after 10 minutes."),
-    "scd40_air_quality": ("Breathe near it after a minute.", "CO2 rises, then falls."),
-    "distance_sensor": ("Move a hand in front of it.", "The distance follows the hand."),
-    "pir": ("Wait 30 s, then walk past.", "It notices the movement."),
-    "orientation": ("Tilt it and shake it.", "It reports the tilt and the shake."),
-    "dc_motor": ("Run the motor both ways.", "It turns freely, no grinding."),
-    "stepper_motor": ("Run the stepper on the 12-24 V supply.", "It moves, no skipping."),
-}
+#: module -> (what to do, what should happen) when the built product is
+#: first switched on: the records' `test.do` and `test.expect`
+#: (agent_kit/modules/<name>.toml).
+BRINGUP = {m: (t.get("do"), t.get("expect"))
+           for m, t in atech_records.column("test").items()}
 
 
 def _slug(s):

@@ -106,6 +106,14 @@ and works under plain Python (for the code rewrite).
 """
 import ast
 import hashlib
+import os
+
+try:                                    # the module records (R1787)
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
 
 
 def _own_now():
@@ -3714,10 +3722,8 @@ FACE_LIFT_MM = 0.2          # rays start this far off the module's face
 # Module kinds whose working face needs a way out of the product (D60, D64),
 # by the library's module name. Anything else (orientation, dc_motor, knob,
 # n20_wheel) is reported as a line, never judged.
-OPEN_KINDS = {"light": "light", "screen": "screen", "button": "button",
-              "speaker": "speaker", "distance_sensor": "sensor",
-              "temp_humidity": "sensor", "microphone": "sensor",
-              "usbc": "USB-C socket"}
+# Each module's kind is in its record (modules/<name>.toml, `check.open`).
+OPEN_KINDS = atech_records.column("check.open")
 # How each kind's working face is found in its mesh (R164, D64). "top": the
 # module's side away from the board (a light, a screen, a button face the
 # way the components do). "socket": the connector mouth - the mesh part
@@ -3922,7 +3928,8 @@ def _proud_split(P, faces):
 #     within COVER_MM of the face (otherwise a problem - the declaration
 #     cannot excuse a wall elsewhere).
 SEE_THROUGH_PCT = 30
-SEE_THROUGH_MODULES = ("light", "screen", "distance_sensor")
+# `check.see_through` in the module's record (modules/<name>.toml)
+SEE_THROUGH_MODULES = atech_records.where("check.see_through")
 COVER_MM = 3.0
 COVERS = "covers"           # the intent.json key
 FACE_GRID_FINE = 41         # R250: the grid of a face sealed on FACE_GRID
@@ -4428,8 +4435,8 @@ def face_text(row):
 # keeps the old rule); fast mode keeps the request-named rule. Each kind
 # also has a floor of what must be open (MEASURED module data:
 # reference/ATECH_PRODUCTS.md):
-PLACED_OPEN = ("light", "distance_sensor", "screen", "button", "speaker",
-               "microphone", "usbc")
+# `check.placed_open` in the module's record (modules/<name>.toml)
+PLACED_OPEN = atech_records.where("check.placed_open")
 SCREEN_ACTIVE_MM = (25.6, 13.5)     # the screen module's active area, centred
 SCREEN_MIN_PCT = 90.0               # ...this share of it seen through the window
 TOF_APERTURE_MM = (10.0, 6.0)       # the ToF needs an open aperture this big
@@ -4437,7 +4444,8 @@ TOF_MIN_PCT = 85.0                  # ...this share of it open (centred), on
                                     # 0.5 mm cells: examples/toy_car.py's
                                     # 6.6 mm grille slot reads 90 % on 1 mm
                                     # cells (a row lost to a 0.8 mm offset)
-SOUND_MIN_PCT = {"microphone": 3.0, "speaker": 3.0}   # % of the face's rays
+# % of the face's rays: `check.min_open_pct` in the module's record
+SOUND_MIN_PCT = atech_records.column("check.min_open_pct")
 # The microphone's working area is its MEMS port mid-plate ("no explicit
 # port in the mesh", ATECH_PRODUCTS.md), not its 39.5 x 19.5 board: its
 # share is taken over this zone centred on the face (0.4 mm cells). The
@@ -4547,12 +4555,9 @@ def face_open_problems(rows, request, mode=None):
         elif placed:
             # R270: placed, so it is part of the product - a blind sensor,
             # an unlit light or an unreachable socket is a defect
-            what = {"usbc": "a USB-C socket no plug can reach",
-                    "button": "a button no finger can press",
-                    "light": "a light nobody can see", "screen": "a screen nobody can see",
-                    "speaker": "a speaker nobody can hear",
-                    "microphone": "a microphone that cannot hear",
-                    "distance_sensor": "a distance sensor that cannot see out"}[mod]
+            # `check.sealed` in the module's record: every PLACED_OPEN
+            # module has one (tests/test_modules_r1787.py)
+            what = atech_records.get(mod, "check.sealed")
             problems.append(line + " (you placed it: %s is a defect, asked for or not "
                             "- open it, or take the module out)" % what)
         elif named is None:

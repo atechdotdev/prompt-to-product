@@ -123,9 +123,10 @@ class TestModels(unittest.TestCase):
             self.assertEqual(m["derived"], m["visual_source"].startswith("derived:"), module)
             if m["derived"]:
                 derived.add(module)
-        self.assertEqual(derived, {"pir", "scd40_air_quality", "robot_arm",
-                                   "stepper_motor", "soil_sensor", "load_cell",
-                                   "power_jack"})
+        # R1787: the CO2 sensor is Atech's own CAD now (models/RELEASE_STL.json)
+        self.assertEqual(derived, {"pir", "robot_arm", "stepper_motor", "soil_sensor",
+                                   "load_cell", "power_jack"})
+        self.assertNotIn("scd40_air_quality", rec["modules"])
 
     def test_release_files_are_one_release(self):
         # The board, USB-C and every module with Atech CAD come from one

@@ -78,3 +78,29 @@ Julius, 2026-12-09, answering the questions after the initial analysis:
 9. **Signing (Apple, Windows).** Later.
 10. **Engines.** Claude Code first-class; Codex and Cursor best effort.
 11. **Website.** To be discussed later.
+
+Julius, 2026-12-10, after his second trial (a robot that follows a cat):
+
+12. **Modules and firmware follow Atech's own sources.** "The firmware and
+    module selection should follow studio I think. Perhaps via a similar
+    vendoring system that is used there. A big problem with the current
+    system is that we do not have a PIR sensor so that is just wrong. We
+    need a consistent way to bring in module and firmware updates from the
+    atech_docs so I think a system similar to how studio does it is a good
+    starting point."
+
+Julius, 2026-12-11:
+
+13. **One place for what the app knows about a module.** "We should
+    definetily define the information about each module in one place (in a
+    reasonable config format such that it can be read programmatically
+    where needed). For the most part we should vendor from atech_docs (the
+    firmware and md files there is fine to copy over, the SDK and Studio
+    already does that, just let me know if you are unsure and we can
+    discuss). Usage information like what each module can be useful for can
+    be defined here for now and for each such instance we can discuss if it
+    should be added to an appropriate place in atech_docs instead."
+14. **The models follow studio's.** "There should be a model for the SD
+    card reader, there is one used in studio. Double check the models used
+    here against the ones in studio (studio uses this repo upstream:
+    https://github.com/atechdotdev/atech-module-renders)".

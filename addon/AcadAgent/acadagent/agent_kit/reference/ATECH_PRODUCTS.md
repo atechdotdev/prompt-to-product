@@ -257,6 +257,7 @@ Route rules (MEASURED):
 
 Sizes are row x up x slide (mm). Features measured from height maps.
 
+<!-- modules:start (written from agent_kit/modules/*.toml [mount] by: python3 atech_catalog.py --reference) -->
 | Module | Size | Conn | Working face | What must be exposed | Opening spec |
 |---|---|---|---|---|---|
 | **button** | 19.50x10.04x19.50 | 1 | up | round cap ~11, centred, only 0.5 mm proud of an 18.5 sq cover (top 10.04 above the PCB) | `cad.button_cap(11.5, h, flange=1.5, at=..., axis=...)` through the wall, its flange 0.1 mm behind the wall, then `cad.opening_for(wall, cap, axis=...)`; fuse a plunger (r 3) down to 0.16 mm above the module's cap. Travel unknown: leave 0.5-1 mm |
@@ -270,6 +271,9 @@ Sizes are row x up x slide (mm). Features measured from height maps.
 | **usbc** | 19.50x10.21x19.75 | 1 | out (its board edge) | receptacle 10.0x3.5, **centre 5.9 mm above the PCB top**, mouth 0.25 proud | `cad.socket_opening(wall, usb, margin=1.5)` = 13 x 6.5. **The wall must be <= ~1.5 mm in front of the mouth**: cut a pocket and fuse a liner whose back wall starts 0.25 mm off the mouth (all three examples) |
 | **dc_motor** (N20 + DRV8833) | 19.50x19.14x48.30 | 1 | out (shaft) | shaft 3.0 D, **10.14 mm above the PCB top**, 8.8 mm beyond the body; body overhangs the board edge 20.4, the shaft tip 29.2 | a hole >= 5 round the shaft (a soft square avoids a "hole through 2 walls" warning); a printed wheel or hub straight on the shaft takes the D-bore that printed and fitted, 3.4 / 2.9, with the shaft's own flat: `s = cad.motor_shaft(motor)`, then `cad.wheel(..., flat=s["flat"], axis=s["axis"])` or `cad.d_bore(..., flat=s["flat"])` |
 | **knob** (rotary + LED ring) | 39.50x38.10x39.50 | 2 | up (shaft) | a rotary shaft centred on +Y with an LED ring round it (r ~11-13); hangs ~20 mm past the board edge | seat it on (13, 14): a round well (r ~19) for finger room round a ~12 mm cap, a frosted ring over the LEDs (macro_pad.py, arm_dock.py) |
+| **scd40_air_quality** (CO2) | 19.50x10.44x19.72 | 1 | up | the sensor's can, 7.8 sq, centred, 0.94 mm proud of the lid (top 10.44 above the module's underside) | a vent grille over a 12 zone (`cad.grille`, >= 5 holes 1.5-2) with >= 1.5 mm of air above the can, plus a second vent so air moves through; keep it away from motors, speaker, USB |
+| **micro_sd_card** (microSD) | 39.50x9.52x19.72 | 2 (20 apart) | out (its board edge) | the card slot, **14 x 2.5** in the outer face, centred along the row, its lower edge 4.0 mm above the module's underside (MEASURED from Atech's model; how far a card stands out is not measured) | seat it on a pair at the board's edge; a slot >= 16 x 4 through the wall in front of the card slot, the wall <= 2 mm thick there (or relieved round the slot) so a fingertip reaches the card; nothing over its top is needed |
+<!-- modules:end -->
 
 ---
 

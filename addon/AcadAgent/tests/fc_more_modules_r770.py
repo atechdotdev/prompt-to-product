@@ -55,7 +55,8 @@ def main():
     check("seatable", ap.seatable(list(NEW)) == NEW, ap.seatable(list(NEW)))
     check("derived", {n for n in NEW if specs[n].get("derived")}
           == {"soil_sensor", "load_cell", "power_jack"})
-    check("micro_sd_not_offered", "micro_sd_card" not in specs)
+    check("micro_sd_in_library", "micro_sd_card" in specs       # R1787
+          and not specs["micro_sd_card"].get("derived"))
     for name, port in PORTS.items():
         doc = App.newDocument("R770")
         try:
