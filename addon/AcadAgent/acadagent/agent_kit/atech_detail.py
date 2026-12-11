@@ -247,13 +247,25 @@ def _grew(b0, b1):
             or b1.ZMax > b0.ZMax + tol)
 
 
+def _own_now():
+    """R1320: soften's budget is own time (atech_clock: the time this
+    process had the processor), so the same script rounds the same edges on
+    a busy computer (docs/BUSY_COMPUTER.md). The wall clock where the kit
+    is not on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        return time.time()
+    return atech_clock.now()
+
+
 def _try_fillet(cur, es, rr):
     what = "fillet r=%g on %d edges" % (rr, len(es))
-    t = time.time()
+    t = _own_now()
     try:
         return _try_fillet_timed(cur, es, rr, what)
     finally:
-        _SLOWEST[0] = max(_SLOWEST[0], time.time() - t)
+        _SLOWEST[0] = max(_SLOWEST[0], _own_now() - t)
 
 
 def _try_fillet_timed(cur, es, rr, what):
@@ -362,6 +374,7 @@ def soften(shape, r, edges=None, min_r=0.3, ladder=(1, 0.6, 0.35), budget_s=8):
         body = cad.soften(cut, 1, cad.new_edges(cut, body))
     """
     t0 = time.time()
+    own0 = _own_now()                                   # R1320: the budget
     cad = _c()
     r, edges = cad._edge_args("soften", r, edges)
     min_r = _num(min_r, "soften: min_r", 0.0)
@@ -400,7 +413,7 @@ def soften(shape, r, edges=None, min_r=0.3, ladder=(1, 0.6, 0.35), budget_s=8):
 
     def out_of_time():
         # the next attempt may take as long as the slowest one so far
-        return time.time() - t0 + _SLOWEST[0] > budget_s
+        return _own_now() - own0 + _SLOWEST[0] > budget_s
     for rr in radii:
         res, last = _try_fillet(shape, cand, rr)
         if res is not None:
@@ -1356,11 +1369,8 @@ _FONT_CANDS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                "/usr/share/fonts/TTF/DejaVuSans.ttf")
 
 
-def _font(font):
-    if font:
-        if not os.path.isfile(font):
-            raise CadError("text: font %r not found" % font)
-        return font
+def _default_font():
+    """Today's lettering font: the tree's DejaVuSans, then the system's."""
     cands = list(_FONT_CANDS)
     try:
         cands.insert(0, os.path.join(App.getHomePath(), "fonts", "DejaVuSans.ttf"))
@@ -1372,6 +1382,121 @@ def _font(font):
     raise CadError("text: no font found - pass font='/path/to/font.ttf'")
 
 
+def _is_font_key(font):
+    """R1403: a style font key ('rounded', 'mono'), not a file path."""
+    return isinstance(font, str) and not any(c in font for c in "/\\") \
+        and not font.lower().endswith((".ttf", ".otf", ".pfb", ".ttc"))
+
+
+def _font(font):
+    if font and _is_font_key(font) and not os.path.isfile(font):
+        # R1403: a style key resolves in this tree at BUILD time (atech_look)
+        path = None
+        try:
+            import atech_look
+            path = atech_look.font_file(font)
+        except Exception:                               # noqa: BLE001
+            path = None
+        if path and os.path.isfile(path):
+            return path
+        print("text: font %r not found, using sans" % font)
+        return _default_font()
+    if font:
+        if not os.path.isfile(font):
+            raise CadError("text: font %r not found" % font)
+        return font
+    return _default_font()
+
+
+#: R1403: every string cad.text / cad.ring_text put on the model this run,
+#: [{"text", "label": None, "missing": [letters the font cannot draw],
+#:   "box": [xmin, ymin, zmin, xmax, ymax, zmax]}]; "box" is the world
+#: bounding box (mm) of the letters as they were added or cut (GUSTAV
+#: contract 9: atech_fea.decor_boxes leaves them out of the body stress).
+#: atech_cad.reset_details() clears it, check.py reports it (res["texts"])
+_TEXTS = []
+_TEXTS_MAX = 200
+_NOTDEF = {}            # (font, size) -> (edge count, bbox w, bbox h) of .notdef
+
+
+def _glyph_sig(ch, fpath, size):
+    wires = [w for c in Part.makeWireString(ch, fpath, size) for w in c]
+    if not wires:
+        return (0, 0.0, 0.0)
+    bb = Part.makeCompound(wires).BoundBox
+    return (sum(len(w.Edges) for w in wires), bb.XLength, bb.YLength)
+
+
+def missing_glyphs(text, fpath, size=10.0):
+    """R1403 (d.4): the letters of `text` the font has no glyph for. A
+    missing letter comes out as the font's .notdef box (MEASURED: in
+    Ubuntu-B U+7F8E, U+E000 and an emoji all give the same 8 edges and
+    bbox), so each letter is compared with U+FFFF (never in a font): the
+    same edge count and bbox (+-0.01 mm) is "missing". A font whose
+    .notdef is empty draws nothing for it: no wires is "missing" too."""
+    key = (fpath, float(size))
+    ref = _NOTDEF.get(key)
+    if ref is None:
+        ref = _NOTDEF[key] = _glyph_sig(u"\uffff", fpath, size)
+    out = []
+    for ch in dict.fromkeys(str(text)):
+        if ch.isspace() or ch in out:
+            continue
+        sig = _glyph_sig(ch, fpath, size)
+        if sig[0] == 0 or (sig[0] == ref[0] and abs(sig[1] - ref[1]) <= 0.01
+                           and abs(sig[2] - ref[2]) <= 0.01):
+            out.append(ch)
+    return out
+
+
+def _box_of(bb):
+    """[xmin, ymin, zmin, xmax, ymax, zmax] (mm, 3 decimals) of a BoundBox
+    or of 6 numbers, or None when it is not a valid box."""
+    try:
+        if hasattr(bb, "XMin"):
+            bb = (bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax)
+        out = [round(float(q), 3) for q in bb]
+    except Exception:                                   # noqa: BLE001
+        return None
+    if len(out) != 6:
+        return None
+    if not all(abs(q) < 1e12 for q in out) or out[0] > out[3] or out[1] > out[4] \
+            or out[2] > out[5]:
+        return None
+    return out
+
+
+def _record_text(text, fpath, size, box=None):
+    """R1403: note a lettering string for ./check (never raises). box: the
+    world BoundBox (or 6 floats) of the letters added or cut."""
+    try:
+        missing = missing_glyphs(text, fpath, size)
+    except Exception:                                   # noqa: BLE001
+        missing = []
+    entry = {"text": str(text), "label": None, "missing": missing}
+    b = _box_of(box) if box is not None else None
+    if b is not None:
+        entry["box"] = b
+    if len(_TEXTS) < _TEXTS_MAX:
+        _TEXTS.append(entry)
+    if missing:
+        print("text: this font cannot draw %s (they come out as empty boxes)"
+              % " ".join(missing))
+
+
+def _cut_box(tool, shape):
+    """The world BoundBox of what `tool` removes from `shape` (the tool
+    reaches 0.5 mm into the air above the surface; that part is not
+    lettering on the body). Falls back to the tool's box."""
+    try:
+        got = tool.common(shape)
+        if not got.isNull() and got.Volume > TOL:
+            return got.BoundBox
+    except Exception:                                   # noqa: BLE001
+        pass
+    return tool.BoundBox
+
+
 def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), halign='center', font=None):
     """Emboss (raise) or deboss (sink) lettering `size` mm high into the surface at `at`, read from the `normal` side, following a curved surface.
 
@@ -1381,12 +1506,17 @@ def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), 
     Raised letters are sunk 0.4 mm into the body so they fuse into ONE
     solid; on a curved surface both modes use the body moved along the
     normal, so the letters keep their depth everywhere (R239, MEASURED:
-    'ATECH' 8 mm 0.07 s, on a cylinder 0.24 s). Keep size >= 3 mm."""
+    five letters 8 mm 0.07 s, on a cylinder 0.24 s). Keep size >= 3 mm.
+    An empty text ("" - S.mark() when the owner gave none) adds nothing:
+    the shape comes back unchanged."""
     t0 = time.time()
     cad = _c()
     _valid(shape, "text: input")
-    if not str(text).strip():
-        raise CadError("text: empty text")
+    if text is None or not str(text).strip():
+        # R1779: the owner's text is optional (S.mark() is "" without one),
+        # and a product with no name on it is a product, not a failed detail
+        print("text: no text given, nothing added")
+        return shape
     size = _num(size, "text: size", 0)
     depth = _num(depth, "text: depth", 0)
     if size < 1.5:
@@ -1445,12 +1575,15 @@ def text(shape, text, at, normal, size, depth=0.6, mode='emboss', up=(0, 0, 1), 
         if raised.Volume <= TOL:
             raise CadError("text: the letters did not meet the surface")
         res = cad.fuse_one(shape, raised)
+        box = raised.BoundBox                           # the letters added
     else:
         down = shape.copy()
         down.translate(n * -depth)
         tool = prism.cut(down)
         res = cad.cut(shape, tool)
+        box = _cut_box(tool, shape)                     # the letters cut
     _valid(res, "text", solids=len(shape.Solids))
+    _record_text(text, fpath, size, box)                # R1403, contract 9
     print("text: %r %s, %g mm high, %d letters' faces, %.2f s"
           % (str(text), mode + "ed", size, len(letters.Faces), time.time() - t0))
     return res
@@ -1717,6 +1850,17 @@ def pilot_depth(d, reach):
     return min(reach, 4.0 * d + 1.0)
 
 
+def boss_od(d):
+    """R1730: a screw boss's outer diameter for an M`d` screw, the FIT
+    table's boss_od_rule, max(2.5 d, 5.0) (it was 2.2 d here while the
+    prompt and the table said 2.5 d)."""
+    try:
+        import atech_fit
+        return atech_fit.boss_od(d)
+    except ImportError:
+        return max(2.5 * float(d), 5.0)
+
+
 #: R1220: heat-set insert lengths screw_boss(kind="insert") assumes when
 #: insert_len is not given (common short brass inserts; not measured)
 INSERT_LEN = {2.0: 3.0, 2.5: 4.0, 3.0: 4.0}
@@ -1746,7 +1890,8 @@ def screw_boss(case, at, axis='-Z', size='M3', h=None, ribs=4, rib_len=None,
     wider boss (pocket + 3.2). For a lid that is opened often.
 
     The height is MEASURED along `axis` from `at` to the first material
-    (the floor); h, when given, must reach it. OD = 2.2 x d; the pilot is
+    (the floor); h, when given, must reach it. OD = max(2.5 d, 5.0), the
+    FIT table's boss_od_rule (boss_od, R1730); the pilot is
     the THREAD-FORMING pilot, about 0.85 x d (M2 1.7, M2.5 2.1, M3 2.5 -
     pilot_d; R444: a pilot of d gave the thread nothing to cut), so
     cad.screw's shank reaches into the boss wall: ./check reads that as
@@ -1778,7 +1923,7 @@ def screw_boss(case, at, axis='-Z', size='M3', h=None, ribs=4, rib_len=None,
     if kind not in ("tap", "insert"):
         raise CadError("screw_boss: kind must be 'tap' (the screw cuts its thread) or "
                        "'insert' (a heat-set insert pocket), got %r" % (kind,))
-    od = 2.2 * d
+    od = boss_od(d)
     if kind == "insert":
         ins_d = insert_d(d)
         ins_len = INSERT_LEN.get(d, 1.5 * d) if insert_len is None \
@@ -1878,7 +2023,7 @@ def screw_through(lid, case, at, size='M3', ribs=4, rib_len=None):
     # the handheld at LENGTH 290, 0.26 mm3 of Front in Back)
     u, v, _n = _frame(a)
     inner = lid_t
-    for rr in (0.25 * 2.2 * d, 0.5 * 2.2 * d + 0.1):
+    for rr in (0.25 * boss_od(d), 0.5 * boss_od(d) + 0.1):
         for k in range(8):
             q = p + (u * math.cos(2 * math.pi * k / 8) + v * math.sin(2 * math.pi * k / 8)) * rr
             run = _first_run(lid, q - a * BACK, a)
@@ -2095,7 +2240,13 @@ def inlay(shape, outline, depth=None, flange=0.8):
 def foot(d, h, style='dome', at=(0, 0, 0)):
     """A rubber foot d across and h tall, its flat top at `at` pressed to the case bottom, hanging down (-Z); 'dome' has a rounded tread, 'cylinder' a small chamfer.
 
-    A separate body touching the case (colour it cad.color("rubber"))."""
+    Seat it >= 1 mm deep in a recess of the case, or fuse it in with
+    cad.fuse_one: a foot that only touches the case fails ./check's joint
+    gate (colour a separate one cad.color("rubber")).
+    R1403, the style feet (each still hangs from `at`, with a flat tread):
+    'bun' a squashed ball cut flat, 'cone' narrowing to 0.6 d, 'pad' a flat
+    disc with a 0.4 mm chamfer, 'leg' tapering to 0.7 d (tilt it yourself
+    for a splay), 'skid' a 3 d x 0.4 d bar with ramped ends."""
     d = _num(d, "foot: d", 0)
     h = _num(h, "foot: h", 0)
     r = d / 2.0
@@ -2106,8 +2257,34 @@ def foot(d, h, style='dome', at=(0, 0, 0)):
         body = fillet_safe(body, rr, bottom)
     elif style == "cylinder":
         body = _c().chamfer_safe(body, min(0.3 * h, 0.15 * r, 0.6), bottom)
+    elif style == "bun":
+        # a ball of radius r squashed so that it is h tall where its tread is
+        # half its width: x(z) = r sqrt(1 - (z / b)^2) = r / 2 at z = -h
+        b = h / math.sqrt(0.75)
+        n = 12
+        arc = Part.BSplineCurve()
+        arc.interpolate([V((r * math.sqrt(max(0.0, 1.0 - (z / b) ** 2)), 0, z))
+                         for z in (-h * i / float(n) for i in range(n + 1))])
+        e = arc.toShape()
+        prof = Part.Wire([Part.makeLine(V((0, 0, 0)), V((r, 0, 0))), e,
+                          Part.makeLine(e.Vertexes[-1].Point, V((0, 0, -h))),
+                          Part.makeLine(V((0, 0, -h)), V((0, 0, 0)))])
+        body = Part.Face(prof).revolve(V((0, 0, 0)), V((0, 0, 1)), 360)
+    elif style == "cone":
+        body = Part.makeCone(0.3 * d, r, h, V((0, 0, -h)))
+    elif style == "pad":
+        body = _c().chamfer_safe(body, min(0.4, 0.45 * h), bottom)
+    elif style == "leg":
+        body = Part.makeCone(0.35 * d, r, h, V((0, 0, -h)))
+    elif style == "skid":
+        L, w = 3.0 * d, 0.4 * d
+        body = Part.makeBox(L, w, h, V((-L / 2.0, -w / 2.0, -h)))
+        ends = [e for e in body.Edges if e.BoundBox.ZMax < -h + 1e-6
+                and e.BoundBox.XLength < 1e-6]
+        body = _c().chamfer_safe(body, min(0.45 * h, 0.2 * d), ends)
     else:
-        raise CadError("foot: style must be 'dome' or 'cylinder'")
+        raise CadError("foot: style must be 'dome', 'cylinder', 'bun', 'cone', 'pad', "
+                       "'leg' or 'skid'")
     body = _single(body)
     body.translate(V(at))
     _valid(body, "foot", solids=1)

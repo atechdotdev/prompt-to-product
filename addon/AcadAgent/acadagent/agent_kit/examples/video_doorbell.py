@@ -33,17 +33,17 @@ How it is built (R270):
 RESTYLE (R425): WIDTH, HEIGHT, DEPTH, CORNER and WALL drive every outline
 and cutter; the hardware (the board, the speaker over it, the ribbons'
 U-turn) sets a floor the slab never shrinks below (printed as FLOOR).
-DETAILS (visible, 28): 1 tall rounded slab; 2 crowned face; 3 rolled face
+DETAILS (visible, 27): 1 tall rounded slab; 2 crowned face; 3 rolled face
 edge; 4 wall plate standing proud all round; 5-6 countersunk wall-screw
 holes top and bottom with their screws; 7 smoked visor; 8 open sensor
 aperture through it; 9 raised sensor trim; 10 mic pin holes; 11 mic seal
 ring inside; 12 big round button cap; 13 ring groove on the cap; 14 frosted
 glow ring round it; 15 plunger to the button; 16 round speaker grille;
 17 raised trim round it; 18 speaker chamber to the driver; 19 USB-C pocket
-with liner; 20 parting-line reveal; 21 "ATECH" on the face; 22 rolled edge
-on the plate; 23 rib onto the board's spine; 24 board pads and ledges;
-25 four screws from the back into insert bosses; 26 posts behind the
-speaker; 27 the speaker ribbons flat behind the board; 28 lip keying the
+with liner; 20 parting-line reveal; 21 rolled edge
+on the plate; 22 rib onto the board's spine; 23 board pads and ledges;
+24 four screws from the back into insert bosses; 25 posts behind the
+speaker; 26 the speaker ribbons flat behind the board; 27 lip keying the
 Front into the Back.
 Materials: warm-white front, graphite wall plate and trims, smoked visor,
 frosted glow ring, brushed button cap, chrome screws.
@@ -404,7 +404,6 @@ y_cg = front_y(cap, bx_ + BUTTON_D / 2 - 2.9, bz_)      # the dome's surface at 
 cap = cad.cut(cap, cad.cut(cyl(BUTTON_D / 2 - 2.6, (bx_, y_cg - 0.5, bz_), (0, 1, 0), 0.9),
                            cyl(BUTTON_D / 2 - 3.2, (bx_, y_cg - 1.0, bz_), (0, 1, 0), 2.0)))
 zt = BB.ZMin + 52
-front = cad.text(front, "ATECH", (AX, front_y(front, AX, zt), zt), (0, -1, 0), 6.5, depth=0.5, mode="deboss")
 # the plate: countersunk wall-screw holes top and bottom, their screws
 wall_screws = []
 for z in (PZ0 + PLATE_END / 2, PZ1 - PLATE_END / 2):

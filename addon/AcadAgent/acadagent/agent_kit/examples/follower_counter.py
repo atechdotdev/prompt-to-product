@@ -8,16 +8,18 @@ ARCHETYPE: trophy plaque
 How it is built (R940):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
     board UPRIGHT_FRONT in the plaque and its stem (portrait, modules
-    facing the front, -Y). The big_screen SEATED on the left column pair
-    (13, 14): it overhangs the board 40 mm to the left, landscape (59.7 x
-    39.5, MEASURED), behind a smoked lens (a wide front band in a pocket,
-    a step through the screen's window) in a recessed, bevelled window.
-    The heart light CABLED from port 6 and the cycle button CABLED from
-    port 4, both straight out to the right (twist-free) into the plaque's
-    right column, which mirrors the window about the board's centre line:
-    the light behind a frosted heart badge (its pipe 0.45 mm off the LED
-    grid), the button under a red key cap. USB-C CABLED from port 7
-    straight down out of the stem into the base: the ribbon turns back
+    facing the front, -Y), turned so port 8 (the USB-C port) is at the
+    BOTTOM edge. The big_screen SEATED on the left column pair (1, 2):
+    it overhangs the board 40 mm to the left, landscape (59.7 x 39.5,
+    MEASURED), behind a smoked lens (a wide front band in a pocket, a step
+    through the screen's window) in a recessed, bevelled window. The heart
+    light CABLED from port 9 and the cycle button CABLED from port 11, both
+    straight out to the right (twist-free) into the plaque's right column,
+    which mirrors the window about the board's centre line: the light
+    behind a frosted heart badge (its pipe 0.45 mm off the LED grid), the
+    button under a red key cap. Port 12 (the reset port) is left empty.
+    USB-C CABLED from port 8 (it goes on no other port) straight down out
+    of the stem into the base: the ribbon turns back
     under the stem to a bay in the base (walls 0.3 mm off the module), the
     mouth at the base's back wall (1.25 mm thick in front of it, the plug
     opening measured from the module's mesh). The plaque: a brushed front
@@ -33,15 +35,14 @@ How it is built (R940):
     a steel weight plate closes the cavity from below on four M2.5
     screws, standing on four rubber feet.
   * STAGE B - details: the engraved FOLLOWERS legend, hex vents in the
-    stem's back behind the board, a reveal line round the plinth, ATECH on
-    its front.
+    stem's back behind the board, a reveal line round the plinth.
 RESTYLE (R425): WIDTH, BASE_H, CORNER and WALL drive every outline and
 cutter below; the plaque's centre line (CX, the board's), the window and
 the right column are fixed by the hardware (the screen's overhang, the
 cabled modules' reach), so WIDTH moves the plaque's edges, its corner
 screws (a top-left one that would meet the window moves over it) and the
 plinth's width. Swept 2026-11-10: each knob at its min and max CHECK PASS.
-DETAILS (visible, 24 of 34): 1 brushed plaque, 2 its 45 deg bevelled front
+DETAILS (visible, 23 of 33): 1 brushed plaque, 2 its 45 deg bevelled front
 edge, 3 the window's 45 deg recess bevel, 4 the wide smoked lens over the
 digits, 5 its stepped core through the screen window, 6 frosted red heart
 badge (34 mm), 7 red cycle key, 8 engraved "FOLLOWERS" legend, 9 graphite
@@ -49,12 +50,12 @@ back shell set in INSET (a shadow line round the plate), 10 graphite stem,
 set back under the plate, 11 concave fillets plaque / stem on the back,
 12 hex vents in the stem's back, 13-16 four countersunk screws on the
 back, 17 tapered black plinth, 18 its rolled top edge, 19 reveal line round
-it, 20 "ATECH" on its front, 21 USB-C socket in its back, 22 steel weight
-plate underneath, 23-26 four rubber feet in recesses. Inside: 27 board
-ledges and standoffs, 28 a rib from the plate onto the board's spine, 29
-ledges above / below the screen's overhang and standoffs behind it, 30
-ribs and a pad round the heart light, 31 ribs and a pad round the button,
-32 screw columns, 33 the stem's bosses in the board ledges, 34 the USB-C
+it, 20 USB-C socket in its back, 21 steel weight
+plate underneath, 22-25 four rubber feet in recesses. Inside: 26 board
+ledges and standoffs, 27 a rib from the plate onto the board's spine, 28
+ledges above / below the screen's overhang and standoffs behind it, 29
+ribs and a pad round the heart light, 30 ribs and a pad round the button,
+31 screw columns, 32 the stem's bosses in the board ledges, 33 the USB-C
 bay and the ribbon slots through the stem floor and the slot floor.
 Materials: brushed aluminium plate, graphite back shell and stem, matte
 black plinth, smoked lens, frosted red heart, red key, satin steel weight,
@@ -65,6 +66,12 @@ plinth), 4 x 10 (weight plate). Steel weight plate 150 x 70 x 5 (~410 g);
 4 rubber feet 10 mm, 3.5 mm tall.
 MEASURED (R940, 2026-11-10): ./check CHECK PASS, model build 6.8 s, ./check
 wall 25 s (run_example).
+PORT RULES (2026-11-29): the USB-C was on port 7, which the rules refuse.
+The board is now turned 180 deg in the plaque's plane, so port 8 sits
+where port 7 was and every module keeps its place: screen 13-14 -> 1-2,
+heart 6 -> 9, key 4 -> 11 (0.2 mm lower), USB-C 7 -> 8. ./check CHECK
+PASS, 0 electrical errors (1 before), the same openings (screen and USB-C
+mouth 100 %, heart 95.3 %, key 26.6 %), the same 200 x 79 x 173 overall.
 """
 import math
 import time
@@ -83,7 +90,7 @@ INTENT = {"board": "upright", "fitted_after": [
     # the key cap presses the cabled button through its opening; the smoked
     # lens sits 2 mm in front of the big screen's face (see-through: the
     # face-open probe lists "screen", not "big_screen", as optical)
-    "covers": {"Cycle_Key": "button_4", "Screen_Lens": "big_screen_p13_14"}}
+    "covers": {"Cycle_Key": "button_11", "Screen_Lens": "big_screen_p2_1"}}
 REVIEW_CLOSEUPS = ["Screen_Lens", "Heart_Badge", "Base"]
 
 
@@ -129,7 +136,9 @@ COLOURS = {"Plate": "brushed_alu", "Back": "graphite", "Base": "matte_black", "S
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
-UPRIGHT_FRONT = Rotation(Vector(0, 0, 1), 180)
+# upright, modules to the front (-Y), port 8 at the BOTTOM edge: the USB-C
+# port's ribbon drops straight down the stem, port 7 is at the top
+UPRIGHT_FRONT = Rotation(Vector(1, 0, 0), 180)
 UZ = FOOT_H + WT + 0.5 + 3.1 + 10.21 / 2        # the USB-C module's centre: its socket 0.5 mm over the weight
 ZF = UZ + 9.0                                   # the slot floor (the plate's front-bottom edge): a gentle drop
 TILT_PL = Placement(V(0, 0, ZF), Rotation(V(1, 0, 0), -TILT), V(0, YF, 0))
@@ -139,7 +148,7 @@ board = ap.board_object(doc)
 board.Placement = Placement(V(), UPRIGHT_FRONT)
 _b = ap.bbox(board)
 board.Placement = TILT_PL.multiply(Placement(V(-_b.XMin, 0, Z0 - _b.ZMin), UPRIGHT_FRONT))
-scr = ap.seat(doc, "big_screen", (13, 14))      # left column, overhangs 40 mm left: landscape digits
+scr = ap.seat(doc, "big_screen", (1, 2))        # left column, overhangs 40 mm left: landscape digits
 _g = scr.Mesh.copy()
 _g.Placement = TILT_PL.inverse().multiply(_g.Placement)
 SB = _g.BoundBox                                # the screen, local frame
@@ -152,16 +161,16 @@ WW, WH = (SB.XMax - SB.XMin) + 2 * WIN_M, (SB.ZMax - SB.ZMin) + 2 * WIN_M
 WIN_L = WX - WW / 2 - LEDGE - BEV               # the window's outer edge (left)
 HX = 2 * CX - WIN_L - HEART_W / 2               # the right column (heart, key) mirrors the window
 # the heart light and the cycle key: CABLED straight out of the right
-# column (6 and 4) to the right, facing the front: the ribbon stays flat
-PORT6_Z, PORT4_Z = Z0 + 109.99, Z0 + 70.19      # MEASURED: the seated cells' centres
-heart, heart_rib = ap.cable(doc, "light", 6, TILT_PL.multiply(ap.module_placement(
-    "light", (HX, -4.77, PORT6_Z), face="-Y", cable="-X")))
-btn, btn_rib = ap.cable(doc, "button", 4, TILT_PL.multiply(ap.module_placement(
-    "button", (HX, -5.02, PORT4_Z), face="-Y", cable="-X")))
-# USB-C: CABLED from port 7 straight down out of the neck and back under
+# column (9 and 11) to the right, facing the front: the ribbon stays flat
+PORT9_Z, PORT11_Z = Z0 + 109.99, Z0 + 69.99     # MEASURED: the seated cells' centres
+heart, heart_rib = ap.cable(doc, "light", 9, TILT_PL.multiply(ap.module_placement(
+    "light", (HX, -4.77, PORT9_Z), face="-Y", cable="-X")))
+btn, btn_rib = ap.cable(doc, "button", 11, TILT_PL.multiply(ap.module_placement(
+    "button", (HX, -5.02, PORT11_Z), face="-Y", cable="-X")))
+# USB-C: CABLED from port 8 straight down out of the neck and back under
 # the plaque into a bay in the base, its mouth at the base's back (+Y)
 USB_Y = 30.0
-usb, usb_rib = ap.cable(doc, "usbc", 7, ap.module_placement(
+usb, usb_rib = ap.cable(doc, "usbc", 8, ap.module_placement(
     "usbc", (30.0, USB_Y, UZ), face="+Z", cable="-Y"))
 tick("hardware")
 
@@ -446,12 +455,10 @@ plate = cad.text(plate, "FOLLOWERS", (WX, YF, LEG_Z), (0, -1, 0), 6.0, depth=0.8
 # hex vents in the neck's back, behind the board (between its standoffs)
 back = cad.grille(back, ((BB.XMin + BB.XMax) / 2, YB, BB.ZMin + 34.0), (0, 1, 0), (44.0, 16.0), kind="hex",
                   hole=3.0, pitch=4.5)
-# a reveal line round the plinth, ATECH on its front
+# a reveal line round the plinth
 base = cad.groove_ring(base, "Z", FOOT_H + 0.4 * (BASE_H - FOOT_H), w=1.2, depth=0.8)
 _f = 0.72
 _a = math.atan2(TAPER, BASE_H - FOOT_H)        # the plinth's front leans back this much
-base = cad.text(base, "ATECH", (CX, BY0 + TAPER * _f, FOOT_H + _f * (BASE_H - FOOT_H)),
-                (0, -math.cos(_a), math.sin(_a)), 5.0, depth=0.4, mode="deboss", up=(0, math.sin(_a), math.cos(_a)))
 tick("stage B")
 
 

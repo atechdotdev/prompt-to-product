@@ -2,8 +2,13 @@
 
 Videos Atech AI CAD made of its starter projects: a few seconds of the
 finished product, then it goes together part by part, from the Atech board
-and its modules to the last screw. Every build makes one like these (see
-**Settings > Video**).
+and its modules to the last screw.
+
+These three were made before December 2026, in the old style (a themed
+setting, parts flying in). Since R1782-R1784 a video is made when you
+press **Assembly video** on the view bar, follows the assembly the check
+checked step by step, and is drawn on the studio editor's floor; these
+files have not been made again.
 
 To download, open a video below and press the download button (↓), or
 right-click the link and choose **Save Link As…**. They are 1280×720 H.264
@@ -23,10 +28,10 @@ drives. Every build now checks that its gears mesh:
 | ![The left track: sprocket, idler, road wheels and the toothed belt](rc_tank_track_side.jpg) | ![The sprocket's teeth in the belt's teeth](rc_tank_track_sprocket.jpg) |
 
 All three in one go:
-[download the repository as a ZIP](https://github.com/atechdotdev/atech-atelier/archive/refs/heads/main.zip)
+[download the repository as a ZIP](https://github.com/atechdotdev/prompt-to-product/archive/refs/heads/main.zip)
 and open `docs/videos`, or with git:
 
 ```sh
-git clone --depth 1 https://github.com/atechdotdev/atech-atelier.git
+git clone --depth 1 https://github.com/atechdotdev/prompt-to-product.git
 open prompt-to-product/docs/videos
 ```

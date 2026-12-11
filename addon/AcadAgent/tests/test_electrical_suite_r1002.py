@@ -46,7 +46,7 @@ class Doc(object):
 
 FAKE = """#!/bin/sh
 echo "fake atech $*"
-[ "$1" = emulate ] && echo "boot report: POWERON; btn ok, led ok"
+[ "$1" = check ] && echo "boot report: POWERON; btn ok, led ok"
 exit 0
 """
 
@@ -110,10 +110,12 @@ class Suite(unittest.TestCase):
         os.chmod(exe, os.stat(exe).st_mode | stat.S_IEXEC)
         self.w.sdk = exe
         self.w.refresh()
-        self.assertTrue(self.w.cmd_buttons["emulate"].isEnabled())
+        # R1785: `atech emulate` is gone from the SDK, and from the page
+        self.assertNotIn("emulate", self.w.cmd_buttons)
+        self.assertTrue(self.w.cmd_buttons["validate"].isEnabled())
         done = []
         loop = QtCore.QEventLoop()
-        self.assertTrue(self.w.run("emulate"))
+        self.assertTrue(self.w.run("check"))
         self.w.runner.finished.connect(lambda *a: (done.append(a), loop.quit()))
         QtCore.QTimer.singleShot(5000, loop.quit)
         if not done:
@@ -122,8 +124,6 @@ class Suite(unittest.TestCase):
         self.assertIn("POWERON; btn ok, led ok", self.w.run_status.text())
         fw = os.path.join(self.w.folder(), "firmware", "project.yaml")
         self.assertTrue(os.path.isfile(fw))
-        from acadagent import product
-        self.assertIn("emulated", product.read_state(self.w.folder()))
 
     def test_bringup_ticks(self):
         self.w._tick("Plug USB-C into the computer.", True)

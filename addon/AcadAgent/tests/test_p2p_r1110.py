@@ -106,9 +106,22 @@ class TestCheck(unittest.TestCase):
                          A.NOT_MET)
 
     def test_firmware_without_driver_is_unknown(self):
-        b = B.brief("a plant pot with a soil sensor; it beeps when the plant needs water")
+        # the load cell is an Atech product the SDK has no driver for
+        b = B.brief("a kitchen scale; it beeps when the weight is over a kilo")
         f = {"code": "spk.playNote(440, 100);"}
         self.assertEqual(state(A.check(b, f), "firmware"), A.UNKNOWN)
+
+    def test_firmware_of_a_module_whose_driver_came_later_is_looked_for(self):
+        """R1787: the soil sensor has had an SDK driver since 1.0.0a13 and
+        this check's own table still said it had none, so a product whose
+        code never read the sensor passed as "unknown"."""
+        b = B.brief("a plant pot with a soil sensor; it beeps when the plant needs water")
+        row = [r for r in A.check(b, {"code": "spk.playNote(440, 100);"})
+               if r["id"] == "firmware"][0]
+        self.assertEqual(row["state"], A.NOT_MET)
+        self.assertIn("the code never uses soil", row["detail"])
+        f = {"code": "if (soil.readMoisture() < 20) spk.playNote(440, 100);"}
+        self.assertEqual(state(A.check(b, f), "firmware"), A.MET)
 
     def test_lines_and_markdown(self):
         b = B.brief(DESK)

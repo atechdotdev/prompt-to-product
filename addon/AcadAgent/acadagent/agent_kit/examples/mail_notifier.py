@@ -34,7 +34,7 @@ and every cutter below; the box's plan follows the hardware (the front
 wall 0.5 mm in front of the light, the back from the USB-C mouth, the
 right wall from the reset key), the eave height is solved so the ceiling
 clears the motor at every RISE.
-DETAILS (visible, 34): 1 arched tunnel roof; 2 eaves overhanging the
+DETAILS (visible, 33): 1 arched tunnel roof; 2 eaves overhanging the
 walls; 3-4 drip edges under both eaves; 5-6 barge lips across the front
 and back; 7 three roof seams; 8 rounded upright corners; 9 a drip skirt
 round the walls' foot over the base joint; 10 the red classic flag on an
@@ -44,11 +44,11 @@ over the shaft; 15 the bearing boss round the shaft; 16 the frosted
 green status lens, domed; 17 its chrome bezel; 18 the lens hood with a
 drip lip; 19 the reset key cap on the right wall; 20 its hood; 21
 "RESET" under it; 22 the cream envelope badge in the front gable; 23 its
-debossed flap; 24 "ATECH" on the front; 25 the USB-C recess low in the
-back wall (1.2 mm in front of the mouth); 26 its hood and cheeks (a
-sheltered pocket, open downward); 27 the charcoal base flange; 28-31
-four keyhole slots; 32 drain hole; 33 the OPEN flared sensor window
-underneath; 34 four countersunk M3 face screws on the left wall (four
+debossed flap; 24 the USB-C recess low in the
+back wall (1.2 mm in front of the mouth); 25 its hood and cheeks (a
+sheltered pocket, open downward); 26 the charcoal base flange; 27-30
+four keyhole slots; 31 drain hole; 32 the OPEN flared sensor window
+underneath; 33 four countersunk M3 face screws on the left wall (four
 more from below into the body: 8 x M3 countersunk, one screw type).
 Inside: the gasket groove and the tongue in it, four corner columns with
 pilots, the spine rib, edge posts and front stops, a hold-down rib from
@@ -396,7 +396,6 @@ for s in (-1, 1):
                          YF - 1, YF + 0.5))
 badge = cad.cut(badge, flap)
 # lettering
-body = cad.text(body, "ATECH", (LX, YF, FT + 16.0), (0, -1, 0), 5.0, depth=0.4, mode="deboss")
 body = cad.text(body, "RESET", (X1, KY, KZ - 9.5), (1, 0, 0), 3.5, depth=0.4, mode="deboss")
 # a drain hole in the floor (front right), keyholes in the flange
 base = cad.cut(base, cyl(1.5, (xi1 - 14.0, YFI + 3.0, -1), BASE_T + 2))

@@ -79,6 +79,18 @@ LOGIN_COMMAND = "cursor-agent login"
 INSTALL_COMMAND = "curl https://cursor.com/install -fsS | bash"
 INSTALL_URL = "https://cursor.com/docs/cli/installation"
 
+
+def login_args(exe=None, timeout=10):
+    """The sign-in arguments after the program (R1463). Fixed for this CLI:
+    starts no process."""
+    return LOGIN_ARGS
+
+
+def login_command_hint(exe=None):
+    """The sign-in command to show (INT-C11). Starts no process."""
+    return LOGIN_COMMAND
+
+
 #: The installer links ~/.local/bin/cursor-agent (and ~/.local/bin/agent,
 #: a name too generic to trust on PATH) to its versioned copy.
 LOCATOR = agent_cli.Locator(

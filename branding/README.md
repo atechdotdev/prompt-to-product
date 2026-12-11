@@ -84,7 +84,7 @@ when written, its `.zsync`) and re-checks it.
 | variable | effect |
 |---|---|
 | `APPIMAGETOOL` | path to appimagetool (else `PATH`). Absent: exit 3, CANNOT DETERMINE |
-| `ATECH_UPDATE_INFO` | unset: `gh-releases-zsync\|atechdotdev\|prompt2product\|latest\|Prompt2Product-*x86_64.AppImage.zsync` (the **proposed** public repo, ADR-006), embedded only when this appimagetool lists `-u`; set to another value to override; set empty for none |
+| `ATECH_UPDATE_INFO` | unset: `gh-releases-zsync\|atechdotdev\|prompt-to-product\|latest\|Prompt2Product-*x86_64.AppImage.zsync` (the public repository), embedded only when this appimagetool lists `-u`; set to another value to override; set empty for none |
 | `ATECH_SIGN_KEY` | empty (default): unsigned, and the build prints `SKIPPED: unsigned image`. Set: `appimagetool --sign --sign-key <id>` |
 | `ATECH_SCREENSHOT_URLS` | space-separated `https://…png\|jpg` for the AppStream `<screenshots>`; empty: a `SCREENSHOTS: PLACEHOLDER` comment and a WARN line |
 | `ATECH_SOURCE_CONTACT` | written-offer contact in `SOURCE_OFFER.txt` |
@@ -246,6 +246,7 @@ preference to `AtechDark.qss` and `MainWindow/Theme` to `Prompt2Product Dark`.
 | `dev.atech.Prompt2Product.desktop`, `dev.atech.Prompt2Product.metainfo.xml` | desktop entry and AppStream metainfo templates |
 | `release_meta.py` | reads the root `VERSION` and stamps it, the release and the screenshots (R39) |
 | `apprun_migrate_block.sh`, `apprun_agent_block.sh` | the two blocks inserted before AppRun's launch line |
+| `host_graphics.py`, `apprun_hostlibs_block.sh` | moves the bundled libdrm to `usr/lib/atech-fallback/` and inserts the block that uses it only when the system has no libdrm or an older one, so the system's graphics driver gets the system's libdrm (test: `tests/test_apprun_hostlibs.py`) |
 | `apprun_env.py` | the pre-AppRun environment snapshot and its reference `restore()` (R61) |
 | `tests/` | plain python3: `test_tree_changes.py`, `test_mcp_auth.py`, `test_release_meta.py`, `test_apprun_env.py`, `test_apprun_migrate.py`, `test_apprun_agent_block.py`, `test_theme_tokens.py` (needs a built tree or `tools/freecad-src`, else skips), `test_case_collisions.py`. Image python: `render_toolbutton_menu.py`. Built tree: `test_verify_sabotage.sh` |
 

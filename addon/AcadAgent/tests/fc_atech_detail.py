@@ -441,6 +441,13 @@ def t_text():
     sh = open_box(60, 40, 20, 2)
     msg = raises(det.text, sh, "AB", (30, 0, 10), "-Y", 6, depth=1.8, mode="deboss")
     check("text deboss: 1.8 mm into a 2 mm wall raises", msg is not None and "wall" in msg, msg)
+    # R1779: no text (S.mark() when the owner gave none) is no lettering,
+    # not a failed detail: the same shape back, no text record
+    n0 = len(det._TEXTS)
+    for empty in ("", "   ", None):
+        s = det.text(box, empty, (30, 20, 20), "+Z", 8, depth=0.6)
+        check("text %r: the shape comes back unchanged" % (empty,), s is box, s)
+    check("text '': no text record", len(det._TEXTS) == n0, len(det._TEXTS) - n0)
 
 
 # ----------------------------------------------------------------- colour
@@ -853,19 +860,21 @@ def t_r250_screw_through_long_column():
     add = c2.cut(case_)
     ext = max(abs(add.BoundBox.XMin - 30), abs(add.BoundBox.XMax - 30),
               abs(add.BoundBox.YMin - 20), abs(add.BoundBox.YMax - 20))
-    # od/2 + max(2, 2 d) = 3.3 + 6; the old reach was 3.3 + 0.8 x 13 = 13.7
-    check("R250 screw_through: gussets on a 37 mm column reach <= 3.3 + 6 mm",
-          ok_solid(c2) and ext <= 9.3 + 1e-3, ext)
+    # od/2 + max(2, 2 d) = 3.75 + 6 (R1730: od is the FIT table's
+    # max(2.5 d, 5) = 7.5, was 2.2 d = 6.6); the old reach was 3.3 + 0.8 x 13
+    r_od = det.boss_od(3.0) / 2.0
+    check("R250 screw_through: gussets on a 37 mm column reach <= od/2 + 6 mm",
+          ok_solid(c2) and ext <= r_od + 6.0 + 1e-3, ext)
     lid3, c3 = det.screw_through(lid, case_, (30, 20, 42), "M3", ribs=0)
     add = c3.cut(case_)
     ext = max(abs(add.BoundBox.XMin - 30), abs(add.BoundBox.XMax - 30))
-    check("R250 screw_through ribs=0: a plain 6.6 mm column", ok_solid(c3) and ext <= 3.3 + 1e-3,
-          ext)
+    check("R250 screw_through ribs=0: a plain column of the boss rule's width",
+          ok_solid(c3) and abs(ext - r_od) < 1e-3, ext)
     lid4, c4 = det.screw_through(lid, case_, (30, 20, 42), "M3", rib_len=3)
     add = c4.cut(case_)
     ext = max(abs(add.BoundBox.XMin - 30), abs(add.BoundBox.XMax - 30))
-    check("R250 screw_through rib_len=3: gussets 3 mm out", ok_solid(c4) and ext <= 6.3 + 1e-3,
-          ext)
+    check("R250 screw_through rib_len=3: gussets 3 mm out", ok_solid(c4)
+          and ext <= r_od + 3.0 + 1e-3, ext)
     check("R250 screw_through: ribs=-1 raises",
           raises(det.screw_through, lid, case_, (30, 20, 42), "M3", ribs=-1))
 

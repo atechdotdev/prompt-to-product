@@ -18,11 +18,11 @@ from . import p2p_product, style
 ROWS = (("brief", "Brief"), ("print", "Print plan"), ("cost", "Cost"),
         ("qa", "Tested by hand"), ("version", "Version"))
 QSS = """
-#P2PCard {{ background: {panel}; border: 1px solid {line}; border-radius: 12px; }}
-#P2PHead {{ color: {text}; font-family: {UI}; font-size: 14px; font-weight: 700; }}
-#P2PKey {{ color: {muted}; font-family: {UI}; font-size: 12px; min-width: 110px; }}
+#P2PCard {{ background: {panel}; border: 1px solid {line}; border-radius: {r_xl}px; }}
+#P2PHead {{ color: {text}; font-family: {UI}; font-size: {fs_body}px; font-weight: {fw_bold}; }}
+#P2PKey {{ color: {text_2}; font-family: {UI}; font-size: 12px; min-width: 110px; }}
 #P2PLine {{ color: {text}; font-family: {UI}; font-size: 12px; }}
-#P2PQuestion {{ color: {muted}; font-family: {UI}; font-size: 12px; }}
+#P2PQuestion {{ color: {text_2}; font-family: {UI}; font-size: 12px; }}
 """
 
 

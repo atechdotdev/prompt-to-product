@@ -500,7 +500,9 @@ class Scorecard(unittest.TestCase):
         self.assertTrue(t["facts"]["blockout"])
         self.assertTrue(any(l.startswith("BLOCKOUT: this reads as a placeholder")
                             for l in t["lines"]), t["lines"])
-        self.assertEqual(t["facts"]["detail_calls"], 3)        # call sites
+        # call sites: the cut and the groove. R1788: the text in the sample
+        # is no longer counted as an exterior detail
+        self.assertEqual(t["facts"]["detail_calls"], 2)
         self.assertTrue(any("a slab" in l for l in t["lines"]), t["lines"])
         # SABOTAGE: 14 parts in 3 colours is not a blockout
         self.assertFalse(k["facts"]["blockout"], k["lines"])

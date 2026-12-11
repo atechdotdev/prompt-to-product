@@ -43,19 +43,19 @@ collar, bell and the wand socket follow the head; the wand's path and the
 tuft follow WAND_L; the base and head skins and every opening follow
 WALL). The board, the motor and the gear centre distance are the
 hardware's own: never move them with a knob.
-DETAILS (visible, 32): 1 revolved pebble base; 2 recessed dark plinth (it
+DETAILS (visible, 31): 1 revolved pebble base; 2 recessed dark plinth (it
 floats); 3 chamfered step over it; 4 reveal groove round the drum;
 5 quarter-round shoulder onto the deck; 6 flat arched front facet;
 7 black PIR eye bezel, proud of the facet; 8 its OPEN flared window;
 9 coral pause key with a flange; 10 its debossed pause mark; 11 raised
-ring round the key; 12 "ATECH" on the facet; 13-16 four raised paw
-prints round the shoulder; 17 the domed cream head over a 0.6 mm shadow
-gap; 18-19 two cat ears tilted out; 20-21 pink inner ears inlaid;
-22-23 black eyes inlaid; 24 pink nose inlaid; 25 six whisker grooves;
-26 red collar inlaid round the skirt; 27 brass bell with its slot and
-band, pegged into the collar; 28 the wand socket boss on the back left
-of the head; 29 the navy wand stub arching over; 30 the ferrule and bead
-at its tip; 31 seven fanned feathers; 32 the flat deck ring round the
+ring round the key; 12-15 four raised paw
+prints round the shoulder; 16 the domed cream head over a 0.6 mm shadow
+gap; 17-18 two cat ears tilted out; 19-20 pink inner ears inlaid;
+21-22 black eyes inlaid; 23 pink nose inlaid; 24 six whisker grooves;
+25 red collar inlaid round the skirt; 26 brass bell with its slot and
+band, pegged into the collar; 27 the wand socket boss on the back left
+of the head; 28 the navy wand stub arching over; 29 the ferrule and bead
+at its tip; 30 seven fanned feathers; 31 the flat deck ring round the
 head. Underneath: the rubber foot ring in a groove, four countersunk
 screws, USB-C pocket with a liner at the back.
 Inside: the 12 tooth pinion on the motor shaft; the 76 tooth drive gear
@@ -541,7 +541,6 @@ shell = cad.fuse_one(shell, cad.cut(ycyl(9.8, kx, kz, FY_OUT - 0.6, FY_OUT + 0.5
                                     ycyl(8.3, kx, kz, FY_OUT - 1.0, FY_OUT + 1.0)))
 cap = cad.cut(cap, [box(kx + dx - 0.7, kx + dx + 0.7, FY_OUT - 3.0, FY_OUT - 1.1, kz - 2.8, kz + 2.8)
                     for dx in (-1.6, 1.6)], optional=True)
-shell = cad.text(shell, "ATECH", ((KEY_X + PIR_X) / 2, FY_OUT, 13.0), (0, -1, 0), 5, depth=0.5, mode="deboss")
 # the rubber foot ring in a groove under the base
 base = cad.cut(base, annulus(RUBBER[0], RUBBER[1], FOOT - 0.1, FOOT + 1.4))
 rubber = annulus(RUBBER[0] + 0.1, RUBBER[1] - 0.1, FOOT - RUBBER[2], FOOT + 1.3)

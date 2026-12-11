@@ -1,0 +1,190 @@
+{
+  "files": {
+    "big-screen": {
+      "bytes": 152888,
+      "faces": 2828,
+      "file": "big-screen.glb",
+      "sha256": "8cc03dd50a22653ec947dd1010cd8b8ef064e4ae6d219ad9647d274d0cc81001",
+      "size_mm": [
+        39.5,
+        9.5,
+        59.72
+      ]
+    },
+    "button": {
+      "bytes": 207644,
+      "faces": 9540,
+      "file": "button.glb",
+      "sha256": "52b1535422fd5e759825d09436f86b589ce6b02556f7f9c276aabe830f0fde19",
+      "size_mm": [
+        19.5,
+        10.04,
+        19.5
+      ]
+    },
+    "camera": {
+      "bytes": 93700,
+      "faces": 3784,
+      "file": "camera.glb",
+      "sha256": "2134a061c8e9f67834c38b6b479015a6a1354f9c45930cceeed9da0c990bcc0a",
+      "size_mm": [
+        39.5,
+        14.35,
+        19.72
+      ]
+    },
+    "co2-sensor": {
+      "bytes": 477860,
+      "faces": 21416,
+      "file": "co2-sensor.glb",
+      "sha256": "0ccc99dd8d6aac75b5c70666475821fbeb1d7ae977870eae40fef278204f701d",
+      "size_mm": [
+        19.5,
+        10.44,
+        19.72
+      ]
+    },
+    "dc-motor": {
+      "bytes": 606884,
+      "faces": 34704,
+      "file": "dc-motor.glb",
+      "sha256": "3982b939c503c962dc0d7837540c08e3053a6bcee2d4bbce2e99530ec5cc0831",
+      "size_mm": [
+        19.5,
+        19.14,
+        48.3
+      ]
+    },
+    "distance-sensor": {
+      "bytes": 181660,
+      "faces": 9080,
+      "file": "distance-sensor.glb",
+      "sha256": "43cf410e3bd5a88392417cac5eea8bad84b1a54dadf2d79417da30e0165ca6dd",
+      "size_mm": [
+        19.5,
+        9.54,
+        19.5
+      ]
+    },
+    "frame-2": {
+      "bytes": 4688596,
+      "faces": 208512,
+      "file": "frame-2.glb",
+      "sha256": "e15812368a1e162f21acbae8ef06451d08e3f0e02fcb890c199245bdc7795a8b",
+      "size_mm": [
+        59.98,
+        7.0,
+        119.97
+      ]
+    },
+    "knob": {
+      "bytes": 2975236,
+      "faces": 146528,
+      "file": "knob.glb",
+      "sha256": "fb7ebe29389b7ac67a5ddc5510efee7e072c794205cd6853041ae15cfbf9d13d",
+      "size_mm": [
+        39.5,
+        38.14,
+        39.5
+      ]
+    },
+    "led-grid": {
+      "bytes": 583220,
+      "faces": 25898,
+      "file": "led-grid.glb",
+      "sha256": "00d7cc96fd3897ba959a799d83908a7c16b6d586e4d4986605fa737c280649a4",
+      "size_mm": [
+        19.5,
+        9.54,
+        19.5
+      ]
+    },
+    "micro-sd": {
+      "bytes": 1949460,
+      "faces": 100152,
+      "file": "micro-sd.glb",
+      "sha256": "77578577fa87e2882a0d9ef49fcbd8725d24731c2e1a039bb887b4b802057a15",
+      "size_mm": [
+        39.5,
+        9.52,
+        19.72
+      ]
+    },
+    "microphone": {
+      "bytes": 536184,
+      "faces": 30714,
+      "file": "microphone.glb",
+      "sha256": "c381a91e91cc1327f36cc6f741a2e3ee51322ab985840c88f6be6605a4b76efd",
+      "size_mm": [
+        39.5,
+        10.84,
+        19.5
+      ]
+    },
+    "orientation-sensor": {
+      "bytes": 167408,
+      "faces": 7824,
+      "file": "orientation-sensor.glb",
+      "sha256": "5affa743db6b14650ab6926a111491579cfc6fee9e70758f15f674e2d72106cf",
+      "size_mm": [
+        19.5,
+        9.54,
+        19.5
+      ]
+    },
+    "screen": {
+      "bytes": 379360,
+      "faces": 11040,
+      "file": "screen.glb",
+      "sha256": "89ebaf475e5cad54a1eadb6e4e790d9497010518b2970a7bf62fa72dd11a15ef",
+      "size_mm": [
+        39.5,
+        9.64,
+        19.5
+      ]
+    },
+    "speaker": {
+      "bytes": 806668,
+      "faces": 43176,
+      "file": "speaker.glb",
+      "sha256": "4bdec7fa330ffdc1ef80aa2fe0e9892aa931a4af4ff994d8427d7ac279e0b458",
+      "size_mm": [
+        40.0,
+        20.2,
+        40.0
+      ]
+    },
+    "temp-sensor": {
+      "bytes": 215080,
+      "faces": 10132,
+      "file": "temp-sensor.glb",
+      "sha256": "eb203fbb18c80703a74cfa4e7961914d74b6d60e517d28fffe345b2ef1f96679",
+      "size_mm": [
+        19.5,
+        9.54,
+        19.5
+      ]
+    },
+    "usb-c": {
+      "bytes": 181888,
+      "faces": 8174,
+      "file": "usb-c.glb",
+      "sha256": "b1528a5ed07fc6df8b9183125f0caf9de884665877040cc20c727b2c80bf78a1",
+      "size_mm": [
+        19.5,
+        10.19,
+        19.75
+      ]
+    }
+  },
+  "generated_by": "projects/vendor_renders.py",
+  "origin": "footprint centre, shell bottom on y=0, outer (board-edge) face toward -z; +y up",
+  "release": {
+    "asset": "atech_module_glb.zip",
+    "asset_sha256": "6ab39591c2f0879529940d04c44d76f2032fc3aed2781537fd9e8a1126970f81",
+    "repo": "atechdotdev/atech-module-renders",
+    "tag": "v1.17",
+    "variant": "glb_plain"
+  },
+  "units": "m"
+}

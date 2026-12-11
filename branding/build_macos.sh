@@ -77,6 +77,7 @@ DEV_UNLICENSED=0
 APP_ID="dev.atech.Prompt2Product"
 PRODUCT="Prompt2Product"
 DOC_NAME="prompt2product"
+GH_REPO_URL="https://github.com/atechdotdev/prompt-to-product"   # the public repository
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -284,6 +285,22 @@ install -m 0644 "$BA/atech_logo-dark.svg"     "$RES/bin/atech_logo-dark.svg"
 install -m 0644 "$BA/atech_splash-dark.svg"   "$RES/bin/atech_splash-dark.svg"
 install -m 0644 "$HERE/assets/atech_user_template.built.cfg" "$RES/bin/atech_user_template.cfg"
 say "branding.xml + assets" "installed to Resources/bin/ (light + dark)"
+# The setup check (R1461), like `prompt2product --doctor` on Linux. NOT VERIFIED
+# on a Mac yet: which python name the bundle has in Contents/Resources/bin
+# (python3, then python), and that the outer signature still verifies (the
+# script is added before signing, like the addon).
+cat > "$RES/bin/prompt2product-doctor" <<'DOCTOR'
+#!/bin/sh
+# Prompt2Product setup check (acadagent/doctor.py), like `prompt2product --doctor` on Linux.
+here="$(cd "$(dirname "$0")" && pwd)"
+for py in "$here/python3" "$here/python"; do
+  [ -x "$py" ] && exec "$py" -I "$here/../Mod/AcadAgent/acadagent/doctor.py" "$@"
+done
+echo "no python found in $here" >&2
+exit 2
+DOCTOR
+chmod 0755 "$RES/bin/prompt2product-doctor"
+say "doctor script" "Resources/bin/prompt2product-doctor"
 QSSDIR="$RES/share/Gui/Stylesheets"
 [[ -d "$QSSDIR/overlay" && -d "$QSSDIR/parameters" ]] || fail "upstream stylesheet dirs missing under $QSSDIR"
 install -m 0644 "$BA/AtechLight.qss" "$QSSDIR/AtechLight.qss"
@@ -297,9 +314,11 @@ say "stylesheets + theme" "AtechLight/Dark.qss, Atech Overlay.qss, $PRODUCT Ligh
 AA="$RES/Mod/AcadAgent"
 rm -rf "$AA"
 tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
-    --exclude='.*_cache' --exclude='*.pyc' --exclude='.DS_Store' -cf - AcadAgent \
+    --exclude='.*_cache' --exclude='*.pyc' --exclude='.DS_Store' --exclude='*.orig' \
+    --exclude='*.rej' -cf - AcadAgent \
   | tar -C "$RES/Mod" -xf -
 say "addon bundled" "Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l | tr -d ' ') py files, no tests/caches)"
+install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)
 
 mkdir -p "$AA/projects" "$AA/data/models/stl" "$AA/data/models/glb" "$AA/docs"
 install -m 0644 "$REPO/projects/atech_ports.py" "$REPO/projects/atech_modules.py" \
@@ -330,6 +349,9 @@ for g in "$ARTIFACTS"/models/glb/*.glb; do
 done
 [[ -f "$ARTIFACTS/models/glb/SOURCE.md" ]] \
   && install -m 0644 "$ARTIFACTS/models/glb/SOURCE.md" "$AA/data/models/glb/SOURCE.md"
+# which renders release the GLBs are (projects/vendor_renders.py)
+[[ -f "$ARTIFACTS/models/glb/RELEASE.json" ]] \
+  && install -m 0644 "$ARTIFACTS/models/glb/RELEASE.json" "$AA/data/models/glb/RELEASE.json"
 install -m 0644 "$ASSEMBLY_MD" "$AA/docs/ATECH_ASSEMBLY.md"
 n_stl=0
 while IFS= read -r f; do
@@ -446,7 +468,7 @@ done
 sed -e "s|@FREECADMCP_COMMIT@|$MCP_COMMIT|" -e "s|@DOC_NAME@|$DOC_NAME|g" \
     "$HERE/third_party/NOTICE.third_party" > "$DOC/third_party/NOTICE.third_party"
 install -m 0644 "$MCP_V/LICENSE" "$DOC/third_party/LICENSE.FreeCADMCP"
-install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" "$DOC/third_party/"
+install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" "$HERE/third_party/LICENSE.Inter" "$HERE/third_party/LICENSE.GeistMono" "$DOC/third_party/"
 for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMCP-patches/"; done
 # The licence texts the bundled libraries need and the upstream bundle lacks
 # (as build_appimage.sh, minus the AppImage runtime's, which is not here).
@@ -475,10 +497,10 @@ and licences is in Contents/Resources/share/doc/FreeCAD/, and CREDITS.md
 Source distributed with this release
   The complete corresponding source of the copyleft components is published
   on the release page this disk image is downloaded from:
-    https://github.com/atechdotdev/prompt2product/releases/tag/v$VERSION
+    $GH_REPO_URL/releases/tag/v$VERSION
   including FreeCAD's own source archive (freecad_source_$FREECAD_TAG.tar.gz).
   Atech's own source is the release's "Source code" archive and the
-  repository https://github.com/atechdotdev/prompt2product at tag v$VERSION.
+  repository $GH_REPO_URL at tag v$VERSION.
 
 FreeCAD
   The FreeCAD part of this application is the official macOS release, with

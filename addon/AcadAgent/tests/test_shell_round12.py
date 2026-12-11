@@ -158,8 +158,8 @@ class TestR300Chrome(Case):
         self.assertIs(body.hub.parentWidget(), body.brand)
         texts = [a.text() for a in body.btn_settings.menu().actions()]
         self.assertIn("Open terminal", texts)
-        self.assertIn("Agent settings…", texts)
-        self.assertIn("Appearance & navigation…", texts)
+        self.assertIn("Settings…", texts)
+        self.assertIn("Appearance and navigation…", texts)
         self.assertIn("Keyboard shortcuts", texts)
         self.assertIn("Switch workbench", texts)
 
@@ -185,13 +185,12 @@ class TestR300Chrome(Case):
         self.assertEqual(body.hw_switch.objectName(), "HardwareSwitch")
         body.deleteLater()
 
-    def test_sabotage_without_module_navbar_the_switch_is_missing(self):
-        saved = self.shell.navbar
-        del self.shell.navbar                   # the pre-fix module globals
-        try:
+    def test_sabotage_without_hw_mode_the_switch_is_missing(self):
+        # R1560: the switch no longer uses navbar.PillTabs; without a
+        # readable hw_mode (the call sits inside its try) it is not built.
+        from acadagent import hw_mode
+        with mock.patch.object(hw_mode, "get", side_effect=RuntimeError):
             self.assertIsNone(self.shell._hardware_switch())
-        finally:
-            self.shell.navbar = saved
 
     def test_sabotage_pre_r300_nothing_moves_to_the_sidebar(self):
         os.environ["ATECH_SIDEBAR_CHROME"] = "1"

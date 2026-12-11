@@ -6,6 +6,10 @@ calls on_user_turn(ws, request):
     first message      p2p_brief.brief(request)   -> brief.json, BRIEF.md
     later messages     p2p_brief.update(b, request), when it changes something
 
+R1710: a workspace with the New project sheet's setup.json gets the
+person's choices in the brief (p2p_brief.apply_setup), and the sheet's
+first message is a request whatever its length.
+
 The agent reads BRIEF.md (the API card says so) and ./check prints a
 BRIEF line against it (p2p_accept, R1110). Plain Python, no Qt, no FreeCAD;
 every failure is logged and swallowed: the brief helps the turn, it never
@@ -57,19 +61,28 @@ def write(ws, b, B=None):
 
 
 def on_user_turn(ws, request):
-    """Write or update the brief for a user turn. Returns the brief, or None."""
+    """Write or update the brief for a user turn. Returns the brief, or None.
+    R1405: a design-level message (Prompt2Product's own, atech_levels) is
+    not the user's words: the brief stays as it is. The workspace's
+    style.json gives the brief its character block."""
     try:
         if not ws or not os.path.isdir(ws) or not (request or "").strip():
             return None
         B = kit("p2p_brief")
         old = B.load(ws)
+        try:
+            if kit("atech_levels").is_level_turn(request):
+                return old
+        except Exception as exc:                          # noqa: BLE001
+            _log("is_level_turn: %r" % (exc,))
         if old is None:
-            if not is_request(request, B):
+            first = sheet_prompt(ws, request)
+            if first is None and not is_request(request, B):
                 return None
-            b = B.brief(request)
+            b = B.brief(first or request, ws=ws)
             write(ws, b, B)
             return b
-        nb = B.update(old, request)
+        nb = B.update(old, request, ws=ws)
         if nb.get("changes"):
             write(ws, nb, B)
             return nb
@@ -77,6 +90,21 @@ def on_user_turn(ws, request):
     except Exception as exc:                              # noqa: BLE001
         _log("on_user_turn: %r" % (exc,))
         return None
+
+
+def sheet_prompt(ws, request):
+    """R1710: the prompt typed in the New project sheet when `request` is
+    the message the sheet sent (its prompt, then the reference files), so
+    a short prompt ("a lamp") still gets a brief and the file paths are not
+    read as words. None otherwise."""
+    try:
+        s = kit("p2p_setup").load(ws)
+        p = (s or {}).get("prompt") or ""
+        if s and s.get("from_sheet") and p and (request or "").strip().startswith(p):
+            return p
+    except Exception as exc:                              # noqa: BLE001
+        _log("sheet prompt: %r" % (exc,))
+    return None
 
 
 def read(ws):

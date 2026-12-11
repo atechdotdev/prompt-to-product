@@ -36,12 +36,12 @@ How it is built (R1030):
     from under a steel weight plate go up through the foot into heat-set
     inserts in the tower's floor.
   * STAGE B - details: twelve minute ticks on the dial crown, a knurled
-    cork cap with a pointer, STEEP / ATECH lettering, a vein on the glowing
+    cork cap with a pointer, STEEP lettering, a vein on the glowing
     leaf, a brass cap on the arm's hub, the hook's ball tip, the drip
     groove round the coaster, vent slots over the motor at the back, the
     model mark; props (not printed): a glass tea cup with tea, the tea bag
     lifted out on the hook.
-DETAILS (visible, 28): 1 two-tone tower, white Shell over a sage Back;
+DETAILS (visible, 27): 1 two-tone tower, white Shell over a sage Back;
 2 rolled top edge; 3 round front corners matching it; 4 big rounded back
 corners; 5 the parting seam between white and sage; 6 sage foot (the
 hull of tower and coaster) with a rolled edge; 7 the socket the tower
@@ -53,8 +53,8 @@ minute ticks, the quarters wider; 15 frosted ring over the knob's LEDs;
 dial; 19 sage screen bezel standing proud; 20 smoked lens set 0.6 mm
 back in it; 21 frosted amber leaf over the ready light; 22 the leaf's
 vein; 23 round chime grille insert (ring of holes); 24 its twin, the
-driver's vent; 25 "ATECH" between them; 26 vent slots over the motor at
-the back; 27 "ATECH TS-1" on the back; 28 the USB-C bay at the back.
+driver's vent; 25 vent slots over the motor at
+the back; 26 "TS-1" on the back; 27 the USB-C bay at the back.
 Underneath: seven rubber feet in recesses, the steel weight plate, four
 countersunk screws. Inside: the bulkhead with the pilot bore, the
 ribbon window and the motor-wire pass; pads, fences, stands; the motor
@@ -523,10 +523,8 @@ shell = cad.cut(shell, ticks, optional=True)
 # the cork cap: a straight knurl round its side, a pointer groove on its face
 dial_cap = cad.knurl(dial_cap, "-Y", (kx, y_cb, kz), CAP_R, 1.0, y_cb - CAP_TOP - 2.4, n=36, depth=0.35)
 dial_cap = cad.cut(dial_cap, box(kx - 0.6, kx + 0.6, CAP_TOP - 1, CAP_TOP + 0.6, kz + 3.0, kz + CAP_R - 1.6))
-# lettering: STEEP over the dial, MIN under it, ATECH low between the grilles
+# lettering: STEEP over the dial, MIN under it
 shell = cad.text(shell, "STEEP", (kx, YF, (KB.ZMax + ZTOP - TOP_R) / 2 + 1.0), (0, -1, 0), 4.5, depth=0.5, mode="deboss")
-shell = cad.text(shell, "ATECH", ((spx + dvx) / 2 + 2.0, YF, ZT0 + 2.0 + (ZB - ZT0) + 6.0), (0, -1, 0), 4.0, depth=0.5,
-                 mode="deboss")
 # a vein down the leaf
 glow_lens = cad.cut(glow_lens, box(lx - 0.35, lx + 0.35, YF - 1.0, YF - 0.4, lz - 6.0, lz + 6.5), optional=True)
 # the arm: a brass cap on the hub (a pin in a bore in the hub's face)
@@ -540,7 +538,7 @@ foot = cad.cut(foot, cad.cut(cyl(COASTER_R + 3.0, (CX, CY, ZFT - 0.8), 2.0), cyl
 # the back: vent slots over the motor, a model mark
 back = cad.grille(back, ((XL + XR) / 2, YBK, MB.ZMin + 21.0), (0, 1, 0), (40.0, 22.0), kind="slot", hole=2.5, pitch=5.5,
                   margin=1.0)
-back = cad.text(back, "ATECH TS-1", ((XL + XR) / 2, YBK, (UB.ZMin + UB.ZMax) / 2 + 26.0), (0, 1, 0), 4.0, depth=0.4,
+back = cad.text(back, "TS-1", ((XL + XR) / 2, YBK, (UB.ZMin + UB.ZMax) / 2 + 26.0), (0, 1, 0), 4.0, depth=0.4,
                 mode="deboss", up=(0, 0, 1))
 tick("details")
 

@@ -29,21 +29,21 @@ How it is built (R990):
     keyholes in the back for the wall.
   * STAGE B - details: ON AIR as five raised white frosted letters inlaid
     1.2 mm into the panel, the front / back reveal, the ring round the key,
-    MIC / FORCE legends, ATECH on the chin, the model plate on the back.
+    MIC / FORCE legends, the model plate on the back.
 RESTYLE (R425): WIDTH, PANEL_H, DEPTH, CORNER and WALL drive every outline
 and cutter below; the board frame (x centred on the box, its bottom
 Z0 over the floor) is the hardware's own. PANEL_H sets the window and the
 box height; the letters scale with it; DEPTH moves the front (the light's
 diffusion gap), the back stays on the USB-C module.
-DETAILS (visible, 30): 1 rounded retro box with big front corners; 2 rolled
+DETAILS (visible, 29): 1 rounded retro box with big front corners; 2 rolled
 front edge; 3 rolled back edge; 4 front / back reveal; 5 chrome bezel ring;
 6 its raised lip, softened; 7 red frosted panel, recessed 2 mm; 8-12 raised
 white letters O, N, A, I, R; 13 chrome mic grille disc; 14 its pin holes;
 15 its raised rim; 16 FORCE key cap, domed; 17 raised ring round the key;
-18 "MIC" legend; 19 "FORCE" legend; 20 "ATECH" on the chin; 21 brushed desk
-foot, tapered; 22 its rolled top edge; 23-26 four rubber feet; 27-28 two
-keyholes in the back; 29 USB-C socket in the back; 30 four countersunk
-screws in the back; 31 the model plate lettering on the back.
+18 "MIC" legend; 19 "FORCE" legend; 20 brushed desk
+foot, tapered; 21 its rolled top edge; 22-25 four rubber feet; 26-27 two
+keyholes in the back; 28 USB-C socket in the back; 29 four countersunk
+screws in the back; 30 the model plate lettering on the back.
 Inside: the panel's flange and spine rib, the bezel flange, the mic seal
 tube, board ledges and standoffs, the USB-C bay and holder ribs, insert
 sleeves on long screw columns, keyhole pads, foot bosses with inserts.
@@ -374,14 +374,13 @@ front = cad.fuse_one(front, cad.cut(cyl(KEY_D / 2 + 3.0, (kx, YF + 0.5, kz), 1.1
                                     cyl(KEY_D / 2 + 1.6, (kx, YF + 1.0, kz), 2.0)))
 front = cad.text(front, "MIC", (mx - MIC_R - 9.0, YF, mz), (0, -1, 0), 4, depth=0.4, mode="deboss")
 front = cad.text(front, "FORCE", (kx + KEY_D / 2 + 15.0, YF, kz), (0, -1, 0), 4, depth=0.4, mode="deboss")
-front = cad.text(front, "ATECH", (WIDTH / 2, YF, kz), (0, -1, 0), 4.5, depth=0.4, mode="deboss")
 # the keyholes in the back: the wall screw's head goes in the round hole,
 # the sign drops onto it, the head runs in a pocket in the pad
 for kxh, kz0 in KEYS:
     back = cad.cut(back, [cyl(4.2, (kxh, YB + 1, kz0), 5.5),
                           box(kxh - 2.2, kxh + 2.2, YB + 1, YB - 2.0, kz0, kz0 + 9),
                           box(kxh - 4.2, kxh + 4.2, YB - 2.0, YB - 4.5, kz0, kz0 + 9)])
-back = cad.text(back, "ATECH ON AIR", (WIDTH / 2, YB, ZB + 0.35 * (ZT - ZB)), (0, 1, 0), 5, depth=0.4,
+back = cad.text(back, "ON AIR", (WIDTH / 2, YB, ZB + 0.35 * (ZT - ZB)), (0, 1, 0), 5, depth=0.4,
                 mode="deboss")
 foot = cad.groove_ring(foot, "Z", RUB + 0.45 * FOOT_T, w=1.0, depth=0.6)
 tick("stage B")

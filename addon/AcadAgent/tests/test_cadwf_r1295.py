@@ -147,7 +147,7 @@ class NoStall(unittest.TestCase):
         shape = _Shape(_box_faces(split=100), (pts, tris))          # 600 faces
         with self.assertRaises(atech_print._Late):
             atech_print.brep_planes(shape, np.asarray(pts, dtype=float),
-                                    deadline=time.time() - 1.0)
+                                    deadline=atech_print._own_now() - 1.0)
 
     def test_a_face_stored_inside_out_still_counts(self):
         pts = np.asarray(_box_mesh()[0], dtype=float)
@@ -163,10 +163,10 @@ class NoStall(unittest.TestCase):
         pts, tris = _box_mesh()
         calls = []
         shape = _Shape([_Face((0, 0, -1), (0, 0, 0), 200.0, calls)], (pts, tris))
-        row = atech_print.shape_report(shape, "Late", deadline=time.time() - 1.0)
+        row = atech_print.shape_report(shape, "Late", deadline=atech_print._own_now() - 1.0)
         self.assertEqual(row, {"label": "Late", "skipped": "time budget", "flags": []})
         self.assertEqual(calls, [])                 # its faces were not even read
-        row = atech_print.shape_report(shape, "In time", deadline=time.time() + 60.0)
+        row = atech_print.shape_report(shape, "In time", deadline=atech_print._own_now() + 60.0)
         self.assertNotIn("skipped", row)
         self.assertEqual(atech_print.line(
             {"label": "Late", "skipped": "time budget", "flags": []}),
@@ -182,7 +182,7 @@ class NoStall(unittest.TestCase):
             return real(shape, label, deadline=deadline)
         atech_print.shape_report = spy
         try:
-            t0 = time.time()
+            t0 = atech_print._own_now()        # R1320: deadlines are own time
             rows = atech_print.reports(
                 [{"label": "A", "shape": _Shape(_box_faces(), (pts, tris))}], budget_s=6.0)
         finally:
@@ -197,7 +197,8 @@ class NoStall(unittest.TestCase):
         self.assertIn("BED_BUDGET_S = 6.0", src)
         rows = src[src.index("def part_rows("):]
         rows = rows[:rows.index("\ndef ", 10)]
-        self.assertIn("deadline = time.time() + BED_BUDGET_S", rows)
+        self.assertIn("deadline = own() + BED_BUDGET_S", rows)       # R1320
+        self.assertIn('own = kit("atech_clock").now', rows)
         self.assertIn("deadline=deadline", rows)
         self.assertIn('"skipped": "time budget"', rows)
 

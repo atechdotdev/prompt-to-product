@@ -150,7 +150,8 @@ Branch `wiring-diagrams`, worktree `~/dev/atech/atelier-wiring`. The base,
   - Two runs are byte-identical.
   - All 14 port numbers are present.
   - The panel's font is at least 10 px at 300 px width.
-  - The 8/12 flag is present for toy_car and absent for usbc on 8.
+  - The 8/12 flag is absent for usbc on 8 (toy_car, since it follows the
+    port rules) and present for handheld_console.
   - robot_arm's caution contains "damages the servos".
 - **A5. Export.**
   - The PDF starts with `%PDF` and has 1 page.

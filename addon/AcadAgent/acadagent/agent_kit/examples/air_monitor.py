@@ -7,16 +7,20 @@ ARCHETYPE: air monitor
 
 How it is built (R803):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
-    board LANDSCAPE_UP in the body (modules facing the front, -Y): the
-    screen (10, 11) behind a smoked lens in a recessed black bezel tray
-    (CO2 / temperature / humidity readout), the status light (2) behind a
-    frosted light pipe, the MODE key (3) under a key cap with a plunger,
-    USB-C (7) in a pocket in the left side - all at the left, away from
-    the sensors. The scd40_air_quality CO2 sensor (6) and temp_humidity
-    (14) sit at the right end in a SENSOR CHAMBER: a partition at x 90
-    (ports 5 / 13 left empty for it) walls them off from the board, the
-    screen and the USB-C - a front piece to 0.3 mm off the port housings
-    and the spine, a back piece behind the board. Room air comes in low
+    board landscape in the body (modules facing the front, -Y), turned
+    so port 8 - the USB-C port - is at the left end: the screen (4, 5)
+    behind a smoked lens in a recessed black bezel tray (CO2 /
+    temperature / humidity readout), the status light (13) behind a
+    frosted light pipe, the MODE key (11) under a key cap with a plunger,
+    USB-C (8: the USB-C port takes the USB-C module only, and that module
+    no other port) in a pocket in the left side - all left of the
+    sensors; port 12 (the reset port) is left empty. The
+    scd40_air_quality CO2 sensor (9) and temp_humidity (1) sit at the
+    right end in a SENSOR CHAMBER: a partition at x 90 (ports 2 / 10
+    left empty for it; port 7, the right end, is empty too) walls them
+    off from the board, the screen and the USB-C - a front piece to
+    0.3 mm off the port housings and the spine, a back piece behind the
+    board. Room air comes in low
     through the slots of a graphite vent panel (an insert in the face)
     over the CO2 sensor, rises past both sensors and leaves through the
     panel's upper slots and slots in the top wall (a chimney). The body:
@@ -39,7 +43,7 @@ the CO2 sensor whatever the wall (YF), the vent panel and the top slots
 follow the right corner, the plinth and its feet follow the body. The
 hardware frame (the board at x 0..120, z 16..76 before the lean) is the
 board's own: never move it with a knob.
-DETAILS (visible, 28): 1 soft slab body with big corners; 2 rolled face
+DETAILS (visible, 26): 1 soft slab body with big corners; 2 rolled face
 edge; 3 softer rolled back edge; 4 front / back parting reveal; 5 the face
 leaning back 12 deg; 6 a wedge plinth, a stadium in plan; 7 the body sunk
 in its pocket; 8 smoked display lens; 9 recessed black bezel round it;
@@ -48,9 +52,8 @@ in its pocket; 8 smoked display lens; 9 recessed black bezel round it;
 16 sage MODE key cap; 17 "MODE" legend; 18 graphite vent panel; 19 low
 inlet slots over the CO2 sensor; 20 high slots over temp / humidity;
 21 "CO2" on the panel; 22 exhaust slots in the top wall; 23 USB-C pocket
-with liner in the left side; 24 hex heat vent on the back; 25 "ATECH" on
-the back; 26 "ATECH" on the plinth; 27 four countersunk screws in the
-back; 28 four rubber feet.
+with liner in the left side; 24 hex heat vent on the back; 25 four countersunk screws in the
+back; 26 four rubber feet.
 Inside: the sensor-chamber partition (front and back pieces), heat-set
 insert bosses, board ledges and standoffs, a rib onto the board's spine,
 the front / back lip, two pins from the plinth into the back half, a
@@ -59,6 +62,11 @@ Materials: warm white body, sand plinth, graphite vent panel, smoked
 lens, black bezel, frosted light pipe, chrome halo and screws, sage key,
 green / amber / red pips, rubber feet.
 MEASURED (R803, 2026-10-27): ./check CHECK PASS, see test_kit_examples_r500 (TIMINGS line).
+Port rules (2026-11-29): the board was turned half round so the USB-C
+sits on port 8 at the same spot (it was on 7); every module kept its
+place except MODE, moved 20 mm right to port 11 (its old place is now
+port 12, the reset port). ./check CHECK PASS, 0 electrical errors (1
+before), the same openings (every ray count the same).
 """
 import math
 import time
@@ -73,7 +81,7 @@ INTENT = {"board": "upright", "fitted_after": [
     "Front", "Bezel", "Lens", "Status_Lens", "Mode_Key", "Vent_Panel", "Halo", "Pip_Green", "Pip_Amber",
     "Pip_Red", "Plinth", "Rubber_1", "Rubber_2", "Rubber_3", "Rubber_4",
     "Screw_1", "Screw_2", "Screw_3", "Screw_4"],
-    "covers": {"Mode_Key": "button_p3"}}
+    "covers": {"Mode_Key": "button_p11"}}
 REVIEW_CLOSEUPS = ["Vent_Panel", "Lens", "Status_Lens"]
 
 
@@ -107,7 +115,7 @@ YB = YF + DEPTH                      # the back
 ZT = HEIGHT
 LENS_HW, LENS_HH, LENS_R, BEZEL, RECESS = 18.0, 12.0, 3.0, 3.5, 1.0
 SCREEN_WIN = (28.0, 16.0)            # mask window over the screen (active area 25.6 x 13.5)
-PART_X = 90.0                        # the chamber partition (between empty ports 5 / 13)
+PART_X = 90.0                        # the chamber partition (between empty ports 2 / 10)
 PANEL_X0 = 94.5                      # the vent panel's left edge (clear of the screw bosses on the partition)
 SCREW = "M2.5"
 SCREW_X = (10.0, PART_X)             # screw columns over and under the board (clear of the bezel)
@@ -118,21 +126,25 @@ COLOURS = {"Front": "#eeeae2", "Back": "#eeeae2", "Bezel": "matte_black", "Lens"
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
-LANDSCAPE_UP = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(0, 1, 0), -90))
+# landscape, modules to the front (-Y), the kit's LANDSCAPE_UP turned
+# half round so port 8 - the USB-C port - is at the left end: ports 6-1
+# along the top (6 at the left), 14-9 along the bottom (14 at the left),
+# 7 the right end, inside the sensor chamber, left empty
+LANDSCAPE_TURNED = Rotation(Vector(1, 0, 0), 180).multiply(Rotation(Vector(0, 1, 0), -90))
 TP = Placement(V(0, 0, LIFT), Rotation(V(1, 0, 0), -TILT), V(0, YB, 0))   # body frame -> world
 board = ap.board_object(doc)
-board.Placement = Placement(V(), LANDSCAPE_UP)
+board.Placement = Placement(V(), LANDSCAPE_TURNED)
 _b = ap.bbox(board)
-upright = Placement(V(-_b.XMin, 0, ZB - _b.ZMin), LANDSCAPE_UP)          # x 0..120, z 16..76
+upright = Placement(V(-_b.XMin, 0, ZB - _b.ZMin), LANDSCAPE_TURNED)      # x 0..120, z 16..76
 board.Placement = upright
 BB = ap.bbox(board)                             # in the body frame
 board.Placement = TP.multiply(upright)          # the board leans; the modules seat on it
-scr = ap.seat(doc, "screen", (10, 11))          # top row, left of centre: the readout
-status = ap.seat(doc, "light", 2)               # bottom row, under the screen's left: the status light
-key = ap.seat(doc, "button", 3)                 # bottom row, under its right: MODE (cycle / silence)
-co2 = ap.seat(doc, "scd40_air_quality", 6)      # bottom row, right end: the chamber's inlet side
-th = ap.seat(doc, "temp_humidity", 14)          # top row, right end: over it in the chamber
-usb = ap.seat(doc, "usbc", 7)                   # left end, mouth -X: far from the sensors
+scr = ap.seat(doc, "screen", (4, 5))            # top row, left of centre (x 20..60): the readout
+status = ap.seat(doc, "light", 13)              # bottom row, under the screen's left: the status light
+key = ap.seat(doc, "button", 11)                # bottom row, right of the screen: MODE (cycle / silence)
+co2 = ap.seat(doc, "scd40_air_quality", 9)      # bottom row, right end: the chamber's inlet side
+th = ap.seat(doc, "temp_humidity", 1)           # top row, right end: over it in the chamber
+usb = ap.seat(doc, "usbc", 8)                   # left end, mouth -X (port 8: the USB-C port)
 tick("hardware")
 
 
@@ -365,12 +377,9 @@ front = cad.text(front, "MODE", at, OUT, 3.2, depth=0.4, mode="deboss", up=UP)
 at = W_((vx, YF, (cb.ZMax + tb.ZMin) / 2))
 panel = cad.text(panel, "CO2", at, OUT, 6.0, depth=0.5, mode="deboss", up=UP)
 # the back: a hex heat vent behind the board, between its standoffs (its
-# warmth leaves at the back, never through the sensor chamber), ATECH
+# warmth leaves at the back, never through the sensor chamber)
 back = cad.grille(back, W_((60.0, YB, ZB + 35.0)), BACKN, (56.0, 18.0), kind="hex",
                   hole=3.0, pitch=4.5)
-back = cad.text(back, "ATECH", W_((60.0, YB, ZB + 14.0)), BACKN, 7, depth=0.5, mode="deboss", up=UP)
-plinth = cad.text(plinth, "ATECH", (60.0, yfw - PF, 0.55 * pzt(yfw - PF)), (0, -1, 0), 4.5, depth=0.4,
-                  mode="deboss")
 # rubber feet in recesses under the plinth
 feet = []
 for x in (PX0 + PL_R, PX1 - PL_R):

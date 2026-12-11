@@ -8,18 +8,21 @@ How it is built (R990):
     150 mm sphere (the 60 x 120 board needs R >= 67.2 inside: no smaller
     ball holds it) that sits loose in a gold seat ring on a black stand.
     The board stands UPRIGHT_FRONT on the ball's centre (modules facing
-    the front, -Y), port 7 at the bottom: the USB-C mouth looks straight
-    down into a well at the bottom pole, under the stand (the cable leaves
-    through an arch in the stand's foot). The SCREEN is CABLED from (4, 5)
-    to the front, centred on the ball's vertical mid-plane and turned up
-    EL deg so its face looks out along a radius (the window axis): both
-    ribbons leave the right edge, run left behind the screen in their own
-    planes and U-turn into its left edge (pins -X: from +X the two
-    ribbons cross, MEASURED). The window is ONE axis: a deep crystal lens
-    plug with a flange under the shell, a barrel round it with two end
-    tabs that cradle the screen, a gold bezel ring in a groove round it.
-    The speaker (10, 11) seats on the left, low, firing through a chamber
-    tube to a round whisper grille; the IMU (3) seats square on the board.
+    the front, -Y), turned so port 8 (the USB-C port) is at the bottom:
+    the USB-C mouth looks straight down into a well at the bottom pole,
+    under the stand (the cable leaves through an arch in the stand's
+    foot). Port 8 takes the USB-C module only, and port 12 (the reset
+    port) stays empty. The SCREEN is CABLED from (10, 11) to the front,
+    centred on the ball's vertical mid-plane and turned up EL deg so its
+    face looks out along a radius (the window axis): both ribbons leave
+    the right edge, run left behind the screen in their own planes and
+    U-turn into its left edge (pins -X: from +X the two ribbons cross,
+    MEASURED). The window is ONE axis: a deep crystal lens plug with a
+    flange under the shell, a barrel round it with two end tabs that
+    cradle the screen, a gold bezel ring in a groove round it. The
+    speaker (4, 5) seats on the left, low, firing through a chamber tube
+    to a round whisper grille; the IMU (13) seats square on the board,
+    right, low.
     The shell is two skins of one sphere with its poles turned to the
     sides (left / right, away from every cut), a parting reveal, split
     FRONT / BACK just behind the board with a lip: the back holds the board
@@ -55,6 +58,11 @@ Off the board: four M2.5 x 18 pan-head screws + four M2.5 heat-set inserts
 (the only fasteners). Use a right-angle USB-C cable: the well is 14 mm
 deep and the plug leaves 24 mm under the ball (STAND_H).
 MEASURED (R990, 2026-11-17): ./check CHECK PASS, run_seconds 42 s, wall 72 s; every RESTYLE end CHECK PASS.
+MEASURED (2026-11-29, the port rules: board turned, USB-C on 8, speaker on
+4 + 5, screen from 10 + 11, IMU on 13; the speaker, screen, ribbons and
+USB-C where they were, the IMU 20 mm lower, since its old place is port
+12): ./check CHECK PASS, 0 electrical errors, run_seconds 53 s; every
+RESTYLE end CHECK PASS.
 """
 import math
 import time
@@ -90,7 +98,7 @@ R_OUT = 75.0                   # the ball (150 mm): the board's corners sit at r
 R_IN = R_OUT - WALL
 ZO = STAND_H + R_OUT           # the ball's centre over the desk
 H_SCR = 58.0                   # the screen's centre, out from the ball's centre along the window axis
-Z_PAIR = 20.1                  # ports 4 + 5 centre over the board's centre (MEASURED): the screen's height
+Z_PAIR = 20.0                  # ports 10 + 11 centre over the board's centre (MEASURED): the screen's height
 EL = math.degrees(math.asin(Z_PAIR / H_SCR))   # the window axis: up from horizontal
 SCR_HALF = (9.75, 19.75, 4.82)  # screen module half sizes: across, along, thick (MEASURED)
 BEZEL_UP = 1.4                 # the bezel stands proud of the ball
@@ -104,15 +112,17 @@ COLOURS = {"Front": "#1d2858", "Back": "#1d2858", "Lens": "#2f3c9e", "Bezel": "b
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
-UPRIGHT_FRONT = Rotation(Vector(0, 0, 1), 180)
+# upright, modules to the front (-Y), port 8 at the BOTTOM edge (the
+# USB-C mouth straight down), port 7 at the top; ports 1-6 on the left
+UPRIGHT_FRONT = Rotation(Vector(1, 0, 0), 180)
 board = ap.board_object(doc)
 board.Placement = Placement(V(), UPRIGHT_FRONT)
 _b = ap.bbox(board)
 board.Placement = Placement(V(-(_b.XMin + _b.XMax) / 2, 0, ZO - (_b.ZMin + _b.ZMax) / 2), UPRIGHT_FRONT)
 BB = ap.bbox(board)                     # x -30..30, z ZO -60..ZO +60, PCB y 0..2.5
-spk = ap.seat(doc, "speaker", (10, 11))  # left, low, hangs past the left edge: the whisper
-imu = ap.seat(doc, "orientation", 3)     # seated square: it feels the shake
-usb = ap.seat(doc, "usbc", 7)            # bottom centre, mouth straight down
+spk = ap.seat(doc, "speaker", (4, 5))    # left, low, hangs past the left edge: the whisper
+imu = ap.seat(doc, "orientation", 13)    # right, low, seated square: it feels the shake
+usb = ap.seat(doc, "usbc", 8)            # bottom centre, mouth straight down (port 8 only)
 # the window axis D (unit) and the screen on it, turned up EL about X
 ER = math.radians(EL)
 D = V(0, -math.cos(ER), math.sin(ER))
@@ -129,9 +139,9 @@ def screen_route(zp):
     return [(36.0, -9.0, zp), (22.0, -24.0, zp), (-20.0, -27.0, zp), (-33.0, -36.0, zp), (-33.0, yb, zp)]
 
 
-scr, scr_ribs = ap.cable(doc, "screen", (4, 5), TILT.multiply(ap.module_placement(
+scr, scr_ribs = ap.cable(doc, "screen", (10, 11), TILT.multiply(ap.module_placement(
     "screen", (S.x, S.y, S.z), face="-Y", cable="-X")),
-    via={4: screen_route(ZO + Z_PAIR - 9.9), 5: screen_route(ZO + Z_PAIR + 9.9)}, smooth=True)
+    via={11: screen_route(ZO + Z_PAIR - 10.0), 10: screen_route(ZO + Z_PAIR + 10.0)}, smooth=True)
 for r_ in scr_ribs:
     if r_.Shape.Volume <= 0:
         raise cad.CadError("%s came out inside-out: change its waypoints" % r_.Label)

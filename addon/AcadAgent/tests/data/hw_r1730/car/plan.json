@@ -1,0 +1,38 @@
+{
+ "v": 1,
+ "name": "Scout car",
+ "summary": "A two-wheel car that drives on two DC motors, sees ahead with a distance sensor in its nose and lights the way with two headlights; a skid under its tail.",
+ "mode": "product",
+ "size_mm": null,
+ "modules": [
+  {"id": "motor_l", "module": "dc_motor", "does": "drives the left wheel", "where": "left side, shaft out to the left", "link": "board", "ports": [2], "part": "chassis"},
+  {"id": "motor_r", "module": "dc_motor", "does": "drives the right wheel", "where": "right side, shaft out to the right", "link": "board", "ports": [10], "part": "chassis"},
+  {"id": "eye", "module": "distance_sensor", "does": "sees what is ahead", "where": "in the nose, looking forward", "link": "cable", "ports": [7], "part": "chassis"},
+  {"id": "lamp_l", "module": "light", "does": "left headlight", "where": "front left corner, shining forward", "link": "cable", "ports": [1], "part": "chassis"},
+  {"id": "lamp_r", "module": "light", "does": "right headlight", "where": "front right corner, shining forward", "link": "cable", "ports": [9], "part": "chassis"},
+  {"id": "power", "module": "usbc", "does": "power in, and where the code is loaded", "where": "at the tail, reachable from behind", "link": "board", "ports": [8], "part": "chassis"}
+ ],
+ "behaviours": [
+  {"when": "something is closer than 20 cm ahead", "then": "it stops and turns away", "uses": ["eye", "motor_l", "motor_r"]},
+  {"when": "it drives", "then": "the headlights are on", "uses": ["lamp_l", "lamp_r"]}
+ ],
+ "parts": [
+  {"id": "chassis", "name": "Chassis", "kind": "printed", "parent": null, "count": 1, "does": "carries the board, the motors and the nose modules"},
+  {"id": "body", "name": "Body", "kind": "printed", "parent": null, "count": 1, "does": "the shell over everything"},
+  {"id": "screw", "name": "Screw", "kind": "bought", "parent": null, "count": 4, "does": "M2 screws, body to chassis"},
+  {"id": "rim_l", "name": "Rim L", "kind": "printed", "parent": null, "count": 1, "does": "left wheel hub on the motor shaft"},
+  {"id": "tyre_l", "name": "Tyre L", "kind": "printed", "parent": null, "count": 1, "does": "left tyre"},
+  {"id": "rim_r", "name": "Rim R", "kind": "printed", "parent": null, "count": 1, "does": "right wheel hub on the motor shaft"},
+  {"id": "tyre_r", "name": "Tyre R", "kind": "printed", "parent": null, "count": 1, "does": "right tyre"}
+ ],
+ "joints": [
+  {"a": "board", "b": "chassis", "type": "slot", "note": "in the chassis recess"},
+  {"a": "body", "b": "chassis", "type": "screws", "note": "4 x M2 up through the chassis"},
+  {"a": "screw", "b": "chassis", "type": "screws", "note": ""},
+  {"a": "rim_l", "b": "motor_l", "type": "shaft", "note": "D-bore on the shaft"},
+  {"a": "rim_r", "b": "motor_r", "type": "shaft", "note": "D-bore on the shaft"},
+  {"a": "tyre_l", "b": "rim_l", "type": "press", "note": ""},
+  {"a": "tyre_r", "b": "rim_r", "type": "press", "note": ""}
+ ],
+ "assembly": ["chassis", "board", "power", "motor_l", "motor_r", "eye", "lamp_l", "lamp_r", "body", "screw", "rim_l", "tyre_l", "rim_r", "tyre_r"]
+}

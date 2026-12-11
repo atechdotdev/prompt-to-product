@@ -24,13 +24,16 @@ How it is built (R1030):
     (cabled from 13) lie flat 22 mm in front of the board under the sloped
     chin, their ribbons straight out of the front edge (no twist), each
     between two holder ribs; a smoked window block over the screen, a
-    press cap over the button. USB-C (4) in the back row, mouth +Y, at the
-    end of a pocket with a liner through the back wall. The body: a
+    press cap over the button. USB-C on port 8 (the USB-C port, at the
+    board's left end), mouth -X, at the end of a pocket with a liner
+    through the left side. The body: a
     cylinder under an oblique ruled cone (the outer circle to the deck
     circle round the seat), hollowed with its own core and split low into
     the fixed Base (pads and fences under the board, holder ribs) and the
     Top; four M4 screws from below into heat-set insert pockets in bosses
-    hanging from the deck; ribs from the deck onto the spine beside the bar.
+    hanging from the deck (the two beyond the board's ends 16 mm in front
+    of its centre line, clear of the USB-C pocket); ribs from the deck onto
+    the spine beside the bar.
   * STAGE B - details: the seat's drip lip and its silicone mat with two
     drip grooves and a raised bottle ring, the "SIP" legend under the key,
     an aqua drop badge inlaid in the chin between the key and the window,
@@ -46,7 +49,7 @@ aqua bezel; 14 the aqua snooze cap, its top following the slope; 15 "SIP"
 legend under it; 16 an aqua water-drop badge inlaid in the chin, 0.5 mm
 proud; 17 the parting line between the white shell and the base; 18 the
 aqua-grey base band; 19 USB-C pocket with a
-liner in the back; 20 "ATECH WR-1" under the base; 21 four countersunk
+liner in the left side; 20 "WR-1" under the base; 21 four countersunk
 screws from below; 22 four rubber feet. Inside: 23 the bar load cell with
 its binocular hole; 24 the fixed-end spacer under the deck; 25 the seat's
 post; 26 the post's clearance hole (overload stop); 27 the halo's ring rib,
@@ -62,6 +65,10 @@ Left out: the speaker (a 40 x 40 x 20 module): beside the board it does
 not fit a puck this size, under the board it doubles the height. The halo
 pulse is the reminder.
 MEASURED (R1030, 2026-11-20): ./check CHECK PASS, run_seconds 11 s, wall 39 s (26 s / 89 s on a loaded machine); every RESTYLE end CHECK PASS.
+MEASURED (port rules, 2026-11-29): the USB-C moved from port 4 (back) to port 8 (left end), its
+pocket and liner to the left side, the two end screws 16 mm forward. ./check CHECK PASS, 0
+electrical errors, the same openings (every light 21.3 %, the USB-C mouth 100 %); run_seconds
+36-44 s, wall 102-147 s on a loaded machine; every RESTYLE end CHECK PASS.
 """
 import math
 import time
@@ -141,7 +148,7 @@ BB = ap.bbox(board)
 CX, CY = 0.0, (BB.YMin + BB.YMax) / 2                      # the seat's axis: the board's centre
 lights = [ap.seat(doc, "light", n) for n in (1, 6, 9, 14)]   # the four corners, under the halo
 cell = ap.seat(doc, "load_cell", 2)                        # back row, beside the bar's fixed end
-usb = ap.seat(doc, "usbc", 4)                              # back row, mouth +Y (the back)
+usb = ap.seat(doc, "usbc", 8)                              # the left end (port 8), mouth -X (the left side)
 # the screen and the snooze button lie flat YGAP in front of the board,
 # their sockets pointing back at their plugs: straight, untwisted ribbons
 Z_MOD = Z_PCB + 4.8
@@ -245,7 +252,8 @@ top = cad.fuse_one(top, *spine_ribs)
 SPAD = RUB + 3.2                               # a floor pad under each screw: an M4 countersink at any WALL
 XS = BB.XMax + 6.0                             # beyond the board's ends
 FX = SB.XMax + 6.5                             # the front corners, beside the screen and the key
-SCREWS = [(-XS, CY), (XS, CY), (-FX, FRONT - 1.0), (FX, FRONT - 1.0)]
+YS = CY - 16.0                                 # in front of the USB-C pocket's liner (left)
+SCREWS = [(-XS, YS), (XS, YS), (-FX, FRONT - 1.0), (FX, FRONT - 1.0)]
 INSERT_D, PILOT_D = 5.7, 3.4                   # M4 heat-set insert pocket (1.4 d + 0.1), thread-forming pilot
 base = cad.fuse_one(base, *[cyl(5.5, (x, y, FLOOR - 0.5), SPAD - FLOOR + 0.5) for x, y in SCREWS])
 cols, bores, csks, screws = [], [], [], []
@@ -365,17 +373,17 @@ plane = Part.Face(Part.makePolygon([V(kx - 20, ky - 20, kz_low + slope * (-20 + 
 cap = cad.cut(cap, plane.extrude(V(0, 0, 20)))
 top = cad.opening_for(top, cap, clearance=0.25, chamfer=0.4, axis="+Z")
 key = cad.fuse_one(cap, cyl(3.0, (kx, ky, KB.ZMax + 0.16), base_z - (KB.ZMax + 0.16) + 0.5))
-# USB-C in the back: a pocket brings the wall to 0.25 mm off the mouth
-ux, uz = (UB.XMin + UB.XMax) / 2, Z_PCB + 5.9
+# USB-C in the left side: a pocket brings the wall to 0.25 mm off the mouth
+uy, uz = (UB.YMin + UB.YMax) / 2, Z_PCB + 5.9
 
 
-def yprism(x0, x1, z0, z1, y0, y1, r):
-    w = cad.rounded_rect_wire(x1 - x0, z1 - z0, r, ((x0 + x1) / 2, y0, (z0 + z1) / 2), "Y")
-    return Part.Face(w).extrude(V(0, y1 - y0, 0))
+def xprism(y0, y1, z0, z1, x0, x1, r):
+    w = cad.rounded_rect_wire(y1 - y0, z1 - z0, r, (x0, (y0 + y1) / 2, (z0 + z1) / 2), "X")
+    return Part.Face(w).extrude(V(x1 - x0, 0, 0))
 
 
-pocket = yprism(ux - 6.5, ux + 6.5, uz - 5.0, uz + 5.0, UB.YMax + 1.3, R_OUT + 5, 3)
-liner = yprism(ux - 8.5, ux + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, UB.YMax + 0.25, R_OUT + 2, 4).common(skin)
+pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, -R_OUT - 5, UB.XMin - 1.3, 3)
+liner = xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, -R_OUT - 2, UB.XMin - 0.25, 4).common(skin)
 top = cad.cut(cad.fuse_one(top, liner), pocket)
 top = cad.socket_opening(top, usb, margin=1.5)
 tick("stage A")
@@ -410,7 +418,7 @@ dz = surface_z(dx, dy)
 top, badge = insert(top, drop_prism(dz - WALL - 3.0, dz + 3.0))
 badge = cad.fuse_one(badge, drop_prism(dz - 1.0, dz + 3.0).common(puck(-0.5)))
 # under the base: a model mark, rubber feet
-base = cad.text(base, "ATECH WR-1  5 kg", (0.0, -20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
+base = cad.text(base, "WR-1  5 kg", (0.0, -20.0, RUB), (0, 0, -1), 4.0, depth=0.4, mode="deboss",
                 up=(0, -1, 0))
 rubbers = []
 for x, y in FEET:

@@ -21,6 +21,9 @@ RUN
         python3 -m unittest test_levels_panel_r280 -v
 """
 import os
+# R1730: these tests pin the nine-level ladder, which the three stages
+# replaced as the default; it stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import stat
 import sys
 import unittest

@@ -19,7 +19,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 REPACK="${REPACK:-$HERE/repack.sh}"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-DEFAULT="gh-releases-zsync|atechdotdev|prompt2product|latest|Prompt2Product-*x86_64.AppImage.zsync"
+DEFAULT="gh-releases-zsync|atechdotdev|prompt-to-product|latest|Prompt2Product-*x86_64.AppImage.zsync"
 
 mkdir -p "$W/AppDir"; printf '#!/bin/sh\n' > "$W/AppDir/AppRun"; chmod +x "$W/AppDir/AppRun"
 

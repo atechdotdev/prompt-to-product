@@ -90,16 +90,19 @@ class FitDialog(QtWidgets.QDialog):
         super().__init__(parent)
         self.setObjectName("AtechFitTest")
         self.setWindowTitle("Fit test")
-        self.resize(600, 560)
+        from . import style
+        style.fit_to_screen(self, 600, 560)        # R1541
         self.home = home
         self.L = p2p_product.kit("p2p_fitlog")
         self.data = self.L.load(home)
         v = QtWidgets.QVBoxLayout(self)
         intro = QtWidgets.QLabel(INTRO)
         intro.setWordWrap(True)
+        intro.setProperty("textRole", "body")
         v.addWidget(intro)
         self.btn_make = QtWidgets.QPushButton("Make the fit test")
         self.btn_make.setObjectName("fitMake")
+        style.set_variant(self.btn_make, "secondary")            # R1575
         self.btn_make.setToolTip("Opens a new project with five pucks and a gauge plate: "
                                  "print it, then come back here")
         self.btn_make.clicked.connect(self._make)
@@ -150,27 +153,40 @@ class FitDialog(QtWidgets.QDialog):
         self.by.setDecimals(2)
         self.by.setValue(0.1)
         self.by.setSuffix(" mm")
+        # R1541 (S10): two rows, not one row of four controls, so the
+        # window fits a 1280 x 720 screen (one row needed 953 px).
+        # The longest fit name is about 60 characters: the box no longer
+        # takes that width; its list still shows the whole names.
+        self.what.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.what.setMinimumContentsLength(22)
+        self.what.view().setMinimumWidth(self.what.view().sizeHintForColumn(0) + 24)
         other = QtWidgets.QHBoxLayout()
         other.addWidget(self.what, 1)
-        other.addWidget(self.how)
-        other.addWidget(QtWidgets.QLabel("by about"))
-        other.addWidget(self.by)
+        other.addWidget(self.how, 1)
         form.addRow("A fit in something you printed", other)
+        by_row = QtWidgets.QHBoxLayout()
+        by_row.addWidget(self.by)
+        by_row.addStretch(1)
+        form.addRow("By about", by_row)
         v.addLayout(form)
 
         self.now = QtWidgets.QLabel()
         self.now.setObjectName("fitNow")
+        self.now.setProperty("textRole", "body")
         self.now.setWordWrap(True)
         self.now.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         v.addWidget(self.now, 1)
         self.error = QtWidgets.QLabel()
         self.error.setObjectName("fitError")
+        self.error.setProperty("textRole", "secondary")    # errors and "Forgotten: ..."
         self.error.setWordWrap(True)
         v.addWidget(self.error)
 
         row = QtWidgets.QHBoxLayout()
         self.btn_forget = QtWidgets.QPushButton("Forget this printer's results")
         self.btn_forget.setObjectName("fitForget")
+        style.set_variant(self.btn_forget, "quiet")
         self.btn_forget.clicked.connect(self.forget)
         row.addWidget(self.btn_forget)
         row.addStretch(1)
@@ -178,8 +194,16 @@ class FitDialog(QtWidgets.QDialog):
                                         | QtWidgets.QDialogButtonBox.Close)
         bb.accepted.connect(self.save)
         bb.rejected.connect(self.close)
+        style.set_variant(bb.button(QtWidgets.QDialogButtonBox.Save), "primary")
+        style.set_variant(bb.button(QtWidgets.QDialogButtonBox.Close), "secondary")
         row.addWidget(bb)
         v.addLayout(row)
+        # R1575: the tool dialogs' look plus the components (it had none)
+        try:
+            from . import export_tools
+            self.setStyleSheet(export_tools._qss(export_tools.DIALOG_QSS, components=True))
+        except Exception as exc:                          # noqa: BLE001
+            _log("fit test style: %r" % (exc,))
         self.printer.editingFinished.connect(self._show)
         self.material.currentTextChanged.connect(lambda _t: self._show())
         self._show()

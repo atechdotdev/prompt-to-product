@@ -26,7 +26,14 @@ WHAT IS WRITTEN
     which is board_look's offset rule: the GLB origin lands at x = 10 mm per
     port + 0.15, y = -2.54, z = 10.0, except where LIBRARY_FRAME keeps a
     module's old frame. A module in KEEP_LIBRARY_STL keeps its old STL.
-    GLB: the release file, copied unchanged, for a module with Atech CAD. A
+    GLB: for a module with Atech CAD, the file of renders RELEASE, copied
+    unchanged - unless projects/vendor_renders.py has since put a NEWER
+    release's file there (models/glb/RELEASE.json; v1.15 since 2026-12-02,
+    the release studio draws). The dataset's own visual source is still
+    checked, but a vendored newer file is then left in place and recorded,
+    not overwritten with the older one. (That branch was written with the
+    v1.15 files in place and has NOT been run: the dataset snapshot was not
+    at hand.) A
     DERIVED module (no Atech CAD; the dataset builds it from a module shell
     plus placeholder parts) has no GLB anywhere, so one is written here from
     the same STLs: plain float32, GLB frame, one mesh per material, the
@@ -60,7 +67,6 @@ MODULES = {
     "knob": ("atech_rotary_encoder", "knob", 2, None),
     "microphone": ("atech_microphone", "microphone", 2, None),
     "pir": ("atech_pir", "pir", 1, "button"),
-    "scd40_air_quality": ("atech_scd40_air_quality", "scd40-air-quality", 1, "button"),
     "robot_arm": ("atech_robot_arm_integrator", "robot-arm", 2, "screen"),
     "stepper_motor": ("atech_stepper_motor", "stepper-motor", 2, "screen"),
     # Added at 0ba167be (the earlier fourteen are byte-identical to 020ea478,
@@ -107,9 +113,13 @@ NOT_IMPORTED = {
                      "each header is one closed body with its pins (no separate pin "
                      "or header part to measure), its pin rows sit 0.13 mm off the "
                      "board's socket rows and its tips 0.23 mm short of every other "
-                     "module's. The microphone already fails the socket interference "
-                     "check at 0.05 mm, so it would not seat. Import it once Atech's "
-                     "CAD has the standard header.",
+                     "module's. Since R1787 the library has it all the same: "
+                     "projects/release_stl.py makes its STL from the release's GLB "
+                     "with the standard header in the fused one's place.",
+    "scd40_air_quality": "The dataset's is a stand-in (a button shell plus placeholder "
+                         "parts). Since R1787 the library's is Atech's own CAD, the "
+                         "release's co2-sensor.glb, made into an STL by "
+                         "projects/release_stl.py (same fused header as the microSD).",
 }
 
 
@@ -280,6 +290,16 @@ def main():
     record = {"dataset": "huggingface.co/datasets/atechdev/atech-module-simready",
               "revision": REVISION, "renders": "atechdotdev/atech-module-renders@" + RELEASE,
               "modules": {}}
+    vendored, vendored_source = {}, ""
+    try:
+        with open(os.path.join(models, "glb", "RELEASE.json"), encoding="utf-8") as fh:
+            rel = json.load(fh)
+        vendored = rel["files"]
+        vendored_source = "%s@%s %s/%%s.glb" % (rel["release"]["repo"], rel["release"]["tag"],
+                                                rel["release"]["variant"])
+        record["renders"] = "%s@%s" % (rel["release"]["repo"], rel["release"]["tag"])
+    except (OSError, ValueError, KeyError):
+        pass
     only = [n for n in os.environ.get("IMPORT_ONLY", "").split(",") if n]
     unknown = [n for n in only if n not in MODULES]
     if unknown:
@@ -304,8 +324,13 @@ def main():
             if sha256(src) != custom(text, "visual:sha256"):
                 raise SystemExit("%s: %s differs from the dataset's visual source"
                                  % (name, src))
-            with open(src, "rb") as fi, open(glb, "wb") as fo:
-                fo.write(fi.read())
+            newer = vendored.get(slug)
+            if newer and os.path.isfile(glb) and sha256(glb) == newer["sha256"]:
+                # a newer release's file, vendored by vendor_renders.py: keep
+                source = vendored_source % slug
+            else:
+                with open(src, "rb") as fi, open(glb, "wb") as fo:
+                    fo.write(fi.read())
         else:
             if not (source or "").startswith("derived:"):
                 raise SystemExit("%s: dataset does not mark it derived" % name)

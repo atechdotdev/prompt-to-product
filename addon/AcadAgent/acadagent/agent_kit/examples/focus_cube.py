@@ -9,20 +9,23 @@ How it is built (R940):
     rounded-square prism (WIDTH x WIDTH across the front, DEPTH deep) that
     ROLLS about its front-to-back axis: its four long faces carry the four
     durations, the front always faces you. The board LANDSCAPE_UP behind
-    the front (modules facing -Y), only SDK pairs (ports 8 and 12 are
-    reserved, so nothing is centred on the board): the screen (4, 5)
-    behind a smoked lens in a black bezel tray, inside a frosted HALO ring
-    (38 mm radius) lit from behind through two light pipes by the lights
-    (3, 6) 30 mm either side of the screen - it glows when time is up; the
-    chime speaker (10, 11) hanging above the board's left half behind a
-    round grille with a chamber tube - halo low right, grille high left,
-    balanced about the square's centre; the orientation module (1) seated
-    square on the board (it reads which face is up); USB-C (7) in a pocket
-    with a liner in the left face. One rounded box, rolled front and back
-    edges, hollowed with its own core, a parting reveal, split FRONT /
-    BACK just behind the board with a lip: the back holds the board on
-    ledges and standoffs, four M2.5 screws from the back into heat-set
-    insert columns on the front, one in each rolling corner.
+    the front (modules facing -Y), only SDK pairs (port 8 is the USB-C
+    port and 12 the reset port, so nothing is centred on the board): the
+    screen (4, 5) behind a smoked lens in a black bezel tray, inside a
+    frosted HALO ring (38 mm radius) lit from behind through two light
+    pipes by the lights (3, 6) 30 mm either side of the screen - it glows
+    when time is up; the chime speaker (10, 11) hanging above the board's
+    left half behind a round grille with a chamber tube - halo low right,
+    grille high left, balanced about the square's centre; the orientation
+    module (1) seated square on the board (it reads which face is up);
+    USB-C (8: the USB-C port takes the USB-C module only, and that module
+    no other port) at the board's right end, in a pocket with a liner in
+    the right face; port 12 (the reset port) is left empty. One rounded
+    box, rolled front and back edges, hollowed with its own core, a
+    parting reveal, split FRONT / BACK just behind the board with a lip:
+    the back holds the board on ledges and standoffs, four M2.5 screws
+    from the back into heat-set insert columns on the front, one in each
+    rolling corner.
   * STAGE B - details: leaf-green rubber rails on every labelled face (two
     each, in pockets), the big debossed numerals 5 / 15 / 25 / 50 with MIN,
     a 12-tick dial round the halo, FOCUS on the face, lettering on the back.
@@ -31,7 +34,7 @@ cutter, rail, screw and numeral below (WIDTH is fixed by the hardware);
 the board sits at the square's centre across and ZC - 26.5 up, the front's inner face stays 1.5 mm in
 front of the speaker whatever the wall. The hardware frame (board x
 0..120) is the board's own: never move it with a knob.
-DETAILS (visible, 24): 1 rounded-square prism, 22 mm rolling corners;
+DETAILS (visible, 23): 1 rounded-square prism, 22 mm rolling corners;
 2 rolled front edge; 3 rolled back edge; 4 two-tone: cream front, tomato
 back; 5 parting reveal; 6 frosted halo ring, 0.5 mm proud; 7 smoked lens
 set 1 mm back; 8 black bezel between halo and lens; 9 black mask with the
@@ -39,14 +42,15 @@ screen window; 10 12-tick dial round the halo, the four face ticks wider;
 11 round chime grille; 12 FOCUS on the face; 13-16 debossed 25 / 50 / 5 /
 15 on the four faces (25 up as built); 17 MIN beside each; 18 two rubber
 rails per labelled face (8), 1.2 mm proud, rounded treads; 19 USB-C pocket
-with liner; 20 four countersunk screws in the back; 21 "ATECH" on the
-back; 22 "FLIP TO START" on the back; 23 the rails sunk in pockets;
-24 the halo's two light pipes (seen through the frost).
+with liner; 20 four countersunk screws in the back; 21 "FLIP TO START" on the back; 22 the rails sunk in pockets;
+23 the halo's two light pipes (seen through the frost).
 Inside: speaker chamber tube, rib onto the board's spine, board ledges
 and standoffs, insert columns, the lip.
 Materials: cream front, tomato-red back, smoked lens, black bezel,
 frosted band, leaf-green rubber rails, chrome screws.
 MEASURED (R940, 2026-11-10): ./check CHECK PASS, model 13.5 s (39 s wall with the review sheets).
+MEASURED (port rules, 2026-11-29): USB-C moved from 7 to 8, its pocket from the left face to the right;
+./check CHECK PASS, 0 electrical errors (1 before), the USB-C mouth 100 % open, the same size and print.
 """
 import math
 import time
@@ -102,8 +106,11 @@ COLOURS = {"Front": "cream", "Back": "#d9483b", "Bezel": "matte_black", "Lens": 
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
-# (SDK pairs only: ports 8 and 12 are reserved, so no pair is centred on
-# the board - the screen sits 20 mm right of centre, the halo with it)
+# (SDK pairs only: port 8 is the USB-C port and 12 the reset port, so no
+# pair is centred on the board - the screen sits 20 mm right of centre, the
+# halo with it). Landscape, modules to the front (-Y): ports 9-14 along the
+# top (9 at the left), 1-6 along the bottom, 7 the left end, 8 - the USB-C
+# port - the right end
 LANDSCAPE_UP = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(0, 1, 0), -90))
 board = ap.board_object(doc)
 board.Placement = Placement(V(), LANDSCAPE_UP)
@@ -115,7 +122,7 @@ glow_l = ap.seat(doc, "light", 3)               # either side of the screen, 30 
 glow_r = ap.seat(doc, "light", 6)               # they light the halo ring when time is up
 spk = ap.seat(doc, "speaker", (10, 11))         # top row, left of centre, hangs above the board: the chime
 imu = ap.seat(doc, "orientation", 1)            # seated square: which face is up
-usb = ap.seat(doc, "usbc", 7)                   # left end, mouth -X
+usb = ap.seat(doc, "usbc", 8)                   # right end, mouth +X (port 8: the USB-C port)
 SB, SC, L3, L6, UB = [ap.bbox(m) for m in (spk, scr, glow_l, glow_r, usb)]
 print("HW board x %.1f..%.1f z %.1f..%.1f; speaker x %.1f..%.1f y %.1f..%.1f z %.1f..%.1f" % (
     BB.XMin, BB.XMax, BB.ZMin, BB.ZMax, SB.XMin, SB.XMax, SB.YMin, SB.YMax, SB.ZMin, SB.ZMax))
@@ -228,14 +235,14 @@ kx, _ky, kz = centre(SB)
 front = cad.speaker_grille(front, (kx, YF, kz), (0, -1, 0), GRILLE_D, ring_pitch=2.6, hole=1.5)
 front = cad.fuse_one(front, cad.cut(cyl(17.6, (kx, SB.YMin - 0.5, kz), (SB.YMin - 0.5) - (YF + 1.0)),
                                     cyl(16.6, (kx, SB.YMin, kz), 40)))
-# USB-C in the left face: a pocket brings the wall to 0.25 mm off the
+# USB-C in the right face: a pocket brings the wall to 0.25 mm off the
 # socket mouth, then the measured opening
 uy, uz = -5.9, (UB.ZMin + UB.ZMax) / 2
-pocket = xprism(uy - 4.5, uy + 4.5, uz - 6.5, uz + 6.5, X0 - 5, UB.XMin - 1.3, 3)
-liner = cad.cut(xprism(Y_IN - 0.4, min(uy + 6.5, SPLIT_Y - 0.6), uz - 8.0, uz + 8.0, UB.XMin - 0.25,
-                       X0 + WALL - 0.5, 3.0), pocket)
+pocket = xprism(uy - 4.5, uy + 4.5, uz - 6.5, uz + 6.5, UB.XMax + 1.3, X1 + 5, 3)
+liner = cad.cut(xprism(Y_IN - 0.4, min(uy + 6.5, SPLIT_Y - 0.6), uz - 8.0, uz + 8.0, UB.XMax + 0.25,
+                       X1 - WALL + 0.5, 3.0), pocket)
 front = cad.fuse_one(cad.cut(front, pocket), liner)
-front = cad.cut(front, xprism(uy - 3.25, uy + 3.25, uz - 6.5, uz + 6.5, UB.XMin - 2.0, UB.XMin - 0.1, 1.5))
+front = cad.cut(front, xprism(uy - 3.25, uy + 3.25, uz - 6.5, uz + 6.5, UB.XMax + 0.1, UB.XMax + 2.0, 1.5))
 tick("stage A")
 
 
@@ -303,8 +310,7 @@ front = cad.cut(front, ticks)
 # the face: FOCUS in the open corner the halo and the grille leave
 front = cad.text(front, "FOCUS", (X0 + 0.25 * WIDTH, YF, Z0 + 0.2 * WIDTH), (0, -1, 0), 5.0, depth=0.5,
                  mode="deboss", up=(0, 0, 1))
-# the back: ATECH and how to use it
-back = cad.text(back, "ATECH", (XC, YB, ZC + 9.0), (0, 1, 0), 8.0, depth=0.6, mode="deboss", up=(0, 0, 1))
+# the back: how to use it
 back = cad.text(back, "FLIP TO START", (XC, YB, ZC - 6.0), (0, 1, 0), 4.5, depth=0.5, mode="deboss", up=(0, 0, 1))
 tick("stage B")
 

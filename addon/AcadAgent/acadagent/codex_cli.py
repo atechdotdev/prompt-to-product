@@ -79,6 +79,18 @@ LOGIN_COMMAND = "codex login"
 INSTALL_COMMAND = "npm install -g @openai/codex"
 INSTALL_URL = "https://github.com/openai/codex"
 
+
+def login_args(exe=None, timeout=10):
+    """The sign-in arguments after the program (R1463). Fixed for this CLI:
+    starts no process."""
+    return LOGIN_ARGS
+
+
+def login_command_hint(exe=None):
+    """The sign-in command to show (INT-C11). Starts no process."""
+    return LOGIN_COMMAND
+
+
 LOCATOR = agent_cli.Locator(
     ("codex",), PATH_KEY,
     known=("~/.local/bin/codex", "~/.npm-global/bin/codex",

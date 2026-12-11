@@ -1669,34 +1669,46 @@ def icon(name, color, size=16):
 
 
 DIALOG_QSS = """
-QDialog#AtechTool {{ background: {panel}; color: {text}; font-family: {UI}; font-size: 13px; }}
-#AtechTool QLabel {{ color: {text}; }}
-#AtechTool QLabel#ToolMuted {{ color: {muted}; font-size: 12px; }}
-#AtechTool QLabel#ToolTitle {{ font-size: 15px; font-weight: 600; }}
-#AtechTool QPushButton {{
-    background: {sunken}; color: {text}; border: 1px solid {line}; border-radius: 15px;
-    padding: 0 14px; min-height: 30px;
+QDialog#AtechTool {{ background: {panel}; color: {text}; font-family: {UI}; font-size: {fs_body}px; }}
+QDialog QLabel {{ color: {text}; }}
+#AtechTool QLabel#ToolMuted {{ color: {text_2}; font-size: {fs_small}px; }}
+#AtechTool QLabel#ToolTitle {{ font-size: {fs_lead}px; font-weight: {fw_semibold}; }}
+QDialog QPushButton {{
+    background: {sunken}; color: {text}; border: 1px solid {line}; border-radius: {r_pill_md}px;
+    padding: 0 {pad_md}px; min-height: {h_md_in}px;
 }}
-#AtechTool QPushButton:hover {{ background: {hover}; }}
-#AtechTool QPushButton#ToolPrimary {{
-    background: {btn_bg}; color: {btn_text}; border: none; font-weight: 600;
+QDialog QPushButton:hover {{ background: {hover}; }}
+QPushButton[objectName="ToolPrimary"] {{
+    background: {btn_bg}; color: {btn_text}; border-color: {btn_bg}; font-weight: {fw_semibold};
 }}
-#AtechTool QPushButton#ToolPrimary:hover {{ background: {btn_bg_hover}; }}
-#AtechTool QPushButton:checked {{ background: {btn_bg}; color: {btn_text}; border: none; }}
+QPushButton[objectName="ToolPrimary"]:hover {{ background: {btn_bg_hover}; }}
+QDialog QPushButton:checked {{ background: {btn_bg}; color: {btn_text}; border-color: {btn_bg}; }}
 #AtechTool QTableWidget {{
-    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: 10px;
+    background: {panel}; color: {text}; border: 1px solid {line}; border-radius: {r_lg}px;
     gridline-color: {line};
 }}
+#AtechTool QHeaderView {{ background: {sunken}; border: none; }}
 #AtechTool QHeaderView::section {{
-    background: {sunken}; color: {muted}; border: none; padding: 4px 6px;
+    background: {sunken}; color: {text}; border: none; padding: 4px 6px;
 }}
+#AtechTool QTableCornerButton::section {{ background: {sunken}; border: none; }}
 #AtechTool QCheckBox {{ color: {text}; }}
+#AtechTool QPlainTextEdit[prose="true"], #AtechTool QTextEdit[prose="true"] {{
+    font-family: {UI}; font-size: {fs_body}px;
+}}
 """
+# R1575: the family's buttons draw the components (style.button variants,
+# appended by _tool_dialog). The three plain-button rules above are only a
+# fallback for the dialogs that share this sheet and are not migrated yet
+# (manual_edit, part_edit, dimensions, import_part, design_import). They use
+# type and attribute selectors only, never an #id, so they rank BELOW every
+# [variant] rule and a migrated button always draws its variant (UI spec
+# B.1 case G: an #id rule would beat the variant).
 
 
-def _qss(template):
+def _qss(template, components=False):
     from . import style
-    return style.qss(template)
+    return style.qss(template, components=components)
 
 
 def _active_doc():
@@ -1725,10 +1737,9 @@ def _pills(parent, options, current):
     lay.setSpacing(6)
     grp = QtWidgets.QButtonGroup(row)
     grp.setExclusive(True)
+    from . import style
     for key, text in options:
-        b = QtWidgets.QPushButton(text, row)
-        b.setCheckable(True)
-        b.setAccessibleName(text)
+        b = style.button(text, "chip", parent=row, checkable=True)   # R1575
         b.setProperty("key", key)
         b.setChecked(key == current)
         grp.addButton(b)
@@ -1748,7 +1759,7 @@ def _tool_dialog(cls_base, parent, title):
     d.setWindowTitle(title)
     d.setAccessibleName(title)
     try:
-        d.setStyleSheet(_qss(DIALOG_QSS))
+        d.setStyleSheet(_qss(DIALOG_QSS, components=True))      # R1575
     except Exception as exc:                              # noqa: BLE001
         _log("dialog style: %r" % (exc,))
     return d
@@ -1787,7 +1798,7 @@ def ColourMenu(parent=None, doc_fn=_active_doc, targets_fn=_selected):
         b.setFixedSize(22, 22)
         b.setToolTip(name)
         b.setAccessibleName(name)
-        b.setStyleSheet("QToolButton { background: %s; border: 1px solid rgba(0,0,0,60);"
+        b.setStyleSheet("QToolButton { background: %s; border: 1px solid rgba(0,0,0,60);"  # design-ok: paint swatch
                         " border-radius: 11px; } QToolButton:hover { border: 2px solid"
                         " palette(highlight); }" % hex_colour(rgb))
         b.clicked.connect(lambda _=False, c=rgb, t=tr: (apply(c, t), menu.close()))
@@ -1797,10 +1808,11 @@ def ColourMenu(parent=None, doc_fn=_active_doc, targets_fn=_selected):
     wa.setDefaultWidget(grid_w)
     menu.addAction(wa)
 
-    custom = menu.addAction("Custom colour...")
+    custom = menu.addAction("Custom colour…")
 
     def pick():
-        c = QtWidgets.QColorDialog.getColor(QtGui.QColor("#ffffff"), parent, "Custom colour")
+        c = QtWidgets.QColorDialog.getColor(QtGui.QColor(QtCore.Qt.white), parent,
+                                            "Custom colour")
         if c.isValid():
             apply((c.redF(), c.greenF(), c.blueF()))
     custom.triggered.connect(pick)
@@ -1901,14 +1913,13 @@ def ExportDialog(parent=None, doc_fn=_active_doc, selection_fn=_selected,
     d.status.setWordWrap(True)
     lay.addWidget(d.status)
 
+    from . import style
     btns = QtWidgets.QHBoxLayout()
-    d.btn_check = QtWidgets.QPushButton("Check printability", d)
-    d.btn_check.setAccessibleName("Check printability")
+    d.btn_check = style.button("Check printability", "secondary", parent=d)
     btns.addWidget(d.btn_check)
     d.slicer_buttons = []
     btns.addStretch(1)
-    d.btn_export = QtWidgets.QPushButton("Export...", d)
-    d.btn_export.setObjectName("ToolPrimary")
+    d.btn_export = style.button("Export…", "primary", parent=d, name="ToolPrimary")
     d.btn_export.setAccessibleName("Export")
     d.btn_export.setDefault(True)
     btns.addWidget(d.btn_export)
@@ -1923,7 +1934,7 @@ def ExportDialog(parent=None, doc_fn=_active_doc, selection_fn=_selected,
     lab.setObjectName("ToolMuted")
     lab.setWordWrap(True)
     atech_row.addWidget(lab, 1)
-    d.btn_atech = QtWidgets.QPushButton("Get it made by Atech...", d)
+    d.btn_atech = style.button("Get it made by Atech…", "secondary", parent=d)
     d.btn_atech.setAccessibleName("Get it made by Atech")
 
     def made():
@@ -1995,8 +2006,7 @@ def ExportDialog(parent=None, doc_fn=_active_doc, selection_fn=_selected,
         d.slicer_buttons = []
         if o["fmt"] != "STEP":
             for s in slicers_fn():
-                b = QtWidgets.QPushButton("Open in %s" % s["name"], d)
-                b.setAccessibleName("Open in %s" % s["name"])
+                b = style.button("Open in %s" % s["name"], "secondary", parent=d)
                 b.clicked.connect(lambda _=False, s=s: open_in_slicer(res["files"], s, opener))
                 d.slicer_row.addWidget(b)
                 d.slicer_buttons.append(b)
@@ -2005,7 +2015,7 @@ def ExportDialog(parent=None, doc_fn=_active_doc, selection_fn=_selected,
     d.btn_check.clicked.connect(check)
     d.btn_export.clicked.connect(do_export)
     d.options, d.check, d.do_export = options, check, do_export
-    d.resize(620, 420)
+    style.fit_to_screen(d, 620, 420)                    # R1541
     return d
 
 
@@ -2030,9 +2040,8 @@ def ExplodeDialog(parent=None, doc_fn=_active_doc):
     d.slider.setRange(0, 100)
     d.slider.setAccessibleName("How far apart")
     lay.addWidget(d.slider)
-    close = QtWidgets.QPushButton("Done", d)
-    close.setObjectName("ToolPrimary")
-    close.setAccessibleName("Done")
+    from . import style
+    close = style.button("Done", "primary", parent=d, name="ToolPrimary")
     close.clicked.connect(d.close)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
@@ -2087,9 +2096,30 @@ def ExplodeDialog(parent=None, doc_fn=_active_doc):
     return d
 
 
+def bom_colour(value):
+    """R1575 (S21): the QColor of a BOM row's colour (a palette name or a
+    #rrggbb from colour_name()), made at run time from the BOM's own value;
+    None when the row has no colour or it cannot be read."""
+    from PySide6 import QtGui
+    if not value:
+        return None
+    for _k, name, rgb, _t in palette():
+        if name == value:
+            return QtGui.QColor.fromRgbF(*[max(0.0, min(1.0, float(c))) for c in rgb[:3]])
+    c = QtGui.QColor(str(value))
+    return c if c.isValid() else None
+
+
 def BomDialog(parent=None, doc_fn=_active_doc, save_name=None):
-    """R346: the bill of materials as a table, with Save as CSV."""
-    from PySide6 import QtWidgets
+    """R346: the bill of materials as a table, with Save as CSV.
+
+    R1575 (S21): the Colour cell is a swatch (Qt.DecorationRole holds the
+    part's QColor) with the palette name as its text and the name or hex as
+    its tooltip, never a raw "#rrggbb"; volumes read "cm³" (the CSV keeps
+    "cm3": a file format); the last column stretches, so a dark header has
+    no light strip after it."""
+    from PySide6 import QtCore, QtWidgets
+    from . import style
 
     d = _tool_dialog(QtWidgets.QDialog, parent, "Bill of materials")
     lay = QtWidgets.QVBoxLayout(d)
@@ -2106,11 +2136,18 @@ def BomDialog(parent=None, doc_fn=_active_doc, save_name=None):
     d.table.verticalHeader().setVisible(False)
     d.table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
     i = 0
+    d.table.setIconSize(QtCore.QSize(12, 12))          # the swatch size
     for r in b["printed"]:
-        vals = [r["part"], str(r["count"]), "%.2f cm3" % r["volume_cm3"], "%.1f g" % r["mass_g"],
-                r["colour"], "", ""]
+        name = r["colour"] or ""
+        vals = [r["part"], str(r["count"]), "%.2f cm³" % r["volume_cm3"], "%.1f g" % r["mass_g"],
+                "" if name.startswith("#") else name, "", ""]
         for j, v in enumerate(vals):
             d.table.setItem(i, j, QtWidgets.QTableWidgetItem(v))
+        qc = bom_colour(name)
+        if qc is not None:
+            it = d.table.item(i, 4)
+            it.setData(QtCore.Qt.DecorationRole, qc)     # drawn as a swatch
+            it.setToolTip(name)
         i += 1
     for r in b["hardware"]:
         vals = [r["name"], "1", "", "", "", r["ports"],
@@ -2119,16 +2156,16 @@ def BomDialog(parent=None, doc_fn=_active_doc, save_name=None):
             d.table.setItem(i, j, QtWidgets.QTableWidgetItem(v))
         i += 1
     d.table.resizeColumnsToContents()
+    d.table.horizontalHeader().setStretchLastSection(True)
     lay.addWidget(d.table, 1)
     total = sum(r["mass_g"] * r["count"] for r in b["printed"])
-    note = QtWidgets.QLabel("Printed parts: %d, about %.0f g of PLA (%.2f g/cm3)." % (
+    note = QtWidgets.QLabel("Printed parts: %d, about %.0f g of PLA (%.2f g/cm³)." % (
         sum(r["count"] for r in b["printed"]), total, PLA_DENSITY), d)
     note.setObjectName("ToolMuted")
     lay.addWidget(note)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    save = QtWidgets.QPushButton("Save as CSV...", d)
-    save.setObjectName("ToolPrimary")
+    save = style.button("Save as CSV…", "primary", parent=d, name="ToolPrimary")
     save.setAccessibleName("Save as CSV")
     row.addWidget(save)
     lay.addLayout(row)
@@ -2150,7 +2187,7 @@ def BomDialog(parent=None, doc_fn=_active_doc, save_name=None):
         return p
     save.clicked.connect(do_save)
     d.save_csv = do_save
-    d.resize(640, 420)
+    style.fit_to_screen(d, 640, 420)                    # R1541
     return d
 
 
@@ -2282,20 +2319,32 @@ def view_bar_buttons(parent=None, doc_fn=_active_doc, selection_fn=_selected):
     return out
 
 
+#: R1782: the view bar's video button and what it says.
+VIDEO_TEXT = "Assembly video"
+VIDEO_TIP = ("Make the assembly video of the design as it is now: the finished "
+             "product, then how it goes together, step by step. It is made only "
+             "when you press this - press it again after a change. It takes a "
+             "while in the background (ten to fifteen minutes for thirty parts); its "
+             "progress and the movie show "
+             "in the chat.")
+
+
 def video_button(parent=None, doc_fn=_active_doc, panel_fn=None):
-    """R810: the view bar's Make assembly video button (the Atech menu had
-    the only way to it): the design assembles itself in a ~25 s movie,
-    made in the background; its progress and the movie show in the chat."""
+    """R810: the view bar's video button. R1782 (Julius, 2026-12-10: "it is
+    not obvious to me when the assembly video is created. It should have a
+    clear button for only that and you should manually press it after the
+    build has been updated"): it carries its name, it is on the bar and
+    not in a menu, and pressing it is the only thing that makes a video.
+    The movie is made in the background; its progress and the finished
+    movie show in the chat."""
     from PySide6 import QtCore, QtWidgets
 
-    b = QtWidgets.QPushButton("", parent)
+    b = QtWidgets.QPushButton(VIDEO_TEXT, parent)
     b.setObjectName("VBtn")
     b.setCursor(QtCore.Qt.PointingHandCursor)
-    b.setToolTip("Make an assembly video: the design builds itself, part by "
-                 "part, in about 25 s (saved to your Movies folder)")
+    b.setToolTip(VIDEO_TIP)
     b.setAccessibleName("Make assembly video")
     b.setIconSize(QtCore.QSize(16, 16))
-    b.setFixedWidth(34)
     b.setProperty("atech_icon", "clapperboard")
 
     def say(text):
@@ -2321,7 +2370,7 @@ def video_button(parent=None, doc_fn=_active_doc, panel_fn=None):
         job = p.make_video(doc)
         if job is not None:
             say("Making the assembly video of %s. Its progress is in the chat; "
-                "it takes a minute or two." % getattr(doc, "Label", "the design"))
+                "it takes ten to fifteen minutes." % getattr(doc, "Label", "the design"))
         return job
     b.make = make
     b.clicked.connect(lambda _=False: _guard(make))
@@ -2346,8 +2395,8 @@ def restyle_buttons(buttons):
 
 def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
     """Factory for the Atech menu / the 3D right-click menu: [QAction]:
-    Colour (a submenu), Export for print..., Exploded view (E), Bill of
-    materials..., Get it made by Atech... (R850), Post to atech.dev...
+    Colour (a submenu), Export for print…, Exploded view (E), Bill of
+    materials…, Get it made by Atech… (R850), Post to atech.dev…
     (R861), Save share image, Save
     review sheet, Make assembly video."""
     from PySide6 import QtGui
@@ -2369,11 +2418,11 @@ def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
         from . import print_plates
         keep["print"] = print_plates.PrintDialog(parent, doc_fn, selection_fn)
         keep["print"].show()
-    add("Print...", print_)
-    add("Export for print...", lambda: keep.__setitem__(
+    add("Print…", print_)
+    add("Export for print…", lambda: keep.__setitem__(
         "export", ExportDialog(parent, doc_fn, selection_fn)) or keep["export"].show())
     add("Exploded view (E)", lambda: toggle_explode(doc_fn()))
-    add("Bill of materials...", lambda: keep.__setitem__(
+    add("Bill of materials…", lambda: keep.__setitem__(
         "bom", BomDialog(parent, doc_fn)) or keep["bom"].show())
 
     def made():
@@ -2381,14 +2430,14 @@ def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
         from . import print_order
         keep["order"] = print_order.OrderDialog(parent, doc_fn)
         keep["order"].show()
-    add("Get it made by Atech...", made)
+    add("Get it made by Atech…", made)
 
     def post():
         # R861: a Showcase post on atech.dev/community, as the signed-in account
         from . import post as post_mod
         keep["post"] = post_mod.PostDialog(parent, doc_fn)
         keep["post"].show()
-    add("Post to atech.dev...", post)
+    add("Post to atech.dev…", post)
     add("Save share image", lambda: _say(None, share_now(parent, doc_fn)[1]))
 
     def sheet():
@@ -2433,7 +2482,7 @@ def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
         body.show_page(body.PAGE_MODULES)
         if not page.show_wiring():
             _say(None, "The wiring diagram is not available in this installation.")
-    add("Wiring diagram...", wiring)
+    add("Wiring diagram…", wiring)
 
     def electrical():
         # R1002: the electrical engineer suite
@@ -2443,7 +2492,7 @@ def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
             return
         from . import electrical_suite
         electrical_suite.open_suite(d)
-    add("Electrical suite...", electrical)
+    add("Electrical suite…", electrical)
 
     def make_it():
         # R1004: from the design to the product in hand
@@ -2453,7 +2502,7 @@ def menu_actions(parent=None, doc_fn=_active_doc, selection_fn=_selected):
             return
         from . import product_view
         product_view.open_make_it(d)
-    add("Make it...", make_it)
+    add("Make it…", make_it)
     for a in acts:
         a.setObjectName("atech_" + re.sub(r"\W+", "_", a.text().lower()).strip("_"))
     acts[0]._keep = keep

@@ -139,7 +139,9 @@ class Case(tcr.PanelBase):
             if c.isHidden():
                 continue
             name = c.findChild(QtWidgets.QLabel, "ToolName").text()
-            if title is None or name == title:
+            # R1572: a done build card's title says "Built N parts"; its
+            # spec keeps the name it was made with.
+            if title is None or title in (name, c.spec[0]):
                 out.append(c)
         return out
 
@@ -346,8 +348,10 @@ class TestBuildCards(Case):
                                             "defined"), body[:80])
             self.assertLessEqual(len(body), 1700)
         card = panel._card_error(TB_5K)
-        self.assertEqual(card, "model.py line 7: NameError: name 'a' is not "
-                               "defined")
+        # R1590: plain words on the card (no file name), same content
+        self.assertEqual(card, "Line 7 of the script: NameError: name 'a' is "
+                               "not defined")
+        self.assertNotIn("model.py", card)
         self.assertNotIn("/usr/Mod/", card)
 
     def test_r76_five_identical_previews_one_card(self):
@@ -362,7 +366,8 @@ class TestBuildCards(Case):
         self.patch(build, "start", _now(_ok_result(vol=2000.0)))
         self.p._run_build(["model.py"], preview=True)
         self.assertEqual(len(self.cards("Building the model")), 1)
-        self.assertIn("2 000.0", cards[0].body.text())
+        # R1572: the volume moved from the line to the body's tooltip
+        self.assertIn("2 000.0", cards[0].body.toolTip())
 
     def test_r75_failed_build_demotes_the_reply(self):
         st = self.turn_state()

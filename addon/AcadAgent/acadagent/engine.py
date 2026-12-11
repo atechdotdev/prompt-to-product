@@ -180,13 +180,13 @@ def available(name=None):
             return True, ""
         if mod.configured_path():
             return False, ("there is no program at the %s path set "
-                           "in Agent Settings (%s)."
+                           "in Settings (%s)."
                            % (mod.PRODUCT, mod.configured_path()))
         return False, ("%s is not installed, or not where Atech "
                        "Prompt2Product looks. Install it with\n    %s\nthen run "
                        "`%s` in a terminal to sign in. Instructions: "
                        "%s. If it is installed somewhere else, set its path "
-                       "in Agent Settings."
+                       "in Settings."
                        % (mod.PRODUCT, mod.INSTALL_COMMAND,
                           mod.LOGIN_COMMAND, mod.INSTALL_URL))
     if name == OPENCODE:

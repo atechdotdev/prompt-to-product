@@ -284,7 +284,9 @@ def activate_document(name):
 
 
 # ------------------------------------------------- this project (R367)
-#: (key, text) of the current project's actions, in menu order.
+#: (key, text) of the current project's actions, in menu order. The
+#: "reveal" text is the macOS one; project_actions() gives this platform's
+#: (reveal_label).
 PROJECT_ACTIONS = (
     ("save", "Save"),
     ("rename", "Rename…"),
@@ -295,13 +297,39 @@ PROJECT_ACTIONS = (
 )
 
 
+def reveal_label(platform=None):
+    """R1571 (UI spec H.1 S2): what "show the file in the file manager" is
+    called here: Finder on macOS, Explorer on Windows, Files elsewhere."""
+    import sys
+    plat = platform or sys.platform
+    if plat == "darwin":
+        return "Show in Finder"
+    if plat.startswith("win"):
+        return "Show in Explorer"
+    return "Show in Files"
+
+
+def file_manager(platform=None):
+    """R1590: the file manager's name in a sentence ("drag it from Files"):
+    Finder on macOS, Explorer on Windows, Files elsewhere."""
+    return reveal_label(platform)[len("Show in "):]
+
+
+def key_text(key):
+    """A key sequence as this platform writes it (⌘S on macOS, Ctrl+S
+    elsewhere): shell.key_text's rule, here so navbar does not import the
+    shell (the shell imports navbar)."""
+    return QtGui.QKeySequence(key).toString(QtGui.QKeySequence.NativeText) or key
+
+
 def project_actions(has_doc, has_file):
     """The "This project" section as data: [(key, text, enabled)]. Save
     works on any open project (one without a file asks for a name); the
     others need the project's file."""
     if not has_doc:
         return []
-    return [(key, text, key == "save" or bool(has_file))
+    return [(key, reveal_label() if key == "reveal" else text,
+             key == "save" or bool(has_file))
             for key, text in PROJECT_ACTIONS]
 
 
@@ -450,8 +478,55 @@ class ProjectPicker(QtWidgets.QToolButton):
         x = self.width() - 14 - self.iconSize().width() - 8 - d
         return QtCore.QRectF(x, (self.height() - d) / 2.0, d, d)
 
+    #: R1590: the widest the name asks for (a long project name never
+    #: widens the sidebar's picker row; the rest is elided).
+    MAX_HINT_PX = 240
+    ELIDE_SLACK_PX = 4
+
+    def _chrome(self):
+        """(text advance, chrome): QToolButton's hint is the text plus two
+        spaces, the icon, the spacing and the sheet's padding and border;
+        all but the text is the button's chrome."""
+        fm = self.fontMetrics()
+        adv = fm.horizontalAdvance(self.text())
+        hint = QtWidgets.QToolButton.sizeHint(self).width()
+        return adv, hint - adv - 2 * fm.horizontalAdvance(" ")
+
+    def whole_name_width(self):
+        """The narrowest width that draws the whole name. MEASURED:
+        "No project open" (101 px) draws whole in a 150 px picker whose
+        chrome is 52 px, so a few pixels of side bearing are allowed."""
+        adv, chrome = self._chrome()
+        return chrome + adv - self.ELIDE_SLACK_PX
+
+    def sizeHint(self):                                # noqa: N802
+        h = QtWidgets.QToolButton.sizeHint(self).height()
+        return QtCore.QSize(min(self.whole_name_width(), self.MAX_HINT_PX), h)
+
+    def minimumSizeHint(self):                         # noqa: N802
+        return self.sizeHint()
+
+    def shown_text(self):
+        """The name as drawn: cut with an ellipsis to the room the button
+        has (text() keeps the whole name; the tooltip shows it too)."""
+        text = self.text()
+        if self.width() >= self.whole_name_width():
+            return text
+        _adv, chrome = self._chrome()
+        return self.fontMetrics().elidedText(text, QtCore.Qt.ElideRight,
+                                             max(self.width() - chrome, 0))
+
     def paintEvent(self, ev):                          # noqa: N802
-        super().paintEvent(ev)
+        shown = self.shown_text()
+        if shown == self.text():
+            super().paintEvent(ev)
+        else:
+            sp = QtWidgets.QStylePainter(self)
+            opt = QtWidgets.QStyleOptionToolButton()
+            self.initStyleOption(opt)
+            opt.text = shown
+            sp.drawComplexControl(QtWidgets.QStyle.CC_ToolButton, opt)
+            sp.end()
         if not self._modified:
             return
         p = QtGui.QPainter(self)
@@ -496,7 +571,7 @@ class ProjectPicker(QtWidgets.QToolButton):
                                     getattr(doc, "FileName", "")))
         if acts:
             self._menu.addSeparator()
-            h = self._menu.addAction("THIS PROJECT")
+            h = self._menu.addAction("This project")
             h.setEnabled(False)
             for key, text, on in acts:
                 a = self._menu.addAction(text)
@@ -620,7 +695,7 @@ style.PATHS.setdefault("save", SAVE_PATH)
 
 SAVE_QSS = """
 #SaveBtn {{
-    background: {track}; border: 1px solid {line}; border-radius: 18px;
+    background: {track}; border: 1px solid {line}; border-radius: {r_pill_lg}px;
 }}
 #SaveBtn:hover {{ background: {hover}; }}
 #SaveBtn:disabled {{ background: transparent; }}
@@ -657,7 +732,7 @@ class SaveButton(QtWidgets.QToolButton):
         need = doc is not None and (not getattr(doc, "FileName", "")
                                     or projects_store.is_modified(doc))
         self.setEnabled(bool(need))
-        self.setToolTip("Save the project (⌘S)" if need else
+        self.setToolTip("Save the project (%s)" % key_text("Ctrl+S") if need else
                         "All changes are saved")
 
     def _save(self):

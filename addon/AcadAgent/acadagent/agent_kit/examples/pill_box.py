@@ -28,7 +28,7 @@ How it is built (R990):
     on the slot floors under a 1.6 mm lip, so a lid cannot lift off) and
     stops on the slot's back end; a finger notch under its front edge.
   * STAGE B - details: the day letters and grip ridges on the lids, a
-    raised tick on the key, ATECH on the raked step, a coral pill badge in
+    raised tick on the key, a coral pill badge in
     the hump, the parting-line reveal, a
     model mark under the base, rubber feet.
 RESTYLE (R425): LENGTH (the tray and the console, x), POCKET_L (each cup
@@ -43,9 +43,9 @@ finger notch under each lid's front edge; 12 the 0.2 mm reveal round
 every lid; 13 scooped cup floors (lid open); 14 the black control strip,
 recessed 1 mm; 15 clear blue-grey tinted screen window; 16 pill-shaped coral TAKEN key;
 17 a raised tick on it; 18 frosted capsule glow window; 19 round chime
-grille on the hump; 20 "ATECH" on the raked step and a coral pill badge in the hump; 21 USB-C pocket
+grille on the hump; 20 a coral pill badge in the hump; 21 USB-C pocket
 with liner in the back; 22 parting-line reveal round the body; 23 pale
-grey base; 24 "ATECH PR-1" mark under it; 25 six countersunk screws from
+grey base; 24 "PR-1" mark under it; 25 six countersunk screws from
 below; 26 four rubber feet. Inside: 27 the T-slots and lips in every
 divider and end rim; 28 the sealed wall between the cups and the console;
 29 the thin cavity under the cups; 30 board pads; 31 end fences; 32 ribs
@@ -366,7 +366,7 @@ for k, (lid, d) in enumerate(zip(lids, DAYS)):
                               for i in range(3)])
     lids[k] = cad.text(lid, d, (cx, (YP0 + YPK1) / 2 + 3.0, PZ), (0, 0, 1), LETTER, depth=0.5, mode="emboss",
                        up=(0, 1, 0))
-# a tick on the key, ATECH on the raked step
+# a tick on the key
 
 def stroke(p, q, w, z0, z1):
     """A round-ended bar from p to q (x, y), w wide, z0..z1."""
@@ -384,8 +384,6 @@ tick_a, tick_b, tick_c = (kx - 1.2 * s_, ky + 0.1 * s_), (kx - 0.35 * s_, ky - 0
 cap = cad.fuse_one(cap, stroke(tick_a, tick_b, 2.2, KT - 0.3, KT + 0.6), stroke(tick_b, tick_c, 2.2, KT - 0.3, KT + 0.6))
 _n = V(0, -(HB - PZ), STEP)
 _n.normalize()
-shell = cad.text(shell, "ATECH", (-40.0, (YK + YH) / 2, (PZ + HB) / 2), (_n.x, _n.y, _n.z), 5.0, depth=0.5,
-                 mode="deboss", up=(0, STEP, HB - PZ))
 # a coral pill badge on the hump, the grille's mirror image: a capsule
 # through the wall (an insert that fills its opening), 0.5 mm proud, its
 # two halves split by a groove
@@ -406,7 +404,7 @@ _g.translate(V(-px, py, 0))
 badge = cad.cut(badge, _g)
 # the parting-line reveal, a model mark under the base, rubber feet
 shell = cad.groove_ring(shell, "Z", SPLIT + 2.0, w=0.8, depth=0.6)
-base = cad.text(base, "ATECH PR-1  WEEKLY PILL REMINDER", (0.0, (YF + YB) / 2, RUB), (0, 0, -1), 4.0, depth=0.4,
+base = cad.text(base, "PR-1  WEEKLY PILL REMINDER", (0.0, (YF + YB) / 2, RUB), (0, 0, -1), 4.0, depth=0.4,
                 mode="deboss", up=(0, -1, 0))
 FEET = [(x, y) for x in (-(X1 - 18.0), X1 - 18.0) for y in (YF + 18.0, YB - 18.0)]
 base = cad.fuse_one(base, *[cyl(6.0, (x, y, FLOOR - 0.5), 1.5) for x, y in FEET])

@@ -18,7 +18,7 @@ How it is built (R270):
   * STAGE B - details: fabric grooves, the parting-line reveal, a driver
     chamber with a rubber gasket up to the grille, a mic seal ring, raised
     rings round the keys, lettering, feet in recesses.
-DETAILS (visible, 30): 1 barrel side (tangent arcs, no spline wiggle);
+DETAILS (visible, 28): 1 barrel side (tangent arcs, no spline wiggle);
 2 rolled top edge; 3 floating dark plinth; 4 chamfered step underside;
 5 fabric grooves round the band; 6 parting-line reveal over the plinth;
 7 frosted light ring (the lens of all five lights); 8 a light pipe per
@@ -26,10 +26,10 @@ light; 9 brushed aluminium top as its own part; 10 round speaker grille;
 11 driver chamber tube; 12 rubber gasket on the driver; 13 mic pin-hole
 cluster; 14 mic seal ring rib; 15-16 volume key caps with flanges;
 17 plungers; 18 raised - and + icons; 19 raised rings round the keys;
-20 "ATECH" debossed on the top; 21 rib onto the board's spine; 22 three
-screw bosses; 23 three countersunk screws from below; 24 lip keying shell
-to base; 25 board standoffs; 26 edge fences; 27 USB-C pocket with liner;
-28 three rubber feet in recesses; 29 "ATECH" under the base; 30 a cable
+20 rib onto the board's spine; 21 three
+screw bosses; 22 three countersunk screws from below; 23 lip keying shell
+to base; 24 board standoffs; 25 edge fences; 26 USB-C pocket with liner;
+27 three rubber feet in recesses; 28 a cable
 notch under the USB-C pocket.
 Materials: cream shell, brushed aluminium top, graphite base and keys,
 frosted ring, rubber feet and gasket, chrome screws.
@@ -278,9 +278,7 @@ caps["Cap_Minus"] = cad.text(caps["Cap_Minus"], "-", (centre(vol_dn)[0], centre(
                              (0, 0, 1), 8.5, depth=0.4, mode="emboss", up=(0, 1, 0))
 caps["Cap_Plus"] = cad.text(caps["Cap_Plus"], "+", (centre(vol_up)[0], centre(vol_up)[1], TOP + 1.4),
                             (0, 0, 1), 8.5, depth=0.4, mode="emboss", up=(0, 1, 0))
-top = cad.text(top, "ATECH", (CX, CY - 40, TOP), (0, 0, 1), 6, depth=0.5, mode="deboss", up=(0, 1, 0))
 # underside: lettering, a cable notch from the USB-C pocket, feet recesses
-base = cad.text(base, "ATECH", (CX, CY - 20, FOOT), (0, 0, -1), 7, depth=0.4, mode="deboss", up=(0, -1, 0))
 feet = []
 for ang in (90, 210, 330):
     x, y = CX + FEET_R * math.cos(math.radians(ang)), CY + FEET_R * math.sin(math.radians(ang))

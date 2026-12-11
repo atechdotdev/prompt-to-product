@@ -1083,7 +1083,7 @@ def PrintDialog(parent=None, doc_fn=None, selection_fn=None, app_fn=bambu_studio
         d.btn_bambu, d.bambu_text = card(
             "Print on Bambu Lab",
             "Install Bambu Studio (bambulab.com/download), open it once and pick your "
-            "printer: Prompt To Product then makes the plates and slices them for you.",
+            "printer: Prompt2Product then makes the plates and slices them for you.",
             "Get Bambu Studio")
     d.atech = QtWidgets.QCheckBox("Include the Atech board, modules and cables "
                                   "(CC BY-NC models)", d)
@@ -1091,10 +1091,10 @@ def PrintDialog(parent=None, doc_fn=None, selection_fn=None, app_fn=bambu_studio
     lay.addWidget(d.atech)
     d.btn_export, _ = card("Export a file",
                            "STL, 3MF or STEP for any slicer, whole or one file per part.",
-                           "Export...")
+                           "Export…")
     d.btn_atech, _ = card("No printer?",
                           "Atech prints it for you: one 3D print voucher per print.",
-                          "Get it made by Atech...")
+                          "Get it made by Atech…")
     d.status = QtWidgets.QLabel("", d)
     d.status.setObjectName("ToolMuted")
     d.status.setWordWrap(True)
@@ -1158,7 +1158,7 @@ def PrintDialog(parent=None, doc_fn=None, selection_fn=None, app_fn=bambu_studio
             return None
         d.btn_bambu.setEnabled(False)
         d.btn_open.setVisible(False)
-        say("Laying the parts flat...")
+        say("Laying the parts flat…")
         try:
             exported = export_parts(doc, run_folder(doc), d.atech.isChecked())
             sizes = mesh_sizes(exported["files"])
@@ -1177,7 +1177,7 @@ def PrintDialog(parent=None, doc_fn=None, selection_fn=None, app_fn=bambu_studio
             print_log(exported, profile, res, sizes)
             finish(res)
             return res
-        say("Bambu Studio is filling and slicing the plates (%d part%s)..." % (
+        say("Bambu Studio is filling and slicing the plates (%d part%s)…" % (
             len(exported["files"]), "" if len(exported["files"]) == 1 else "s"))
         import threading
         box = {}

@@ -1,0 +1,36 @@
+# load_cell: what this app knows of Atech's Load Cell Amplifier module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Weight sensor"
+label = "Load Cell Amplifier"
+phrase = "a load cell"
+
+[atech]
+# docs: atech_docs has no page of such a module
+# sdk: no firmware entry (the Atech SDK has no driver for it)
+shop = "load-cell"
+shop_name = "Load Cell"
+coming_soon = true
+
+[use]
+needs = "A separate load cell (a metal bar) wired to it, built into the product so the weight goes through the bar."
+
+[words]
+asks = ["weigh", "weighs", "weight", "load cell", "kitchen scale"]
+when = ["weight", "weighs", "heavier", "lighter"]
+
+[electrical]
+chip = "load-cell amplifier"
+signal = "not published"
+
+[plan]
+ports = 1
+
+[manual]
+what = "Put things on top to weigh them."
+
+[model]
+glb = "load-cell"
+cells = 1

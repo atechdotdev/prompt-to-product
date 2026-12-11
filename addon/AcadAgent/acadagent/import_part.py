@@ -206,7 +206,7 @@ def ImportPartDialog(parent=None, path=None, on_done=None, user_parts=None):
         if not kw["display_name"]:
             d.status.setText("Give the part a name.")
             return
-        d.status.setText("Reading %s..." % os.path.basename(path))
+        d.status.setText("Reading %s\u2026" % os.path.basename(path))
         QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.WaitCursor)
         QtWidgets.QApplication.processEvents()
         try:

@@ -8,7 +8,8 @@ ARCHETYPE: robot arm dock
 How it is built (R803):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
     board FLAT and turned ACROSS the other way round from the macro pad
-    (ports 1-6 along the BACK, 9-14 along the front, 7 at the right end)
+    (ports 1-6 along the BACK, 9-14 along the front, 7 at the right end,
+    8 at the left)
     under a sloped control deck. The robot_arm integrator sits on port 3
     (UART; ports 3 / 4 only) at the back, its servo-bus connector facing
     up: a rubber grommet in the deck over it gives the arm's cable a
@@ -18,8 +19,9 @@ How it is built (R803):
     recording status), the REC key (9) at the front right with the PLAY
     key (1) behind it, the jog dial (knob 13, 14) at the front left inside
     a round DIAL CROWN (its cap flush with the rim, a frosted ring over its
-    LED ring), the status light (5) under a frosted lens, USB-C (7) in a
-    pocket in the right end. Ports 8 and 12 stay empty (reserved). The
+    LED ring), the status light (5) under a frosted lens, USB-C (8, the
+    USB-C port) in a pocket in the left end, behind the dial crown. Ports
+    7 and 12 (reset) stay empty. The
     deck is built in a LOCAL frame (flat, z up from its front-bottom edge)
     and tilted back ALPHA as one Placement; the PODIUM behind it is built
     upright in the world (its top level for the arm) and joined to the
@@ -49,9 +51,9 @@ over the arm connector; 12 cable gate in the podium's front edge; 13 smoked
 screen window; 14 recessed black bezel; 15 red REC key; 16 PLAY key;
 17 "REC" / "PLAY" legends; 18 round dial crown; 19 the jog dial's cap
 flush in its well; 20 frosted ring over the dial's LEDs; 21 brushed crown
-bezel; 22 frosted status lens; 23 USB-C pocket with liner in the right end;
+bezel; 22 frosted status lens; 23 USB-C pocket with liner in the left end;
 24 "12V" jack opening with its legend in the back; 25 parting-line reveal;
-26 grip groove along the front; 27 slot vents and "ATECH AD-1" under the
+26 grip groove along the front; 27 slot vents and "AD-1" under the
 base; 28 six countersunk screws and six rubber feet.
 Inside: board pads and end fences, ribs onto the board's spine, screw
 bosses with heat-set insert sleeves, M4 insert pockets under the arm's
@@ -61,7 +63,9 @@ Materials: graphite top, black base, brushed aluminium plate and crown
 bezel, red REC key, ivory PLAY key, smoked window, black bezel, frosted
 lens and dial ring, rubber grommet and feet, chrome screws.
 MEASURED (R803, 2026-10-27): ./check CHECK PASS, see test_kit_examples_r500
-(TIMINGS line).
+(TIMINGS line). The USB-C moved from 7 to 8 for the port rules (2026-11-29):
+CHECK PASS, 0 electrical errors, the module 12.0 mm inside the left end's
+outline as it was in the right, every opening's ray count the same.
 """
 import math
 import time
@@ -127,11 +131,11 @@ COLOURS = {"Top": "graphite", "Base": "matte_black", "Arm_Plate": "brushed_alu",
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
 FLAT = Rotation(Vector(1, 0, 0), 90)
-TURN = Rotation(Vector(0, 0, 1), -90).multiply(FLAT)      # ports 1-6 at the back, 9-14 front, 7 right
+TURN = Rotation(Vector(0, 0, 1), -90).multiply(FLAT)      # ports 1-6 at the back, 9-14 front, 7 right, 8 left
 # the plan: the board centred, the dial crown 3 mm inside the front and
 # the left end, the podium from YP (behind the back row) for REACH
 Y0 = KNOB_C[1] - CROWN[0] - 3.0               # the front edge
-X1 = max(60.62 + SIDE, -KNOB_C[0] + CROWN[0] + 3.0)  # the ends (the USB-C module's mouth at 60.62)
+X1 = max(60.62 + SIDE, -KNOB_C[0] + CROWN[0] + 3.0)  # the ends (the USB-C module's mouth at -60.62)
 YP = 44.0                                     # the podium's front, over the deck (the back row ends at 30.5)
 TAN_A = math.tan(math.radians(ALPHA))
 COS_A, SIN_A = math.cos(math.radians(ALPHA)), math.sin(math.radians(ALPHA))
@@ -148,7 +152,7 @@ rec = ap.seat(doc, "button", 9)               # REC: front right
 play = ap.seat(doc, "button", 1)              # PLAY: behind REC
 led = ap.seat(doc, "light", 5)                # status: back left
 arm = ap.seat(doc, "robot_arm", 3)            # the SO-101's servo bus (UART: port 3 or 4)
-usb = ap.seat(doc, "usbc", 7)                 # right end, mouth +X
+usb = ap.seat(doc, "usbc", 8)                 # the USB-C port: left end, mouth -X
 tick("hardware")
 
 
@@ -353,7 +357,7 @@ dial_bezel = top.common(reb)
 top = cad.cut(top, reb)
 dial_bezel = cad.soften(dial_bezel, 0.5, [e for e in dial_bezel.Edges if e.BoundBox.ZMin > z_rim - 1e-3
                                           and e.BoundBox.XLength > 2 * CROWN[1] - 0.5])
-# USB-C in the right end: a pocket brings the wall to 0.25 mm off the mouth
+# USB-C in the left end: a pocket brings the wall to 0.25 mm off the mouth
 uy, uz = (UB.YMin + UB.YMax) / 2, Z_PCB + 5.9
 
 
@@ -362,8 +366,8 @@ def xprism(y0, y1, z0, z1, x0, x1, r):
     return Part.Face(w).extrude(V(x1 - x0, 0, 0))
 
 
-pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, UB.XMax + 1.3, X1 + 5, 3)
-liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, UB.XMax + 0.25, X1 + 2, 4), pocket)
+pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, -X1 - 5, UB.XMin - 1.3, 3)
+liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.5, SPLIT + 1.6), uz + 7.5, -X1 - 2, UB.XMin - 0.25, 4), pocket)
 top = cad.fuse_one(cad.cut(top, pocket), liner.common(skin))
 tick("deck")
 
@@ -423,8 +427,6 @@ T = L_(parts["Top"])
 T = cad.groove_ring(T, "Z", SPLIT + 2.2, w=0.8, depth=0.6)
 Y_GRIP = Y0 + EDGE_R + 0.8
 T = cad.cut(T, box(KNOB_C[0] + CROWN[0] + 4.0, X1 - CORNER - 4.0, Y_GRIP - 0.6, Y_GRIP + 0.6, Z_TOP - 0.6, Z_TOP + 1))
-T = cad.text(T, "ATECH", (sx, (Y_GRIP + SB.YMin) / 2 - 1.0, Z_TOP), (0, 0, 1), 4.5, depth=0.4, mode="deboss",
-             up=(0, 1, 0))
 parts["Top"] = W_(T)
 # key legends, debossed in the caps
 for nm, kb, t in (("Key_Rec", RB, "REC"), ("Key_Play", PB, "PLAY")):
@@ -465,7 +467,7 @@ B = cad.text(B, "12V", (JX, Y1W, JZ + 8.5), (0, 1, 0), 4.0, depth=0.4, mode="deb
 # under the base: slot vents and a model mark
 MID = (YPW + Y1W) / 2
 B = cad.grille(B, (0.0, MID + 8.0, RUB), (0, 0, -1), (48, 26), kind="slot", hole=2.0, pitch=4.5)
-B = cad.text(B, "ATECH AD-1", (0.0, MID - 16.0, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss", up=(0, -1, 0))
+B = cad.text(B, "AD-1", (0.0, MID - 16.0, RUB), (0, 0, -1), 4.5, depth=0.4, mode="deboss", up=(0, -1, 0))
 parts["Base"] = B
 tick("stage B")
 

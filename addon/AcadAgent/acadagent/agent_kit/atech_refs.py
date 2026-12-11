@@ -125,7 +125,10 @@ def keep(name, part=None, flat=False):
 
 
 def solid(name, part=None, flat=False, max_triangles=MAX_TRIANGLES, tolerance=0.05):
-    """The part as one Part solid you can cut, fuse and fillet."""
+    """The part as one Part solid you can cut, fuse and fillet.
+
+    A mesh with more than 20,000 triangles: cut and join it with atech_mesh
+    instead (much faster, and the result stays valid)."""
     e = _entry(name, part)
     if e.get("kind") == "solid":
         s = shape(name, part)

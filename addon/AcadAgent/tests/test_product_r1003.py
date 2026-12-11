@@ -117,7 +117,8 @@ class Assembly(unittest.TestCase):
                                   "Fit the board", "Power", "Plug in the modules",
                                   "Connect the cabled modules", "Close it", "Flash and test"])
         plug = a[titles.index("Plug in the modules")]["lines"]
-        self.assertIn("Screen onto ports 9 and 10.", plug)
+        # R1742: a module slides INTO its ports; it is not pushed onto them
+        self.assertIn("Screen into ports 9 and 10.", plug)
         self.assertIn("Knob: ribbon to port 1, 82 mm.",
                       a[titles.index("Connect the cabled modules")]["lines"])
         self.assertIn("2 x Foot (black, 2.5 g)", a[0]["lines"])

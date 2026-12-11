@@ -1,0 +1,50 @@
+# knob: what this app knows of Atech's Knob module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Knob"
+label = "Knob"
+phrase = "a knob"
+
+[atech]
+docs = "rotary_encoder_knob"
+sdk = "rotary_encoder"
+shop = "knob"
+shop_name = "Knob"
+instance = "knob"
+
+[use]
+needs = "Its cap stands out of the product with finger room all round. It is 38 mm tall."
+
+[words]
+asks = ["knob", "dial", "rotary", "turn to", "volume control"]
+not = ["door knob", "doorknob"]
+when = ["knob", "dial", "turn the", "turned"]
+
+[electrical]
+chip = "rotary encoder, push switch, 12-LED ring"
+signal = "quadrature + switch + LED data"
+quote = "18-step quadrature rotary encoder"
+peak_ma = 150
+peak_why = "12-LED ring at the SDK's brightness clamp, about 150 mA"
+
+[mount]
+aka = "rotary + LED ring"
+size = "39.50x38.10x39.50"
+conn = "2"
+face = "up (shaft)"
+exposed = "a rotary shaft centred on +Y with an LED ring round it (r ~11-13); hangs ~20 mm past the board edge"
+opening = "seat it on (13, 14): a round well (r ~19) for finger room round a ~12 mm cap, a frosted ring over the LEDs (macro_pad.py, arm_dock.py)"
+
+[test]
+do = "Turn the knob both ways and press it."
+expect = "It counts both ways and clicks."
+
+[manual]
+what = "Turn the knob; press it to click."
+
+[model]
+glb = "knob"
+cells = 2
+sprite = "knob"

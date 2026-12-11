@@ -35,7 +35,7 @@ OLD_NAMES = ("Atech Studio", "atech-studio", "dev.atech.Studio", "AtechStudio",
              "Atech Atelier", "dev.atech.Atelier", "AtechAtelier",
              "Prompt To Product", "prompt-to-product", "PromptToProduct")
 #: File names only: "atech-atelier" was the GitHub repo's name until
-#: 2026-11-16 (now atechdotdev/prompt2product, which redirects from it).
+#: 2026-11-16 (now atechdotdev/prompt-to-product, which redirects from it).
 OLD_FILE_NAMES = OLD_NAMES + ("atech-atelier",)
 # The macOS build (branding/build_macos.sh) runs this gate too: the same
 # image checks, with Info.plist in place of the AppImage's desktop entry,
@@ -138,7 +138,10 @@ for dp, dns, fns in os.walk(addon):
     for d in dns:
         if d in ("tests", "__pycache__") or d.endswith("_cache"):
             junk.append(os.path.relpath(os.path.join(dp, d), home))
-row("no dev files", "tests/, caches", not junk,
+    for f in fns:
+        if f.endswith((".orig", ".rej")):           # leftovers of a patch or merge
+            junk.append(os.path.relpath(os.path.join(dp, f), home))
+row("no dev files", "tests/, caches, .orig/.rej", not junk,
     "FAIL (%s)" % ", ".join(sorted(junk)[:3]), key="dev-files")
 
 # ------------------------------------------- the addon, from the image only
@@ -147,8 +150,8 @@ row("no dev files", "tests/, caches", not junk,
 # OK" true on the build host and false on every other machine.
 sys.path.insert(0, addon)
 try:
-    from acadagent import theme, viewport, claude_cli, vision, terminal
-    row("addon import", "acadagent.theme", bool(theme.PANEL_QSS))
+    from acadagent import style, viewport, claude_cli, vision, terminal
+    row("addon import", "acadagent.style", bool(style.LIGHT.get("text") and style.DARK.get("text")))
 
     # Reference model: must be found, and found INSIDE the image.
     d = viewport._crane_build_dir()
@@ -260,6 +263,29 @@ try:
 except Exception as e:                                   # noqa: BLE001
     row("addon import", "acadagent", False, "FAIL (%s)" % e, key="addon")
 
+# R1553: the bundled UI fonts (Inter, Geist Mono). Each file must be in the
+# image and match the sha256 in fonts/SOURCES.json. Outside the addon try:
+# a failed import above must not hide a missing font.
+_font_dir = os.path.join(home, "Mod", "AcadAgent", "acadagent", "fonts")
+try:
+    import hashlib
+    import json
+    with open(os.path.join(_font_dir, "SOURCES.json"), encoding="utf-8") as _fh:
+        _font_rows = [r for r in json.load(_fh)["files"]
+                      if r["file"].endswith(".ttf")]
+except Exception as e:                                   # noqa: BLE001
+    _font_rows = []
+    row("payload", "fonts/SOURCES.json", False, "FAIL (%s)" % e, key="fonts")
+for _r in _font_rows:
+    _fp = os.path.join(home, "Mod", "AcadAgent", "acadagent", "fonts", _r["file"])
+    try:
+        with open(_fp, "rb") as _fh:
+            _ok = hashlib.sha256(_fh.read()).hexdigest() == _r["sha256"]
+        _why = "FAIL (sha256 differs from SOURCES.json)"
+    except OSError:
+        _ok, _why = False, "FAIL (missing)"
+    row("payload", "fonts/" + _r["file"], _ok, _why, key="font:" + _r["file"])
+
 # ---------------------------------------------------------- FreeCADMCP
 mcp = os.path.join(home, "Mod", "FreeCADMCP")
 row("mcp addon", "FreeCADMCP",
@@ -280,13 +306,39 @@ try:
 except Exception as e:                                   # noqa: BLE001
     row("mcp autostart", "settings", False, "FAIL (%s)" % e, key="mcp-settings")
 
+# ------------------------------------------------ strength tools (R1500)
+# atech_fea's child (agent_kit/atech_fea_child.py) runs CalculiX and gmsh
+# from the image's bin folder. macOS: upstream's bundle may not carry them
+# (not measured); the strength check then says CANNOT DETERMINE by design,
+# so there a missing tool is reported, never a failure.
+import subprocess as _sp
+for _tool, _args, _want in (("ccx", ["-v"], "Version 2."), ("gmsh", ["--version"], "4.")):
+    _tp = os.path.join(home, "bin", _tool)
+    if not os.path.isfile(_tp) and MACOS:
+        print("  %-16s %-22s %s" % ("strength tools", _tool,
+                                    "ABSENT (strength checks will say CANNOT DETERMINE)"))
+        continue
+    _out = ""
+    if os.path.isfile(_tp):
+        try:
+            _r = _sp.run([_tp] + _args, capture_output=True, text=True, timeout=60,
+                         stdin=_sp.DEVNULL)
+            _out = " ".join((_r.stdout + " " + _r.stderr).split())
+        except Exception as e:                           # noqa: BLE001
+            _out = "could not run: %s" % e
+    _ok = (_want in _out) if _tool == "ccx" else _out.startswith(_want)
+    row("strength tools", _tool, _ok,
+        "FAIL (%s)" % (_out[:60] or "missing from bin/"),
+        ok_text="OK (%s)" % _out[:40], key="strength-tools:" + _tool)
+
 # ------------------------------------------------ notices and docs (R01-R06)
 top = os.path.dirname(home)                  # squashfs-root (macOS: Contents)
 doc_dir = os.path.join(home, "share", "doc", DOC_NAME)
 for rel in ("README.md", "CREDITS.md", "ATECH_CHANGES.txt", "SOURCE_OFFER.txt",
             "third_party/NOTICE.third_party",
             "third_party/LICENSE.FreeCADMCP", "third_party/LICENSE.Lucide",
-            "third_party/LICENSE.Feather"):
+            "third_party/LICENSE.Feather",
+            "third_party/LICENSE.Inter", "third_party/LICENSE.GeistMono"):
     row("doc", rel, os.path.isfile(os.path.join(doc_dir, rel)),
         "FAIL (missing)", key="doc:" + rel)
 models_dir = os.path.join(home, "Mod", "AcadAgent", "data", "models")
@@ -338,6 +390,85 @@ except OSError:
     ok = False
 row("mcp licence", "Mod/FreeCADMCP/LICENSE", ok, "FAIL (missing MIT text)",
     key="mcp-licence")
+
+# ------------------------------------------------ p2p-extras: manifold3d (R1530)
+# Mesh booleans for the agent kit's atech_mesh, bundled in the Linux image
+# only (build_appimage.sh section 3e, fetch_extras.py). Present = exactly the
+# files its MANIFEST.sha256 lists, unchanged; runs = the image's own Python,
+# isolated, cuts a cylinder out of a cube to the exact polygon volume.
+def _extras_rows():
+    import hashlib
+    import shutil
+    import subprocess
+    import tempfile
+    if MACOS:
+        print("  %-16s %-22s %s" % ("extras", "manifold3d",
+                                    "OK (not bundled on macOS this round)"))
+        return
+    xdir = os.path.join(home, "lib", "p2p-extras")
+    problems, listed = [], []
+    try:
+        with open(os.path.join(xdir, "MANIFEST.sha256"), encoding="utf-8") as fh:
+            listed = [ln.split("  ", 1) for ln in fh.read().splitlines() if ln.strip()]
+    except OSError:
+        problems.append("no MANIFEST.sha256")
+    listed = [x for x in listed if len(x) == 2]
+    for want, rel in listed:
+        try:
+            with open(os.path.join(xdir, rel), "rb") as fh:
+                if hashlib.sha256(fh.read()).hexdigest() != want:
+                    problems.append("changed " + rel)
+        except OSError:
+            problems.append("missing " + rel)
+    names = {rel for _h, rel in listed}
+    for dp, _dns, fns in os.walk(xdir):
+        for f in fns:
+            rel = os.path.relpath(os.path.join(dp, f), xdir)
+            if rel != "MANIFEST.sha256" and rel not in names:
+                problems.append("extra " + rel)
+    if not any(r.startswith("manifold3d/") and r.endswith(".so") for r in names):
+        problems.append("no manifold3d .so")
+    row("extras", "manifold3d present", not problems,
+        "FAIL (%s)" % "; ".join(problems[:3]), key="extras:manifold3d-present")
+    py = next((p for p in (os.path.join(home, "bin", "python3"),
+                           os.path.join(home, "bin", "python"))
+               if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import manifold3d as mf; "
+            "r = mf.Manifold.cube([20.0, 20.0, 20.0], True) - "
+            "mf.Manifold.cylinder(30.0, 5.0, 5.0, 256, True); "
+            "print('EXTRAS_VOLUME=%.3f' % r.volume())")
+    got, why = None, "no Python in the image"
+    if py:
+        tmp = tempfile.mkdtemp(prefix="atech-verify-extras-")
+        try:
+            # -B: the gate must not leave bytecode in the tree it judges.
+            p = subprocess.run([py, "-I", "-B", "-c", code, os.path.join(xdir, "manifold3d")],
+                               env={"PATH": "/usr/bin:/bin", "HOME": tmp, "TMPDIR": tmp},
+                               cwd=tmp, capture_output=True, timeout=30,
+                               stdin=subprocess.DEVNULL)
+            out = p.stdout.decode("utf-8", "replace")
+            m = re.search(r"^EXTRAS_VOLUME=([0-9.]+)$", out, re.M)
+            got = float(m.group(1)) if m else None
+            tail = (out + p.stderr.decode("utf-8", "replace")).strip().splitlines()[-1:]
+            why = "exit %s: %s" % (p.returncode, tail[0] if tail else "no output")
+        except (OSError, subprocess.SubprocessError) as e:
+            why = str(e)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    row("extras", "manifold3d runs", got is not None and abs(got - 6429.36) <= 0.01,
+        "FAIL (%s)" % (("volume %.3f, want 6429.36" % got) if got is not None else why),
+        key="extras:manifold3d-runs")
+    row("doc", "third_party/LICENSE.manifold3d",
+        os.path.isfile(os.path.join(doc_dir, "third_party", "LICENSE.manifold3d")),
+        "FAIL (missing)", key="doc:third_party/LICENSE.manifold3d")
+    # nanobind (BSD-3-Clause) is linked into the manifold3d .so: its licence
+    # asks for the notice in the documentation of a binary copy
+    row("doc", "third_party/LICENSE.nanobind",
+        os.path.isfile(os.path.join(doc_dir, "third_party", "LICENSE.nanobind")),
+        "FAIL (missing)", key="doc:third_party/LICENSE.nanobind")
+
+
+_extras_rows()
 
 # ------------------------------------------------ desktop integration (R38)
 DESKTOP_SHARE = os.path.join(home, "share", "applications", APP_ID + ".desktop")
@@ -445,7 +576,9 @@ for _d in (top, os.path.join(home, "share", "doc"),
         pass
 for _p in (DESKTOP_ROOT, DESKTOP_SHARE, METAINFO,
            os.path.join(home, "bin", "branding.xml")):
-    _t = _read(_p)
+    # The public repository's name is "prompt-to-product" (R1450); its URL in
+    # the metainfo is not the previous product name.
+    _t = _read(_p).replace("github.com/atechdotdev/prompt-to-product", "github.com/atechdotdev/")
     if _p.endswith("branding.xml"):
         _t = re.sub(r"<!--.*?-->", "", _t, flags=re.S)   # history in comments is fine
     for o in OLD_NAMES:
@@ -453,6 +586,30 @@ for _p in (DESKTOP_ROOT, DESKTOP_SHARE, METAINFO,
             _stale_names.append("%s mentions %r" % (os.path.relpath(_p, top), o))
 row("rename", "no previous name", not _stale_names,
     "FAIL (%s)" % ", ".join(sorted(_stale_names)[:3]), key="old-name")
+
+# ------------------------------------------------ style fonts (R1403, advisory)
+# The style font keys (atech_look.FONTS: sans, rounded, mono, ...) resolve
+# to font files inside this tree when a model is built. Advisory only: a
+# key that is missing falls back to sans, so this row never fails the gate
+# (macOS has no build check of its own for these paths).
+_kit = os.path.join(addon, "acadagent", "agent_kit")
+_style_fonts = "CANNOT DETERMINE (no atech_look in the kit)"
+if os.path.isfile(os.path.join(_kit, "atech_look.py")):
+    sys.path.insert(0, _kit)
+    try:
+        import atech_look as _look
+        _keys = sorted(_look.FONTS)
+        _found = [k for k in _keys if _look._font_own(k, home)]
+        _style_fonts = "%d of %d found" % (len(_found), len(_keys))
+        if len(_found) < len(_keys):
+            _style_fonts += " (falls back to sans: %s)" % ", ".join(
+                k for k in _keys if k not in _found)
+    except Exception as _exc:                           # noqa: BLE001
+        _style_fonts = "CANNOT DETERMINE (%s)" % (str(_exc).splitlines() or [""])[0][:60]
+    finally:
+        if _kit in sys.path:
+            sys.path.remove(_kit)
+print("  %-16s %s" % ("style fonts", _style_fonts))
 
 # ------------------------------------------------ personal data (public launch)
 # Nothing Atech adds may carry the builder's identity: a home path, an e-mail.
@@ -492,8 +649,9 @@ row("personal data", "%d files" % _pii_n, _pii_n > 0 and not _pii_hits,
     key="personal-data")
 
 # ------------------------------------------------ one version (R39)
-# VERSION is not in the image, so the check is that every place the build
-# stamped agrees with every other -- and that none was skipped.
+# The check is that every place the build stamped agrees with every other --
+# and that none was skipped. Since R1452 the build also copies VERSION into
+# the addon (acadagent.__version__ reads it): a missing file fails this row.
 _re = re
 _versions = {}
 if not MACOS:
@@ -510,6 +668,11 @@ _m = _re.search(r"^Version\s+(\S+)$",
                 _read(os.path.join(doc_dir, "ATECH_CHANGES.txt")),
                 _re.M)
 _versions["changes"] = _m.group(1) if _m else None
+# Read the way acadagent._read_version reads it: one line, "#" lines and
+# empty lines do not count (release_meta.read_version allows them too).
+_av = [_l.strip() for _l in _read(os.path.join(addon, "VERSION")).splitlines()
+       if _l.strip() and not _l.lstrip().startswith("#")]
+_versions["addon VERSION"] = _av[0] if len(_av) == 1 else None
 _vals = set(_versions.values())
 row("version", "%s" % (sorted(v for v in _vals if v) or ["<none>"])[0],
     None not in _vals and len(_vals) == 1,
@@ -547,6 +710,53 @@ if not MACOS:
     row("apprun", "backend log dir",
         "/%s/v1-1\"" % PRODUCT in _apprun,
         "FAIL (agent log dir is not under %s)" % PRODUCT, key="apprun-logdir")
+
+# ------------------------------------------------ host graphics libraries
+# The bundled libdrm must not sit in usr/lib, where the launcher's RPATH finds
+# it before the host's: the host's Mesa then fails to load and no window opens
+# (branding/host_graphics.py). It ships in usr/lib/atech-fallback/ and
+# AppRun's block uses it only when the host has none or an older one.
+if not MACOS:
+    _lib = os.path.join(top, "usr", "lib")
+    _drm_left = sorted(f for f in os.listdir(_lib)
+                       if f.startswith("libdrm") and ".so" in f)
+    _fb_mark = 'ATECH_FALLBACK_LIBS="$HERE/usr/lib/atech-fallback"'
+    row("apprun", "host libdrm first",
+        not _drm_left
+        and os.path.isfile(os.path.join(_lib, "atech-fallback", "libdrm.so.2"))
+        and 0 <= _apprun.find(_fb_mark) < _apprun.find('\n"${MAIN}" "$@"'),
+        "FAIL (libdrm still in usr/lib: %s; or no fallback copy; or no AppRun block)"
+        % (", ".join(_drm_left) or "none"), key="apprun-host-libdrm")
+
+# ------------------------------------------------ window system
+# ATECH_WINDOW_SYSTEM=wayland (branding/window_system.py): the block sits
+# after upstream's `export QT_QPA_PLATFORM=xcb` and before the launch line.
+if not MACOS:
+    _ws_mark = 'case "${ATECH_WINDOW_SYSTEM:-x11}" in'
+    _ws_forced = _apprun.find("\nexport QT_QPA_PLATFORM=xcb\n")
+    row("apprun", "window system",
+        0 <= _ws_forced < _apprun.find(_ws_mark) < _apprun.find('\n"${MAIN}" "$@"'),
+        "FAIL (no window-system block between upstream's QT_QPA_PLATFORM=xcb "
+        "and the launch line)", key="apprun-window-system")
+
+# ------------------------------------------------ setup check (R1461)
+# `prompt2product --doctor` (Linux: an AppRun branch) and the macOS twin
+# Contents/Resources/bin/prompt2product-doctor both run acadagent/doctor.py.
+_doctor_py = os.path.join(home, "Mod", "AcadAgent", "acadagent", "doctor.py")
+if not MACOS:
+    row("apprun", "doctor",
+        '"${1:-}" = "--doctor"' in _apprun
+        and "usr/Mod/AcadAgent/acadagent/doctor.py" in _apprun
+        and os.path.isfile(_doctor_py),
+        "FAIL (no --doctor branch in AppRun, or no acadagent/doctor.py)",
+        key="apprun-doctor")
+else:
+    _doc_sh = os.path.join(home, "bin", "prompt2product-doctor")
+    row("bundle", "doctor script",
+        os.path.isfile(_doc_sh) and os.access(_doc_sh, os.X_OK)
+        and os.path.isfile(_doctor_py),
+        "FAIL (Resources/bin/prompt2product-doctor missing or not executable)",
+        key="doctor-script")
 
 # ------------------------------------------------------------ template
 tpl = os.path.join(home, "bin", "atech_user_template.cfg")

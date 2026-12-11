@@ -104,6 +104,50 @@ STATUS = {
               "accent": "#0ff2b2"},
 }
 
+# --------------------------------------------------------------------------
+# R1550 design system: derived surfaces and the scales. These are NOT part
+# of palette() / all_colours(): the generated sheets and the verifier's
+# colour table stay exactly as above. The addon copies every dict below
+# into acadagent/style.py (tests/test_style_tokens.py holds them equal).
+# --------------------------------------------------------------------------
+
+# Derived surfaces. AUTHORED: the website builds these from rgba() over its
+# background (bg-black/[0.03], rgba(235,235,235,0.85)); Qt has no alpha
+# compositing we can trust across platforms, so they are pre-blended.
+# text_2 AUTHORED (R1550): the one colour for readable secondary text.
+# MEASURED (WCAG 2.x): light #5f6672 is 4.99:1 on track, 5.78 on panel;
+# dark = dark muted, 6.08 on hover. muted in light is 4.17 on track and
+# 4.43 on base, under 4.5, so it stays for icons and borders only.
+DERIVED = {
+    "light": {"bubble": "#f3f4f6", "card": "#fafafa", "composer": "#efefef",
+              "track": "#eeeeef", "view_top": "#fbfbfb", "view_bot": "#e4e5e8",
+              "text_2": "#5f6672"},
+    "dark":  {"bubble": "#222222", "card": "#161616", "composer": "#1f1f1f",
+              "track": "#0d0d0d", "view_top": "#1c1c1e", "view_bot": "#0b0b0c",
+              "text_2": "#a0a0a0"},
+}
+
+# Type sizes (px). AUTHORED: collapses the 17 sizes in use to 8
+# (10 -> 11, 12.5 -> 12, 14 -> 13, 16 -> 15, 18/19/20 -> 17, 24/26 -> 22,
+# 30 -> 28).
+TYPE = {"caption": 11, "small": 12, "body": 13, "lead": 15, "title": 17,
+        "h2": 22, "h1": 28, "display": 40}
+# Weights. AUTHORED (650, one use, -> 600).
+WEIGHT = {"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
+# Corner radii (px). SOURCED: frontend globals.css radius scale (sm 6,
+# md 8, lg 10, xl 14, 2xl 18, 3xl 22); xs 4 AUTHORED. 4xl 26 is not used.
+RADIUS = {"xs": 4, "sm": 6, "md": 8, "lg": 10, "xl": 14, "2xl": 18, "3xl": 22}
+# Pill radii = half the control height. MEASURED: Qt draws a radius larger
+# than half the box (999px) as SQUARE corners.
+PILL = {"sm": 14, "md": 16, "lg": 18}
+# Control heights, outer px. AUTHORED. QSS min/max-height is the content
+# box: a 1 px border needs H - 2.
+CONTROL_H = {"sm": 28, "md": 32, "lg": 36}
+# Spacing steps (px). AUTHORED: the 4 px grid.
+SPACE = (0, 2, 4, 8, 12, 16, 20, 24, 32, 40)
+# Focus ring. AUTHORED: 2 px in the accent token, the box keeps its size.
+FOCUS = {"width": 2, "colour": "accent"}
+
 MODES = {"light": LIGHT, "dark": DARK}
 
 # --------------------------------------------------------------------------

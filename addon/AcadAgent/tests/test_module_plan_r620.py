@@ -17,6 +17,10 @@ RUN
     cd addon/AcadAgent/tests && python3 -m unittest test_module_plan_r620 -v
 """
 import os
+# R1730: these tests pin the nine-level ladder's texts; the ladder stays
+# behind ATECH_LADDER=nine. The three steps' own texts are held to R510
+# ("results, not how long it takes") in test_p2p_flow_r1731.
+os.environ["ATECH_LADDER"] = "nine"
 import shutil
 import sys
 import tempfile

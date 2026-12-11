@@ -30,6 +30,19 @@ try:
 except ImportError:                                     # pragma: no cover
     np = None
 
+
+def _own_now():
+    """R1320: deadlines are own time - the time this process had the
+    processor (atech_clock) - so a busy computer judges the same parts as an
+    idle one (docs/BUSY_COMPUTER.md). The wall clock where the kit is not
+    on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        import time
+        return time.time()
+    return atech_clock.now()
+
 #: the height the first layer is cut at (the middle of a 0.2 mm layer); an
 #: odd number so the cut does not run through a row of mesh vertices
 FIRST_LAYER_Z = 0.1013
@@ -378,14 +391,13 @@ def brep_planes(shape, points, tol=PLANE_TOL, deadline=None):
     the part's surface, lies beyond the plane), coplanar faces added up,
     largest first. The rule of export_tools.flat_faces. None for a shape
     with more than MAX_BREP_FACES faces; raises _Late when `deadline` (a
-    time.time() value) passes on the way."""
-    import time
+    _own_now() value) passes on the way."""
     faces = shape.Faces
     if len(faces) > MAX_BREP_FACES:
         return None
     recs = []
     for i, f in enumerate(faces):
-        if deadline is not None and i % 200 == 199 and time.time() > deadline:
+        if deadline is not None and i % 200 == 199 and _own_now() > deadline:
             raise _Late()
         try:
             if f.Surface.__class__.__name__ != "Plane":
@@ -407,7 +419,7 @@ def brep_planes(shape, points, tol=PLANE_TOL, deadline=None):
     hi, lo = np.empty(len(uniq)), np.empty(len(uniq))
     step = max(1, _REACH_CHUNK // max(1, len(pts)))
     for s in range(0, len(uniq), step):
-        if deadline is not None and time.time() > deadline:
+        if deadline is not None and _own_now() > deadline:
             raise _Late()
         H = uniq[s:s + step] @ pts.T
         hi[s:s + step], lo[s:s + step] = H.max(axis=1), H.min(axis=1)
@@ -435,9 +447,8 @@ def brep_planes(shape, points, tol=PLANE_TOL, deadline=None):
 def shape_report(shape, label="", deflection=DEFLECTION_MM, deadline=None):
     """report() of a FreeCAD shape (tessellated at `deflection` mm), its
     flat sides taken from its planar faces. A part too fine to judge, or
-    one that passes `deadline` (a time.time() value) on the way, comes
+    one that passes `deadline` (a _own_now() value) on the way, comes
     back with "skipped"."""
-    import time
     if np is None:
         return {"label": label, "skipped": "numpy is not available", "flags": []}
     pts, tris = shape.tessellate(deflection)
@@ -446,7 +457,7 @@ def shape_report(shape, label="", deflection=DEFLECTION_MM, deadline=None):
     if len(tris) > MAX_TRIANGLES:
         return {"label": label, "skipped": "%d facets" % len(tris), "flags": []}
     late = {"label": label, "skipped": "time budget", "flags": []}
-    if deadline is not None and time.time() > deadline:
+    if deadline is not None and _own_now() > deadline:
         return late
     P = [(p.x, p.y, p.z) for p in pts]
     try:
@@ -455,7 +466,7 @@ def shape_report(shape, label="", deflection=DEFLECTION_MM, deadline=None):
         return late
     if planes is None:
         return {"label": label, "skipped": "%d faces" % len(shape.Faces), "flags": []}
-    if deadline is not None and time.time() > deadline:
+    if deadline is not None and _own_now() > deadline:
         return late
     return report(P, tris, label, planes=planes)
 
@@ -463,12 +474,11 @@ def shape_report(shape, label="", deflection=DEFLECTION_MM, deadline=None):
 def reports(parts, budget_s=6.0):
     """Rows for [{"label", "shape"}]; parts past the time budget are
     skipped and say so. The budget is looked at between parts and between
-    the steps of one part."""
-    import time
-    t0 = time.time()
+    the steps of one part. R1320: own time."""
+    t0 = _own_now()
     rows = []
     for p in parts:
-        if time.time() - t0 > budget_s:
+        if _own_now() - t0 > budget_s:
             rows.append({"label": p["label"], "skipped": "time budget", "flags": []})
             continue
         try:

@@ -28,7 +28,7 @@ How it is built (R270):
     and the Shell (fitted after the modules: their slide paths run through
     its walls); four M2.5 screws from below into blocks in the Shell.
   * STAGE B - details: side art inlays inside a black border (the
-    T-molding look), the marquee sign with lettering, a smoked glass over
+    T-molding look), the marquee sign (blank: the owner's title goes there), a smoked glass over
     a gloss-black mask with the screen's window, a coin door on the kick
     panel, a raised trim round the spinner, rubber feet.
 RESTYLE (R425): WIDTH, HEIGHT, DEPTH, CORNER and WALL drive the profile
@@ -36,16 +36,16 @@ and every cutter; the hardware (the board across the deck, the screen and
 speaker up the panel) sets a floor the cabinet never shrinks below
 (printed as FLOOR). The hardware frame (the board, the panel's slope and
 the modules on it) is the board's own: never move it with a knob.
-DETAILS (visible, 30): 1 kick panel; 2 flat control deck; 3 leaning screen
+DETAILS (visible, 29): 1 kick panel; 2 flat control deck; 3 leaning screen
 panel; 4 overhanging marquee; 5 roof; 6 rounded outside corners; 7-8 side
-art inlays in a black border; 9 marquee sign; 10 "ATECH" on it; 11 smoked
-screen glass; 12 gloss-black mask; 13 the screen's window in it; 14 round
-speaker grille; 15 speaker chamber to the driver; 16 spinner through the
-deck; 17 raised spinner trim; 18-19 two big round button caps with
-plungers; 20 START lens; 21 coin door; 22-23 two coin slots; 24 USB-C
-pocket with liner; 25 rib onto the board's spine; 26 board pads and end
-fences; 27 four screws from below into blocks; 28 four rubber feet;
-29 ribs either side of the screen and the speaker; 30 lip keying the
+art inlays in a black border; 9 marquee sign; 10 smoked
+screen glass; 11 gloss-black mask; 12 the screen's window in it; 13 round
+speaker grille; 14 speaker chamber to the driver; 15 spinner through the
+deck; 16 raised spinner trim; 17-18 two big round button caps with
+plungers; 19 START lens; 20 coin door; 21-22 two coin slots; 23 USB-C
+pocket with liner; 24 rib onto the board's spine; 25 board pads and end
+fences; 26 four screws from below into blocks; 27 four rubber feet;
+28 ribs either side of the screen and the speaker; 29 lip keying the
 Shell onto the Base.
 Materials: graphite cabinet, signal-red side art and buttons, toy-yellow
 marquee, smoked glass, gloss-black mask, chrome coin door and screws,
@@ -466,11 +466,9 @@ glass, mask = insert(glass, panel_box(-500, 500, -500, 500, 1.0, 50))
 ACTIVE = (25.6 + 0.8, 13.5 + 0.8)
 mask = cad.cut(mask, panel_box(AX - ACTIVE[0] / 2, AX + ACTIVE[0] / 2, S_SCR - ACTIVE[1] / 2, S_SCR + ACTIVE[1] / 2,
                                -1, 20))
-# the marquee sign: an insert in the marquee's face, lettered
+# the marquee sign: an insert in the marquee's face, left blank for the owner's title
 shell, marquee = insert(shell, cad.rounded_box(X1 - X0 - 16, WALL + 5.3, Z_TOP - Z_PT - 12, 4.0,
                                                at=(X0 + 8, Y_M - 5, Z_PT + 6), edges="y"))
-marquee = cad.text(marquee, "ATECH", (AX, Y_M, (Z_PT + Z_TOP) / 2), (0, -1, 0), min(12.0, (Z_TOP - Z_PT) * 0.4),
-                   depth=0.5, mode="deboss")
 # side art: an inlay in each side, the profile 7 mm in - the black border
 # round it reads as the T-molding
 # (it starts over the USB-C pocket, so the plug still gets in)

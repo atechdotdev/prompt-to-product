@@ -1,0 +1,67 @@
+# screen: what this app knows of Atech's Screen module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Screen"
+label = "Screen"
+phrase = "a screen"
+
+[atech]
+docs = "st7735_tft"
+sdk = "st7735_tft"
+shop = "screen"
+shop_name = "Screen"
+instance = "screen"
+
+[use]
+# atech_docs screen.md goes on: "... which on the 14-port board makes port 7 
+# a natural home". A two-port module cannot sit on port 7 of the 14-port 
+# board as this app measures it (7 shares no row with another port), so the 
+# planner is not told that sentence.
+does = "Reach for it whenever a project needs to show something richer than an LED: a sensor readout, a menu, a status screen, a game."
+needs = "A window over its display (the lit area is 25.6 x 13.5 mm), facing the person."
+
+[words]
+asks = [
+    "display", "screens", "screen", "shows the", "show the", "shows text", "readout",
+]
+not = ["phone screen", "screen protector", "screen cleaner", "monitor stand"]
+then = [
+    "show", "shows", "display", "displays", "screen", "print", "prints", "write",
+    "writes",
+]
+
+[electrical]
+chip = "ST7735 160x80 colour TFT"
+signal = "SPI"
+quote = "DC on Line A1, CS on Line B1, MOSI on Line A2, SCLK on Line B2"
+lines = { A1 = "DC", B1 = "CS", A2 = "MOSI", B2 = "SCLK" }
+
+[check]
+open = "screen"
+placed_open = true
+see_through = true
+sealed = "a screen nobody can see"
+
+[mount]
+size = "39.50x9.64x19.50"
+conn = "2 (20 apart)"
+face = "up"
+exposed = "**active area 25.6x13.5**, centred (<= 0.75 off)"
+opening = "a window >= 27x15 centred, a recessed bezel 0.8-1.5 mm (desk_robot.py: a black face plate set 1 mm back, window 28 x 16)"
+
+[test]
+do = "Look at the screen."
+expect = "Text is sharp and the right way up."
+
+[manual]
+what = "The small screen shows what the product is doing."
+trouble = "The screen takes a moment to change."
+fix = "It redraws about 4 times a second at most; that is normal."
+
+[model]
+glb = "screen"
+cells = 2
+sprite = "screen"
+sim = "screen"

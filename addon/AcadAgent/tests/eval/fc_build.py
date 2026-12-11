@@ -2008,6 +2008,46 @@ def _render(objs, path, doc=None, ends=(), seeds=(), prompt=None, failures="",
     return res
 
 
+def printed_triangles(objs, deflection=0.4):
+    """R1739: the triangles of the printed parts among `objs` (objects with
+    a Shape that are not Atech hardware and not a cable ribbon), for
+    silhouette.describe."""
+    tris = []
+    for o in objs:
+        if getattr(o, "AtechRole", None) or "AtechCableModule" in getattr(
+                o, "PropertiesList", ()):
+            continue
+        sh = getattr(o, "Shape", None)
+        if sh is None or sh.isNull():
+            continue
+        try:
+            verts, facets = sh.tessellate(deflection)
+        except Exception:                               # noqa: BLE001
+            continue
+        for a, b, c in facets:
+            tris.append(((verts[a].x, verts[a].y, verts[a].z),
+                         (verts[b].x, verts[b].y, verts[b].z),
+                         (verts[c].x, verts[c].y, verts[c].z)))
+    return tris
+
+
+def _shape_record(objs, path, label=""):
+    """R1739: silhouette.describe of the build as `path` (shape.json beside
+    render.png): what the runs of one request are compared by. Returns
+    {"shape": path | None, "shape_note"}."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import silhouette
+        rec = silhouette.describe(printed_triangles(objs), label=label)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(rec, fh)
+        return {"shape": path, "shape_size_mm": rec["size_mm"], "shape_note": None}
+    except Exception as exc:                            # noqa: BLE001
+        return {"shape": None, "shape_note": "no shape record: %s" % exc}
+
+
 def _render_legacy(objs, path):
     """Headless render: tessellate, flat-shade, two isometric views."""
     import matplotlib
@@ -2200,11 +2240,22 @@ def mode_argv(job):
         ws = build.new_workspace()
     else:
         ws = job["workspace"]
+    # R1409: the item's style is in the workspace, and "levels" is switched
+    # off, before _turn_args computes the system prompt (as the style sheet
+    # saves style.json before a turn in Studio)
+    if job.get("style"):
+        build._kit_on_path()
+        import atech_style
+        if atech_style.save(ws, job["style"]) is None:
+            raise RuntimeError("atech_style.save refused the item's style")
+    if job.get("prompt_off"):
+        off = [p for p in (os.environ.get("ATECH_PROMPT_OFF") or "").split(",") if p.strip()]
+        os.environ["ATECH_PROMPT_OFF"] = ",".join(off + [job["prompt_off"]])
     doc = App.newDocument("Unnamed")
     if job.get("seed"):
         _run_seed(doc, job["seed"])
     out = {"workspace": ws, "document_brief": build.document_brief(doc),
-           "private_dirs": []}
+           "private_dirs": [], "acadagent_file": build.__file__}
     turn = _panel_turn_args(ws, text=job.get("request"), doc=doc)
     out["workspace_files"] = sorted(os.listdir(ws))
     params = inspect.signature(claude_cli.ClaudeRun.__init__).parameters
@@ -2347,6 +2398,10 @@ def mode_build(job):
             res_out["render"] = None
             res_out["render_note"] = "render failed: %s" % exc
         res_out["render_seconds"] = round(time.time() - t0, 2)
+        # R1739: the build's silhouettes, to compare runs of one request
+        res_out.update(_shape_record(
+            all_ends, os.path.join(os.path.dirname(os.path.abspath(job["render"])),
+                                   "shape.json"), label=str(job.get("prompt") or "")[:60]))
     return res_out
 
 

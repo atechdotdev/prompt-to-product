@@ -1,0 +1,87 @@
+{
+ "note": "Unmodified files from the two releases below. The sha256 of each zip and of each file was checked when they were added (R1553).",
+ "releases": {
+  "inter": {
+   "name": "Inter",
+   "version": "4.1",
+   "released": "2024-11-16",
+   "url": "https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip",
+   "zip_sha256": "9883fdd4a49d4fb66bd8177ba6625ef9a64aa45899767dde3d36aa425756b11e",
+   "licence": "SIL Open Font License 1.1",
+   "copyright": "Copyright (c) 2016 The Inter Project Authors"
+  },
+  "geist": {
+   "name": "Geist Mono",
+   "version": "1.9.2",
+   "url": "https://github.com/vercel/geist-font/releases/download/v1.9.2/geist-font-v1.9.2.zip",
+   "zip_sha256": "15f066d58dcb99fb10014a49913009fdaf41e464cfb8851a44b44e593c95d3d8",
+   "licence": "SIL Open Font License 1.1",
+   "copyright": "Copyright 2026 The Geist Project Authors"
+  }
+ },
+ "files": [
+  {
+   "file": "Inter-Regular.ttf",
+   "release": "inter",
+   "source": "extras/ttf/Inter-Regular.ttf",
+   "bytes": 411640,
+   "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+  },
+  {
+   "file": "Inter-Medium.ttf",
+   "release": "inter",
+   "source": "extras/ttf/Inter-Medium.ttf",
+   "bytes": 417300,
+   "sha256": "97ad806f526e41546d46365bb3a393145f75b7b1568913db74549ad8b8dba872"
+  },
+  {
+   "file": "Inter-SemiBold.ttf",
+   "release": "inter",
+   "source": "extras/ttf/Inter-SemiBold.ttf",
+   "bytes": 419744,
+   "sha256": "78a843fade9d4612a5567302fb595b56976eb5fcebf4fea5a5912d638bafcde3"
+  },
+  {
+   "file": "Inter-Bold.ttf",
+   "release": "inter",
+   "source": "extras/ttf/Inter-Bold.ttf",
+   "bytes": 420428,
+   "sha256": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f"
+  },
+  {
+   "file": "OFL-Inter.txt",
+   "release": "inter",
+   "source": "LICENSE.txt",
+   "bytes": 4380,
+   "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a"
+  },
+  {
+   "file": "GeistMono-Regular.ttf",
+   "release": "geist",
+   "source": "geist-font/GeistMono/ttf/GeistMono-Regular.ttf",
+   "bytes": 148516,
+   "sha256": "686914333e77a620c85b35481064788deb33fc25f69901bdbf296c1bbc26a7fe"
+  },
+  {
+   "file": "GeistMono-Medium.ttf",
+   "release": "geist",
+   "source": "geist-font/GeistMono/ttf/GeistMono-Medium.ttf",
+   "bytes": 149328,
+   "sha256": "34c0828460d47e697655bc9d730027a4b8baf6e6c9aa46f5f32b653b4797cf36"
+  },
+  {
+   "file": "GeistMono-SemiBold.ttf",
+   "release": "geist",
+   "source": "geist-font/GeistMono/ttf/GeistMono-SemiBold.ttf",
+   "bytes": 149700,
+   "sha256": "70b2e3e4218e8bfeed9bf01049411316457936f965e49291863c16f0dafc59a6"
+  },
+  {
+   "file": "OFL-GeistMono.txt",
+   "release": "geist",
+   "source": "geist-font/OFL.txt",
+   "bytes": 4384,
+   "sha256": "021caa749f89fecd7c2e40a50499de29e84d2bc19251659b47d499c2fbfffc17"
+  }
+ ]
+}

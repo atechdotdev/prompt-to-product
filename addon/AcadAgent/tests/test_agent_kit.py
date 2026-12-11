@@ -2280,7 +2280,9 @@ class Sandbox(unittest.TestCase):
             TIMINGS["hang: worst caller tick gap (s)"] = round(worst, 3)
             self.assertFalse(r.ok)
             self.assertTrue(r.timed_out, r.error)
-            self.assertLess(r.seconds, 3 + 5 + 3)
+            # R1340: check.py's watchdog stops it at timeout + 10 s of own
+            # time; the parent kills only a child past that (MODEL_OVER_S)
+            self.assertLess(r.seconds, 3 + sandbox.MODEL_OVER_S + 10)
             self.assertLess(worst, 0.25, "caller loop blocked %.3fs" % worst)
             time.sleep(0.3)
             with self.assertRaises(ProcessLookupError):
@@ -2838,7 +2840,9 @@ class R250Unit(unittest.TestCase):
     def test_R250_death_text(self):
         self.assertIn("SIGXCPU", sandbox.death_text(-24, 60))
         self.assertIn("SIGXCPU", sandbox.death_text(152, shell=True))
-        self.assertIn("wall-clock", sandbox.death_text(124, shell=True))
+        self.assertIn("hard stop", sandbox.death_text(124, shell=True))      # R1350
+        self.assertNotIn("lighter", sandbox.death_text(-9, 180))
+        self.assertIn("of its own time", sandbox.death_text(-24, 180))
         self.assertIn("SIGKILL", sandbox.death_text(-9))
         self.assertIn("code 3", sandbox.death_text(3))
 
@@ -2861,12 +2865,12 @@ class R250Unit(unittest.TestCase):
     def test_R250_wrapper_explains_a_killed_child(self):
         rc, out = self._wrapper('echo building; kill -XCPU $$')
         self.assertIn("building", out)
-        self.assertIn("ERROR: model.py produced no result", out)
+        self.assertIn("ERROR: the check produced no result", out)       # R1330
         self.assertIn("SIGXCPU", out)
         self.assertEqual(out.strip().splitlines()[-1][:10], "CHECK FAIL")
         self.assertNotEqual(rc, 0)
         rc, out = self._wrapper('exit 0')            # silent and "fine": still an error
-        self.assertIn("ERROR: model.py produced no result", out)
+        self.assertIn("ERROR: the check produced no result", out)
         self.assertNotEqual(rc, 0)
 
     def test_R250_wrapper_silent_on_a_result(self):

@@ -20,6 +20,7 @@ facts = {
   "electrical_errors": 0 | None,
   "code": "setup + loop text of project.yaml" | None,
   "colours": ["black", ...] | None,                   # the printed parts'
+  "texts": [{"text": "MIA", "missing": []}] | None,   # cad.text records
 }
 
 "unknown" is honest: a fact the caller could not give is never guessed.
@@ -29,23 +30,25 @@ Python 3.9+, stdlib only.
 import os
 import re
 
+import atech_records
 import p2p_printers
 
 MET, NOT_MET, UNKNOWN = "met", "not met", "unknown"
+#: R1405: brief colour words no part RGB can show (p2p_brief.UNMEASURED).
+UNMEASURED = ("clear", "transparent")
 #: mm a size may run over the brief before it is "not met" (rounding,
 #: a chamfer): the brief reads words, not tolerances.
 SIZE_SLACK = 1.0
 
-#: brief trigger/action module -> the firmware instance the code must use
-#: (atech_firmware.INSTANCE through SDK_ID); None: no SDK driver yet.
-INSTANCE = {
-    "button": "btn", "light": "led", "screen": "screen", "speaker": "spk",
-    "microphone": "mic", "dc_motor": "motor", "orientation": "imu",
-    "temp_humidity": "th", "distance_sensor": "tof", "knob": "knob",
-    "stepper_motor": "stepper", "pir": "pir", "scd40_air_quality": "co2",
-    "robot_arm": "arm", "timer": "millis", "soil_sensor": None, "load_cell": None,
-    "camera": None, "big_screen": None,
-}
+#: brief trigger/action module -> the firmware instance the code must use:
+#: the module records' `atech.instance` (the names atech_firmware.plan()
+#: gives). None: the module has no firmware, so this check does not know
+#: its code. "timer" is not a module: a timed behaviour reads millis().
+#: Until R1787 this was a table of its own, and it still said None for the
+#: soil sensor, the camera and the big screen after the SDK got their
+#: drivers: their behaviours were never looked for in the code.
+INSTANCE = dict({n: atech_records.get(n, "atech.instance")
+                 for n in sorted(atech_records.records())}, timer="millis")
 
 
 def _row(a, state, detail=""):
@@ -136,17 +139,75 @@ def check(brief, facts):
                             ("%d error%s" % (e, "" if e == 1 else "s")) if e else ""))
         elif k == "firmware":
             out.append(_firmware_row(a, brief, facts.get("code")))
+        elif k == "personal_text":
+            out.append(_personal_row(a, facts.get("texts")))
         elif k == "colours":
             have = facts.get("colours")
             if not have:
                 out.append(_row(a, UNKNOWN, "no colours set on the parts"))
             else:
+                have = _colour_words(have)
                 miss = [c for c in a["colours"] if c not in have]
-                out.append(_row(a, NOT_MET if miss else MET,
-                                ("missing %s" % ", ".join(miss)) if miss else ""))
+                # R1405: a part's RGB never says "clear" (a transparency)
+                if miss and all(c in UNMEASURED for c in miss):
+                    out.append(_row(a, UNKNOWN, "%s is a transparency, not "
+                                    "measured" % " and ".join(miss)))
+                elif miss and isinstance(a.get("style_roles"), dict):
+                    # R1405 review: a style's row names the roles it misses
+                    roles = [str(a["style_roles"].get(c) or c) for c in miss]
+                    out.append(_row(a, NOT_MET, "no part in the style's %s colour"
+                                    % " and ".join(roles)))
+                else:
+                    out.append(_row(a, NOT_MET if miss else MET,
+                                    ("missing %s" % ", ".join(miss)) if miss else ""))
         else:
             out.append(_row(a, UNKNOWN, "not a criterion this app can test"))
     return out
+
+
+def _colour_words(have):
+    """R1405 review: the part colours a caller gave, as brief colour words.
+    The product window gives export names ("Signal red", "Matte white") or
+    "#rrggbb" for a colour outside the kit's list (a style's palette): a
+    hex counts as its nearest brief word, a name as the brief words in it."""
+    import p2p_brief
+    out = set()
+    for c in have:
+        if not isinstance(c, str):
+            continue
+        low = c.strip().lower()
+        out.add(low)
+        if re.match(r"^#[0-9a-f]{6}$", low):
+            w = p2p_brief.colour_word(low)
+            if w:
+                out.add(w)
+            continue
+        for w in p2p_brief.COLOURS:
+            if re.search(r"(?<![\w-])%s(?![\w-])" % w, low):
+                out.add("grey" if w == "gray" else w)
+    return out
+
+
+def _personal_row(a, texts):
+    """R1405: the owner's text (the style's personal text) against ./check's
+    text records: met when a recorded text holds it (any case) with every
+    letter drawn; not met when none holds it or a letter is missing; unknown
+    without a record."""
+    want = str(a.get("personal_text") or "")
+    if not isinstance(texts, list):
+        return _row(a, UNKNOWN, "the lettering was not checked")
+    missing = []
+    for t in texts:
+        if not isinstance(t, dict) or not isinstance(t.get("text"), str):
+            continue
+        if want.lower() in t["text"].lower():
+            miss = [str(m) for m in (t.get("missing") or [])]
+            if not miss:
+                return _row(a, MET, 'found in "%s"' % t["text"])
+            missing = miss
+    if missing:
+        return _row(a, NOT_MET, "letters the font cannot draw: %s" % "".join(missing))
+    return _row(a, NOT_MET, "not on the product" if texts else "no text on the product")
 
 
 def _firmware_row(a, brief, code):
@@ -230,10 +291,27 @@ def _code_from_project(ws):
             return None
 
 
+def part_colour_words(part_colours):
+    """R1405: ./check's res["part_colours"] (INT-C6) -> the sorted,
+    de-duplicated brief colour words (p2p_brief.COLOURS) nearest to each
+    part's rgb; None when there is no list (CANNOT DETERMINE)."""
+    if not isinstance(part_colours, list):
+        return None
+    import p2p_brief
+    words = set()
+    for p in part_colours:
+        if isinstance(p, dict):
+            w = p2p_brief.colour_word(p.get("rgb"))
+            if w:
+                words.add(w)
+    return sorted(words)
+
+
 def facts_from_check(res, ws, electrical_errors=None):
     """./check's result dict -> facts. Printed parts are the objects that
     are not Atech hardware (the board, modules and cables are meshes and
-    not in res["objects"])."""
+    not in res["objects"]). R1405: "colours" from res["part_colours"],
+    "texts" from res["texts"] (both None when ./check has no record)."""
     parts = []
     for f in res.get("objects") or []:
         if f.get("error") or not f.get("size"):
@@ -249,5 +327,6 @@ def facts_from_check(res, ws, electrical_errors=None):
         "check": "fail" if res.get("problems") else "pass",
         "electrical_errors": electrical_errors,
         "code": _code_from_project(ws) if ws else None,
-        "colours": None,
+        "colours": part_colour_words(res.get("part_colours")),
+        "texts": res.get("texts") if isinstance(res.get("texts"), list) else None,
     }

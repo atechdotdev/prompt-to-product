@@ -1,0 +1,55 @@
+# microphone: what this app knows of Atech's Microphone module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Microphone"
+label = "Microphone"
+phrase = "a microphone"
+
+[atech]
+docs = "microphone"
+sdk = "microphone"
+shop = "microphone"
+shop_name = "Microphone"
+instance = "mic"
+
+[use]
+needs = "A small grille over it, and distance from the speaker and from motors."
+
+[words]
+asks = ["microphone", "mic", "listens", "listen", "clap", "noise level", "voice"]
+when = ["clap", "loud", "noise", "sound level", "hears"]
+
+[electrical]
+chip = "ICS-43434 (I2S MEMS mic)"
+signal = "I2S in"
+quote = "Line A1 = LR select,\nLine B1 = WS, Line A2 = SCK, Line B2 = SD"
+lines = { A1 = "LR select", B1 = "WS", A2 = "SCK", B2 = "SD" }
+
+[check]
+open = "sensor"
+placed_open = true
+min_open_pct = 3.0
+sealed = "a microphone that cannot hear"
+
+[mount]
+size = "39.50x10.84x19.50"
+conn = "2"
+face = "up"
+exposed = "an engraved mic icon mid-plate; no explicit port in the mesh"
+opening = "`cad.speaker_grille(wall, c, n, 14-15, ring_pitch=2.4-2.5, hole=1.5-1.6)` (~20 holes: >= 3 % of the face open, ./check R270) + a ring rib (tube) from the wall to 0.3 mm off the mic face; >= 30 mm from the speaker"
+
+[test]
+do = "Clap near it."
+expect = "The sound level jumps."
+
+[manual]
+what = "It listens through the small hole in the case."
+trouble = "It does not react to sound."
+fix = "Keep the microphone hole clear."
+
+[model]
+glb = "microphone"
+cells = 2
+sprite = "microphone"

@@ -8,9 +8,10 @@ model.py that seats the modules and a project.yaml that makes them work
 (`atech build` / `atech upload` turn it into firmware). This file joins the
 two halves:
 
-    catalog()            the SDK catalog: the installed `atech` package when
-                         it imports (the latest), else the snapshot shipped
-                         beside this file (atech_sdk_catalog.json)
+    catalog()            the SDK catalog: the snapshot shipped beside this
+                         file (atech_sdk_catalog.json), which
+                         tools/vendor_atech.py wrote from one SDK release
+                         and checked against atech_docs (atech_catalog.py)
     SDK_ID               CAD module name -> SDK module id (None: no firmware)
     plan(seated)         seated modules [{"module", "ports"}] -> project.yaml
                          entries [{"id", "instance", "ports", "cad"}]
@@ -21,59 +22,48 @@ two halves:
     lint_code(project)   the SDK guide's rules for the code: block
     reference_md()       reference/ATECH_FIRMWARE.md
 
-    python3 atech_firmware.py --sync       rewrite the snapshot from the
-                                           installed SDK (needs `atech`), e.g.
-        uv run --no-project --python 3.12 --prerelease=allow --with atech \
-            python atech_firmware.py --sync
+    python3 atech_firmware.py --dump       print the installed SDK's catalog
+                                           as JSON, with a hash of every
+                                           driver file it ships (needs
+                                           `atech`; tools/vendor_atech.py
+                                           runs this and writes the snapshot)
     python3 atech_firmware.py --reference  print ATECH_FIRMWARE.md
 
-Python 3.9+, no third-party imports ($ATECH_SDK_CATALOG=snapshot skips the
-installed SDK, for reproducible tests).
+Python 3.11+ (the module records are TOML), no third-party imports.
+$ATECH_SDK_CATALOG=installed reads an
+`atech` package this Python can import instead of the snapshot (to try an
+SDK release before it is vendored); until R1785 that was the default,
+which made what the app knows depend on what happened to be installed.
 """
 import json
 import os
 import re
 import sys
 
+try:
+    import atech_records as _records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records as _records
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-SNAPSHOT = os.path.join(HERE, "atech_sdk_catalog.json")
+SNAPSHOT = os.path.join(HERE, "modules", "atech_sdk_catalog.json")
 PROJECT = "project.yaml"
 BOARD = "14port"             # the CAD library's board (motherboard_14_port)
 RESET_PORT = 12              # the reset port: a button there is the board's reset
 REFERENCE = "ATECH_FIRMWARE.md"
 
 #: CAD module name (presets.yaml) -> Atech SDK module id. None: the module
-#: carries no firmware (the SDK guide: power modules need no entry).
-SDK_ID = {
-    "button": "button",
-    "light": "neopixel",
-    "screen": "st7735_tft",
-    "speaker": "speaker",
-    "microphone": "microphone",
-    "dc_motor": "dc_motor",
-    "orientation": "icm40608",
-    "temp_humidity": "aht20",
-    "distance_sensor": "distance_sensor",
-    "knob": "rotary_encoder",
-    "pir": "pir",
-    "scd40_air_quality": "scd40_air_quality",
-    "robot_arm": "robot_arm",
-    "stepper_motor": "stepper_motor",
-    "usbc": None,
-    "power_jack": None,
-    # Atech products the SDK has no driver for yet (its catalog's
-    # products/, not modules/): no firmware entry until it has one.
-    "soil_sensor": None, "load_cell": None, "big_screen": None, "camera": None,
-}
+#: carries no firmware entry (a power module needs none; the load cell is an
+#: Atech product the SDK has no driver for). Read from the module records
+#: (modules/<name>.toml, `atech.sdk`): one place says it (R1787).
+SDK_ID = {n: _records.get(n, "atech.sdk") for n in sorted(_records.records())}
 
-#: SDK id -> the instance name plan() gives (btn, btn2, ...).
-INSTANCE = {
-    "button": "btn", "neopixel": "led", "st7735_tft": "screen",
-    "speaker": "spk", "microphone": "mic", "dc_motor": "motor",
-    "icm40608": "imu", "aht20": "th", "distance_sensor": "tof",
-    "rotary_encoder": "knob", "stepper_motor": "stepper", "pir": "pir",
-    "scd40_air_quality": "co2", "robot_arm": "arm",
-}
+#: SDK id -> the instance name plan() gives (btn, btn2, ...): the records'
+#: `atech.instance`.
+INSTANCE = {sid: _records.get(n, "atech.instance")
+            for n, sid in SDK_ID.items() if sid and _records.get(n, "atech.instance")}
 
 _CATALOG = {}                # "cat" -> the loaded catalog
 
@@ -158,15 +148,16 @@ def _snapshot():
 
 
 def catalog(refresh=False):
-    """The SDK catalog. The installed `atech` package wins (the latest
-    info); without it, or with $ATECH_SDK_CATALOG=snapshot, the snapshot.
-    None when neither is there."""
+    """The SDK catalog: the snapshot (the release the app was brought up
+    to, atech_catalog.py). With $ATECH_SDK_CATALOG=installed an `atech`
+    package this Python can import is read instead. None when neither is
+    there."""
     if refresh:
         _CATALOG.clear()
     if "cat" in _CATALOG:
         return _CATALOG["cat"]
     cat = None
-    if os.environ.get("ATECH_SDK_CATALOG") != "snapshot":
+    if os.environ.get("ATECH_SDK_CATALOG") == "installed":
         try:
             import atech
             cat = from_sdk(atech)
@@ -509,6 +500,26 @@ def reference_md(cat=None):
             cad, sid, s["size"],
             ", ".join("`%s`" % _named(e["key"], inst) for e in s["events"]) or "-",
             ", ".join("`%s`" % _named(a["key"], inst) for a in s["actions"]) or "-"))
+    try:
+        import atech_catalog
+        held = atech_catalog.held()
+    except Exception:                                   # noqa: BLE001
+        held = {}
+    if held:
+        out += ["", "NOT available for a new design, whatever a row above or an example "
+                "shows: %s." % "; ".join("%s (%s)" % (m, held[m]) for m in sorted(held))]
+    try:
+        import atech_catalog as pages
+        paged = [m for m in sorted(SDK_ID) if SDK_ID[m] in mods and pages.page_path(m)]
+    except Exception:                                   # noqa: BLE001
+        pages, paged = None, []
+    if paged:
+        out += ["", "**Atech's own page of each module** is beside this file: "
+                "`%s` (for example `%s`). It says what the module is, gives its C++ "
+                "class method by method, its usage notes and worked examples. Read the "
+                "page of a module before you write code for it. Pages: %s."
+                % (pages.AGENT_PAGE % "<CAD name>", pages.AGENT_PAGE % paged[0],
+                   ", ".join(paged))]
     extra = sorted(set(mods) - set(cad_of))
     if extra:
         out += ["", "SDK modules with no CAD model yet (model.py cannot place "
@@ -539,9 +550,9 @@ def reference_md(cat=None):
                 % (cad_of.get(sid, "none yet"), s["size"], s["interface"],
                    s.get("class", ""), inst)]
         if s.get("description"):
-            out += ["", s["description"]]
+            out += ["", _named(s["description"], inst)]
         if s.get("caution"):
-            out += ["", "**CAUTION:** " + " ".join(s["caution"].split())]
+            out += ["", "**CAUTION:** " + " ".join(_named(s["caution"], inst).split())]
         if s.get("usage"):
             out += ["", "```cpp", _named(s["usage"], inst), "```"]
         for e in s["events"]:
@@ -580,16 +591,53 @@ def report(seated, ws=None, cat=None):
     return res
 
 
+def snapshot_text(cat):
+    """The catalog as atech_sdk_catalog.json holds it (one spelling, so
+    the same catalog always gives the same bytes and the same hash)."""
+    keep = {k: cat[k] for k in ("boards", "guide", "modules", "sdk_version") if k in cat}
+    return json.dumps(keep, indent=1, sort_keys=True) + "\n"
+
+
+def driver_hashes(atech):
+    """{file name: sha256} of every driver source (.h, .cpp) the imported
+    `atech` package ships: its modules', the shared helpers and the I2C
+    drivers. tools/vendor_atech.py compares them with atech_docs' own."""
+    import hashlib
+    root = os.path.join(os.path.dirname(atech.__file__), "catalog", "data")
+    out = {}
+    for sub in ("modules", "shared", "drivers"):
+        for folder, _dirs, files in os.walk(os.path.join(root, sub)):
+            for name in files:
+                if name.endswith((".h", ".cpp")):
+                    with open(os.path.join(folder, name), "rb") as fh:
+                        out[name] = hashlib.sha256(fh.read()).hexdigest()
+    return out
+
+
+def driver_files(atech):
+    """{SDK module id: [the driver file names in its folder]}."""
+    root = os.path.join(os.path.dirname(atech.__file__), "catalog", "data", "modules")
+    out = {}
+    for mid in sorted(os.listdir(root)) if os.path.isdir(root) else ():
+        names = sorted(n for n in os.listdir(os.path.join(root, mid))
+                       if n.endswith((".h", ".cpp")))
+        if names:
+            out[mid] = names
+    return out
+
+
 def _main(argv):
-    if "--sync" in argv:
+    if "--dump" in argv:
         import atech
         cat = from_sdk(atech)
-        with open(SNAPSHOT, "w", encoding="utf-8") as fh:
-            json.dump(cat, fh, indent=1, sort_keys=True)
-            fh.write("\n")
-        print("wrote %s from atech %s (%d modules, %d boards)"
-              % (SNAPSHOT, cat["sdk_version"], len(cat["modules"]), len(cat["boards"])))
+        cat["driver_sha256"] = driver_hashes(atech)
+        cat["driver_files"] = driver_files(atech)
+        sys.stdout.write(json.dumps(cat, sort_keys=True) + "\n")
         return 0
+    if "--sync" in argv:
+        sys.stderr.write("--sync is gone (R1785): run tools/vendor_atech.py, which "
+                         "writes the snapshot and checks it against atech_docs.\n")
+        return 2
     if "--reference" in argv:
         sys.stdout.write(reference_md())
         return 0

@@ -27,7 +27,7 @@
   <a href="#common-questions">Common questions</a> ·
   <a href="https://discord.gg/B6kuhUW27S">Discord</a> ·
   <a href="mailto:hello@atech.dev">hello@atech.dev</a> ·
-  <a href="https://atech.dev/atelier">What it makes</a> ·
+  <a href="https://github.com/atechdotdev/prompt-to-product/releases/latest">Download</a> ·
   <a href="https://atech.dev/community">Community builds</a> ·
   <a href="https://atech.dev">atech.dev</a>
 </p>
@@ -47,6 +47,18 @@ modules that sit where they really go.
 
 - **Describe it, get a real model.** The agent writes, builds and measures
   every part, and you can ask for changes in the same chat.
+- **See the plan first.** A new project starts with a plan you can read:
+  what the product will have, the parts to print, a few questions, and
+  three directions to pick from. The design is then made in three steps
+  (Form, Build, Finish) that you can watch, pause and take up again. See
+  [`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md).
+- **Give it your style.** Pick a look before you start (Sweet and bubbly,
+  Retro radio, Workshop tool, Low-poly neon and four more, or let the agent
+  choose), a colour set, a text for the front such as a name, and a small
+  symbol or your own drawing. The agent designs in that look, a colour
+  change later redraws the model at once with no agent reply, and the
+  design stops once after the first rough shape so you can say if the look
+  is right. See [`docs/STYLE.md`](docs/STYLE.md).
 - **Start from one of 24 example projects**, each a complete build around real
   Atech modules: a toy car, desk robot, RC tank, 4WD rover, self-balancing
   robot, robot arm dock, room air monitor, motion night light, smart
@@ -63,11 +75,17 @@ modules that sit where they really go.
   ordering. **Make the product pack** saves everything in one folder: print
   files, STEP, parts list, assembly steps, electrical report, firmware and a
   one-page `product.html`.
+- **Know if it holds, and get drawings.** For a part that carries a load
+  (a hook, a clip, a bracket), the agent states the load and the check
+  works out the stress with the CalculiX solver that comes with FreeCAD;
+  the result is an estimate, written in plain words in the product pack.
+  A car gets its speed and the slope it tips on. The pack and Share also
+  hold a drawing sheet per printed part, with its sizes and a hole table.
 - **An electrical engineer suite.** Rule checks with fixes, a block
   schematic, the 14-port map, a 5 V power budget against your supply, a
-  bring-up checklist, and the firmware: Check, Build, **Run without a board**
-  (the Atech SDK's emulator) and **Flash to board**, with the
-  [Atech SDK](https://atech.dev/docs) (`uv tool install atech`).
+  bring-up checklist, and the firmware: Check, Build and **Flash to
+  board**, with the [Atech SDK](https://atech.dev/docs) (the app shows the
+  install command for the release it is made for).
 - **Parts that fit, drawn for your printer.** A wheel pushes onto the DC
   Motor's D-shaft with the bore that was printed and fitted (in PETG and
   PETG-CF), not a guessed one. The agent's check says how each part will
@@ -104,7 +122,7 @@ one command, and nothing is installed system-wide.
 > inside Prompt2Product is FreeCAD's official release with its program files
 > unmodified, and the complete source of FreeCAD and of every copyleft library
 > it bundles is published on each
-> [release page](https://github.com/atechdotdev/prompt2product/releases).
+> [release page](https://github.com/atechdotdev/prompt-to-product/releases).
 
 **Status: a preview.** The latest release is 0.1.3: Simulate, starter
 projects, assembly videos, gears that mesh, and the Sesame walker. Expect
@@ -177,7 +195,7 @@ open with **Section view** (Shift+S).
 
 **Light and dark.**
 
-![The same sailing yacht in the light and dark themes](docs/screenshots/light_dark.png)
+![Home in the light and dark themes](docs/screenshots/light_dark.png)
 
 ---
 
@@ -186,7 +204,7 @@ open with **Section view** (Shift+S).
 One command, on macOS or Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt2product/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt-to-product/main/install.sh | bash
 ```
 
 It finds the newest release for your computer, downloads it and that
@@ -200,6 +218,13 @@ checksum matches**. It needs no `sudo` and installs only for you:
 
 Then it checks for Claude Code (below) and tells you the next step. It does
 not install Claude Code unless you say yes (or pass `--with-claude`).
+
+The first time the app starts and something it needs is missing, the
+**Set up Prompt2Product** window opens. It walks you through the AI engine,
+the sign-in, the design sandbox, your style and the update check. It shows
+every command before anything runs, and nothing is installed until you
+click. You can open it again at any time: the gear menu has
+**Set up Prompt2Product…**, and so does **Settings → AI engine**.
 
 Prefer to read it first? Download
 [`install.sh`](install.sh), read it, and run `bash install.sh`. Options:
@@ -216,7 +241,7 @@ must have `SHA256SUMS` next to it), `--uninstall`, `--help`.
   (<https://code.claude.com/docs/en/setup>) for which plans do.
   Or, instead, **Codex** (OpenAI) or the **Cursor CLI**: see
   [Use Codex or Cursor instead](#use-codex-or-cursor-instead-optional).
-- Linux only: **FUSE** to run AppImages directly (most desktops have it;
+- Linux only: **FUSE 3** to run AppImages directly (most desktops have it;
   the installer tells you if not), and optionally **bubblewrap** (`bwrap`)
   for the design sandbox (see below). On Debian/Ubuntu:
   `sudo apt install bubblewrap`.
@@ -230,7 +255,7 @@ script can still reach.
 
 ### Download by hand
 
-From the [Releases page](https://github.com/atechdotdev/prompt2product/releases),
+From the [Releases page](https://github.com/atechdotdev/prompt-to-product/releases),
 download the file for your computer and `SHA256SUMS`:
 
 | computer | file |
@@ -258,9 +283,11 @@ the app's signature.
 
 ```bash
 sha256sum -c --ignore-missing SHA256SUMS
-chmod +x Atech*-x86_64.AppImage
-./Atech*-x86_64.AppImage
+chmod +x Prompt2Product-*-x86_64.AppImage
+./Prompt2Product-*-x86_64.AppImage
 ```
+
+(For 0.1.3 and earlier the file is called `AtechAtelier-<version>-x86_64.AppImage`.)
 
 Prompt2Product opens on its own workbench. The sidebar has a project picker at the
 top (open, recent and new projects), then **3D CAD** (the chat with the agent)
@@ -268,6 +295,23 @@ and **Atech modules** (the board). The app comes with ready-made example
 projects (24 of them: a toy car, a desk robot, a 4WD rover, a video doorbell,
 a mini arcade and more) in your projects folder. They are all on **Home** (the Atech logo,
 or Ctrl+0).
+
+### Check your setup
+
+The same check runs from a terminal, without opening the app. It prints one
+line for each thing the app needs, and the command that fixes what is
+missing:
+
+```bash
+prompt2product --doctor
+```
+
+(For an AppImage you downloaded by hand: `./Prompt2Product-*-x86_64.AppImage --doctor`.
+On macOS:
+`/Applications/Prompt2Product.app/Contents/Resources/bin/prompt2product-doctor`.)
+It exits with 0 when everything the app needs is there, 1 when something is
+missing, and 2 when something could not be checked. Add `--json` for the
+same report as JSON. It only reads: it changes nothing and sends nothing.
 
 ## Set up Claude Code (once)
 
@@ -280,8 +324,8 @@ The installer recommended on Anthropic's setup page
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
-It puts the `claude` command in `~/.local/bin/claude`, the first place Atech
-AI CAD looks (on macOS too; Homebrew's `/opt/homebrew/bin/claude` and the
+It puts the `claude` command in `~/.local/bin/claude`, the first place
+Prompt2Product looks (on macOS too; Homebrew's `/opt/homebrew/bin/claude` and the
 common Node installs are also found). Check that it works:
 
 ```bash
@@ -305,27 +349,35 @@ claude auth status
 Prompt2Product uses this same sign-in. It never asks for your password or an
 API key.
 
+You can also do both steps in the app, in **Set up Prompt2Product**.
 If you skip either step, the chat tells you what is missing and shows the
-same commands, as text you can copy, with a **Retry** button.
+same commands, as text you can copy, with a **Retry** button. When you fix
+it in a terminal or in the setup window, the chat notices by itself once
+you come back to the app.
 
 ### 3. Build something
 
-Type a request in the chat and press Enter. Before your first message is
-sent, the app shows what leaves your computer (below) and asks you to
-continue.
+On **Home**, type what you want to make and press **Start**. The New
+project sheet opens: choose a working product or just the shape, a look,
+and press **Start designing**. Before your first message is sent, the app
+shows what leaves your computer (below) and asks you to continue. About
+half a minute later the chat shows a plan; press **Build it**. When the
+design is done, **Make it** (the product window) walks you through the
+rest. [`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md) has
+every step.
 
 ## Use Codex or Cursor instead (optional)
 
 The chat can run on **Codex** (OpenAI's `codex` CLI) or the **Cursor CLI**
 (`cursor-agent`) instead of Claude Code. Install and sign in to the one you
-want, then pick it in **Agent Settings → Agent engine**:
+want, then pick it in **Settings → AI engine**:
 
 | engine | install | sign in |
 |---|---|---|
 | Codex | `npm install -g @openai/codex` (or `brew install --cask codex`) | `codex login` |
 | Cursor CLI (preview) | `curl https://cursor.com/install -fsS \| bash` | `cursor-agent login` |
 
-Agent Settings also has a path field for each (for an install the app
+Settings also has a path field for each (for an install the app
 cannot find) and a model field per engine. **Effort** applies to Claude
 Code and Codex; the **budget per reply** only to Claude Code (Codex and
 Cursor have no spending limit of their own).
@@ -395,6 +447,12 @@ chat message:
   (`./check`) prints, measurements included. The agent is started with that
   folder as its only working folder.
 
+The style you pick, the text you ask for on the front, who it is for, your
+own words about the look, and any mood pictures you add are sent to the AI
+engine with your request, like the rest of the chat. The notice before your
+first message says so too; if you accepted an earlier notice, you see it
+once more.
+
 Claude Code also includes what it adds to any session, such as the chat
 folder's path and the name of your operating system. What Anthropic does with
 all of this is set by the terms of your Claude account.
@@ -405,9 +463,17 @@ so send) files outside the chat's folder; see
 [Use Codex or Cursor instead](#use-codex-or-cursor-instead-optional). Their
 own conversation history is kept under `~/.codex/` or `~/.cursor/`.
 
-**Stored on your computer** (Linux paths; on macOS, `~/.local/share/Atech AI
-CAD/` is `~/Library/Application Support/Prompt2Product/`, `~/.config/Atech AI
-CAD/` is `~/Library/Preferences/Prompt2Product/`, and the cache is under
+**Update check (off until you say yes).** If you say yes in the setup
+assistant, on the Home page or in Settings, the app asks github.com once a
+day for a small file that names the newest version (`latest.json` on the
+project's release page). The request carries the app's version in its
+User-Agent, and GitHub sees your IP address, as with any download. Nothing
+about you or your designs is sent. The app never downloads or installs an
+update by itself: **Download** opens the file in your browser.
+
+**Stored on your computer** (Linux paths; on macOS,
+`~/.local/share/Prompt2Product/` is `~/Library/Application Support/Prompt2Product/`,
+`~/.config/Prompt2Product/` is `~/Library/Preferences/Prompt2Product/`, and the cache is under
 `~/Library/Caches/`):
 
 | what | where |
@@ -415,14 +481,15 @@ CAD/` is `~/Library/Preferences/Prompt2Product/`, and the cache is under
 | one folder per chat (design script, pictures) | `~/.local/share/Prompt2Product/v1-1/agent/` |
 | the list of agent builds you accepted, and which chat belongs to which document | `~/.local/share/Prompt2Product/v1-1/AcadAgent/`, `.../agent/sessions.json` |
 | the design script of every document the agent built into | inside that `.FCStd` file, wherever you save it |
-| Agent Settings (engine, model, budget, `claude` path) | `~/.config/acadagent/settings.json` |
+| Settings (engine, model, budget, `claude` path, the update check) | `~/.config/acadagent/settings.json` |
+| your style default and the last looks you used, with their front text | `~/.config/acadagent/taste.json` |
 | app preferences (theme, layout) | `~/.config/Prompt2Product/` and `~/.config/Atech/` |
 | your fit test results, per printer and filament | `~/Documents/Atech Products/fit_user.json` (a copy goes into each chat folder, so the agent's check can read it) |
 | cache | `~/.cache/Prompt2Product/` |
 | Claude Code's own conversation history | `~/.claude/` (managed by Claude Code) |
 
-Chat folders are kept until you delete them: **Agent Settings → Clear old chat
-workspaces**. To reset Prompt2Product completely, close it and delete the
+Chat folders are kept until you delete them: **Settings → Projects and
+chats → Delete old chat folders**. To reset Prompt2Product completely, close it and delete the
 folders above.
 
 Your normal FreeCAD installation, its settings and its addons are not
@@ -487,7 +554,7 @@ Join the [Atech Discord](https://discord.gg/B6kuhUW27S) to meet other Atech
 builders, show what you made and get help. You can always mail anyone on the
 team (see [atech.dev](https://atech.dev)), or write to
 [hello@atech.dev](mailto:hello@atech.dev). Bugs and feature requests are also
-welcome as [GitHub issues](https://github.com/atechdotdev/prompt2product/issues).
+welcome as [GitHub issues](https://github.com/atechdotdev/prompt-to-product/issues).
 
 ## Troubleshooting
 
@@ -499,29 +566,71 @@ the app's signature, and the app then opens normally.
 
 **macOS: "Terminal would like to manage apps" or "Operation not permitted"
 while installing or updating.** macOS protects installed apps. Allow it once
-(*System Settings → Privacy & Security → App Management*), or quit Atech AI
-CAD and run the installer again.
+(*System Settings → Privacy & Security → App Management*), or quit
+Prompt2Product and run the installer again.
 
 **"Permission denied" when starting.** Run `chmod +x` on the file (see
 above).
 
-**"AppImages require FUSE to run" / `libfuse.so.2` not found.** Install FUSE 2
-from your distribution (Ubuntu 24.04: `sudo apt install libfuse2t64`; Ubuntu
-22.04: `sudo apt install libfuse2`), or run without FUSE:
+**"No suitable fusermount binary found" or "Cannot mount AppImage".** The app
+needs FUSE to start directly. Install FUSE 3 (Debian and Ubuntu:
+`sudo apt install fuse3`; Fedora: `sudo dnf install fuse3`; Arch:
+`sudo pacman -S fuse3`), or start it without FUSE:
 
 ```bash
 ./Prompt2Product-*-x86_64.AppImage --appimage-extract-and-run
 ```
 
+**The whole window looks blurry (Linux, Wayland).** The app runs as an X11
+program, and some desktops (Hyprland, Sway, GNOME with a display scale that
+is not a whole number) stretch X11 windows. Start it natively on Wayland:
+
+```bash
+ATECH_WINDOW_SYSTEM=wayland prompt2product
+```
+
+This is new and X11 is still the default; if something looks or behaves
+wrong on Wayland, start it without the variable and please report it.
+
 **The chat says Claude Code is not found.** Check `claude --version` in a
 terminal. If it works there but not in the app, the app does not see the same
 `PATH` (a shell function or alias does not count; on macOS, an app started
 from the Dock never reads your shell's `PATH`). Set the full path to the
-program in **Agent Settings** (for the official installer:
+program in **Settings → AI engine** (for the official installer:
 `~/.local/bin/claude`).
 
 **The chat says you are not signed in.** Run `claude auth login` in a terminal,
-then press **Retry** in the chat.
+then press **Retry** in the chat. Or use **Sign in here** in the chat's notice,
+which signs you in inside the app.
+
+**Something else is missing.** Run `prompt2product --doctor` (see
+[Check your setup](#check-your-setup)). It names what is missing and the
+command that fixes it. **Set up Prompt2Product…** in the gear menu does the
+same steps in a window.
+
+### Bubblewrap is installed, but does not work
+
+On Linux the design sandbox is bubblewrap (`bwrap`). Some systems block the
+kind of sandbox it makes. A security rule (AppArmor, on Ubuntu for example)
+can forbid it, or the kernel can have the feature it needs (unprivileged user
+namespaces) switched off. Then the setup check says "Bubblewrap is installed,
+but the system blocked it", followed by bubblewrap's own message, for
+example `bwrap: setting up uid map: Permission denied`.
+
+The app still works: design scripts then run without the sandbox, and the
+app tells you once what a script can still reach. To let bubblewrap work,
+ask whoever looks after the computer, or look up the message bubblewrap
+printed for your Linux version. The usual fix is an AppArmor profile that
+allows `bwrap` to use user namespaces; turning the protection off for the
+whole system is not needed. Press **Check again** in the setup window
+afterwards.
+
+**The chat shows CHECK UNFINISHED.** The computer was too busy (other
+programs, or several builds at once) for the agent's design check to finish
+in the 9 minutes it can wait. This is no fault in the design: the agent runs
+the check again without changing anything. Builds only get slower on a busy
+computer; they never fail because of it. If it keeps happening, close other
+heavy programs while the agent works.
 
 **The 3D view is empty on first start.** Use **Atech → Open Sample Crane** to
 load the bundled example.
@@ -566,14 +675,14 @@ inside the AppImage; to browse it without running the app, run
 **Source code.** Atech's own source is this repository. The complete
 corresponding source of FreeCAD and of every bundled copyleft (GPL, LGPL, MPL,
 EPL) library is attached to each
-[release](https://github.com/atechdotdev/prompt2product/releases):
+[release](https://github.com/atechdotdev/prompt-to-product/releases):
 `freecad_source_<version>.tar.gz`, the `copyleft-sources-*.tar` files (each
 library's upstream source plus its build recipe and patches) and `SOURCES.md`,
 which says what is where.
 
-Claude Code is a proprietary Anthropic product. It is **not** part of Atech
-AI CAD: the app runs the copy you installed, under Anthropic's terms. Atech
-AI CAD is not endorsed by or affiliated with Anthropic.
+Claude Code is a proprietary Anthropic product. It is **not** part of
+Prompt2Product: the app runs the copy you installed, under Anthropic's terms.
+Prompt2Product is not endorsed by or affiliated with Anthropic.
 
 The FreeCAD logo is a registered trademark (Benelux) of the FreeCAD Project
 Association AISBL (FPA), which holds the rights over commercial use of the
@@ -582,8 +691,8 @@ FreeCAD wordmark (top of this page, from the FPA's logo kit) only to say that
 Prompt2Product is built on FreeCAD and to link to freecad.org, as the FPA's
 [brand guidelines](https://fpa.freecad.org/handbook/process/logo.html) and
 FreeCAD's [licence page](https://wiki.freecad.org/License) allow. It is not
-Atech's logo. These licences do not grant any right to use the names "Atech" or "Atech
-AI CAD" or the Atech logos except to describe where the software comes from.
+Atech's logo. These licences do not grant any right to use the names "Atech" or
+"Prompt2Product" or the Atech logos except to describe where the software comes from.
 
 ## Credits
 

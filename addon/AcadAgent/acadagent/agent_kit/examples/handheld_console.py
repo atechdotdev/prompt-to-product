@@ -33,17 +33,16 @@ RESTYLE (R425): LENGTH, DEPTH, HEIGHT, CORNER, EDGE and WALL drive every
 outline and every cutter below (test_kit_examples_r280 builds each at its
 documented min and max). The hardware frame (SHIFT, the D-pad cells, the
 screen) is the board's own: never move it with a knob.
-DETAILS (visible, 30): 1 grip bellies; 2 crowned back; 3 crisp face edge;
+DETAILS (visible, 29): 1 grip bellies; 2 crowned back; 3 crisp face edge;
 4 rolled tapering underside; 5 gloss-black cover glass; 6 mask window
 over the active area; 7 LED window in the mask; 8 raised rim round the
 glass; 9 cross D-pad; 10 four D-pad arrows; 11-12 round A / B caps with
 letters; 13 USB-C pocket in the bottom edge; 14 parting-line reveal;
 15-16 soft-touch grip pads in recesses; 17 battery door seam; 18 door
 finger notch; 19 vent slots on the back; 20 top-edge vent; 21 four
-rubber feet on the bellies; 22 lanyard eyelet; 23 "ATECH" under the
-screen; 24 model mark on the back; 25 four screws from the back;
-26 insert bosses; 27 rib under the mask onto the board; 28 board pads and
-end fences; 29 lip keying front to back; 30 plungers under every key.
+rubber feet on the bellies; 22 lanyard eyelet; 23 model mark on the back; 24 four screws from the back;
+25 insert bosses; 26 rib under the mask onto the board; 27 board pads and
+end fences; 28 lip keying front to back; 29 plungers under every key.
 Materials: warm-white front, graphite back, gloss-black glass and mask,
 graphite D-pad, signal-red A / B, soft-touch grips, rubber feet, chrome
 screws, green LED.
@@ -362,7 +361,7 @@ back = cad.cut(back, cad.rounded_box(10, 3, 1.5 + 0.5 * WALL, 1.4,
                                      at=(door_x - 5, -25.5, bottom_z(back, door_x, -27.5) - 1.5)))
 back = cad.grille(back, (door_x, 14, bottom_z(back, door_x, 14)), (0, 0, -1), (50, 12), kind="slot", hole=2.0,
                   pitch=4.5)
-back = cad.text(back, "ATECH AX-1", (door_x, -12, bottom_z(back, door_x, -12)), (0, 0, -1), 4.5, depth=0.4,
+back = cad.text(back, "AX-1", (door_x, -12, bottom_z(back, door_x, -12)), (0, 0, -1), 4.5, depth=0.4,
                 mode="deboss", up=(0, 1, 0))
 # rubber feet in the bellies, outboard of the grip pads
 feet = []
@@ -382,7 +381,7 @@ for x, y in ((-(X1 - FOOT_IN), Y0 + FOOT_IN), (-(X1 - FOOT_IN), Y1 - FOOT_IN), (
 # a vent slot row in the top edge, over the board
 front = cad.grille(front, (SHIFT, Y1, (Z_FACE + SPLIT) / 2 + 1.5), (0, 1, 0), (40, 9), kind="slot", hole=1.6,
                    pitch=4.0)
-# lettering: A / B on the caps, arrows on the D-pad, ATECH under the glass
+# lettering: A / B on the caps, arrows on the D-pad
 for nm, t in (("A_Cap", "A"), ("B_Cap", "B")):
     x, y, _ = centre(btn_a if nm == "A_Cap" else btn_b)
     caps[nm] = cad.text(caps[nm], t, (x, y, Z_FACE + 1.6), (0, 0, 1), 5.5, depth=0.4, mode="deboss", up=(0, 1, 0))
@@ -396,8 +395,6 @@ for ang in (0, 90, 180, 270):
                             V(cx + 2.0 * math.cos(a), cy + 2.0 * math.sin(a), Z_FACE + 1.1)])
     arrows.append(Part.Face(tri).extrude(V(0, 0, 1)))
 caps["DPad_Cap"] = cad.cut(caps["DPad_Cap"], arrows)
-front = cad.text(front, "ATECH", (0, (Y0 + gy0) / 2, top_z(front, 0, (Y0 + gy0) / 2)), (0, 0, 1), 5, depth=0.4,
-                 mode="deboss", up=(0, 1, 0))
 # a raised rim round the cover glass (0.6 mm proud, 2 mm wide)
 rim = cad.cut(cad.rounded_box(GLASS_W + 4, gy1 - gy0 + 4, 1.2, 8.0, at=(-GLASS_W / 2 - 2, gy0 - 2, Z_FACE - 0.6)),
               cad.rounded_box(GLASS_W, gy1 - gy0, 3, 6.0, at=(-GLASS_W / 2, gy0, Z_FACE - 1)))

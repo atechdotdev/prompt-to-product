@@ -69,7 +69,7 @@ class ReleaseMeta(unittest.TestCase):
         # update info: the decided channel, embedded only when -u is accepted
         self.assertIn('gh-releases-zsync|$GH_OWNER|$GH_REPO|latest|Prompt2Product-*x86_64.AppImage.zsync', src)
         self.assertIn('GH_OWNER="atechdotdev"', src)
-        self.assertIn('GH_REPO="prompt2product"', src)
+        self.assertIn('GH_REPO="prompt-to-product"', src)
         self.assertIn('"$HERE/repack.sh" "$ROOT" "$OUT"', src)
         self.assertIn('ATECH_DEFAULT_UPDATE_INFO="$DEFAULT_UPDATE_INFO"', src)
         # appimagetool is never fetched: no URL to it in either script
@@ -119,7 +119,7 @@ class ReleaseMeta(unittest.TestCase):
                          "GPL-3.0-or-later AND CC-BY-NC-4.0")
         self.assertEqual(root.findtext("launchable"), APP_ID + ".desktop")
         self.assertEqual(root.find("url[@type='homepage']").text,
-                         "https://github.com/atechdotdev/prompt2product")
+                         "https://github.com/atechdotdev/prompt-to-product")
         self.assertIsNotNone(root.find("content_rating[@type='oars-1.1']"))
         rel = root.find("releases/release")
         self.assertEqual(rel.get("version"), rm.read_version())

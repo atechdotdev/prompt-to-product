@@ -1,0 +1,71 @@
+# light: what this app knows of Atech's Light module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Light"
+label = "Light"
+phrase = "a light (3x3 RGB)"
+
+[atech]
+docs = "neopixel_grid"
+sdk = "neopixel"
+shop = "led-grid"
+shop_name = "Light Grid"
+instance = "led"
+
+[use]
+needs = "Its 3 x 3 LEDs must be seen: an opening, or a clear or frosted cover, over its top."
+
+[words]
+asks = [
+    "neopixel", "rgb light", "status light", "night light", "lights", "light", "leds",
+    "led", "glows", "glow", "lamp", "lights up", "blink", "blinks", "flash colour",
+    "colour changing", "color changing",
+]
+not = [
+    "lightweight", "light weight", "light-weight", "light grey", "light gray",
+    "light blue", "light green", "light pink", "light colour", "light color",
+    "light wood",
+]
+then = [
+    "glow", "glows", "light up", "lights up", "turn red", "turns red", "turn green",
+    "turns green", "turn blue", "turns blue", "blink", "blinks", "flash", "flashes",
+    "colour", "color", "led", "light",
+]
+
+[electrical]
+chip = "WS2812B / SK6812 LEDs (3x3)"
+signal = "LED data (one wire)"
+quote = "Drives both Line A (RGB) and Line B\n(RGBW)"
+peak_ma = 110
+peak_why = "9 LEDs x 60 mA at full white, and the SDK clamps brightness to 20 %"
+lines = { A = "LED data (RGB)", B = "LED data (RGBW)" }
+
+[check]
+open = "light"
+placed_open = true
+see_through = true
+sealed = "a light nobody can see"
+
+[mount]
+size = "19.50x9.54x19.50"
+conn = "1"
+face = "up"
+exposed = "3x3 LEDs (4x4, 6.5 pitch) over **17x17** under a flat cover"
+opening = "a clear lens / light pipe 0.4-0.5 mm off it (`cad.lens`), or a frosted ring/pipe; never solid over it"
+
+[test]
+do = "Watch the light at power-on."
+expect = "All 9 LEDs can light, in every colour."
+
+[manual]
+what = "The light is the 3x3 grid on the front."
+trouble = "The light is not very bright."
+fix = "That is on purpose: its brightness is capped at 20 % so it is easy on the eyes."
+
+[model]
+glb = "led-grid"
+cells = 1
+sprite = "led-grid"
+sim = "light"

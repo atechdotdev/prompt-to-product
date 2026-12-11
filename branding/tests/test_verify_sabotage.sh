@@ -121,6 +121,17 @@ mutate "licence expression dropped"   usr/share/metainfo/dev.atech.Prompt2Produc
 mutate "AppRun loses migration"       AppRun 's/^atech_migrate_tree() {/atech_migrate_treeX() {/' 'apprun-migration'
 mutate "draft NOTICE shipped"         usr/share/doc/prompt2product/NOTICE '1i PROPOSED root NOTICE for Prompt2Product, written by the packaging workstream.' 'licence:notice-draft'
 mutate "builder home path in a doc"   usr/share/doc/prompt2product/ATECH_CHANGES.txt 's|^Module library .*|Module library   /home/someone/dev/atech-artifacts @ 0|' 'personal-data'
+# R1452: the addon's VERSION file (acadagent.__version__ reads it).
+sabotage "addon VERSION missing"      usr/Mod/AcadAgent/VERSION 'version'
+mutate "addon VERSION disagrees"      usr/Mod/AcadAgent/VERSION 's/^.*$/9.9.9/' 'version'
+# ...but a "#" line in it is allowed, as acadagent and release_meta allow it.
+if cp -p "$AA/VERSION" "$P/version" 2>/dev/null; then
+  { echo "# the release version"; cat "$P/version"; } > "$AA/VERSION"
+  control "a comment line in the addon VERSION is allowed"
+  mv "$P/version" "$AA/VERSION"
+fi
+# R1450: the repository URL in the metainfo is allowed; the old name elsewhere is not.
+mutate "previous name in metainfo"    usr/share/metainfo/dev.atech.Prompt2Product.metainfo.xml 's|<name>Prompt2Product</name>|<name>prompt-to-product</name>|' 'old-name'
 control  "pristine tree passes (after restore)"
 
 echo "SABOTAGE_PASSED=$pass SABOTAGE_FAILED=$fail"

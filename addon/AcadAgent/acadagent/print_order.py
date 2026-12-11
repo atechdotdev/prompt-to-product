@@ -264,12 +264,28 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
     shop.quote (the price line), in a thread unless `background` is
     False."""
     from PySide6 import QtCore, QtWidgets
+    from . import style
 
     opener = opener or shop.open_url
     revealer = revealer or reveal
     doc = doc_fn()
     d = export_tools._tool_dialog(QtWidgets.QDialog, parent, "Get it made by Atech")
-    lay = QtWidgets.QVBoxLayout(d)
+    # R1541 (S9): the body scrolls, so the window fits a 1280 x 720 screen
+    # (the voucher table and the form needed 767 px).
+    outer = QtWidgets.QVBoxLayout(d)
+    outer.setContentsMargins(0, 0, 0, 0)
+    d.scroll = QtWidgets.QScrollArea(d)
+    d.scroll.setObjectName("OrderScroll")
+    d.scroll.setWidgetResizable(True)
+    d.scroll.setFrameShape(QtWidgets.QFrame.NoFrame)
+    d.scroll.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
+    d.body = QtWidgets.QWidget()
+    d.body.setObjectName("OrderBody")
+    d.scroll.setWidget(d.body)
+    d.scroll.viewport().setAutoFillBackground(False)
+    d.body.setAutoFillBackground(False)
+    outer.addWidget(d.scroll)
+    lay = QtWidgets.QVBoxLayout(d.body)
     lay.setContentsMargins(20, 18, 20, 18)
     lay.setSpacing(8)
     t = QtWidgets.QLabel("Get it made by Atech", d)
@@ -291,9 +307,11 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
     plan = o["plan"]
 
     def section(text):
+        # R1575 (S7): a section label from the components, not an inline sheet
         lab = QtWidgets.QLabel(text, d)
-        lab.setObjectName("ToolMuted")
-        lab.setStyleSheet("font-weight: 600; margin-top: 8px;")
+        lab.setObjectName("OrderSection")
+        lab.setProperty("textRole", "section")
+        lay.addSpacing(8)
         lay.addWidget(lab)
         return lab
 
@@ -306,7 +324,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         lay.addWidget(lab)
         return lab
 
-    section("ATECH HARDWARE")
+    section("Atech hardware")
     hw = hardware_text(o)
     d.hardware = text(hw.replace(", ", "\n").replace(" x ", " \u00d7 ") if hw
                       else "No board or modules in this design.")
@@ -315,7 +333,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         bits += ["%d \u00d7 %s" % (c, n) for n, c in sorted(o["parts"].items())]
         text("Not sold by Atech: %s." % ", ".join(bits), muted=True)
 
-    section("3D PRINTS")
+    section("3D prints")
     rows = plan["parts"]
     where = {}
     for i, pr in enumerate(plan["prints"], 1):
@@ -401,7 +419,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
 
     # Send my prints: who they are from (Atech replies there), the order
     # that paid for the vouchers, and wishes
-    d.send_title = section("SEND YOUR PRINTS")
+    d.send_title = section("Send your prints")
     d.send_box = QtWidgets.QWidget(d)
     form = QtWidgets.QFormLayout(d.send_box)
     form.setContentsMargins(0, 0, 0, 0)
@@ -445,9 +463,10 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         comes in after the window opens), so nothing overlaps."""
         lay.activate()
         need = lay.totalHeightForWidth(d.width()) if lay.hasHeightForWidth() \
-            else d.sizeHint().height()
+            else d.body.sizeHint().height()
         if d.height() < need:
-            d.resize(d.width(), min(900, need))
+            # R1541: never taller than the screen; the body scrolls
+            style.fit_to_screen(d, d.width(), min(900, need))
 
     def show_price(url):
         if url != cart_url(o, d.with_prints.isChecked()):
@@ -502,11 +521,17 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         shown in Finder to drag in."""
         opener(email_url(doc_fn(), o, res["files"]))
         revealer(res["files"][0])
+        try:
+            from .navbar import file_manager
+            fm = file_manager()
+        except Exception:                                 # noqa: BLE001
+            fm = "Files"
         d.status.setText("%sSaved %d file%s in %s. An email to %s is open: drag the file%s "
-                         "from Finder into it and send." % (
+                         "from %s into it and send." % (
                              why, len(res["files"]), "" if len(res["files"]) == 1 else "s",
                              res["dir"].replace(os.path.expanduser("~"), "~"),
-                             shop.VOUCHER_EMAIL, "" if len(res["files"]) == 1 else "s"))
+                             shop.VOUCHER_EMAIL, "" if len(res["files"]) == 1 else "s",
+                             fm))
 
     def sent(res, answer):
         d.send.setEnabled(True)
@@ -543,7 +568,7 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
             sent(res, send(**req))
             return res
         d.send.setEnabled(False)
-        d.status.setText("Sending %d print%s to Atech..." % (
+        d.status.setText("Sending %d print%s to Atech\u2026" % (
             len(res["files"]), "" if len(res["files"]) == 1 else "s"))
         import threading
 
@@ -581,6 +606,6 @@ def OrderDialog(parent=None, doc_fn=export_tools._active_doc, opener=None, revea
         d.fewer.clicked.connect(lambda _=False: export_tools._guard(fewer))
     sync_cart()
     d.add_to_cart, d.send_prints, d.ask_split, d.ask_fewer = add_to_cart, send_prints, split, fewer
-    d.resize(620, 640)
+    style.fit_to_screen(d, 620, 640)                    # R1541
     fit_height()
     return d

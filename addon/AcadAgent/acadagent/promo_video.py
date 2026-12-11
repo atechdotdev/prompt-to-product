@@ -1,22 +1,23 @@
-"""Assembly / promo video of a design (R730).
+"""The assembly video of a design (R730; R1782-R1784).
 
-After each final build that lands cleanly (Settings: "Make an assembly
-video after each build", on by default), and from the Atech menu, the
-design becomes a ~25 s video: a hero shot of the finished product, then it
-assembles from nothing - the Atech board, each module into its port, each
-cable, every printed part, the screws - powers on, and turns on a
-turntable with its title. A short Claude reply styles it (title, tagline,
-an environment that suits the product, accent, captions, what spins and
-glows) when the "style it with Claude" setting is on; without Claude a
-keyword pick does.
+Made when the person presses Assembly video on the view bar (or the Atech
+menu's entry), and only then: it takes ten to fifteen minutes of every core, and a
+design that is still changing does not need a new one after every build
+(Julius, 2026-12-10). It shows the finished product, then the product
+going together step by step in the order ./check checked - each part from
+the direction it really goes in, watched from the side that shows it -
+and ends on the finished product again. The Atech board and modules are
+drawn from their own models, on the floor of the studio editor.
 
 The work runs outside Studio: collect() writes the job folder (each
-visible part's triangles, colour, Atech metadata) on the GUI thread, then
-promo/job.py runs in the bundled Python with numpy + PIL - a master and
-one worker process per spare core - and writes the movie to
-~/Movies/Prompt2Product/. Nothing here changes the document.
+visible part's triangles, materials, Atech metadata) on the GUI thread,
+then promo/job.py runs in the bundled Python with numpy + PIL - a master
+and one worker process per spare core - and writes the movie to
+~/Videos/Prompt2Product/ (~/Movies on a Mac). Nothing here changes the
+document, and nothing is sent anywhere.
 """
 import json
+import math
 import os
 import shutil
 import signal
@@ -30,8 +31,6 @@ JOB_SCRIPT = os.path.join(HERE, "promo", "job.py")
 VIDEO_FOLDER_MAC = "~/Movies/Prompt2Product"
 VIDEO_FOLDER = "~/Videos/Prompt2Product"
 VIDEO_DIR_ENV = "ATECH_VIDEO_DIR"
-SETTING = "assembly_video"                # make one after each build (default True)
-STYLE_SETTING = "assembly_video_claude"   # let Claude style it (default True)
 SIZE = (1280, 720)
 
 
@@ -41,20 +40,6 @@ def _log(msg):
         FreeCAD.Console.PrintLog("AcadAgent video: %s\n" % msg)
     except Exception:                                     # noqa: BLE001
         pass
-
-
-def enabled(cfg=None):
-    if cfg is None:
-        from . import settings
-        cfg = settings.load()
-    return bool(cfg.get(SETTING, True))
-
-
-def styled_by_claude(cfg=None):
-    if cfg is None:
-        from . import settings
-        cfg = settings.load()
-    return bool(cfg.get(STYLE_SETTING, True))
 
 
 def video_dir():
@@ -99,37 +84,6 @@ def interpreter():
         if c and os.path.isfile(c) and os.access(c, os.X_OK):
             return [c]
     return None
-
-
-def director_argv(cfg=None):
-    """A `claude -p` argv (prompt on stdin) for the style reply, or None:
-    no tools, no MCP, none of the user's settings, one turn."""
-    try:
-        from . import claude_cli, engine
-        # R870: only when the chat runs on Claude Code - a Codex or Cursor
-        # user has not agreed to send the design to Anthropic.
-        if engine.current() != engine.CLAUDE:
-            return None
-        exe = claude_cli.find_claude()
-        if not exe:
-            return None
-        have = claude_cli.supported_flags(exe)
-    except Exception as exc:                              # noqa: BLE001
-        _log("director: %r" % (exc,))
-        return None
-    argv = [exe, "-p", "--output-format", "json"]
-    for flag, vals in (("--max-turns", ("1",)), ("--strict-mcp-config", ()),
-                       ("--tools", ("",)), ("--setting-sources", ("",)),
-                       ("--disable-slash-commands", ())):
-        if flag in have:
-            argv += [flag] + list(vals)
-    if cfg is None:
-        from . import settings
-        cfg = settings.load()
-    model = (cfg.get("agent_model") or "").strip()
-    if model and "--model" in have:
-        argv += ["--model", model]
-    return argv
 
 
 # ---------------------------------------------------------------- collect
@@ -198,19 +152,222 @@ def part_record(o, doc=None):
     return rec
 
 
-def write_job(job, records, tris):
-    """job/scene.npz + parts.json from records and their (T, N) arrays."""
+#: A printed part's finish, and the same for what has no model of its own.
+ROUGH, METAL = 0.52, 0.0
+#: How clear a see-through part is drawn at most (it still has to be seen).
+CLEAREST = 0.85
+
+
+def _linear(c):
+    """A display (sRGB) channel 0..1 -> linear."""
+    c = max(0.0, min(1.0, float(c)))
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def plain_material(color, transparency=0):
+    """The material of a part drawn in one colour: satin plastic, clear by
+    its Transparency. `color`: display rgb."""
+    return {"color": [_linear(x) for x in tuple(color)[:3]], "rough": ROUGH, "metal": METAL,
+            "alpha": 1.0 - min(CLEAREST, max(0.0, float(transparency or 0)) / 100.0),
+            "emissive": [0.0, 0.0, 0.0]}
+
+
+def gltf_material(m):
+    """A glTF material dict as the video draws it (its colours are linear
+    already)."""
+    pb = m.get("pbrMetallicRoughness") or {}
+    base = list(pb.get("baseColorFactor") or [1.0, 1.0, 1.0, 1.0])
+    alpha = float(base[3]) if len(base) > 3 and m.get("alphaMode") == "BLEND" else 1.0
+    if "KHR_materials_transmission" in (m.get("extensions") or {}):
+        alpha = min(alpha, 0.42)
+    emis = [float(x) for x in (m.get("emissiveFactor") or [0.0, 0.0, 0.0])][:3]
+    return {"color": [float(x) for x in base[:3]],
+            "rough": float(pb.get("roughnessFactor", 1.0)),
+            "metal": float(pb.get("metallicFactor", 1.0)),
+            "alpha": max(1.0 - CLEAREST, alpha), "emissive": emis}
+
+
+#: Faces that meet at less than this are one smooth surface in the video.
+CREASE_DEG = 28.0
+
+
+def soften(T, N, crease_deg=CREASE_DEG):
+    """Normals (n, 3, 3) of the triangles T in which faces that meet
+    almost tangent shade as ONE surface: every corner takes the mean
+    normal of all corners at its point, unless that mean lies more than
+    `crease_deg` from its own (a real edge stays an edge). A shell lofted
+    from many patches is drawn faceted otherwise (MEASURED on a rounded
+    body of 40 patches: each showed as a flat tile)."""
     import numpy as np
-    keep = [(r, T, N) for r, (T, N) in zip(records, tris) if T is not None and len(T)]
+    T = np.asarray(T, np.float64)
+    N = np.asarray(N, np.float64)
+    if not len(T):
+        return N
+    P = T.reshape(-1, 3)
+    n = N.reshape(-1, 3)
+    span = float(np.linalg.norm(P.max(0) - P.min(0))) or 1.0
+    q = np.round(P / (span * 2e-6)).astype(np.int64)
+    _u, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    mean = np.zeros((int(inv.max()) + 1, 3))
+    np.add.at(mean, inv, n)
+    ln = np.linalg.norm(mean, axis=1)
+    mean[ln > 1e-9] /= ln[ln > 1e-9][:, None]
+    m = mean[inv]
+    same = np.einsum("ij,ij->i", m, n) >= math.cos(math.radians(crease_deg))
+    out = np.where(same[:, None], m, n)
+    return out.reshape(-1, 3, 3)
+
+
+def shape_triangles(shape):
+    """(T (n, 3, 3), N (n, 3, 3)) of a shape for the video: review.py's
+    tessellation (smooth inside each B-rep face), with each vertex's
+    normal weighted the way that suits a CAD mesh.
+
+    review._shape_tris weights a vertex's triangles by their AREA. A
+    trimmed CAD face is meshed with long thin triangles (from a letter's
+    outline to the far rim), and those then outweigh the small ones next
+    to the vertex: the normal leans toward the middle of the long ones.
+    MEASURED on a lettered shell under a side light: streaks fanning out
+    from every letter and dimple. Max's weights (sin of the corner's angle
+    over the product of its two edges' lengths; exact on a sphere) let
+    the SHORT edges at a vertex decide, which are the ones that lie in
+    the surface there."""
+    import numpy as np
+    _kit()
+    import review
+    diag = max(shape.BoundBox.DiagonalLength, 1.0)
+    tol = diag * review.LINEAR
+    try:
+        import MeshPart
+        MeshPart.meshFromShape(Shape=shape, LinearDeflection=tol,
+                               AngularDeflection=review.ANGULAR, Relative=False)
+    except Exception:                                     # noqa: BLE001
+        pass
+    Ts, Ns = [], []
+    for f in shape.Faces:
+        try:
+            pts, faces = f.tessellate(tol)
+        except Exception:                                 # noqa: BLE001
+            continue
+        if not pts or not faces:
+            continue
+        P = np.array([(p.x, p.y, p.z) for p in pts], float)
+        F = np.array(faces, int)
+        T = P[F]
+        vn = np.zeros_like(P)
+        for j in range(3):
+            e1 = T[:, (j + 1) % 3] - T[:, j]
+            e2 = T[:, (j + 2) % 3] - T[:, j]
+            w = np.maximum((e1 * e1).sum(1) * (e2 * e2).sum(1), 1e-18)
+            np.add.at(vn, F[:, j], np.cross(e1, e2) / w[:, None])
+        ln = np.linalg.norm(vn, axis=1)
+        ln[ln == 0] = 1
+        vn /= ln[:, None]
+        Ts.append(T)
+        Ns.append(vn[F])
+    if not Ts:
+        return None, None
+    return np.concatenate(Ts), np.concatenate(Ns)
+
+
+def _smooth_normals(pos, tri):
+    """Per-corner normals (m, 3, 3) of an indexed mesh: each vertex's is
+    the area-weighted mean of its triangles'."""
+    import numpy as np
+    a, b, c = pos[tri[:, 0]], pos[tri[:, 1]], pos[tri[:, 2]]
+    fn = np.cross(b - a, c - a)
+    vn = np.zeros_like(pos)
+    for i in range(3):
+        np.add.at(vn, tri[:, i], fn)
+    ln = np.linalg.norm(vn, axis=1)
+    flat = ln < 1e-12
+    vn[~flat] /= ln[~flat][:, None]
+    N = vn[tri]
+    if flat.any():
+        f = fn / np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]
+        bad = flat[tri]
+        N[bad] = np.repeat(f[:, None, :], 3, axis=1)[bad]
+    return N
+
+
+def model_triangles(o):
+    """The Atech board or module `o` from its own model, as the 3D view
+    shows it (board_look: the GLB of the release studio serves, at rest):
+    (T (n, 3, 3) world mm, N (n, 3, 3), M (n,) index into `materials`,
+    materials), or None when it has no model here - the caller then draws
+    its mesh in one colour."""
+    import numpy as np
+    try:
+        from . import board_look
+        if not board_look.enabled():
+            return None
+        module = board_look.module_of(o)
+        path = board_look.glb_path(module) if module else None
+        if not path:
+            return None
+        data = board_look.read_glb(path)
+        if module == "motherboard_14_port":
+            offset, hidden = board_look.board_offset(), board_look.BOARD_HIDDEN
+        elif module in board_look.OFFSETS_MM:
+            offset, hidden = board_look.OFFSETS_MM[module], ()
+        else:
+            return None
+        offset = np.asarray(offset, float)
+        A = np.array(o.Placement.Matrix.A, float).reshape(4, 4)
+        R, t = A[:3, :3], A[:3, 3]
+        mats, index = [], {}
+        Ts, Ns, Ms = [], [], []
+        src = data["materials"]
+        paths = data.get("paths") or [()] * len(data["prims"])
+        for (mi, pos, tri, _uv), path_ in zip(data["prims"], paths):
+            m = src[mi] if 0 <= mi < len(src) else {}
+            if m.get("name") in hidden or board_look.rest_hidden(path_):
+                continue
+            tri = board_look._clean(pos, tri)
+            if not len(tri):
+                continue
+            if mi not in index:
+                index[mi] = len(mats)
+                mats.append(gltf_material(board_look.rest_material(m)))
+            world = (pos + offset) @ R.T + t
+            Ts.append(world[tri])
+            Ns.append(_smooth_normals(world, tri))
+            Ms.append(np.full(len(tri), index[mi], np.int32))
+        if not Ts:
+            return None
+        return np.concatenate(Ts), np.concatenate(Ns), np.concatenate(Ms), mats
+    except Exception as exc:                              # noqa: BLE001
+        _log("model of %s: %r" % (getattr(o, "Label", "?"), exc))
+        return None
+
+
+def write_job(job, records, tris):
+    """job/scene.npz + parts.json + materials.json from records and, for
+    each, (T, N) - drawn in the record's one colour - or (T, N, M,
+    materials) with a material per triangle (model_triangles)."""
+    import numpy as np
+    keep = [(r, t) for r, t in zip(records, tris) if t[0] is not None and len(t[0])]
     if not keep:
         raise ValueError("nothing to draw")
-    starts = np.cumsum([0] + [len(T) for _r, T, _N in keep])
+    starts = np.cumsum([0] + [len(t[0]) for _r, t in keep])
+    materials, Ms = [], []
+    for r, t in keep:
+        if len(t) >= 4 and t[3]:
+            Ms.append(np.asarray(t[2], np.int32) + len(materials))
+            materials += list(t[3])
+        else:
+            Ms.append(np.full(len(t[0]), len(materials), np.int32))
+            materials.append(plain_material(r.get("color") or (0.8, 0.8, 0.8),
+                                            r.get("transparency")))
     np.savez(os.path.join(job, "scene.npz"),
-             T=np.concatenate([np.asarray(T, np.float32) for _r, T, _N in keep]),
-             N=np.concatenate([np.asarray(N, np.float32) for _r, _T, N in keep]),
-             starts=starts)
+             T=np.concatenate([np.asarray(t[0], np.float32) for _r, t in keep]),
+             N=np.concatenate([np.asarray(t[1], np.float32) for _r, t in keep]),
+             M=np.concatenate(Ms), starts=starts)
     with open(os.path.join(job, "parts.json"), "w", encoding="utf-8") as fh:
-        json.dump([r for r, _T, _N in keep], fh)
+        json.dump([r for r, _t in keep], fh)
+    with open(os.path.join(job, "materials.json"), "w", encoding="utf-8") as fh:
+        json.dump(materials, fh)
     return len(keep)
 
 
@@ -226,38 +383,86 @@ def collect(doc, job):
         pass
     records, tris = [], []
     for o in scene_objects(doc):
-        try:
-            if et._is_mesh(o):
-                T, N = review._mesh_tris(o.Mesh)
-            else:
-                T, N = review._shape_tris(o.Shape)
-        except Exception as exc:                          # noqa: BLE001
-            _log("%s: %r" % (o.Label, exc))
-            continue
+        got = model_triangles(o) if getattr(o, "AtechRole", None) else None
+        if got is None:
+            try:
+                if et._is_mesh(o):
+                    got = review._mesh_tris(o.Mesh)
+                else:
+                    got = shape_triangles(o.Shape)
+                if got[0] is not None and len(got[0]):
+                    got = (got[0], soften(got[0], got[1]))
+            except Exception as exc:                      # noqa: BLE001
+                _log("%s: %r" % (o.Label, exc))
+                continue
         records.append(part_record(o, doc))
-        tris.append((T, N))
+        tris.append(got)
     return write_job(job, records, tris)
 
 
-def fitted_after(ws):
+#: The report ./check leaves in the chat folder (the agent's last check of
+#: the design): its "steps" are the assembly the video shows.
+CHECK_REPORT = "check_report.json"
+
+
+def checked_steps(ws, labels=()):
+    """The steps of the assembly as ./check last wrote them in `ws`
+    (check._look_pictures: the plan's order, each part's measured way in),
+    or [] when there is no such report or it is of another design: fewer
+    than half of its parts are among `labels`. The video job then works
+    the order out itself (atech_steps)."""
     try:
-        with open(os.path.join(ws, "intent.json"), encoding="utf-8") as fh:
-            v = json.load(fh).get("fitted_after") or []
-        return [str(x) for x in v] if isinstance(v, list) else []
+        with open(os.path.join(ws, CHECK_REPORT), encoding="utf-8") as fh:
+            steps = json.load(fh).get("steps") or []
     except (OSError, ValueError, AttributeError, TypeError):
         return []
+    if not isinstance(steps, list):
+        return []
+    out, named = [], []
+    for s in steps:
+        if not isinstance(s, dict) or not isinstance(s.get("moves"), list):
+            continue
+        moves = [{"label": str(m.get("label")), "from": m.get("from"),
+                  "with": [str(x) for x in (m.get("with") or [])],
+                  "blocked_mm2": m.get("blocked_mm2")}
+                 for m in s["moves"] if isinstance(m, dict)]
+        named += [m["label"] for m in moves]
+        step = {"title": str(s.get("title") or ""), "moves": moves}
+        if s.get("kind") in ("fit", "cable"):       # R1786 (atech_steps.build)
+            step["kind"] = s["kind"]
+            if s.get("into"):
+                step["into"] = str(s["into"])
+        out.append(step)
+    have = set(labels)
+    if have and named and sum(1 for x in named if x in have) * 2 < len(named):
+        return []
+    return out
+
+
+def theme():
+    """The 3D view's ground and text colours as the app shows them now
+    (style.py), for the video's stage: {"top", "bot", "text", "panel"}
+    display rgb, or None (the stage's own light ground)."""
+    try:
+        from . import style
+        t = style.tokens()
+
+        def rgb(h):
+            h = str(h).lstrip("#")
+            return [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+        return {"top": rgb(t["view_top"]), "bot": rgb(t["view_bot"]), "text": rgb(t["text"]),
+                "panel": rgb(t.get("surface") or t["view_top"])}
+    except Exception as exc:                              # noqa: BLE001
+        _log("theme: %r" % (exc,))
+        return None
 
 
 def context(doc, ws=None, request=None, cfg=None):
-    from . import settings
-    cfg = settings.load() if cfg is None else cfg
-    ctx = {"title": getattr(doc, "Label", "") or "", "request": request or "",
-           "fitted_after": fitted_after(ws) if ws else [],
-           "size": list(SIZE), "supersample": 2, "fps": 24,
-           "interpreter": interpreter(), "out_base": out_base(getattr(doc, "Label", ""))}
-    if styled_by_claude(cfg):
-        ctx["director_argv"] = director_argv(cfg)
-    return ctx
+    labels = [o.Label for o in scene_objects(doc)]
+    return {"title": getattr(doc, "Label", "") or "", "request": request or "",
+            "steps": checked_steps(ws, labels) if ws else [],
+            "theme": theme(), "size": list(SIZE), "supersample": 2, "fps": 24,
+            "interpreter": interpreter(), "out_base": out_base(getattr(doc, "Label", ""))}
 
 
 # ---------------------------------------------------------------- job
@@ -301,10 +506,8 @@ class VideoJob(object):
         return "running", self._read("progress.json") or {"stage": "starting"}
 
     def cancel(self):
-        try:
-            os.killpg(self.proc.pid, signal.SIGTERM)
-        except (OSError, ProcessLookupError):
-            pass
+        from .proc_util import signal_group     # R1467: no os.killpg on Windows
+        signal_group(self.proc, signal.SIGTERM)
 
     def cleanup(self):
         shutil.rmtree(self.job, ignore_errors=True)
@@ -319,8 +522,8 @@ def _job_env():
 
 def progress_text(info):
     st = (info or {}).get("stage")
-    if st == "styling":
-        return "styling it"
+    if st == "planning":
+        return "working out the steps"
     if st == "drawing":
         total = info.get("total") or 0
         done = info.get("done") or 0
@@ -353,8 +556,8 @@ def open_file(path):
 
 # ---------------------------------------------------------------- chat
 class Runner(object):
-    """The chat panel's videos: one job per document (a newer build's
-    video replaces one still running), its progress on a card in the
+    """The chat panel's videos: one job per document (asking again
+    replaces one still running), its progress on a card in the
     transcript, and a notice with Play / Show in Finder when it is ready.
 
     panel: needs _add(widget), show_notice(title, body, actions) and a
@@ -384,7 +587,7 @@ class Runner(object):
         if old is not None:
             old[0].cancel()
             old[0].cleanup()
-            old[1].set_status("replaced by a newer build", "idle")
+            old[1].set_status("replaced by a newer one", "idle")
         try:
             job = VideoJob(doc, ws=ws, request=request)
         except Exception as exc:                          # noqa: BLE001
@@ -412,10 +615,10 @@ class Runner(object):
                 txt = progress_text(info)
                 try:
                     card.set_status(txt, "run")
-                    env = (info or {}).get("environment")
+                    n = (info or {}).get("steps")
                     title = (info or {}).get("title")
                     if title and not card.body.text():
-                        card.append("%s%s" % (title, (" - %s stage" % env) if env else ""))
+                        card.append("%s%s" % (title, (", %d steps" % n) if n else ""))
                 except RuntimeError:                      # card deleted (chat cleared)
                     pass
                 continue
@@ -438,8 +641,9 @@ class Runner(object):
             pass
         self.panel.show_notice(
             "Assembly video ready: %s" % (res.get("title") or job.label),
-            "%s s, from the finished product to every part going together. "
-            "Saved in %s." % (res.get("duration"), os.path.dirname(path or "")),
+            "%s s: the finished product, then how it goes together, step by step. "
+            "Saved in %s. Press Assembly video again after a change for a new one."
+            % (res.get("duration"), os.path.dirname(path or "")),
             actions=[("Play", FileAction("open", path)),
                      ("Show in Finder" if sys.platform == "darwin" else "Show in folder",
                       FileAction("reveal", path))])

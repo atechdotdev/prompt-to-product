@@ -42,18 +42,24 @@ class TestLibrary(unittest.TestCase):
             self.assertIn(n, keys)
             self.assertIn(n, bl.SLUG)
             self.assertIn(n, bl.OFFSETS_MM)
-            # No SDK driver yet: no firmware entry, not an unknown module.
+            # A known module; R1785: the SDK has had firmware for three of
+            # them since 1.0.0a12 / a13, the other two carry none.
             self.assertIn(n, fw.SDK_ID)
-            self.assertIsNone(fw.SDK_ID[n])
-        self.assertEqual(fw.plan([{"module": "soil_sensor", "ports": [3]},
+            self.assertEqual(fw.SDK_ID[n], {"big_screen": "st7789_tft", "camera": "camera",
+                                            "soil_sensor": "soil_sensor"}.get(n))
+        self.assertEqual(fw.plan([{"module": "load_cell", "ports": [3]},
                                   {"module": "button", "ports": [1]}], cat={"modules": {}}),
                          [{"id": "button", "instance": "btn", "cad": "button", "ports": [1]}])
 
-    def test_micro_sd_left_out_with_reason(self):
+    def test_micro_sd_is_not_the_dataset_s(self):
+        # the dataset's microSD cannot be measured (its header is one body);
+        # since R1787 the library's comes from the release GLB
+        # (projects/release_stl.py, tests/test_modules_r1787.py)
         with open(os.path.join(REPO, "projects", "import_simready.py"), encoding="utf-8") as fh:
             src = fh.read()
         self.assertIn("NOT_IMPORTED", src)
         self.assertIn('"micro_sd_card"', src.split("NOT_IMPORTED")[1][:200])
+        self.assertIn("release_stl.py", src.split("NOT_IMPORTED")[1][:900])
 
 
 @unittest.skipIf(not (FC and LIB), "needs freecadcmd and the module library")

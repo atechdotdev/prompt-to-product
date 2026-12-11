@@ -66,6 +66,7 @@ that FreeCAD does not:
 Never raises out of an observer slot: a failed bookkeeping step costs a
 chat its history, never the user's save.
 """
+import stat
 import contextlib
 import json
 import os
@@ -90,6 +91,13 @@ CHAT_VERSION = 1
 #: check render are images; intent.json is the design brief. Never model.py.
 CHAT_FILE_EXT = (".png", ".jpg", ".jpeg")
 INTENT = "intent.json"
+#: R1406: the user's style (STYLE-1). CARRIED: the workspace files besides
+#: the images that travel in the file ("never overwrite" on unpack).
+STYLE = "style.json"
+#: R1710: what the person chose in the New project sheet (p2p_setup): the
+#: project's own mode (CAD only or a working product) comes back with it.
+SETUP = "setup.json"
+CARRIED = (INTENT, STYLE, SETUP)
 #: Caps: a project file must not balloon because of captures.
 MAX_EMBED_FILE = 8 * 1024 * 1024
 MAX_EMBED_TOTAL = 24 * 1024 * 1024
@@ -744,6 +752,11 @@ _ENTRY_FIELDS = {
              "caveat", "caveat_text", "info_text"),
     "notice": ("title", "body", "detail"),
     "shot": ("path", "caption", "file"),
+    # R1406: the look check card (look_gate.py registers its widget)
+    "lookgate": ("level", "image", "choice", "seconds_left", "critic", "redo"),
+    # R1732: the plan card (plan_ui.py registers its widget; the plan
+    # itself is in the chat folder, plan.json)
+    "plan": ("how", "line", "request"),
 }
 
 
@@ -792,6 +805,15 @@ def serialize_transcript(snap):
             "last_text": str((snap or {}).get("last_text") or "")}
 
 
+def _lmtime(path):
+    """The entry's own change time (a link is not followed); 0 when it
+    cannot be read, so a dangling link never stops a save."""
+    try:
+        return os.lstat(path).st_mtime
+    except OSError:
+        return 0.0
+
+
 def pack_chat(transcript, ws=None, pid=None):
     """{member name: bytes} for the file: chat.json, intent.json and the
     images the transcript shows or the workspace holds (capped)."""
@@ -799,18 +821,35 @@ def pack_chat(transcript, ws=None, pid=None):
     files, total = {}, 0
 
     def add(src, name):
+        # R1599: the design script can write the chat folder, so a file
+        # there may be a link to anything the person can read. Only a
+        # regular file is ever copied into the project file, and it is
+        # opened so that a link is refused.
         nonlocal total
-        try:
-            size = os.path.getsize(src)
-        except OSError:
-            return None
-        if size > MAX_EMBED_FILE or total + size > MAX_EMBED_TOTAL:
-            return None
         if name in files:
             return name
-        with open(src, "rb") as fh:
-            files[name] = fh.read()
-        total += size
+        try:
+            fd = os.open(src, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+        except OSError:
+            return None
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode) or os.path.islink(src):
+                return None
+            size = st.st_size
+            if size > MAX_EMBED_FILE or total + size > MAX_EMBED_TOTAL:
+                return None
+            with os.fdopen(os.dup(fd), "rb") as fh:
+                data = fh.read(MAX_EMBED_FILE + 1)
+        except OSError:
+            return None
+        finally:
+            os.close(fd)
+        if len(data) > MAX_EMBED_FILE:
+            return None
+        files[name] = data
+        total += len(data)
         return name
 
     for e in tr["entries"]:
@@ -820,11 +859,12 @@ def pack_chat(transcript, ws=None, pid=None):
                     p.lower().endswith(CHAT_FILE_EXT):
                 e["file"] = add(p, os.path.basename(p))
     if ws and os.path.isdir(ws):
-        if os.path.isfile(os.path.join(ws, INTENT)):
-            add(os.path.join(ws, INTENT), INTENT)
+        for name in CARRIED:
+            if os.path.isfile(os.path.join(ws, name)):
+                add(os.path.join(ws, name), name)
         imgs = sorted((n for n in os.listdir(ws)
                        if n.lower().endswith(CHAT_FILE_EXT)),
-                      key=lambda n: -os.path.getmtime(os.path.join(ws, n)))
+                      key=lambda n: -_lmtime(os.path.join(ws, n)))
         for n in imgs:
             add(os.path.join(ws, n), n)
     meta = {"v": CHAT_VERSION, "id": pid, "saved": int(time.time()),
@@ -903,10 +943,26 @@ def read_chat(path):
     for name, data in members.items():
         if name.startswith(CHAT_FILES):
             base = os.path.basename(name)
-            if base == INTENT or base.lower().endswith(CHAT_FILE_EXT):
+            if base in CARRIED or base.lower().endswith(CHAT_FILE_EXT):
                 files[base] = data
     return {"transcript": serialize_transcript(tr), "files": files,
             "id": meta.get("id"), "saved": meta.get("saved")}
+
+
+def read_carried(path, name, limit=64 * 1024):
+    """R1710: one CARRIED file of a saved project, as bytes (None when the
+    file has none, it is larger than `limit`, or the zip cannot be read).
+    Reads that one member only, not the whole chat."""
+    if name not in CARRIED or not path:
+        return None
+    try:
+        with zipfile.ZipFile(path) as zf:
+            info = zf.getinfo(CHAT_FILES + name)
+            if info.file_size > limit:
+                return None
+            return zf.read(info)
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return None
 
 
 def read_doc_chat(doc):
@@ -925,7 +981,7 @@ def unpack_chat(bundle, ws, allow_intent=True):
         name = os.path.basename(name)
         if not name or name.startswith("."):
             continue
-        if name == INTENT and not allow_intent:
+        if name in CARRIED and not allow_intent:
             continue
         dst = os.path.join(ws, name)
         if os.path.exists(dst):

@@ -44,7 +44,7 @@ aperture's chimney down to the sensor; 17 chrome pitch mast, two
 telescoping sections; 18 a ferrule between them; 19 ball tip; 20 brass
 mast collar on the rake; 21 chrome volume loop out of the left end;
 22 its two flanges on the end wall; 23 brass pinstripe inlaid along the
-front; 24 "ATECH THEREMIN" and 25 "PITCH" on the front; 26 black plinth
+front; 24 "THEREMIN" and 25 "PITCH" on the front; 26 black plinth
 under the walnut; 27 USB-C pocket with a liner in the back; 28 four
 splayed walnut peg legs with brass ferrules; 29 four countersunk screws
 from below.
@@ -383,11 +383,11 @@ tick("mast + loop")
 # a brass pinstripe inlaid along the front, lettering on the front band
 PZ = SPLIT + 4.0
 body, stripe = insert(body, box(X0 + CORNER, X1 - CORNER, Y0 - 1.0, Y0 + 1.0, PZ, PZ + 1.6))
-body = cad.text(body, "ATECH  THEREMIN", ((X0 + X1) / 2 - 20.0, Y0, (PZ + 1.6 + HF - EDGE_R) / 2),
+body = cad.text(body, "THEREMIN", ((X0 + X1) / 2 - 20.0, Y0, (PZ + 1.6 + HF - EDGE_R) / 2),
                 (0, -1, 0), 5.0, depth=0.5, mode="deboss")
 body = cad.text(body, "PITCH", (mx, Y0, (PZ + 1.6 + HF - EDGE_R) / 2), (0, -1, 0), 3.5, depth=0.4,
                 mode="deboss")
-base = cad.text(base, "ATECH AT-1", ((X0 + X1) / 2, (Y0 + Y1) / 2, Z_BOT), (0, 0, -1), 6, depth=0.4,
+base = cad.text(base, "AT-1", ((X0 + X1) / 2, (Y0 + Y1) / 2, Z_BOT), (0, 0, -1), 6, depth=0.4,
                 mode="deboss", up=(0, -1, 0))
 # four splayed walnut peg legs (mid-century), each pegged into a boss on
 # the plinth's floor, a brass ferrule round its foot, soles cut flat

@@ -29,22 +29,22 @@ How it is built (R940):
     tunnel to the screen holding a domed acrylic block, a chrome slot grille, a dial
     crown with a chrome rim, ticks, a frosted ring and a knurled cap, a
     red jewel pilot light and the power key on a chrome control plate,
-    the brand badge, a reveal line round the front box, rabbit-ear
+    a blank chrome badge, a reveal line round the front box, rabbit-ear
     antenna, back vents, four splayed peg legs with brass ferrules.
 RESTYLE (R425): WIDTH, HEIGHT, DEPTH, CORNER and WALL drive the box, the
 hump and every cutter; the hardware (the board, the screen hanging left,
 the dial hanging right) sets a floor the cabinet never shrinks below
 (printed as FLOOR). The hardware frame is the board's own: never move it
 with a knob.
-DETAILS (visible, 30): 1 rounded front box; 2 rolled front edge; 3 CRT
+DETAILS (visible, 29): 1 rounded front box; 2 rolled front edge; 3 CRT
 hump tapering to the back; 4 chrome CRT bezel 2.5 mm proud; 5 black mask
 tunnel; 6 domed acrylic "CRT" block on the screen; 7 rounded screen window; 8 chrome
-speaker grille plate 1 mm proud; 9 its vertical slots; 10 brand badge;
-11 "ATECH" on it; 12 dial crown; 13 chrome dial rim; 14-25 twelve
-channel ticks on the rim; 26 knurled cream dial cap with a pointer;
-27 frosted ring round the dial; 28 red jewel pilot light and 29 the power
+speaker grille plate 1 mm proud; 9 its vertical slots; 10 blank badge;
+11 dial crown; 12 chrome dial rim; 13-24 twelve
+channel ticks on the rim; 25 knurled cream dial cap with a pointer;
+26 frosted ring round the dial; 27 red jewel pilot light and 28 the power
 key on a chrome control plate hugging the dial (ON / TV legends);
-30 rabbit-ear antenna (hub, two telescoping rods, ball tips).
+29 rabbit-ear antenna (hub, two telescoping rods, ball tips).
 More: a reveal line round the front box, back vent slots, USB-C pocket
 in the floor, four splayed peg legs with brass ferrules, four screws in
 the back shoulder.
@@ -355,13 +355,12 @@ tick("stage A")
 
 # === STAGE B: details ===
 # (a fork may stop after STAGE A, run ./check, then add these one by one)
-# the grille's vertical slots, the brand badge over it
+# the grille's vertical slots, the blank badge over it
 grille = cad.grille(grille, (SCX, YF - 1.0, (GZ0 + GZ1) / 2), (0, -1, 0), (BZ[0] - 4, GZ1 - GZ0 - 4), kind="slot",
                     hole=2.0, pitch=4.0, margin=2.0, through="wall")
 BADGE_Z = (GZ1 + SCZ - BZ[1] / 2) / 2
 shell, badge = insert(shell, yrect(SCX, BADGE_Z, 34.0, 8.0, 2.0, YF - 1, YF + WALL + 1))
 badge = cad.fuse_one(badge, yrect(SCX, BADGE_Z, 34.0, 8.0, 2.0, YF - 0.8, YF + 0.5))
-badge = cad.text(badge, "ATECH", (SCX, YF - 0.8, BADGE_Z), (0, -1, 0), 4.0, depth=0.4, mode="deboss")
 # twelve channel ticks on the dial's chrome rim
 ticks = []
 for i in range(12):

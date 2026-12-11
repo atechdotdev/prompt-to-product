@@ -104,9 +104,13 @@ class _Mode(unittest.TestCase):
 QUALITY_ELEMENTS = [
     ("design first", "1. DESIGN THE PRODUCT, NOT A CASE"),
     ("silhouette from the product", "Its silhouette, proportions, stance and "
-                                    "character come from what it is and from "
-                                    "the user's words"),
-    ("car words", "A car is long and low with a wheel at each corner"),
+                                    "character come from what it is, from the "
+                                    "user's words and from the direction they "
+                                    "picked"),
+    # R1731: no shape per kind of product (the "car words" made every car
+    # the same car)
+    ("this one, not its kind", "do not draw the first one that comes to mind "
+                               "for its kind, draw THIS one"),
     ("draw first", "Draw the product first"),
     ("fit section", "2. FIT"),
     ("detail section", "3. DETAIL AND FINISH"),
@@ -413,8 +417,11 @@ class TestModeSettings(_Mode):
             text = sandbox.wrapper_script(ws, freecadcmd="/fc/bin/freecadcmd",
                                           mode="none")
             self.assertIn("ATECH_CHECK_TIMEOUT=180.0", text)
-            self.assertIn(" 210", text)                    # hard stop +30 s
-            self.assertIn("flock -w 240 .check.lock", text)
+            # R1330: the patience and the hard stop no longer follow the
+            # model's limit: both count from when ./check was asked
+            self.assertIn("ATECH_CHECK_PATIENCE=540", text)
+            self.assertIn("flock -w $left .check.lock", text)
+            self.assertNotIn("flock -w 240", text)
             job = sandbox.Job(ws, freecadcmd="/fc/bin/freecadcmd", mode="none")
             self.assertEqual(job.timeout, 180.0)
             self.assertEqual(sandbox.Job(ws, timeout=7, mode="none").timeout, 7.0)
@@ -422,7 +429,7 @@ class TestModeSettings(_Mode):
             text = sandbox.wrapper_script(ws, freecadcmd="/fc/bin/freecadcmd",
                                           mode="none")
             self.assertIn("ATECH_CHECK_TIMEOUT=60.0", text)
-            self.assertIn("flock -w 120 .check.lock", text)
+            self.assertIn("ATECH_CHECK_PATIENCE=540", text)
         finally:
             shutil.rmtree(ws, ignore_errors=True)
 

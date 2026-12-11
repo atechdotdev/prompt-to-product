@@ -156,7 +156,7 @@ class TestR174InProgressLineFits(twp.Round3):
             self.assertFalse(card.note.isHidden())
             self.assertTrue(card.note.wordWrap())
             self.assertIn("slide path is closed", card.note.text())
-            self.assertIn("fitted_after", card.note.text())
+            self.assertIn("fitted after", card.note.text())   # R1571: no file name
             self.assertGreaterEqual(card.note.height(),
                                     card.note.heightForWidth(
                                         card.note.width()))

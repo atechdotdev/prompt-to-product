@@ -28,7 +28,7 @@ How it is built (R720):
     desk and a fold-out kickstand, on a pin through a lug and its own
     knuckle, props it from behind.
   * STAGE B - details: the bead groove on the moulding, hex vents and a
-    lettered brass badge on the back.
+    blank brass badge on the back.
 NOTE: no 2-port pair centres the screen on the board (3 + 4 fails its
 seat check, MEASURED; 8 and 12 are reserved), so the board sits off the
 frame's centre line and the frame is centred on the SCREEN.
@@ -39,7 +39,7 @@ rail; 7 graphite back box, set in 3 mm from the moulding; 8 soft back
 edges; 9 frosted backlight strip; 10 the hinge lug; 11 the stand's
 knuckle; 12 chrome hinge pin; 13 the kickstand, tapered, its foot cut
 flat on the desk; 14 USB-C pocket with liner in the right side; 15 hex
-vents on the back; 16 a brass badge, lettered; 17-20 four countersunk
+vents on the back; 16 a blank brass badge; 17-20 four countersunk
 screws on the back. Inside: 21 board ledges and standoffs; 22 screw
 columns back wall -> front wall; 23 pilots in the moulding; 24 ribs
 above and below the light; 25 ribs and a pad round the button; 26 the
@@ -313,13 +313,12 @@ frame = cad.cut(frame, groove)
 back = cad.grille(back, (CX, YB, (IZ0 + BB.ZMin) / 2 + 4.0), (0, 1, 0), (50.0, 12.0), kind="hex", hole=3.0,
                   pitch=4.5)
 # a brass badge inset in the back (an insert that fills its window in
-# the wall), lettered
+# the wall): a blank plate, the place for the owner's own text
 BADGE = (34.0, 11.0, ZH - 24.0)
 badge_cut = yprism(CX - BADGE[0] / 2, CX + BADGE[0] / 2, BADGE[2] - BADGE[1] / 2, BADGE[2] + BADGE[1] / 2, 2.0,
                    YBI - 1.0, YB + 1.0)
 badge = back.common(badge_cut)
 back = cad.cut(back, badge_cut)
-badge = cad.text(badge, "ATECH", (CX, YB, BADGE[2]), (0, 1, 0), 7, depth=0.3, mode="deboss")
 tick("stage B")
 
 

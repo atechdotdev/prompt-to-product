@@ -230,6 +230,16 @@ def assembly(f):
             ("%s on port %s" % (r["name"], r["ports"]) if r["kind"] == "Module" else
              "%s, %g mm, port %s" % (r["name"], r["length_mm"] or 0, r["ports"])
              if r["kind"] == "Cable" else r["name"]) for r in hw]})
+    planned = _plan_steps(f)
+    if planned:
+        # R1742: the order of assembly is the plan's, which ./check held
+        # the design to (each part has a way in, in this order)
+        out.append({"title": "Put it together, in this order", "lines": planned + [
+            SLIDE_LINE, "Fold a ribbon, don't twist it, and check that nothing "
+            "pinches a ribbon or a module before you close the product."]})
+        if [e for e in ((el.get("firmware") or {}).get("entries") or []) if e.get("id")]:
+            out.append(_flash_step())
+        return out
     if any(r["kind"] == "Board" for r in hw):
         out.append({"title": "Fit the board", "lines": [
             "Slide the Atech board into its pocket, ports facing up. Where the case has "
@@ -240,13 +250,13 @@ def assembly(f):
     usbc = [c for c in conns if c["module"] == "usbc"]
     if usbc:
         out.append({"title": "Power", "lines": [
-            "Push the USB-C module onto port %s."
+            "Slide the USB-C module into port %s, from the board's end."
             % "+".join(map(str, usbc[0]["ports"]))]})
     if plugged:
         out.append({"title": "Plug in the modules", "lines": [
-            "%s onto port%s %s." % (c["name"], "s" if len(c["ports"]) > 1 else "",
+            "%s into port%s %s." % (c["name"], "s" if len(c["ports"]) > 1 else "",
                                     " and ".join(map(str, c["ports"]))) for c in plugged]
-            + ["Each module goes straight down until its header sits on the port."]})
+            + [SLIDE_LINE]})
     if cabled:
         lines = []
         for c in cabled:
@@ -263,11 +273,39 @@ def assembly(f):
             "the 3D view to see it).",
             "Check that nothing pinches a ribbon or a module before you close the case."]})
     if [e for e in ((el.get("firmware") or {}).get("entries") or []) if e.get("id")]:
-        out.append({"title": "Flash and test", "lines": [
-            "Plug the USB-C module into your computer and press Flash to board (Firmware).",
-            "Then follow the bring-up checklist in the electrical report, one module at a "
-            "time."]})
+        out.append(_flash_step())
     return out
+
+
+#: How a module goes on (docs/ATECH_ASSEMBLY.md). The papers used to say
+#: "each module goes straight down until its header sits on the port",
+#: which is not how the board works.
+SLIDE_LINE = ("A module slides into its port flat on the board, from the "
+              "board's long side (ports 7 and 8: from its ends), until it "
+              "stops. It is not pushed down onto the board.")
+
+
+def _flash_step():
+    return {"title": "Flash and test", "lines": [
+        "Plug the USB-C module into your computer and press Flash to board (Firmware).",
+        "Then follow the bring-up checklist in the electrical report, one module at a "
+        "time."]}
+
+
+def _plan_steps(f):
+    """R1742: the plan's assembly steps (p2p_plan.assembly_steps) for the
+    design in f["ws"], or [] when it has no plan."""
+    ws = f.get("ws")
+    if not ws:
+        return []
+    try:
+        P = kit("p2p_plan")
+        plan = P.load(ws)
+        if plan is None:
+            return []
+        return P.assembly_steps(P.with_power(plan))
+    except Exception:                                   # noqa: BLE001
+        return []
 
 
 def assembly_md(f):

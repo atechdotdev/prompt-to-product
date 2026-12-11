@@ -31,14 +31,13 @@ and every cutter below; the front's inner face stays 2.6 mm in front of
 the modules whatever the wall (YF), the screws follow the corners
 (screw_at). The hardware frame (the board at x 0..60, BZ above the pod's
 floor) is the board's own: never move it with a knob.
-DETAILS (visible, 28): 1 pod slab with big corners; 2 rolled front edge;
+DETAILS (visible, 27): 1 pod slab with big corners; 2 rolled front edge;
 3 front / back reveal; 4 black signal panel; 5-7 red / amber / green
 lenses, domed; 8-10 a hood over each lens; 11 smoked screen lens; 12 black
 bezel round it; 13 black sensor eye; 14 its open ranging slot; 15 SET key
 cap; 16 raised ring round it; 17 "SET" legend; 18 USB-C pocket with liner
 in the bottom; 19 the wall plate, proud all round; 20 its rolled front
-edge; 21 blue "P" sign; 22 the raised "P"; 23 "ATECH" on the plate's chin;
-24-25 two keyholes in the plate's back; 26-28 three countersunk screws in
+edge; 21 blue "P" sign; 22 the raised "P"; 23-24 two keyholes in the plate's back; 25-27 three countersunk screws in
 the plate's back.
 Inside: light pipes, a rib onto the board's spine, board ledges and
 standoffs, insert bosses, the front / back lip, a plunger on the key.
@@ -277,12 +276,11 @@ front = cad.fuse_one(front, cad.cut(cyl(KEY_D / 2 + 3.0, (kx, YF + 0.5, kz), 1.1
                                     cyl(KEY_D / 2 + 1.6, (kx, YF + 1.0, kz), 2.0)))
 front = cad.text(front, "SET", (kx, YF, kz + KEY_D / 2 + 6.5), (0, -1, 0), 4, depth=0.4, mode="deboss")
 # the blue "P" sign on the plate above the pod (an insert in a 1.2 mm
-# recess), the P raised on it; "ATECH" on the plate's chin
+# recess), the P raised on it
 PZ = ZT + (SIGN + 12.0) / 2
 plate, sign = insert(plate, cad.rounded_box(SIGN, 3.0, SIGN, 4.0, at=(30 - SIGN / 2, YB - 1.8, PZ - SIGN / 2),
                                             edges="y"))
 sign = cad.text(sign, "P", (30, YB, PZ), (0, -1, 0), 0.6 * SIGN, depth=0.8, mode="emboss")
-plate = cad.text(plate, "ATECH", (30, YB, PB / 2), (0, -1, 0), 4.5, depth=0.4, mode="deboss")
 # two keyholes in the plate's back (blind: the wall screw's head goes in
 # the round hole, the plate drops onto it; the head runs in a pocket)
 for kxh in (30 - 0.3 * WIDTH, 30 + 0.3 * WIDTH):

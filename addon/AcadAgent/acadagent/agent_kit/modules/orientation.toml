@@ -1,0 +1,54 @@
+# orientation: what this app knows of Atech's Orientation Sensor module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Tilt and shake sensor"
+label = "Orientation Sensor"
+phrase = "a tilt/shake sensor"
+
+[atech]
+docs = "icm40608_imu"
+sdk = "icm40608"
+shop = "orientation-sensor"
+shop_name = "Orientation Sensor"
+instance = "imu"
+
+[use]
+needs = "No opening: it works sealed inside. It must sit square to the product and must not be loose."
+
+[words]
+asks = [
+    "tilt", "tilted", "shake", "shaken", "orientation", "imu", "accelerometer", "gyro",
+    "flip", "flipped", "upside down",
+]
+when = [
+    "shake", "shaken", "tilt", "tilted", "flip", "flipped", "upside down", "picked up",
+]
+
+[electrical]
+chip = "ICM-40608 or LSM6DSOX (6-axis IMU)"
+signal = "I2C"
+i2c = ["0x68", "0x6A"]
+quote = "SDA on\nLine A, SCL on Line B"
+lines = { A = "SDA", B = "SCL" }
+
+[mount]
+aka = "IMU"
+size = "19.50x9.54x19.50"
+conn = "1"
+face = "sealed"
+exposed = "nothing"
+opening = "no opening; 2 mm air above; seat it square to the product"
+
+[test]
+do = "Tilt it and shake it."
+expect = "It reports the tilt and the shake."
+
+[manual]
+what = "It knows when it is tilted, turned over or shaken."
+
+[model]
+glb = "orientation-sensor"
+cells = 1
+sprite = "orientation-sensor"

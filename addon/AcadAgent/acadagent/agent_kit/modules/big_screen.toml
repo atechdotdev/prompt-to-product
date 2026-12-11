@@ -1,0 +1,33 @@
+# big_screen: what this app knows of Atech's Big Screen module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Big screen"
+label = "Big Screen"
+phrase = "a big screen"
+
+[atech]
+docs = "st7789_tft"
+sdk = "st7789_tft"
+shop = "big-screen"
+shop_name = "Big Screen"
+instance = "big"
+
+[use]
+needs = "A window over its whole display, facing the person. It is 60 mm long and reaches 40 mm past its two ports."
+
+[words]
+asks = ["big screen", "large screen", "large display", "big display"]
+
+[electrical]
+chip = "large display"
+signal = "not published"
+
+[plan]
+ports = 2
+
+[model]
+glb = "big-screen"
+cells = 2
+sim = "screen"

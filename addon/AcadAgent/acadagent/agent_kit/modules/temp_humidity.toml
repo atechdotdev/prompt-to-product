@@ -1,0 +1,56 @@
+# temp_humidity: what this app knows of Atech's Temp / Humidity module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Temperature and humidity sensor"
+label = "Temp / Humidity"
+phrase = "a temperature and humidity sensor"
+
+[atech]
+docs = "aht20_sensor"
+sdk = "aht20"
+shop = "temp-sensor"
+shop_name = "Temp & Humidity"
+instance = "th"
+
+[use]
+needs = "Outside air must reach it: vents over it, away from parts that get warm."
+
+[words]
+asks = [
+    "temperature", "humidity", "thermometer", "hygrometer", "weather", "how hot",
+    "how warm", "too hot", "too cold",
+]
+when = ["hot", "cold", "warm", "temperature", "humid", "humidity"]
+
+[electrical]
+chip = "AHT20"
+signal = "I2C"
+i2c = ["0x38"]
+quote = "SDA on Line A, SCL on Line B"
+lines = { A = "SDA", B = "SCL" }
+
+[check]
+open = "sensor"
+
+[mount]
+size = "19.50x9.54x19.50"
+conn = "1"
+face = "up"
+exposed = "4.5x4.5 hole over a 3x3 sensor at the centre"
+opening = "a vent grille over a 12 zone (`cad.grille`, >= 5 holes 1.5-2) plus a second vent; keep it away from motors, speaker, USB"
+
+[test]
+do = "Compare with a thermometer."
+expect = "Within about 1 C after 10 minutes."
+
+[manual]
+what = "It measures the temperature and humidity of the air around it."
+trouble = "The temperature reads a little high."
+fix = "The board warms the case slightly; give it a few minutes, and keep it out of the sun."
+
+[model]
+glb = "temp-sensor"
+cells = 1
+sprite = "temp-sensor"

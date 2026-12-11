@@ -1,0 +1,64 @@
+# speaker: what this app knows of Atech's Speaker module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Speaker"
+label = "Speaker"
+phrase = "a speaker"
+
+[atech]
+docs = "speaker"
+sdk = "speaker"
+shop = "speaker"
+shop_name = "Speaker"
+instance = "spk"
+
+[use]
+needs = "A grille of holes over its cone. It is the biggest module (40 x 40 x 20 mm)."
+
+[words]
+asks = [
+    "speaker", "sound", "sounds", "beep", "beeps", "buzzer", "alarm", "melody",
+    "music", "tune", "chime", "plays a", "play a",
+]
+not = ["speaker stand", "speaker grill", "speaker mount"]
+then = [
+    "beep", "beeps", "play", "plays", "sound", "sounds", "chime", "chimes", "alarm",
+    "sing", "sings", "tune", "buzz", "buzzes",
+]
+
+[electrical]
+chip = "MAX98357A (3 W class-D I2S amp)"
+signal = "I2S out"
+quote = "3W Class-D I2S audio amplifier (MAX98357A)"
+peak_ma = 700
+peak_why = "MAX98357A at its full 3 W at 5 V (datasheet), about 700 mA"
+
+[check]
+open = "speaker"
+placed_open = true
+min_open_pct = 3.0
+sealed = "a speaker nobody can hear"
+
+[mount]
+size = "40.00x20.20x40.00"
+conn = "2"
+face = "up"
+exposed = "38.7 sq top, round surround ~27 centred; hangs **20.6 mm outboard** of the board edge"
+opening = "`cad.speaker_grille(wall, c, n, 32-36, ring_pitch=2.6, hole=1.5)` (95-133 holes, 21-29 % open), 0.5-2 mm air gap"
+
+[test]
+do = "Make it play a sound."
+expect = "Clear, not distorted, not too loud."
+
+[manual]
+what = "Sounds come from the speaker grille."
+trouble = "No sound."
+fix = "Check the volume in the firmware, and that nothing covers the grille."
+
+[model]
+glb = "speaker"
+cells = 2
+offset = [20.15, 24.261, 10.101]
+sprite = "speaker"

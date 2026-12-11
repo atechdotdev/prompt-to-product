@@ -101,7 +101,9 @@ def main():
         else:
             check("%s_no_note" % name, aw.notes(mine) == [], aw.notes(mine))
         if name == "toy_car":
-            check("toy_car_port8_flag", any(f.startswith("Port 8:") for f in w["flags"]), w["flags"])
+            # the car follows the port rules since R1605 (USB-C on 8): no flag
+            check("toy_car_no_port8_flag",
+                  not any(f.startswith("Port 8:") for f in w["flags"]), w["flags"])
         if name == "handheld_console":
             check("handheld_8_and_12_flags",
                   {f.split(":")[0] for f in w["flags"]} >= {"Port 8", "Port 12"}, w["flags"])

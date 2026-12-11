@@ -58,5 +58,31 @@ class ModePassthrough(unittest.TestCase):
         self.assertIn("ATECH_PROMPT_MODE=quality", text)
 
 
+class LibraryThroughALink(unittest.TestCase):
+    """The module library reached through a symbolic link: the sandbox
+    binds the real folder (extra_path is realpath'd), so the child must be
+    told the real path too; the link's own path does not exist in there."""
+
+    def test_artifacts_path_is_resolved(self):
+        import shutil
+        import tempfile
+        tmp = os.path.realpath(tempfile.mkdtemp(prefix="atech-lib-link-"))
+        self.addCleanup(shutil.rmtree, tmp, True)
+        real = os.path.join(tmp, "real", "models")
+        os.makedirs(real)
+        link = os.path.join(tmp, "link")
+        os.symlink(os.path.join(tmp, "real"), link)
+        saved = os.environ.get("ATECH_ARTIFACTS")
+        self.addCleanup(lambda: os.environ.pop("ATECH_ARTIFACTS", None) if saved is None
+                        else os.environ.__setitem__("ATECH_ARTIFACTS", saved))
+        os.environ["ATECH_ARTIFACTS"] = os.path.join(link, "models")
+        got = sandbox._passthrough_env()["ATECH_ARTIFACTS"]
+        self.assertEqual(got, real)
+        self.assertFalse(os.path.islink(os.path.dirname(got)))
+        # the same folder the sandbox binds
+        job = sandbox.Job(tmp, "", freecadcmd="/bin/true", extra_path=[os.environ["ATECH_ARTIFACTS"]])
+        self.assertIn(got, job.extra_path)
+
+
 if __name__ == "__main__":
     unittest.main()

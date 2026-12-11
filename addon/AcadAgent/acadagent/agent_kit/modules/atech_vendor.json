@@ -1,0 +1,269 @@
+{
+ "atech_docs": {
+  "commit": "8de1fe3a11b04a8c74c7bee2a6b80e0c2ee0c7a0",
+  "date": "2026-11-27"
+ },
+ "board": {
+  "docs": "14port_board",
+  "sdk": "14port",
+  "status": "available"
+ },
+ "drivers": {
+  "compared": 51,
+  "differ": [
+   "st7735_tft.cpp",
+   "st7789_tft.cpp"
+  ],
+  "only_in_sdk": [],
+  "sdk_sha256": {
+   "aht20.cpp": "47bc87f7f30c0c7c7ea53ab67d4392c4f20a3f94eeef91b1d9769efb28d20334",
+   "aht20.h": "a4ed657e8e1f80b257fc79461b73c6a50bc8fc14d08a2a53674848375b6757d0",
+   "atech_cam_link.h": "09e72c113d0dc3c265b65cab781bfbf7e5b559e99ec2bdac8eab5b34cf3421b3",
+   "atech_camera.cpp": "d8dd6110f1c02ca88ce766a93b7b0e1c29880d70a9ae6cce7b616488a76ca61e",
+   "atech_camera.h": "ae0e8d2e32c858679305376fd10fda1140fc8dabd002f8b026c8c89cf2374a3c",
+   "atech_gestures.cpp": "60c38ff2ef093eb773d9048d0bfb437ec9877f041222c73dade77dddc900e2e2",
+   "atech_gestures.h": "10e22be4add86c0507a4c633a0ab994220389f0915e2ae71c009237da47601a0",
+   "atech_helpers.h": "1131d5982907ca88a0a3053c9f72161d5b3aabde7ba40a3aef360585919e722f",
+   "atech_image.h": "5574a7ec5933edfa8c79596b505f4c6d17b366811488a9edc2e5e92200bda31d",
+   "atech_paths.h": "98167286226b03f7f9b1529dfc64bff51ca63bc03a92c37453f5a519ba4f0a8b",
+   "atech_soft_spi.h": "c45dcfd2561e0735e545cc9f9d5050fd4188ca43cae7ac4aada1982ebe40da95",
+   "atech_spi_hosts.h": "4d0fed90cb5980e5c7babb645cad021fc60bbed94419a3c61b79ff0841e40bf1",
+   "atech_tap_classifier.h": "c04f9dc8c06a8a44001dc0a7c51b19e87b8b998155ee6a869547bd1d0ab6864e",
+   "atech_ui.h": "e56f8252f4eeecddb74b04aa73405833baafe762ce5abe8302b20da167d03ecc",
+   "avi_recorder.cpp": "54c4e85101742ae4e76cffd2d427e82bb6946f41420a910582d5db216a54d64e",
+   "avi_recorder.h": "b12758f11453db13dea442903f521f27d8bbf39304e816e2fa4392f827ca36eb",
+   "button.cpp": "7ee7f2f5582948af3bd66aa7fa12c6c9a188f425861638556534e71a0be97b67",
+   "button.h": "a9a52882b13cfbd8f3c9a374323241d597e413f7c84c1e94e5a252e93160893b",
+   "dc_motor.cpp": "1115fb889863b77aacad74e7528635258aaaf6a15a28803cf6e4cd951f5f48e8",
+   "dc_motor.h": "4f2af3b83bc797b1082591453750add487901831a970a0dc74775bc6e6b69cc7",
+   "i2c_hardware.cpp": "8d800dc316b83bdb7d46090b6b0bbb8d0009cca1045d359cd330dd44333a1d50",
+   "i2c_hardware.h": "f95973eba0cb87a594cf5d8c04de1c322f796ee636950b1defd561884eab6946",
+   "i2c_interface.h": "6151bb45a836bf23c02d7b6e3b64aa5523a554763a58ab98175ebc0533b86806",
+   "i2c_software.cpp": "581e8f883c24fd543bb745b3805e714181c86c13106b19d26fd435022a2644c2",
+   "i2c_software.h": "8a1580c67eb8cc14658f2a0017e1bcbc7a1ff29055be03d3b1e7d62a5d8c72b9",
+   "icm40608.cpp": "693a950a15002cbb26b3bab0f23dda9e35196c8bb11ef9eef8701cb24ed5d3d6",
+   "icm40608.h": "3ab46c9ce21f4aed480eabba9124dd5d67c6256bbfa87d4e8a7a05a46d882af0",
+   "micro_sd_card.cpp": "1cf2dae6a768d2cc1f7bd73b4599a6c6ec997ec36fe7cd48a0fed9f7a7c3b841",
+   "micro_sd_card.h": "9251e81cfc8cf3ddcfbbcf5f04f126b5b7c132b9c58117e3aa9b99a1def4d124",
+   "microphone.cpp": "7fad94d468dd22cb34be4fe03469c56332152f76d03971b536dac8ce4c60031b",
+   "microphone.h": "784d2bed1ec362a61b5d1bd68d8d90ab4f4b90f43c8d8982999f8d554370ee7a",
+   "neopixel.cpp": "f9509fc621ae55ab88608a226c1ece1a1471bc1150a16c1e759bf97a6af4838d",
+   "neopixel.h": "e000668d20f9b445e683108e7e982169cf9ad88982550c89080fa85aeaa45e72",
+   "robot_arm.cpp": "65f43b771a2aef9ecc4ed85f1832cfa1c9412fb9174929c9b3e2107a0085cacd",
+   "robot_arm.h": "612c5389b5231f9ff8eee4ee6b173c6b6459c561c5df31ff3ba67af43583f9ef",
+   "rotary_encoder.cpp": "3e7ee9ce59c21de204f7b9c0ea68cc491bd7398635709caa0ed92e1127422609",
+   "rotary_encoder.h": "31c86d0d9f0acbe6df31d943ef848515cff5a7971985ebdffcb2b08f4950a840",
+   "scd40.cpp": "12f0ecdf07b46e2a1bdd246150dcb5e203b2447cf996458575564d2385edceaa",
+   "scd40.h": "ed9cfb21ef9855d271b674c4ca2c0d42d3637c53cce919a3a3b1a254e88fced7",
+   "soil_sensor.cpp": "42d163fd79475acb5ec4165f50b245747294c7e1b475053966608c4963596be6",
+   "soil_sensor.h": "96e4d0bd03651235d6d675434ecd5249a53e2492468dc493d4b278c581251ec4",
+   "speaker.cpp": "c93c9c50191f6a645aea3936f1da26ef51e3208f790057831e61103c7f47f7ba",
+   "speaker.h": "5a31adf5f9c2b26cc6d89925c1278acba2ea4e94ba864fa2b6dfc0c40d40f4c5",
+   "st7735_tft.cpp": "23da699a6aac687bf916a5423b55dcd299b06a9d3e5731bbaa9864ad11f46ad0",
+   "st7735_tft.h": "e5e51ab2c649330d18b9b567108404b3511e5dbe47180f7efac229a21170eb65",
+   "st7789_tft.cpp": "d4b650d35ffcb24ffe30f7e86cfe792e4b172202b748610962c0e1d5a2262f4f",
+   "st7789_tft.h": "aed015b0055b4823b2666d8f5d8856350436526f969acd12667d37f1c82c2e42",
+   "stepper_motor.cpp": "14999554b83de59ff726f4d65f7f8d99a60f90d23dc6dd3ff704e91ce634bf3c",
+   "stepper_motor.h": "e088c52ad58f2f471c9f6e8eb61e0509bce419794166e8e1d1197c07dc688789",
+   "vl53l5cx.cpp": "5e54aa235ecf7dda8a302f56ebb4a1da62781784f6ba687d151ac3f0ff63e3e9",
+   "vl53l5cx.h": "ed7e2bfb07461a1db0c4f907ff3c50214ff425fc70d1bf712ce872ff9bae77e0"
+  }
+ },
+ "modules": {
+  "big_screen": {
+   "docs": "st7789_tft",
+   "driver": "differs",
+   "firmware": true,
+   "page": "modules/big_screen.md",
+   "sdk": "st7789_tft",
+   "size": 2,
+   "status": "available"
+  },
+  "button": {
+   "docs": "button_module",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/button.md",
+   "sdk": "button",
+   "size": 1,
+   "status": "available"
+  },
+  "camera": {
+   "docs": "ov5640_camera",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/camera.md",
+   "sdk": "camera",
+   "size": 2,
+   "status": "available"
+  },
+  "dc_motor": {
+   "docs": "dc_motor",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/dc_motor.md",
+   "sdk": "dc_motor",
+   "size": 1,
+   "status": "available"
+  },
+  "distance_sensor": {
+   "docs": "vl53l5cx_distance",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/distance_sensor.md",
+   "sdk": "distance_sensor",
+   "size": 1,
+   "status": "available"
+  },
+  "knob": {
+   "docs": "rotary_encoder_knob",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/knob.md",
+   "sdk": "rotary_encoder",
+   "size": 2,
+   "status": "available"
+  },
+  "light": {
+   "docs": "neopixel_grid",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/neopixel_grid.md",
+   "sdk": "neopixel",
+   "size": 1,
+   "status": "available"
+  },
+  "load_cell": {
+   "docs": null,
+   "driver": null,
+   "firmware": false,
+   "page": null,
+   "sdk": null,
+   "size": null,
+   "status": "none"
+  },
+  "micro_sd_card": {
+   "docs": "micro_sd_card",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/micro_sd_card.md",
+   "sdk": "micro_sd_card",
+   "size": 2,
+   "status": "available"
+  },
+  "microphone": {
+   "docs": "microphone",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/microphone.md",
+   "sdk": "microphone",
+   "size": 2,
+   "status": "available"
+  },
+  "orientation": {
+   "docs": "icm40608_imu",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/orientation_sensor.md",
+   "sdk": "icm40608",
+   "size": 1,
+   "status": "available"
+  },
+  "pir": {
+   "docs": null,
+   "driver": null,
+   "firmware": false,
+   "page": null,
+   "sdk": null,
+   "size": null,
+   "status": "none"
+  },
+  "power_jack": {
+   "docs": null,
+   "driver": null,
+   "firmware": false,
+   "page": null,
+   "sdk": null,
+   "size": null,
+   "status": "none"
+  },
+  "robot_arm": {
+   "docs": "robot_arm",
+   "driver": "same",
+   "firmware": true,
+   "page": null,
+   "sdk": "robot_arm",
+   "size": 1,
+   "status": "not available yet"
+  },
+  "scd40_air_quality": {
+   "docs": "scd40_air_quality",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/co2_sensor.md",
+   "sdk": "scd40_air_quality",
+   "size": 1,
+   "status": "available"
+  },
+  "screen": {
+   "docs": "st7735_tft",
+   "driver": "differs",
+   "firmware": true,
+   "page": "modules/screen.md",
+   "sdk": "st7735_tft",
+   "size": 2,
+   "status": "available"
+  },
+  "soil_sensor": {
+   "docs": "soil_sensor",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/soil_sensor.md",
+   "sdk": "soil_sensor",
+   "size": 1,
+   "status": "available"
+  },
+  "speaker": {
+   "docs": "speaker",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/speaker.md",
+   "sdk": "speaker",
+   "size": 2,
+   "status": "available"
+  },
+  "stepper_motor": {
+   "docs": "stepper_motor",
+   "driver": "same",
+   "firmware": true,
+   "page": null,
+   "sdk": "stepper_motor",
+   "size": 1,
+   "status": "not available yet"
+  },
+  "temp_humidity": {
+   "docs": "aht20_sensor",
+   "driver": "same",
+   "firmware": true,
+   "page": "modules/temperature&humidity_sensor.md",
+   "sdk": "aht20",
+   "size": 1,
+   "status": "available"
+  },
+  "usbc": {
+   "docs": "usbc",
+   "driver": null,
+   "firmware": false,
+   "page": "modules/usbc.md",
+   "sdk": null,
+   "size": 1,
+   "status": "available"
+  }
+ },
+ "no_shape_here": [],
+ "note": "Generated by tools/vendor_atech.py from atech_docs and the Atech SDK. Do not edit: run it again. agent_kit/atech_catalog.py reads it.",
+ "sdk": {
+  "catalog_sha256": "230ebe4b6661fef1cc52388de18d1d596fdc14117f566b840bcb69ff6e82f00f",
+  "version": "1.0.0a16"
+ }
+}

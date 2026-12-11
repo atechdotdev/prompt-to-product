@@ -202,7 +202,9 @@ class Scenario:
     # ------------------------------------------------------------ widgets
     def find(self, object_name=None, text=None, cls=QtWidgets.QWidget, root=None, visible=None):
         """All widgets under root (default: every top level) matching the filters."""
-        roots = [root] if root is not None else self.app.topLevelWidgets()
+        # QApplication's static call: instance() is sometimes wrapped as a
+        # QGuiApplication in FreeCAD, which has no topLevelWidgets().
+        roots = [root] if root is not None else QtWidgets.QApplication.topLevelWidgets()
         hits = []
         for r in roots:
             cands = [r] + r.findChildren(cls)
@@ -368,7 +370,7 @@ class Scenario:
                 self.result["ok"] = False
                 self.result["exceptions"].append({"type": "Timeout", "msg": "scenario watchdog %.0fs" % self.timeout_s})
                 try:
-                    m = self.app.activeModalWidget()
+                    m = QtWidgets.QApplication.activeModalWidget()
                     if m is not None:
                         self.result["data"]["stuck_modal"] = widget_info(m)
                         self.grab(m, "stuck_modal")
@@ -419,7 +421,7 @@ class ModalWatcher:
             self.timer.stop()
             self.error = "no modal dialog within the timeout"
             return
-        dlg = self.scn.app.activeModalWidget()
+        dlg = QtWidgets.QApplication.activeModalWidget()
         if dlg is None or not dlg.isVisible():
             return
         if self.seen_at is None:

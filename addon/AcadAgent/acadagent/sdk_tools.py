@@ -1,10 +1,19 @@
 """The Atech SDK's command line, from the app (R1001).
 
 The SDK (`pip install atech`) turns a project.yaml into firmware and talks
-to the board: validate, build, emulate (no board needed), upload, check,
-monitor. This module finds the `atech` program, writes the firmware
-folder for a design, and builds the argument lists. The Qt runner
-(SdkRun) streams a command's output line by line.
+to the board: validate, build, upload, check, monitor. This module finds
+the `atech` program, writes the firmware folder for a design, and builds
+the argument lists. The Qt runner (SdkRun) streams a command's output
+line by line.
+
+R1785: the app is brought up to ONE SDK release at a time
+(tools/vendor_atech.py; agent_kit/modules/atech_vendor.json names it). What the
+agent is told of each module is that release's, so the install command
+asks for that release, and an `atech` of another release is said to be
+one (version_note): a design made for the modules of one release can
+fail to build on another (MEASURED 2026-12-10: the app knew 1.0.0a11,
+the `atech` on the machine was 1.0.0a12, which has no PIR sensor and no
+`atech emulate`, a command the app still offered. It is gone here).
 
 The program is found like the chat CLIs (agent_cli.Locator): the path in
 settings ("atech_sdk_path"), PATH, then the usual install places (pipx,
@@ -17,8 +26,30 @@ import shutil
 
 
 PATH_KEY = "atech_sdk_path"
-INSTALL_COMMAND = "uv tool install atech"
-INSTALL_ALT = "pip install atech"
+VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent_kit",
+                      "modules", "atech_vendor.json")
+
+
+def wanted_version(path=None):
+    """The SDK release this app was brought up to (atech_vendor.json), or
+    None when that file is missing."""
+    import json
+    try:
+        with open(path or VENDOR, encoding="utf-8") as fh:
+            v = (json.load(fh).get("sdk") or {}).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return v if isinstance(v, str) and re.fullmatch(r"[0-9][\w.+!-]*", v) else None
+
+
+def _pinned(command):
+    v = wanted_version()
+    return "%s==%s" % (command, v) if v else command
+
+
+INSTALL_COMMAND = _pinned("uv tool install atech")
+INSTALL_ALT = _pinned("pip install atech")
+UPDATE_COMMAND = INSTALL_COMMAND.replace("uv tool install", "uv tool install --force")
 INSTALL_NOTE = ("Python 3.10 or newer. The first build downloads the ESP32 "
                 "compiler once (about 2.4 GB); after that builds work offline "
                 "and take seconds.")
@@ -33,8 +64,6 @@ COMMANDS = {
                  "Checks every module's port against the board."),
     "build": ("Build", ["build", "{dir}"], False,
               "Generates the firmware and compiles it."),
-    "emulate": ("Run without a board", ["emulate", "{dir}", "--seconds", "10"], False,
-                "Runs the firmware on an emulated board for 10 s and prints its events."),
     "upload": ("Flash to board", ["upload", "{dir}"], True,
                "Builds if needed and flashes the board on USB."),
     "check": ("Board health", ["check"], True,
@@ -44,7 +73,7 @@ COMMANDS = {
     "ports": ("Find board", ["ports"], False,
               "Lists the USB ports that look like an Atech board."),
 }
-ORDER = ("validate", "build", "emulate", "upload", "check", "monitor")
+ORDER = ("validate", "build", "upload", "check", "monitor")
 
 
 KNOWN = ("~/.local/bin/atech", "~/.local/share/uv/tools/atech/bin/atech",
@@ -90,6 +119,43 @@ def find(explicit=None):
         return _locator().find(explicit)
     except ImportError:
         return _plain_find(explicit)
+
+
+def installed_version(exe):
+    """The release of the `atech` at `exe`, read from the folder it is
+    installed in (pip, pipx and uv all leave an atech-<version>.dist-info
+    beside the package), or None when it cannot be told. Starts no
+    process: this is asked while a page is drawn."""
+    if not exe:
+        return None
+    try:
+        real = os.path.realpath(exe)
+        root = os.path.dirname(os.path.dirname(real))
+    except (OSError, ValueError):
+        return None
+    found = []
+    for pat in ("lib/python*/site-packages/atech-*.dist-info",
+                "Lib/site-packages/atech-*.dist-info"):         # Windows
+        found += glob.glob(os.path.join(root, pat))
+    if not found:
+        # pip --user: the package is under the user's site, not beside bin/
+        for pat in ("lib/python*/site-packages/atech-*.dist-info",):
+            found += glob.glob(os.path.join(os.path.dirname(root), pat))
+    vers = sorted({os.path.basename(f)[len("atech-"):-len(".dist-info")] for f in found})
+    return vers[0] if len(vers) == 1 else None
+
+
+def version_note(exe, wanted=None):
+    """"" when the `atech` at `exe` is the release this app was brought up
+    to (or its release cannot be told); else one sentence that says which
+    it is, which the app is made for, and how to get that one."""
+    wanted = wanted or wanted_version()
+    have = installed_version(exe)
+    if not wanted or not have or have == wanted:
+        return ""
+    return ("This Atech SDK is %s; Prompt2Product is made for %s. A build can fail on a "
+            "module one of them does not have. To get %s: %s"
+            % (have, wanted, wanted, UPDATE_COMMAND))
 
 
 def locate(timeout=8):
@@ -204,13 +270,11 @@ def summarise(key, code, text):
     low = (text or "").lower()
     boot = [ln.split(":", 1)[1].strip() for ln in (text or "").splitlines()
             if ln.lower().startswith("boot report:")]
-    if code == 0 and key in ("emulate", "check") and boot:
-        return ("Ran on the emulated board: " if key == "emulate" else "Board health: ") \
-            + boot[-1]
+    if code == 0 and key == "check" and boot:
+        return "Board health: " + boot[-1]
     if code == 0:
         return {"validate": "The SDK accepts every module's port.",
                 "build": "Firmware built.",
-                "emulate": "The firmware ran on the emulated board.",
                 "upload": "Flashed. The board is running the new firmware.",
                 "check": "Board health read.",
                 "monitor": "Stopped watching.",

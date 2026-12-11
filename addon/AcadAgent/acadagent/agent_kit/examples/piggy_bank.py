@@ -50,7 +50,7 @@ screen; 20 its raised rose frame; 21 the clear coin window in the right flank;
 22 its gold ring; 23 a corkscrew tail pinned in the rump; 24 USB-C pocket
 with liner under it; 25-28 four stubby legs flowing out of the belly with
 dark hooves, each with a cleft; 29 the twist-lock coin plug with a grip
-bar under the belly; 30 "ATECH" and "OINK" lettering, five countersunk
+bar under the belly; 30 "OINK" lettering, five countersunk
 screws under the belly.
 Inside: the partition with the ToF aperture, the board posts with fences
 and spine pads, the bezel's screen ribs, speaker ribs from the head wall,
@@ -505,7 +505,6 @@ for x, y in LEGS:
     hooves.append(hv)
 
 # ------------------------------------------------------------ lettering
-base = cad.text(base, "ATECH", (-18.0, 20.0, ZFLAT), (0, 0, -1), 6, depth=0.4, mode="deboss", up=(-1, 0, 0))
 _tag = hit(body, (0, 60.0, 300), (0, 0, -1))
 body = cad.text(body, "OINK", _tag, (0, 0, 1), 7.0, depth=0.5, mode="deboss", up=(0, 1, 0))
 tick("stage B")

@@ -37,7 +37,7 @@ keep's width follows the gate, centred on it; the tray follows TRAY_L;
 the cap rail, felt and wall courses stop at the turrets).
 The hardware frame (the board's plane P, its front edge Y0, its foot ZB)
 is the board's own: never move it with a knob.
-DETAILS (visible, 35): 1 square keep on a sloped talus; 2 four corner
+DETAILS (visible, 34): 1 square keep on a sloped talus; 2 four corner
 pilasters with quoin joints; 3 stone courses with staggered joints on
 every face; 4 a corbel table under 5 the overhanging parapet; 6 merlons
 and crenels all round; 7 round-headed gate; 8 voussoir ring; 9 keystone
@@ -50,7 +50,7 @@ rose-window speaker grille; 20 its stone frame ring; 21-26 six
 cross-shaped arrow loops (left, back, front); 27 the red pennant on its
 brass pole; 28 the walled tray; 29-30 two round corner turrets with
 merlons; 31 the wood cap rail; 32 the green felt floor; 33 USB-C recess
-in the back; 34 "ATECH" on the tray front; 35 a red d6 and a blue d20 in
+in the back; 34 a red d6 and a blue d20 in
 the tray. Under the base: four countersunk M2.5 screws, rubber feet.
 Inside: the duct partition with board standoffs, the spine rib, the
 screen bay with its holder rib, the jamb block with the sensor pocket,
@@ -549,7 +549,6 @@ tm = [box(TX0 + TUR_R + 1, TX1 - TUR_R - 1, TY0 - 1, TY0 + GD, z - GD / 2, z + G
 tm += [box(o0, o1, TY0 + TUR_R + 1, F0 - TALUS[0] - 1, z - GD / 2, z + GD / 2)
        for o0, o1 in ((TX0 - 1, TX0 + GD), (TX1 - GD, TX1 + 1)) for z in (FLOOR + 7.5, FLOOR + 15.0)]
 base = cad.cut(base, tm)
-base = cad.text(base, "ATECH", ((TX0 + TX1) / 2, TY0, FLOOR + 11.25), (0, -1, 0), 5.0, depth=0.5, mode="deboss")
 # the wood cap rail on the tray walls (three pegs into the wall top)
 RAIL_H = 3.0
 rails_ = [box(TX0 + TUR_R - 1, TX1 - TUR_R + 1, TY0 - 0.8, TY0 + WALL + 0.8, TOPZ, TOPZ + RAIL_H)]

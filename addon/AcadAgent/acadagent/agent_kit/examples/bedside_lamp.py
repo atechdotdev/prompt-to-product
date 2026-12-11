@@ -25,16 +25,16 @@ How it is built (R270):
     below into bosses with heat-set insert pockets.
   * STAGE B - details: the parting-line reveal and column bands (in the
     section), a brass gallery ring, vents, lettering, a rubber ring foot.
-DETAILS (visible, 27): 1 flared foot; 2 rolled foot edges; 3 cove into the
+DETAILS (visible, 26): 1 flared foot; 2 rolled foot edges; 3 cove into the
 column; 4 column; 5 rolled shoulder; 6 neck cove; 7 frosted globe; 8 globe
 collar; 9 brass gallery ring; 10 frosted light window; 11 parting-line
 reveal on the foot; 12-13 two bands round the column; 14 touch key cap in
 the foot; 15 raised ring round it; 16 plunger to the button; 17 USB-C
-pocket with liner in the foot; 18 back vent slots; 19 "ATECH" on the foot; 20 rib onto
-the board's spine; 21 a plate with standoffs behind the board; 22 posts
-under the board; 23 three countersunk screws from below; 24 heat-set
-insert bosses; 25 lip keying shell to base; 26 rubber ring foot in a
-recess; 27 the light ribbon hidden inside the neck.
+pocket with liner in the foot; 18 back vent slots; 19 rib onto
+the board's spine; 20 a plate with standoffs behind the board; 21 posts
+under the board; 22 three countersunk screws from below; 23 heat-set
+insert bosses; 24 lip keying shell to base; 25 rubber ring foot in a
+recess; 26 the light ribbon hidden inside the neck.
 Materials: cream shell, frosted globe and window, brass gallery and key,
 graphite base, rubber ring foot, chrome screws.
 MEASURED (R270, 2026-10-20): see test_kit_examples_r270 (TIMINGS line).
@@ -282,13 +282,10 @@ shell = cad.cut(shell, gallery)
 # a raised ring round the touch key, vents on the back, lettering
 shell = cad.fuse_one(shell, annulus(8.6, 10.2, H_FOOT - 0.5, H_FOOT + 0.6, (bx, by)))
 shell = cad.grille(shell, (AX, AY + R_COL, 70), (0, 1, 0), (30, 40), kind="slot", hole=2.4, pitch=5.0)
-shell = cad.text(shell, "ATECH", (AX, AY + R_COL + 13, H_FOOT), (0, 0, 1), 6, depth=0.5, mode="deboss",
-                 up=(0, -1, 0))
-# a brass badge inset in the column front, lettered
+# a brass badge inset in the column front: a blank plate, the place for the owner's own text
 badge_cut = cad.rounded_box(34, 15, 11, 3, at=(AX - 17, AY - R_COL - 4, 70), edges="y")   # through the wall: no thin skin
 badge = shell.common(badge_cut)
 shell = cad.cut(shell, badge_cut)
-badge = cad.text(badge, "ATECH", (AX, AY - R_COL, 75.5), (0, -1, 0), 6, depth=0.4, mode="deboss")   # thin raised strokes read as a 0.6 mm wall
 # a brass finial on the globe's pole, its peg through a hole in the glass
 globe = cad.cut(globe, [cyl(2.2, (AX, AY, ZG + RG - WG - 1), WG + 2),
                         cyl(4.0, (AX, AY, ZG + RG - 0.6), 3.0)])         # hole + spot face

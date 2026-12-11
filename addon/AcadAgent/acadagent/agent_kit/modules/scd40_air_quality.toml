@@ -1,0 +1,50 @@
+# scd40_air_quality: what this app knows of Atech's CO2 Sensor (SCD40) module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Air quality (CO2) sensor"
+label = "CO2 Sensor (SCD40)"
+phrase = "a CO2 sensor"
+
+[atech]
+docs = "scd40_air_quality"
+sdk = "scd40_air_quality"
+shop = "co2-sensor"
+shop_name = "CO₂ Sensor"
+instance = "co2"
+
+[use]
+needs = "Room air must flow past it: vents over it and a second vent elsewhere."
+
+[words]
+asks = ["co2", "co₂", "air quality", "carbon dioxide", "stuffy"]
+when = ["co2", "stuffy", "air quality", "air is bad"]
+
+[electrical]
+chip = "Sensirion SCD40 (CO2)"
+signal = "I2C"
+i2c = ["0x62"]
+quote = "SDA on Line A, SCL on Line B"
+lines = { A = "SDA", B = "SCL" }
+
+[mount]
+aka = "CO2"
+size = "19.50x10.44x19.72"
+conn = "1"
+face = "up"
+exposed = "the sensor's can, 7.8 sq, centred, 0.94 mm proud of the lid (top 10.44 above the module's underside)"
+opening = "a vent grille over a 12 zone (`cad.grille`, >= 5 holes 1.5-2) with >= 1.5 mm of air above the can, plus a second vent so air moves through; keep it away from motors, speaker, USB"
+
+[test]
+do = "Breathe near it after a minute."
+expect = "CO2 rises, then falls."
+
+[manual]
+what = "It measures CO2 in the room."
+trouble = "The CO2 reads 0 right after switching on."
+fix = "The sensor needs about 5 seconds for its first reading."
+
+[model]
+glb = "co2-sensor"
+cells = 1

@@ -25,6 +25,16 @@ try:
 except Exception:                                      # noqa: BLE001
     pass
 
+# R1553: register the bundled Inter and Geist Mono fonts before anything is
+# drawn, so the app style sheet's 'Inter' resolves even before the Atech
+# workbench is opened. Never raises; a missing file falls back to the
+# installed fonts.
+try:
+    from acadagent import style as _style
+    _style.load_fonts()
+except Exception:                                      # noqa: BLE001
+    pass
+
 
 class AcadAgentWorkbench(Workbench):  # noqa: F821 - injected by FreeCAD
     # User-facing names (R27). The class name and command ids stay: they are

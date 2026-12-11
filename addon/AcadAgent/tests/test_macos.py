@@ -137,11 +137,13 @@ class TestSeatbeltProfile(unittest.TestCase):
         self.assertIn("SCRATCH=\"$h\"", text)
         self.assertNotIn("@ATECH_HOME@", text)
         self.assertIn('h=$(cd "$h" && pwd -P)', text)   # Seatbelt matches real paths
-        # macOS has no flock; R250: the lock wait follows the mode's timeout
-        # (120 s in fast mode, 240 s in quality mode, the default)
-        wait = max(120, int(sandbox.default_timeout()) + 60)
-        self.assertIn("lockf -t %d .check.lock" % wait, text)
-        self.assertIn("perl -e alarm(shift);exec(@ARGV)||exit(127)", text)
+        # macOS has no flock; R1330: the lock wait is what is left of the
+        # agent's patience, and the hard stop counts from the ask (perl's
+        # alarm where there is no timeout(1))
+        self.assertIn("lockf -t $left .check.lock", text)
+        self.assertIn('"$k" -e "alarm(shift);exec(@ARGV)||exit(127)" "$s" "$@"', text)
+        self.assertIn("hard_at=$((t_ask + %d + %d))" % (
+            sandbox.CHECK_PATIENCE_S, sandbox.CHECK_HARD_AFTER_S), text)
 
     def test_bwrap_wrapper_unchanged_shape(self):
         ws = tempfile.mkdtemp(prefix="atech-ws-")

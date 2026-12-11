@@ -1184,6 +1184,19 @@ GUARD_S = 12.0
 _GUARD_ON = [True]
 
 
+def _own():
+    """R1320: own time for the fillet budget (atech_clock: the time this
+    process had the processor; while it waits for the forked OCCT child of
+    _guarded, the child's). A busy computer makes a fillet slower, never
+    dropped (docs/BUSY_COMPUTER.md). The wall clock where the kit is not
+    on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        return time.time()
+    return atech_clock.now()
+
+
 def _guard_ok():
     return (_GUARD_ON[0] and hasattr(os, "fork") and not getattr(App, "GuiUp", False)
             and os.environ.get("ATECH_FORM_NOFORK") != "1")
@@ -1220,21 +1233,32 @@ def _guarded(fn, timeout=None):
         finally:
             os._exit(0)
     os.close(w)
-    chunks, t0, why = [], time.time(), None
+    # R1320: the hang guard counts the CHILD's own time (atech_clock.Child),
+    # and this process's clock follows the child while it waits
+    try:
+        import atech_clock
+        child = atech_clock.Child(pid)
+        atech_clock.follow(pid)
+    except ImportError:                                 # pragma: no cover
+        atech_clock = child = None
+    chunks, t0, why, c_own = [], time.time(), None, 0.0
     with os.fdopen(r, "rb") as fh:
         fd = fh.fileno()
         while True:
-            left = timeout - (time.time() - t0)
+            c_own = child.now() if child is not None else time.time() - t0
+            left = timeout - c_own
             if left <= 0:
-                why = "killed after %g s (OCCT hang)" % timeout
+                why = "killed after %g s of its own time (OCCT hang)" % timeout
                 break
-            ready, _w, _x = select.select([fd], [], [], left)
+            ready, _w, _x = select.select([fd], [], [], min(0.5, max(0.05, left)))
             if not ready:
                 continue
             b = os.read(fd, 1 << 20)
             if not b:
                 break
             chunks.append(b)
+    if child is not None:
+        atech_clock.unfollow()
     if why:
         try:
             os.kill(pid, signal.SIGKILL)
@@ -1300,7 +1324,7 @@ def _fillet_rungs(base, r, pick, finish, core, t0):
         last = why or "result rejected"
     if core:
         return None, last, r
-    if _rung_on("split") and time.time() - t0 < FILLET_BUDGET_S:
+    if _rung_on("split") and _own() - t0 < FILLET_BUDGET_S:
         vert = [e for e in hard if _vertical(e)]
         rest = [e for e in hard if not _vertical(e)]
         for first in (vert, rest):
@@ -1318,7 +1342,7 @@ def _fillet_rungs(base, r, pick, finish, core, t0):
             last = why or "result rejected"
     if _rung_on("shrink"):
         for k in (0.75, 0.5):
-            if time.time() - t0 > FILLET_BUDGET_S:
+            if _own() - t0 > FILLET_BUDGET_S:
                 last += " (time budget %g s spent)" % FILLET_BUDGET_S
                 break
             res, why = _try_fillet(base, r * k, hard or cand, v0)
@@ -1376,7 +1400,7 @@ def _fillet_body(body, r_top, r_bot, z0, what, core=False):
     ladder above; core=True (an inset core) tries only all/sharp, then
     stays unfilleted (R250). Never raises while `body` is valid, unless
     the 'unfilleted' rung is switched off."""
-    t0 = time.time()
+    t0 = _own()                                         # R1320: own time
     _FILLET_USED[0] = None
     if r_top <= 0.05:
         return body
@@ -2341,7 +2365,11 @@ def split(body, plane_axis="Z", at=None, lip=0.0, clearance=0.2):
     at=None splits at the middle. The lip is the inner half of the measured
     wall (the upper keeps >= 0.9 mm of skin) plus 1 mm standing into the
     cavity, kept inside the outer skin up to its top; the upper's groove
-    leaves `clearance` all round. MEASURED (R230) on the 143 mm car shell:
+    leaves `clearance` all round: by default the FIT table's lip_loose,
+    0.2 (R1730, test_hw_r1730 keeps the two equal: a lip that locates
+    while screws or snaps hold; pass
+    clearance=cad.fit("lip_friction") for a lid held by its lip alone).
+    MEASURED (R230) on the 143 mm car shell:
     0.6 s without a lip, 3.8-5.7 s with one. R270: a lip that cannot be
     built (a solid section, a wall under 1.3 mm + clearance, an outline
     that falls apart) prints a WARNING and splits with lip=0; a plane that

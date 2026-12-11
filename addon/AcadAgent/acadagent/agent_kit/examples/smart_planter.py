@@ -26,7 +26,7 @@ How it is built (R700):
   * STAGE B - details: the parting-line reveal and a collar groove under
     the rim, the liner's rolled rim and the tray's finger notch, drainage
     holes, lettering, rubber feet.
-DETAILS (visible, 24 of 30): 1 flat instrument face with crisp corners;
+DETAILS (visible, 23 of 29): 1 flat instrument face with crisp corners;
 2 soft rounded back; 3 soft EDGE fillet round the top and the base;
 4 smoked lens over the screen; 5 recessed black bezel tray; 6 the mask
 window over the screen's active area; 7 frosted glow light pipe with a
@@ -34,12 +34,11 @@ flange; 8 round-hole sensor vent; 9 slot vent under it; 10 USB-C pocket
 with liner in the left side; 11 parting-line reveal over the base;
 12 collar groove under the rim; 13 graphite base; 14 open soil cavity;
 15 terracotta inner pot; 16 its rolled rim; 17 the soil; 18 drip tray
-under the pot; 19 the tray's finger notch; 20 "ATECH" under the screen;
-21 "AIR" over the sensor vent; 22 four countersunk screws under the base;
-23 four rubber feet; 24 drainage holes in the pot floor. Inside:
-25 partition wall between bay and soil; 26 insert bosses with heat-set
-pockets; 27 base pillars under them; 28 board posts and a plate with pads
-behind it; 29 a rib onto the board's spine; 30 the pot's four feet.
+under the pot; 19 the tray's finger notch; 20 "AIR" over the sensor vent; 21 four countersunk screws under the base;
+22 four rubber feet; 23 drainage holes in the pot floor. Inside:
+24 partition wall between bay and soil; 25 insert bosses with heat-set
+pockets; 26 base pillars under them; 27 board posts and a plate with pads
+behind it; 28 a rib onto the board's spine; 29 the pot's four feet.
 Materials: warm ceramic-white shell, graphite base, terracotta pot, soil,
 sage drip tray, smoked lens, black bezel, frosted glow, rubber feet,
 chrome screws.
@@ -305,8 +304,7 @@ pot = cad.grille(pot, (pcx, pcy, POT_Z0), (0, 0, -1), (pw - 34, pd - 34), kind="
 # the tray: a finger notch in its back rim
 drip = cad.cut(drip, cad.rounded_box(24, 8, 8, 3.5, at=(pcx - 12, cav[3] - TRAY_GAP - 5, FLOOR + TRAY_H - 6),
                                      edges="y"))
-# lettering: ATECH under the readout, AIR over the sensor vent
-shell = cad.text(shell, "ATECH", (sx, YF, lz0 - BEZEL - 8.0), (0, -1, 0), 6, depth=0.5, mode="deboss")
+# lettering: AIR over the sensor vent
 shell = cad.text(shell, "AIR", (tx, YF, tz + 12.0), (0, -1, 0), 4, depth=0.4, mode="deboss")
 # rubber feet in recesses under the base
 feet = []

@@ -12,6 +12,9 @@ the brief's acceptance criteria are the product's definition of done.
     markdown(b)                the brief for a person
     agent_text(b)              the BRIEF paragraph the agent reads
     save(b, folder) / load(folder)   <folder>/brief.json
+    setup(ws), apply_setup(b, s)     R1710: what the person chose in the
+                               New project sheet (setup.json, p2p_setup)
+                               is their own choice, never a question
 
 Plain words only, no model call: the brief is a reading of what the user
 wrote, never a guess dressed up as a fact. A thing the prompt does not say
@@ -28,6 +31,8 @@ b = {
   "behaviours": [{"when": "button pressed", "then": "plays a sound",
                   "trigger": "button", "action": "speaker"}],
   "colours": ["red"], "quantity": 1, "print_only": False,
+  "character": {"words": ["warm", ...], "palette": {"body": "#2F7F86", ...},
+                "personal_text": "MIA" | "", "source": "style" | None},
   "questions": ["How is it powered: USB-C, a power bank or a battery?"],
   "acceptance": [{"id": "module:button", "kind": "module", ...}],
 }
@@ -36,55 +41,25 @@ import json
 import os
 import re
 
+try:
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRIEF_FILE = "brief.json"
 VERSION = 1
 
 #: CAD module (models/presets.yaml) -> words in a prompt that ask for it.
-#: Longest phrases first within a module; whole words only.
-MODULE_WORDS = {
-    "button": ["push button", "push-button", "buttons", "button", "press it", "clicker",
-               "click"],
-    "light": ["neopixel", "rgb light", "status light", "night light", "lights", "light",
-              "leds", "led", "glows", "glow", "lamp", "lights up", "blink", "blinks",
-              "flash colour", "colour changing", "color changing"],
-    "screen": ["display", "screens", "screen", "shows the", "show the", "shows text",
-               "readout"],
-    "speaker": ["speaker", "sound", "sounds", "beep", "beeps", "buzzer", "alarm",
-                "melody", "music", "tune", "chime", "plays a", "play a"],
-    "microphone": ["microphone", "mic", "listens", "listen", "clap", "noise level",
-                   "voice"],
-    "temp_humidity": ["temperature", "humidity", "thermometer", "hygrometer", "weather",
-                      "how hot", "how warm", "too hot", "too cold"],
-    "scd40_air_quality": ["co2", "co₂", "air quality", "carbon dioxide", "stuffy"],
-    "distance_sensor": ["distance", "proximity", "how far", "range finder",
-                        "rangefinder", "tof"],
-    "pir": ["motion sensor", "motion", "movement", "someone walks", "presence",
-            "walks by", "walks past", "pir"],
-    "orientation": ["tilt", "tilted", "shake", "shaken", "orientation", "imu",
-                    "accelerometer", "gyro", "flip", "flipped", "upside down"],
-    "knob": ["knob", "dial", "rotary", "turn to", "volume control"],
-    "dc_motor": ["dc motor", "wheels", "wheel", "drives", "drive", "spins", "spin",
-                 "fan", "motor"],
-    "stepper_motor": ["stepper", "precise rotation", "turntable", "linear axis"],
-    "soil_sensor": ["soil", "plant needs water", "moisture", "watering"],
-    "load_cell": ["weigh", "weighs", "weight", "load cell", "kitchen scale"],
-    "camera": ["camera", "photo", "photos", "picture of", "webcam"],
-    "big_screen": ["big screen", "large screen", "large display", "big display"],
-    "robot_arm": ["robot arm", "robotic arm", "so-101", "so101"],
-}
-#: Words that would match a module but mean something else here.
-FALSE_FRIENDS = {
-    "light": ["lightweight", "light weight", "light-weight", "light grey", "light gray",
-              "light blue", "light green", "light pink", "light colour", "light color",
-              "light wood"],
-    "knob": ["door knob", "doorknob"],
-    "motor": [],
-    "dc_motor": ["spin top", "fidget spinner"],
-    "screen": ["phone screen", "screen protector", "screen cleaner", "monitor stand"],
-    "speaker": ["speaker stand", "speaker grill", "speaker mount"],
-    "camera": ["camera mount", "camera stand", "camera holder", "gopro mount"],
-}
+#: Longest phrases first within a module; whole words only. Each module's
+#: words are in its record (agent_kit/modules/<name>.toml, `words.asks`);
+#: modules/_order.toml says in which order the modules are tried (R1787).
+MODULE_WORDS = atech_records.column("words.asks", "asks")
+#: Words that would match a module but mean something else here
+#: (`words.not` in the module's record).
+FALSE_FRIENDS = atech_records.column("words.not")
 #: Prompts that are clearly a print with no electronics.
 PRINT_ONLY_WORDS = ["vase", "holder", "hook", "bracket", "planter", "organiser",
                     "organizer", "coaster", "tray", "stand", "clip", "box", "case",
@@ -93,7 +68,11 @@ PRINT_ONLY_WORDS = ["vase", "holder", "hook", "bracket", "planter", "organiser",
 #: Words that say the product has electronics even without a named module.
 SMART_WORDS = ["smart", "electronic", "gadget", "sensor", "robot", "device",
                "tracker", "monitor", "station", "controller", "remote", "timer",
-               "clock", "alarm", "game", "notif", "reminder", "detector"]
+               "clock", "alarm", "game", "notif", "reminder", "detector",
+               "console"]
+#: R1405: a vehicle has electronics (it drives) unless a print word says it
+#: is a print ("a toy car", "a phone stand for my car").
+VEHICLE_WORDS = ["car", "cars", "vehicle", "truck", "rover"]
 
 NUMBERS = {"a": 1, "an": 1, "one": 1, "single": 1, "two": 2, "pair of": 2, "double": 2,
            "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
@@ -142,36 +121,19 @@ KINDS = [
     ("light", ["lamp", "night light", "light"]),
     ("holder", PRINT_ONLY_WORDS),
 ]
-#: action words -> the module that does it (for behaviours).
-ACTIONS = [
-    ("speaker", ["beep", "beeps", "play", "plays", "sound", "sounds", "chime", "chimes",
-                 "alarm", "sing", "sings", "tune", "buzz", "buzzes"]),
-    ("light", ["glow", "glows", "light up", "lights up", "turn red", "turns red",
-               "turn green", "turns green", "turn blue", "turns blue", "blink", "blinks",
-               "flash", "flashes", "colour", "color", "led", "light"]),
-    ("screen", ["show", "shows", "display", "displays", "screen", "print", "prints",
-                "write", "writes"]),
-    ("dc_motor", ["spin", "spins", "drive", "drives", "move", "moves", "motor",
-                  "wheel", "wheels", "stop", "stops", "reverse", "reverses", "turn away",
-                  "turns away", "back up", "backs up"]),
-    ("stepper_motor", ["rotate", "rotates", "turn by", "step", "steps"]),
-]
+#: "timer" is no module: a behaviour that runs on the clock.
+TIMER = "timer"
+TIMER_WORDS = ["every", "each hour", "each minute", "after", "minutes", "seconds",
+               "o'clock", "timer", "countdown"]
+#: action words -> the module that does it (for behaviours): the records'
+#: `words.then`, in the order of modules/_order.toml (the first found wins).
+ACTIONS = list(atech_records.column("words.then", "then").items())
+#: trigger words -> the module that notices it: the records' `words.when`,
+#: in the order of modules/_order.toml, the timer where that file has it.
 TRIGGERS = [
-    ("button", ["button", "press", "pressed", "click", "clicked", "tap", "tapped"]),
-    ("knob", ["knob", "dial", "turn the", "turned"]),
-    ("pir", ["motion", "someone walks", "walks by", "walks past", "movement",
-             "somebody", "someone comes", "someone enters", "presence"]),
-    ("temp_humidity", ["hot", "cold", "warm", "temperature", "humid", "humidity"]),
-    ("scd40_air_quality", ["co2", "stuffy", "air quality", "air is bad"]),
-    ("distance_sensor", ["close", "near", "closer", "distance", "approach"]),
-    ("orientation", ["shake", "shaken", "tilt", "tilted", "flip", "flipped",
-                     "upside down", "picked up"]),
-    ("microphone", ["clap", "loud", "noise", "sound level", "hears"]),
-    ("soil_sensor", ["soil", "dry", "thirsty", "needs water"]),
-    ("load_cell", ["weight", "weighs", "heavier", "lighter"]),
-    ("timer", ["every", "each hour", "each minute", "after", "minutes", "seconds",
-               "o'clock", "timer", "countdown"]),
-]
+    (m, atech_records.get(m, "words.when") if m != TIMER else TIMER_WORDS)
+    for m in atech_records.order("when")
+    if m == TIMER or atech_records.get(m, "words.when")]
 
 
 # ------------------------------------------------------------------ words
@@ -481,8 +443,75 @@ QUESTION_MODULES = ("Does it need electronics? Name what it should sense or do "
                     "(a button, a light, a sound, a screen, a sensor).")
 
 
-def brief(prompt):
-    """The brief for a prompt (see the module docstring)."""
+def character(ws=None):
+    """R1405: the brief's character block, from the workspace's style.json
+    only (atech_style.load): {"words", "palette" (role -> "#RRGGBB"),
+    "personal_text", "source": "style"}. No workspace, no style, an
+    unreadable style.json or no atech_style module: source None."""
+    out = {"words": [], "palette": {}, "personal_text": "", "source": None}
+    if not ws:
+        return out
+    try:
+        import atech_style
+        s = atech_style.load(ws)
+        if not isinstance(s, dict) or s.get("fallback"):
+            return out
+        return {"words": [str(w) for w in s.get("words") or []],
+                "palette": atech_style.palette_hex(s),
+                "personal_text": str((s.get("personal") or {}).get("text") or ""),
+                "source": "style"}
+    except Exception:                                   # noqa: BLE001
+        return out
+
+
+def brief_lines(b):
+    """R1405: the brief's CHARACTER line (["CHARACTER: warm, nostalgic,
+    crafted · palette #2F7F86 #EFE6D2 #C8102E · text "MIA""]) when the
+    character comes from a style, else []."""
+    c = (b or {}).get("character") or {}
+    if c.get("source") is None:
+        return []
+    pal = c.get("palette") or {}
+    parts = [", ".join(c.get("words") or []) or "the chosen style"]
+    hexes = [pal[r] for r in ("body", "second", "accent") if pal.get(r)]
+    if hexes:
+        parts.append("palette " + " ".join(hexes))
+    if c.get("personal_text"):
+        parts.append('text "%s"' % c["personal_text"])
+    return ["CHARACTER: " + " · ".join(parts)]
+
+
+def hold_back(b):
+    """R1785: the modules of brief `b` that a new design may not use
+    (atech_catalog: Atech makes no such module, does not sell it yet, or
+    the SDK has no firmware for it) leave b["modules"] for
+    b["unavailable"]: [{"module", "why" (the words that asked for it),
+    "reason"}]. The brief then says so, instead of promising a part nobody
+    can buy (MEASURED 2026-12-10: a robot designed round a "motion
+    sensor"). Returns the modules moved."""
+    try:
+        import sys
+        if HERE not in sys.path:
+            sys.path.append(HERE)
+        import atech_catalog
+    except Exception:                                   # noqa: BLE001
+        return []
+    out = b.setdefault("unavailable", [])
+    moved = []
+    for m in list(b.get("modules") or []):
+        reason = atech_catalog.why(m["module"])
+        if not reason:
+            continue
+        b["modules"].remove(m)
+        moved.append(m["module"])
+        if not any(x["module"] == m["module"] for x in out):
+            out.append({"module": m["module"], "why": m.get("why") or "", "reason": reason})
+    return moved
+
+
+def brief(prompt, ws=None):
+    """The brief for a prompt (see the module docstring). R1405: `ws` (the
+    workspace) gives the character block from its style.json."""
     text = _norm(prompt)
     low = text.lower()
     mods, without = modules(text)
@@ -496,7 +525,13 @@ def brief(prompt):
                 mods.append({"module": mod, "count": 1, "why": "behaviour: %s" % (
                     r["when"] if mod == r["trigger"] else r["then"])})
                 names.add(mod)
-    smart = bool(mods) or _find(low, SMART_WORDS) is not None
+    asked = bool(mods)                  # electronics were asked for, offered or not
+    held = {"modules": mods}
+    hold_back(held)
+    names = {m["module"] for m in mods}
+    smart = asked or _find(low, SMART_WORDS) is not None or (
+        _find(low, VEHICLE_WORDS) is not None
+        and _find(low, PRINT_ONLY_WORDS) is None)
     print_only = not smart and (_find(low, PRINT_ONLY_WORDS) is not None or not mods)
     if mods and "usbc" not in names:
         # Every Atech product with modules is powered through the board's
@@ -514,7 +549,12 @@ def brief(prompt):
         "modules": mods, "without": without, "size": sz, "power": pw,
         "places": places(text), "behaviours": rules, "colours": colours(text),
         "quantity": quantity(text), "print_only": print_only,
+        "character": character(ws), "unavailable": held.get("unavailable") or [],
     }
+    s = setup(ws)
+    if s is not None:
+        apply_setup(b, s)
+        hold_back(b)                    # a form filled in before a module was held
     b["questions"] = questions(b, smart)
     b["acceptance"] = acceptance(b)
     return b
@@ -545,7 +585,79 @@ def questions(b, smart=True):
     if mods and not b["behaviours"]:
         q.append("What should it do? Say it as 'when ..., it ...' (e.g. 'when the button "
                  "is pressed, it plays a tune').")
-    return q
+    done = answered(b)
+    return [x for x in q if x not in done]
+
+
+# ------------------------------------------------------- R1710: the sheet
+def _setup_mod():
+    import importlib
+    import sys
+    if HERE not in sys.path:
+        sys.path.append(HERE)
+    return importlib.import_module("p2p_setup")
+
+
+def setup(ws):
+    """R1710: the New project sheet's form in the workspace (setup.json),
+    when the person went through the sheet; else None."""
+    if not ws:
+        return None
+    try:
+        s = _setup_mod().load(ws)
+    except Exception:                                   # noqa: BLE001
+        return None
+    return s if s and s.get("from_sheet") else None
+
+
+def apply_setup(b, s):
+    """R1710: what the person chose in the sheet goes into brief `b` as
+    their own choice, not a reading or a question: CAD only (a print), the
+    size, the modules, the printer and the material. Returns b."""
+    P = _setup_mod()
+    s = P.clean(s)
+    got = ["size"]
+    if s["mode"] == P.CAD:
+        b["print_only"] = True
+        b["modules"] = []
+        b["power"] = None
+        got.append("modules")
+    else:
+        b["print_only"] = False
+        got.append("modules")
+        if s["modules"] != P.AUTO:
+            mods = [{"module": m["module"], "count": m["count"],
+                     "why": "the person's choice"} for m in s["modules"]]
+            if not any(m["module"] in ("usbc", "power_jack") for m in mods):
+                mods.append({"module": "usbc", "count": 1, "why": "power and programming"})
+            b["modules"] = mods
+            picked = {m["module"] for m in mods}
+            b["without"] = [w for w in b.get("without") or [] if w not in picked]
+    mm = P.size_mm(s)
+    if mm:
+        b["size"] = {"max_mm": mm, "words": "the person's choice: %s" % P.size_words(s),
+                     "class": P.BRIEF_CLASS.get(s["size"]["kind"])}
+    pr = P.printer(s["printer"])
+    b["printer"] = {"key": s["printer"], "name": pr[0], "bed": list(pr[1])} if pr else None
+    b["material"] = s["material"]
+    if s["material"] != "PLA":
+        got.append("material")
+    b["setup"] = P.lines(s)
+    b["answered"] = got
+    return b
+
+
+def answered(b):
+    """R1710: the questions the sheet already answered."""
+    got = set(b.get("answered") or ())
+    out = set()
+    if "size" in got:
+        out.add(QUESTION_SIZE)
+    if "modules" in got:
+        out.add(QUESTION_MODULES)
+    if "material" in got:
+        out.add("Outdoors, PLA softens in the sun. Print in PETG or ASA?")
+    return out
 
 
 def acceptance(b):
@@ -578,23 +690,70 @@ def acceptance(b):
             a.append({"id": "firmware", "kind": "firmware",
                       "text": "Firmware does what the brief says (%d behaviour%s)"
                       % (len(b["behaviours"]), "" if len(b["behaviours"]) == 1 else "s")})
+    c = b.get("character") or {}
     if b["colours"]:
         a.append({"id": "colours", "kind": "colours", "colours": b["colours"],
                   "text": "Printed in %s" % " and ".join(b["colours"])})
+    elif c.get("source") and (c.get("palette") or {}).get("body") \
+            and (c.get("palette") or {}).get("accent"):
+        # R1405: the style's palette: its body and accent colours. The
+        # nearest brief word is only for the match ("Lemon" #FFE08A is
+        # nearest to pink), so the text names the roles, not the words.
+        roles = {}
+        for r in ("body", "accent"):
+            w = colour_word(c["palette"][r])
+            if w:
+                roles.setdefault(w, []).append(r)
+        if roles:
+            a.append({"id": "colours", "kind": "colours", "colours": list(roles),
+                      "style_roles": {w: " and ".join(v) for w, v in roles.items()},
+                      "text": "Printed in the style's colours"})
+    if c.get("source") and c.get("personal_text"):
+        a.append({"id": "personal_text", "kind": "personal_text",
+                  "personal_text": c["personal_text"],
+                  "text": 'Shows the owner\'s text "%s"' % c["personal_text"]})
     return a
 
 
-LABELS = {
-    "button": "a button", "light": "a light (3x3 RGB)", "screen": "a screen",
-    "speaker": "a speaker", "microphone": "a microphone",
-    "temp_humidity": "a temperature and humidity sensor",
-    "scd40_air_quality": "a CO2 sensor", "distance_sensor": "a distance sensor",
-    "pir": "a motion sensor", "orientation": "a tilt/shake sensor", "knob": "a knob",
-    "dc_motor": "a DC motor", "stepper_motor": "a stepper motor",
-    "soil_sensor": "a soil sensor", "load_cell": "a load cell", "camera": "a camera",
-    "big_screen": "a big screen", "robot_arm": "a robot arm",
-    "usbc": "the USB-C module", "power_jack": "a power jack",
+#: R1405: the 0-1 RGB of each opaque brief colour word (COLOURS; "gray"
+#: is "grey"), for the nearest-word match of a part colour or a palette
+#: hex. "clear" and "transparent" are a transparency, not a colour: no RGB
+#: says them (UNMEASURED).
+UNMEASURED = ("clear", "transparent")
+COLOUR_RGB = {
+    "black": (0.08, 0.08, 0.08), "white": (0.96, 0.96, 0.94),
+    "grey": (0.55, 0.55, 0.55), "red": (0.80, 0.12, 0.12),
+    "orange": (0.95, 0.50, 0.10), "yellow": (0.98, 0.84, 0.15),
+    "green": (0.20, 0.62, 0.25), "blue": (0.15, 0.35, 0.80),
+    "purple": (0.50, 0.25, 0.65), "pink": (0.96, 0.62, 0.72),
+    "brown": (0.45, 0.28, 0.15), "silver": (0.78, 0.79, 0.81),
+    "gold": (0.83, 0.64, 0.20), "wood": (0.66, 0.48, 0.30),
 }
+
+
+def colour_word(c):
+    """R1405: the brief colour word nearest to `c` ("#RRGGBB" or an 0-1
+    [r, g, b]) by RGB distance, or None for a value that is not a
+    colour."""
+    try:
+        if isinstance(c, str):
+            h = c.strip().lstrip("#")
+            if len(h) != 6:
+                return None
+            rgb = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+        else:
+            rgb = [float(x) for x in list(c)[:3]]
+            if len(rgb) != 3:
+                return None
+    except (TypeError, ValueError):
+        return None
+    return min(COLOUR_RGB, key=lambda w: sum(
+        (x - y) ** 2 for x, y in zip(rgb, COLOUR_RGB[w])))
+
+
+#: module -> how a sentence names one ("a distance sensor"): `phrase` in
+#: the module's record (agent_kit/modules/<name>.toml).
+LABELS = atech_records.column("phrase")
 
 
 def module_label(mod, article=True):
@@ -607,12 +766,13 @@ REMOVE_RE = re.compile(r"(?i)\b(?:remove|drop|delete|take out|take away|get rid 
 ADD_RE = re.compile(r"(?i)\b(?:add|put|include|give it|with|also)\b")
 
 
-def update(b, request):
+def update(b, request, ws=None):
     """The brief after a follow-up message ("add a speaker", "no screen
     after all", "make it 150 mm wide", "in blue"). Only what the message
     says changes; everything else stays. Returns a new dict with
     "changes": [words] (empty when the message changes nothing in the
-    brief, e.g. "make the walls thicker")."""
+    brief, e.g. "make the walls thicker"). R1405: with `ws`, the character
+    block follows the workspace's style.json (a new style is a change)."""
     import copy
     nb = copy.deepcopy(b)
     text = _norm(request)
@@ -643,6 +803,11 @@ def update(b, request):
             continue
         if x["module"] not in have:
             nb["modules"].append(x)
+            if hold_back(nb):           # R1785: asked for, and not to be had
+                changes.append("not available: %s (%s)" % (
+                    module_label(x["module"], False),
+                    nb["unavailable"][-1]["reason"]))
+                continue
             changes.append("added %s" % module_label(x["module"], False))
             if x["module"] in nb["without"]:
                 nb["without"].remove(x["module"])
@@ -687,6 +852,12 @@ def update(b, request):
     if q > 1 and q != nb.get("quantity"):
         nb["quantity"] = q
         changes.append("%d copies" % q)
+    if ws:
+        ch = character(ws)
+        if ch != (nb.get("character") or character(None)):
+            nb["character"] = ch
+            changes.append("style: %s" % (", ".join(ch["words"]) or "chosen")
+                           if ch["source"] else "style: none")
     nb["questions"] = questions(nb)
     nb["acceptance"] = acceptance(nb)
     nb.setdefault("history", []).append({"request": text, "changes": changes})
@@ -706,12 +877,18 @@ def markdown(b):
           "- **Where:** %s" % (", ".join(b["places"]) or "not said"),
           "- **Colours:** %s" % (", ".join(b["colours"]) or "not said"),
           "- **How many:** %d" % b["quantity"]]
+    L += ["- **Character:** %s" % ln[len("CHARACTER: "):] for ln in brief_lines(b)]
     if b["without"]:
         L.append("- **Without:** %s" % ", ".join(module_label(w) for w in b["without"]))
+    if b.get("unavailable"):
+        L.append("- **Not available:** %s" % "; ".join(
+            "%s (%s)" % (module_label(u["module"]), u["reason"]) for u in b["unavailable"]))
     if b["behaviours"]:
         L += ["", "## What it does", ""]
         L += ["- When %s, it %s." % (r["when"], r["then"]) for r in b["behaviours"]]
     L += ["", "## Done when", ""] + ["- [ ] %s" % a["text"] for a in b["acceptance"]]
+    if b.get("setup"):
+        L += ["", "## The person's choices", ""] + ["- %s" % x for x in b["setup"]]
     if b["questions"]:
         L += ["", "## Still open", ""] + ["- %s" % q for q in b["questions"]]
     return "\n".join(L) + "\n"
@@ -733,6 +910,11 @@ def agent_text(b):
             for m in mods))
     if b["without"]:
         L.append("- Leave out: %s." % ", ".join(b["without"]))
+    if b.get("unavailable"):
+        L.append("- Asked for and NOT available: %s. Do not use it. Do its job with a "
+                 "module that is offered if one can, and tell the person plainly what "
+                 "the product then does differently or cannot do." % "; ".join(
+                     "%s (%s)" % (u["module"], u["reason"]) for u in b["unavailable"]))
     if b["size"]["max_mm"]:
         L.append("- Must fit in %s mm (from \"%s\")." % (
             " x ".join("any" if d is None else "%g" % d for d in b["size"]["max_mm"]),
@@ -746,6 +928,8 @@ def agent_text(b):
             r["when"], r["then"]))
     if b["colours"]:
         L.append("- Colours: %s." % ", ".join(b["colours"]))
+    L += ["- %s." % ln for ln in brief_lines(b)]
+    L += ["- The person's choice: %s" % x for x in b.get("setup") or ()]
     L.append("- Done when: %s." % "; ".join(a["text"] for a in b["acceptance"]))
     return "\n".join(L)
 

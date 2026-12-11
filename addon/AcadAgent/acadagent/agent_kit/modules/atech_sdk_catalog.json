@@ -1,0 +1,1235 @@
+{
+ "boards": {
+  "10port": {
+   "adjacent": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     8
+    ]
+   ],
+   "layout": [
+    [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ],
+    [
+     "7",
+     "8",
+     "9",
+     "USB-C"
+    ]
+   ],
+   "name": "Atech 10-Port Double-Sided Medium Board",
+   "ports": {
+    "1": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "2": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "3": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "4": [
+     "i2c",
+     "digital",
+     "gpio",
+     "uart"
+    ],
+    "5": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "6": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "7": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "8": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "9": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ]
+   },
+   "reserved": [
+    10
+   ]
+  },
+  "14port": {
+   "adjacent": [
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     10,
+     11
+    ],
+    [
+     13,
+     14
+    ]
+   ],
+   "layout": [
+    [
+     "9",
+     "10",
+     "11",
+     "Restart",
+     "13",
+     "14"
+    ],
+    [
+     "7",
+     "",
+     "",
+     "",
+     "",
+     "USB-C"
+    ],
+    [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6"
+    ]
+   ],
+   "name": "Atech 14-Port Board",
+   "ports": {
+    "1": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "10": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "11": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "13": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "14": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "2": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "3": [
+     "i2c",
+     "digital",
+     "gpio",
+     "uart"
+    ],
+    "4": [
+     "i2c",
+     "digital",
+     "gpio",
+     "uart"
+    ],
+    "5": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "6": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "7": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "9": [
+     "i2c",
+     "digital",
+     "gpio"
+    ]
+   },
+   "reserved": [
+    8,
+    12
+   ]
+  },
+  "4port": {
+   "adjacent": [
+    [
+     1,
+     2
+    ]
+   ],
+   "layout": [
+    [
+     "1",
+     "2"
+    ],
+    [
+     "3"
+    ],
+    [
+     "USB-C"
+    ]
+   ],
+   "name": "Atech 4-Port Tiny Double-Sided Board",
+   "ports": {
+    "1": [
+     "i2c",
+     "digital",
+     "gpio",
+     "uart"
+    ],
+    "2": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog",
+     "uart"
+    ],
+    "3": [
+     "i2c",
+     "digital",
+     "gpio",
+     "uart"
+    ]
+   },
+   "reserved": [
+    4
+   ]
+  },
+  "8port": {
+   "adjacent": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   "layout": [
+    [
+     "1",
+     "2"
+    ],
+    [
+     "3",
+     "4"
+    ],
+    [
+     "6",
+     "5"
+    ],
+    [
+     "USB-C",
+     "7"
+    ]
+   ],
+   "name": "Atech 8-Port Double-Sided Square Small Board",
+   "ports": {
+    "1": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "2": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog",
+     "uart"
+    ],
+    "3": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "4": [
+     "i2c",
+     "digital",
+     "gpio"
+    ],
+    "5": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "6": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog"
+    ],
+    "7": [
+     "i2c",
+     "digital",
+     "gpio",
+     "analog",
+     "uart"
+    ]
+   },
+   "reserved": [
+    8
+   ]
+  }
+ },
+ "guide": "# Atech SDK \u2014 guide for coding agents\n\nYou are helping someone make an **Atech board** do something. The board is an\nESP32-S3 with numbered ports; modules (button, light grid, sensors, motors, a robot\narm\u2026) slide into the ports. You write one small file, `project.yaml`. The SDK turns\nit into firmware, compiles it, flashes it, and then lets you talk to the board from\nthe laptop.\n\nThis text ships inside the package: `atech guide` prints it, and `atech new` puts a\ncopy in every project as `AGENTS.md` and `CLAUDE.md`.\n\n## The whole workflow\n\n```bash\natech list-boards                  # ask the user which board they are holding\natech list-modules                 # what exists. Never invent a module\natech info <module>                # its C++ API, events, actions and cautions\natech new <name> --board 14port    # project.yaml + this guide\n#   ...edit project.yaml...\natech describe <dir>               # what you placed, the API, the events and actions\natech view <dir>                   # the board in 3D in the browser, redrawn as project.yaml changes\natech validate <dir>               # placement check\natech build <dir>                  # generate + compile\natech upload <dir>                 # flash the board on USB\natech check                        # reboot it: which modules answered, and why not\natech monitor                      # events coming from the board\natech send <key> [value]           # one action, confirmed by the board (value: r=255 g=0, a number, or JSON)\n```\n\nEvery command exits non-zero when it fails and says why on stderr (`error: \u2026`, or\nthe list of placement issues). Cautions are printed on stdout with the result.\n`list-boards`, `list-modules`, `info` and `monitor` take `--json`.\n\n## project.yaml\n\n```yaml\nname: my_project\nboard: 14port                        # 4port | 8port | 10port | 14port\nmodules:\n  - {id: button,   instance: btn, port: 1}\n  - {id: neopixel, instance: led, port: 2}\n  - {id: speaker,  instance: spk, ports: [13, 14]}   # 2-port module: an adjacent pair\ncode:\n  globals: |\n    // optional, file scope: #include lines, helper functions\n  setup: |\n    // optional, runs once after every module is initialised\n  loop: |\n    // runs forever\n    if (btn.wasPressed()) {\n      led.setAll(255, 0, 0);\n      led.show();\n    }\n```\n\n- `instance` is the name of the C++ object you call in `code:`. Its methods are in\n  `atech info <module>` and `atech describe`.\n- Boards: `4port` (4-port tiny double-sided board), `8port` (8-port double-sided\n  square small board), `10port` (10-port double-sided medium board) and `14port`.\n  On the double-sided boards some ports are on the underside: the board's `notes`\n  (`atech list-boards --json`) say which. `4port` and `8port` have 4 MB flash.\n  `8port`'s image has no OTA slot, so `atech validate` refuses `ota:` there.\n  `4port` has two 1.25 MB slots: one radio fits (`ota: [ble]` with a screen and a\n  button: 0.94 MB), both radios do not (1.36 MB, the build fails).\n- Ports: `atech list-boards` shows which ports take modules and which of them have\n  UART. A 2-port module needs two neighbouring ports; a UART module (the robot arm)\n  needs a UART port. `atech validate` says what is wrong and which ports would work.\n- **Ask the user which port each module is in.** You cannot see the board.\n  `atech view <dir>` can: it opens a tab in the user's browser with the board in\n  3D, as studio draws it, each module in its port and a list of port numbers and\n  module names, and redraws whenever you change `project.yaml`. Ask the user to\n  compare it with the board in their hand.\n- **Every time you add, remove or move a module, show the picture.** Run\n  `atech view <dir>` in the background; do not ask first. The first run opens the\n  tab and keeps serving it. A later run for the same project starts nothing: it\n  returns at once, and opens the tab again only if the user closed it. So run it\n  after every change to `modules:`, not only the first, and end that reply with a\n  line the user cannot miss, for example: \"The board is open in your browser:\n  check that each module is in the port shown.\" When it prints a URL and opens no\n  tab (no display, or `--no-open`), give the user that URL.\n- Power modules (USB-C, power jack) are not in the catalog and need no entry in\n  `project.yaml`: they carry no firmware. Leave the ports they sit in unused.\n- There are three code blocks: `globals` (file scope: `#include` lines, helper\n  functions), `setup` and `loop`. Keep state in `static` variables inside\n  `loop`.\n- `atech validate` checks placement only. Mistakes in your C++ show up in `atech build`.\n- **Default feedback.** With no `code: loop:`, the firmware shows every input\n  (button, knob, motion sensor, microphone, distance, temperature, CO2) on every\n  output: a row per input on the screen, the first sensor as a bar on the light\n  grid, the whole grid and the button's light on a press, a beep on the speaker. A DC or stepper motor follows a button or knob, never a sensor; the\n  robot arm is never moved. Writing `loop` replaces it; `feedback: false` turns it\n  off, `feedback: true` keeps it next to your `loop`. It does not use\n  `wasPressed()` and the other edge calls.\n- **Inputs and no output?** `atech validate` prints a TIP: suggest a light grid\n  (`neopixel`) or a screen (`st7735_tft`) to the user, so they can see what the\n  sensors read.\n\n## Rules for the `code:` block\n\n- **Never block.** Use `millis()` for timing; no `delay()` beyond a few ms.\n- **Edge calls are yours.** `btn.wasPressed()`, `knob.wasRotatedCW()`,\n  `imu.wasShaken()` and `btn.getGesture()` (tap, double tap, triple tap, long\n  press) return each edge once and then clear.\n  The firmware's own events to the laptop do not use them, so your code and the\n  laptop both see every press. Call each edge function in one place only.\n- **Do not read `Serial` yourself.** The generated firmware reads it to receive\n  actions from the laptop. Reading it in your code steals those bytes.\n- **Do not hardcode GPIO numbers.** Pins come from the port.\n- **Do not edit `build/`.** It is regenerated on every `atech build`.\n- To send your own event to the laptop, print one JSON line:\n\n  ```cpp\n  Serial.printf(\"{\\\"type\\\":\\\"event\\\",\\\"payload\\\":{\\\"event_type\\\":\\\"sensor\\\",\\\"key\\\":\\\"level\\\",\\\"value\\\":%d}}\\n\", level);\n  ```\n\n- To accept your own action from the laptop, test `atech_action` and confirm it:\n\n  ```cpp\n  if (atech_action == \"buzz\") { spk.playTone(880, 100); atechDone(); }\n  ```\n\n  `atech_value` holds the value as a `String`. An action nobody handles is\n  answered with `ok:false`, so the laptop knows.\n\n## Talking to the board from the laptop\n\n`atech describe` lists the exact event and action names of a project. They are\nbuilt from the instance name, for example `btn`, `th_temperature`, `led_fill`.\n\n```bash\natech monitor --key btn                          # only the button's events\natech send led_fill r=255 g=0 b=0                # prints ok only if the board did it\n```\n\n```python\nfrom atech import Board, ActionRejected, NoAcknowledgement, NoBoardFoundError\n\nwith Board.connect() as board:                   # or Board.connect(port=\"/dev/cu.usbmodem1101\")\n    board.call(\"led_fill\", {\"r\": 255, \"g\": 0, \"b\": 0})         # do something\n    joints = board.query(\"arm_read\", reply=\"arm_positions\")   # ask, get the answer back\n    last = board.latest(\"btn\")                   # last event seen for a key, or None\n    for event in board.events(keys=[\"btn\"]):     # blocks, yields events forever\n        print(event.key, event.value)\n```\n\n- `board.call(key, value=\"\", timeout=2.0)` returns once the board confirmed. It\n  raises `ActionRejected` when the board could not do it (no such action, bad value,\n  a servo that does not answer) and `NoAcknowledgement` when nothing came back.\n- `board.query(key, value=\"\", reply=<event key>)` is `call` plus the value of the\n  event the board answers with. Use it for every read-back.\n- `board.send()` only writes to the port and tells you nothing. Use `call`.\n- `Board.connect()` takes the first board on USB and raises `NoBoardFoundError` when\n  there is none. With several boards attached, pass `port=` (`atech ports` lists them).\n- Wait for each action before sending the next: a flood of unconfirmed ones can\n  overflow the board's buffer and some get lost.\n- **One program per board at a time.** A second program opening the same port gets\n  `PortUnavailableError`. Stop `atech monitor` before `atech send` or `atech upload`,\n  or listen and send from one Python script as above.\n\n## Things that are true and save time\n\n- **The first build downloads the ESP32 compiler** (about 2.4 GB on disk, once).\n  After that a build takes seconds. Do the first build on good wifi. A few modules\n  (the light grid, for one) also download a small library the first time a project\n  uses them, so a new project can still need the network once.\n- **`atech upload` always regenerates and rebuilds from `project.yaml`.** There is no\n  stale build to worry about.\n- **Port in use?** Only one program can hold the board's port. Close the other one\n  (`atech monitor` in another terminal, an editor's serial monitor), or `atech free-port`.\n- **Linux, \"no permission\":** `sudo usermod -aG dialout $USER`, then log in again.\n- **No board found?** It must be plugged in with a USB data cable. `atech ports`\n  shows what the SDK sees. The SDK never falls back to some other serial port.\n- **Flashing fails, or the board does not show up?** `atech guide flash`: how the\n  board looks on USB (`lsusb`, `/dev/ttyACM0`, `/dev/cu.usbmodem\u2026`, `COM<n>`), the\n  BOOT/RESET bootloader by hand, and Linux, macOS and Windows specifics.\n- **`atech check` cannot see output-only modules.** A light grid or a display\n  reports \"initialized\" even when nothing is plugged in. Only eyes confirm output.\n- **A module does nothing?** Do not re-flash the same firmware. Print a line\n  before and after the suspect call and watch `atech monitor --json`; swap the\n  module into another port; keep one known-good module in the same build.\n- **Several I2C modules in one project:** the temperature, air-quality and motion\n  sensors each get their own software I2C bus on their own port, so any number of\n  them work together, two of the same kind included. The distance sensor uses one\n  of the chip's two hardware I2C controllers: the first in a project gets `Wire`,\n  the second `Wire1`, each on its own port, so both keep the same address. A\n  project takes **two** distance sensors at most; `atech validate` refuses a third.\n  With a distance sensor placed, do not call `Wire.begin()` or `Wire1.begin()` in\n  your code.\n- **`atech view` is a picture of `project.yaml`, not of the board.** It never talks\n  to the hardware (so it can run beside `monitor` and `upload`), and it cannot tell\n  you a module is plugged in. Modules with no CAD model yet (stepper, robot arm) are\n  grey boxes. The 4-port and 8-port boards are studio's provisional models (the real\n  case, the parts inside as plain boxes); the page says so. An entry that does not place is\n  listed with the reason `atech validate` gives, and the rest are still drawn.\n- **Simulation and 3-D:** `atech sim-assets` writes USD, MuJoCo, URDF and glTF\n  (`.glb`) files for modules and boards (Isaac Sim, MuJoCo, ROS; Unity, three.js,\n  Blender). `atech guide sim` explains them.\n- **Helpers in every project** (`atech_helpers.h`, `atech_ui.h`, from studio):\n  `EveryTimer t; if (t.ready(500)) {\u2026}`, `RisingEdge`, `FallingEdge`,\n  `Debouncer`, `atech::mapRangeF`, `atech::lerp`, `atech::wrap`; for the display\n  `atech::renderEvery`, `drawHeader`, `drawValueRow`, `drawCard`,\n  `drawProgressBar`, `drawCenteredText`, and for menus and text `drawTitleBar`,\n  `drawStatusBar`, `StatusMessage`, `ListView` + `drawList`, `drawCsvTable`,\n  `drawWrappedText`, `fitText`; the colours `ATECH_BG`, `ATECH_FG`,\n  `ATECH_ACCENT`, `ATECH_OK`, `ATECH_WARN`, `ATECH_ALERT`, `ATECH_PANEL`. Do not\n  name your own things `EveryTimer`, `Debouncer`, `ListView` or `StatusMessage`.\n- **Displays:** `display()` pushes the whole frame from a buffer: 160x80 on the\n  Screen (`st7735_tft`), 320x240 on the Big Screen (`st7789_tft`, the same calls),\n  swapped after `setRotation(0)` or `(2)` (portrait). Lay out from `width()` and\n  `height()`. For animation, call `setDirectMode(true)` once in `setup`: draws then\n  go straight to the screen, so erase the old spot with a small `fillRect` and draw\n  the new one. The Big Screen's frame takes about 31 ms to push: redraw every\n  33-50 ms, and use a smooth font (`setFont`), since the built-in one is tiny there.\n- **SPI: two hardware hosts.** A microSD card needs one, and the generated `setup()`\n  reserves it. The screens take what is left in `project.yaml` order; a screen that\n  finds none runs software SPI (same drawing, slower frames, `isSoftwareSpi()`). So\n  with a card and two screens, list the Big Screen first. One microSD card per\n  project.\n- **microSD card:** writes block for tens of ms. For anything periodic call\n  `beginLogger(path)` once in `setup` and `logLine()` in `loop`. FAT16/FAT32 only:\n  an exFAT card (most of 64 GB and up) does not mount until it is reformatted.\n  With `instance: sd`, `atech send sd_list /`, `sd_read`, `sd_write` reach the card\n  from the laptop.\n\n### Robot arm: power\n\nThe Robot Arm module passes the board's high-voltage rail (labelled 12 V) straight\nto the servos. That rail is fed by a power module (the power jack module, or the\nUSB-C PD power module) and carries whatever that module is given. Nothing regulates\nit, and the standard USB-C module does not feed it. SO-101 arms come in a 12 V and\na 5 V version, and a 12 V supply on a 5 V arm damages the servos.\n\nBuilding is harmless. Before you **flash, or tell the user to connect or power the\narm**, ask which arm they have and what voltage is printed on the supply in the\njack, and tell them: 12 V supply for a 12 V arm, 5 V supply for a 5 V arm, never\nmore than 12 V. `atech validate`, `build` and `upload` print this as a `CAUTION`;\nrelay it. With nothing in the power jack the servos have no power, so a silent arm\non USB-C alone is expected.\n\nThe arm goes stiff when the firmware starts (torque is switched on in setup) and\nmoves as soon as something tells it to. Have the user clear its reach first.\n\n### Robot arm: no servo answers\n\nIf the arm has power and `atech check` still reports it not responding: on a\nRobot Arm V1.0 module with six servos, the servos only answered when the board\ntransmitted on the port's line B. The module transmits on line A by default. Swap\nthe two lines in `project.yaml` and upload again:\n\n```yaml\n  - {id: robot_arm, instance: arm, port: 3, swap_lines: true}\n```\n\nTell the user which of the two worked.\n\n## Uploading without a cable: `ota:`\n\n```yaml\nota: true          # or [ble], or [wifi]\n```\n\nWith `ota:` in `project.yaml`, the firmware also takes new firmware over Bluetooth LE\nand/or WiFi. The **first** upload goes over USB: `atech upload` then saves this\ncomputer's OTA key on the board and prints the board's name (`atech-` and six hex\ndigits). After that:\n\n```bash\natech upload <dir> --ble [atech-3fa2c1]     # Bluetooth: no network needed\natech net wifi <ssid>                       # once, over USB: the board joins a network\natech upload <dir> --wifi [atech-3fa2c1]    # WiFi: same network as this computer\natech net scan                              # boards nearby and on the network\natech net status                            # the board on USB: name, WiFi, Bluetooth\n```\n\n- An upload only counts when the board comes back running the new image: the CLI\n  checks its MD5 and says so. An image that crashes, or that is reset in its first 5\n  seconds, is rolled back to the previous firmware by the bootloader.\n- The board only accepts firmware signed with the key it got over USB\n  (`~/.config/atech/ota_key`; set `ATECH_OTA_KEY` to the same value to share\n  boards between computers). The image itself travels unencrypted.\n- Sending a project without `ota:` over the air is refused: the board could not be\n  reached that way afterwards.\n- Bluetooth was tried on a board: 1.3 MB in about 170 s (8 KB/s), confirmed, and\n  from a Linux laptop in about 400 s (3 KB/s). WiFi upload works against a stand-in\n  on the laptop; tried once on a board, it did not get through a network where the\n  laptop's pings to the board took up to 1 s with 20% lost. If it times out, use\n  Bluetooth or USB.\n- A Bluetooth upload that was killed can leave Linux connected to the board, which\n  then stops advertising: `bluetoothctl disconnect <address>` (`atech net scan`\n  shows it) frees it.\n- With both radios, a button and a light grid build to 1.3 MB of the 3.3 MB app slot. The radios run in their\n  own task, so a `loop` that blocks does not stop an upload.\n- `pip install \"atech[ota]\"` for Bluetooth and `atech net scan`.\n\n## WiFi, Bluetooth, the browser and the rest of the ESP32\n\nApart from `ota:` uploads (above), the SDK talks to the board over USB serial only. The chip (ESP32-S3, Arduino core\n2.0) can do more, and your `code:` can use it; the SDK generates nothing for it, and\n`atech send` / `Board` reach none of it. Everything below compiles in a project.\nNone of it has been checked on a board by the SDK; check it yourself there.\n\n- **Headers and libraries:** `#include` lines go in `code: globals:`. A library\n  that is not part of the Arduino core goes in `libraries:` at the top of\n  `project.yaml` (PlatformIO names, e.g. `libraries: [knolleary/PubSubClient@^2.8]`);\n  the first build downloads it.\n- **WiFi:** `#include <WiFi.h>`. `WiFi.begin(ssid, pass)` returns at once; check\n  `WiFi.status() == WL_CONNECTED` in `loop` instead of waiting in a `while`. Ask the\n  user for the network name and password; do not invent them. HTTP, MQTT (with a\n  library), NTP time (`configTime`) and ESP-NOW (`<esp_now.h>`) build on it.\n- **Bluetooth is BLE only.** `<BLEDevice.h>`, `<BLEServer.h>`, `<BLE2902.h>`. The\n  ESP32-S3 has no classic Bluetooth: `BluetoothSerial`, A2DP audio and pairing with\n  a classic Bluetooth speaker do not exist on it. WiFi and BLE together fit in flash.\n- **Web Serial (Chrome, Edge):** a web page can open the board's USB port and\n  speak the same JSON lines as the SDK (`atech guide protocol`). The SDK ships no\n  JavaScript client. The browser tab holds the port like any other program: close\n  it before `atech upload` or `atech monitor`.\n- **Web Bluetooth (Chrome, Edge; not Safari or Firefox):** a web page can connect\n  to a BLE service your firmware advertises. You write that service yourself; there\n  is no built-in one, and the event/action protocol does not run over it.\n- **Analog reads and WiFi:** GPIOs 11\u201320 are on ADC2, which cannot read while\n  WiFi is on. `atech describe` shows each placed module's GPIOs. No catalog module\n  reads analog; this is about your own `analogRead`.\n- **Remembering things across power-off:** `<Preferences.h>` (small key/value\n  values) or `<LittleFS.h>` (files; `LittleFS.begin(true)` formats it the first\n  time). The SDK has no command to copy files onto the board.\n- **Work that has to wait:** a FreeRTOS task (`xTaskCreatePinnedToCore`) may block\n  without stalling `loop`. Do not touch module instances from it unless `loop` stays\n  off them, and print whole lines so they do not interleave with the firmware's.\n- **USB stays a serial port.** The firmware runs the chip's USB in its built-in\n  serial/JTAG mode, which the SDK needs. USB keyboard, mouse or MIDI code compiles\n  but needs the other USB mode; expect the computer not to see it. Deep sleep\n  switches USB off: the board leaves `atech monitor` until it wakes.\n- **Not on the chip:** LoRa, GPS, cellular, CAN and RS-485 need a module with that\n  hardware, and none is in the catalog: do not promise them. Zigbee and Thread\n  (so Matter over Thread) cannot be done on the ESP32-S3 at all; that radio is on\n  other ESP32 chips. A UART LoRa module would fit a UART port as your own module\n  (see below).\n\n## A module the catalog does not have\n\n```\nmy_project/\n\u251c\u2500\u2500 project.yaml          # add:  modules_path: ./my_modules\n\u2514\u2500\u2500 my_modules/\n    \u2514\u2500\u2500 <id>/\n        \u251c\u2500\u2500 module.yaml   # same shape as a bundled one\n        \u251c\u2500\u2500 <id>.h\n        \u2514\u2500\u2500 <id>.cpp\n```\n\nStart from a bundled module: `python -c \"import atech.catalog, pathlib;\nprint(pathlib.Path(atech.catalog.__file__).parent / 'data' / 'modules')\"` prints\nwhere they live. A module with the same id as a bundled one replaces it. In\n`module.yaml`, every event you declare must be a key the `loop` template really\nprints, and every action needs a `handler:` (C++ run when the action arrives;\nthe value is the `String value`).\n\n## Never\n\n- Invent a module, a method, an event or an action. `atech info` is the truth.\n- Skip `atech validate`.\n- Tell the user something worked because a command exited 0. Flashing succeeding\n  says nothing about the hardware; check with `atech check`, `atech monitor`, or\n  ask them what they see.\n- Use `delay(1000)` in `loop`.\n- Connect or power a robot arm before the supply question above is answered.\n",
+ "modules": {
+  "aht20": {
+   "actions": [],
+   "category": "sensor",
+   "caution": "",
+   "class": "AHT20",
+   "description": "AHT20 integrated temperature + humidity sensor over I2C (address 0x38).\nRange -40 to +125 \u00b0C and 0-100 %RH. A background FreeRTOS task takes\nmeasurements (~75 ms each) and caches them, so the getters return instantly\nand never block your loop. Single port: SDA on Line A, SCL on Line B.",
+   "events": [
+    {
+     "description": "Temperature in degrees Celsius. Emitted every 2 s (cached reading).",
+     "key": "{{ instance }}_temperature",
+     "type": "sensor",
+     "unit": "C",
+     "value_type": "float"
+    },
+    {
+     "description": "Relative humidity in %RH. Emitted every 2 s (cached reading).",
+     "key": "{{ instance }}_humidity",
+     "type": "sensor",
+     "unit": "%",
+     "value_type": "float"
+    }
+   ],
+   "interface": "i2c",
+   "methods": [
+    "begin",
+    "isConnected",
+    "readHumidity",
+    "readTemperature"
+   ],
+   "name": "AHT20 Temperature & Humidity Sensor",
+   "size": 1,
+   "usage": "// Public API of AHT20 \u2014 the instance is `{{ instance }}`.\n// begin() ran in setup() and started a background measurement task, so the\n// getters below return the latest cached value instantly (no blocking).\n// If you leave loop empty, the module already streams temperature + humidity\n// events every 2 s for you \u2014 only add code here for custom behaviour.\nfloat c = {{ instance }}.readTemperature();        // degrees Celsius\nfloat f = c * 9.0f / 5.0f + 32.0f;                  // if you want Fahrenheit\nfloat rh = {{ instance }}.readHumidity();           // % relative humidity\nif ({{ instance }}.isConnected()) { /* sensor is responding on the bus */ }"
+  },
+  "button": {
+   "actions": [],
+   "category": "input",
+   "caution": "",
+   "class": "ButtonModule",
+   "description": "Single digital button input with edge detection. Active-low with internal\npull-up. Emits a sensor event with value 1 on press and 0 on release.",
+   "events": [
+    {
+     "description": "1 on press edge, 0 on release edge",
+     "key": "{{ instance }}",
+     "type": "button",
+     "unit": null,
+     "value_type": "int"
+    }
+   ],
+   "interface": "gpio",
+   "methods": [
+    "applyLight",
+    "begin",
+    "getGesture",
+    "getState",
+    "hasLight",
+    "isLit",
+    "isPressed",
+    "off",
+    "on",
+    "setBrightness",
+    "setBrightnessCap",
+    "setColor",
+    "setGestureTiming",
+    "update",
+    "wasPressed",
+    "wasReleased"
+   ],
+   "name": "Button",
+   "size": 1,
+   "usage": "// Public API of ButtonModule \u2014 the instance is `{{ instance }}`.\n// Edge detection: wasPressed()/wasReleased() return true once per edge.\n// For polling: isPressed() returns the current state.\nif ({{ instance }}.wasPressed())  { /* button just went down */ }\nif ({{ instance }}.wasReleased()) { /* button just released  */ }\nbool down = {{ instance }}.isPressed();\n\n// Tap, double tap, triple tap, long press (interrupt-caught, so quick taps are not missed).\n// Once each, else GESTURE_NONE. A single TAP arrives 400 ms after release: for an instant\n// reaction use wasPressed(). Uses the same presses as wasPressed(): pick one per button.\nAtechGesture g = {{ instance }}.getGesture();     // GESTURE_TAP / _DOUBLE_TAP / _TRIPLE_TAP / _LONG_PRESS\nif (g == GESTURE_DOUBLE_TAP) { /* ... */ }\n{{ instance }}.setGestureTiming(400, 700);       // multi-tap window, long-press time (ms)\n\n// V2.0 buttons have an RGB light on Line B. On an older button these calls do nothing.\n// Each call shows at once (no show()).\n{{ instance }}.setColor(255, 0, 0);   // set and light it\n{{ instance }}.on();                  // last colour (white if never set)\n{{ instance }}.off();\nbool lit = {{ instance }}.isLit();\n{{ instance }}.setBrightness(30);     // capped at 51 (20%) by default\n{{ instance }}.setBrightnessCap(255); // only when a brighter light is wanted"
+  },
+  "camera": {
+   "actions": [
+    {
+     "description": "Capture one frame and send it as {{ instance }}_frame. Blocks the loop ~60-120 ms at VGA, more for larger frames.",
+     "key": "{{ instance }}_capture",
+     "value_type": "null"
+    },
+    {
+     "description": "Frames per second to send to the laptop, 0 = stop (max 15). Each frame still blocks the loop while it is captured and sent.",
+     "key": "{{ instance }}_stream",
+     "value_type": "float"
+    },
+    {
+     "description": "\"qqvga\" (160x120), \"qvga\" (320x240, the default), \"vga\" (640x480), \"svga\" (800x600), \"xga\" (1024x768) or \"hd\" (1280x720).",
+     "key": "{{ instance }}_resolution",
+     "value_type": "string"
+    },
+    {
+     "description": "JPEG quality 0-63, LOWER is better (the sensor's scale, not a percentage). Default 12; below ~8 frames get large.",
+     "key": "{{ instance }}_quality",
+     "value_type": "int"
+    }
+   ],
+   "category": "camera",
+   "caution": "",
+   "class": "AtechCamera",
+   "description": "An OV5640 camera with its own ESP32-S3 co-processor: the module drives the sensor\nand JPEG-encodes every frame on board, then hands the compressed bytes to this\nboard over a 4-wire SPI link (10 MHz, board is master). A frame arrives as a\nfinished JPEG: show it on a screen (atech::drawJpeg), save it to a microSD card,\nor send it to the laptop (the {{ instance }}_capture action). 160x120 up to\n1280x720. 3.3 V only, ~250 mA while capturing. Spans TWO adjacent ports.\nPin map: MISO on Line A1, MOSI on Line B1, SCLK on Line A2, CS on Line B2.\nDriver copied from studio (firmware/esp32/modules/camera); not yet tried on a\nboard through the SDK. Studio does not offer it in its editor yet.",
+   "events": [
+    {
+     "description": "One JPEG frame, base64-encoded (decode with base64.b64decode). The event also carries \"bytes\", \"seq\", \"width\", \"height\" and \"capture_ms\". Sent in answer to {{ instance }}_capture, and continuously while {{ instance }}_stream is on.\n",
+     "key": "{{ instance }}_frame",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "string"
+    },
+    {
+     "description": "\"no_module\" (nothing answers on the link), \"no_sensor\" (the module answers but its sensor did not start: almost always the camera's ribbon cable not seated), \"streaming\", \"idle\", \"frame_ready\", \"capturing\", \"error\". Sent when it changes.\n",
+     "key": "{{ instance }}_status",
+     "type": "state",
+     "unit": null,
+     "value_type": "string"
+    }
+   ],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "capture",
+    "captureMillis",
+    "frameCount",
+    "frameData",
+    "frameLength",
+    "isReady",
+    "isStreaming",
+    "lastStatus",
+    "reconnect",
+    "retryCount",
+    "setQuality",
+    "setResolution",
+    "setSpiHost",
+    "startStream",
+    "statusText",
+    "stopStream"
+   ],
+   "name": "Camera (OV5640, JPEG over SPI)",
+   "size": 2,
+   "usage": "// Public API of AtechCamera \u2014 the instance is `{{ instance }}`. setup() already ran\n// begin() (after codegen's atech::reserveSpiHosts()), then QVGA and quality 12.\n// From the laptop: actions {{ instance }}_capture / _stream / _resolution / _quality.\nif (!{{ instance }}.isReady()) {{ instance }}.reconnect();   // module unplugged / reset\n\n// A FRAME IS ALREADY A JPEG. capture() BLOCKS (~60-120 ms at VGA): call it on a\n// button press, a timer or an action, never on every loop pass.\nif ({{ instance }}.capture()) {\n  const uint8_t* jpeg = {{ instance }}.frameData();   // valid until the next capture()\n  uint32_t len = {{ instance }}.frameLength();\n  uint32_t ms = {{ instance }}.captureMillis();       // how long it took, wire time included\n} else if (strcmp({{ instance }}.statusText(), \"no_sensor\") == 0) {\n  // the module answers but its sensor did not start: an unseated ribbon cable\n}\n{{ instance }}.setResolution(ATECH_CAM_RES_VGA);     // _QQVGA _QVGA _VGA _SVGA _XGA _HD, never a string\n{{ instance }}.setQuality(12);                       // 0-63, LOWER is better: 90 is NOT \"90 %\"\n// The SDK's builds do not enable PSRAM: the frame buffer is internal RAM (64 KB,\n// grown on demand). Large XGA/HD frames may not fit; QVGA/VGA do.\n\n// startStream() keeps a fresh frame waiting on the module so capture() skips the\n// exposure wait. It does not push frames: still call capture() per frame.\n{{ instance }}.startStream();\n{{ instance }}.stopStream();                         // saves power; leave off for stills\nuint32_t frames = {{ instance }}.frameCount(), retries = {{ instance }}.retryCount();  // retries ~0, else a poor connection\n\n// Live preview on a screen (atech_image.h is in every project). Call every loop:\n// starts streaming, captures, draws, calls display(), rate-limited to fps.\natech::streamCameraTo(screen, {{ instance }}, 0, 0, screen.width(), screen.height(), 15);\natech::drawJpeg(screen, jpeg, len, 0, 0, 160, 80);   // one frame, fitted and centred; then display()\n\n// Camera + screen: both get a hardware SPI host. Camera + screen + microSD card: the\n// screen bit-bangs (slower display()). Two cameras + a card do not fit.\n// Save frames or clips to a microSD card: see `atech info micro_sd_card` (AviRecorder)."
+  },
+  "dc_motor": {
+   "actions": [
+    {
+     "description": "Set motor speed in [-255, 255]; negative = reverse.",
+     "key": "{{ instance }}_speed",
+     "value_type": "int"
+    },
+    {
+     "description": "Coast to stop.",
+     "key": "{{ instance }}_stop",
+     "value_type": "null"
+    },
+    {
+     "description": "Active brake.",
+     "key": "{{ instance }}_brake",
+     "value_type": "null"
+    }
+   ],
+   "category": "motor",
+   "caution": "",
+   "class": "DCMotor",
+   "description": "H-bridge DC motor driver. Two GPIO lines drive a small DC motor with PWM\nspeed and direction control. Accepts a single 'speed' action with value\nin -255..255 (negative reverses direction).",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "brake",
+    "forward",
+    "getSpeed",
+    "reverse",
+    "setSpeed",
+    "stop"
+   ],
+   "name": "DC Motor",
+   "size": 1,
+   "usage": "// Public API of DCMotor \u2014 the instance is `{{ instance }}`.\n// setSpeed accepts -255..255 (negative = reverse). forward/reverse take 0..255.\n// stop() coasts. brake() actively shorts. PWM is hardware (LEDC) for the first\n// 4 motors on the board; subsequent motors fall back to digital on/off.\n{{ instance }}.setSpeed(200);         // forward at ~78%\n{{ instance }}.setSpeed(-128);        // reverse at 50%\n{{ instance }}.forward(255);          // full forward\n{{ instance }}.reverse(255);          // full reverse\n{{ instance }}.stop();                // coast\n{{ instance }}.brake();               // active brake\nint16_t s = {{ instance }}.getSpeed();"
+  },
+  "distance_sensor": {
+   "actions": [],
+   "category": "distance",
+   "caution": "",
+   "class": "VL53L5CX_Sensor",
+   "description": "ST VL53L5CX multi-zone Time-of-Flight distance sensor. Ranges an 8x8 grid\n(64 zones) up to ~4000 mm. A background FreeRTOS task ranges at 15 Hz and\ncaches the grid, so the getters return instantly and never block your loop.\nSingle port: SDA on Line A, SCL on Line B. Uses the SparkFun VL53L5CX\nlibrary on one of the chip's two hardware I2C controllers, which setup()\nstarts on this port's pins: the project's first distance sensor gets `Wire`,\nthe second `Wire1`. Each is alone on its bus, so both keep address 0x29.\nA project takes at most two distance sensors.",
+   "events": [
+    {
+     "description": "Closest object across all 64 zones, in mm. Returns the sentinel 32767 when nothing is in range (not 0 or -1). Emitted every 500 ms.\n",
+     "key": "{{ instance }}_min_distance",
+     "type": "sensor",
+     "unit": "mm",
+     "value_type": "int"
+    }
+   ],
+   "interface": "i2c",
+   "methods": [
+    "begin",
+    "getDistance",
+    "getDistanceGrid",
+    "getGridMode",
+    "getMaxDistance",
+    "getMinDistance",
+    "gridWidth",
+    "isReady",
+    "setGridMode",
+    "zoneCount"
+   ],
+   "name": "Distance Sensor (VL53L5CX 8x8 ToF)",
+   "size": 1,
+   "usage": "// Public API of VL53L5CX_Sensor \u2014 the instance is `{{ instance }}`.\n// begin() ran in setup() and started a 15 Hz background ranging task, so the\n// getters below return the latest cached values instantly (no blocking).\n// If you leave loop empty, the module already streams a min_distance event\n// every 500 ms \u2014 only add code here for custom behaviour.\n\n// --- summary readings (mm) across the whole 8x8 field ---\nint16_t nearest = {{ instance }}.getMinDistance();   // 32767 == nothing in range\nint16_t far     = {{ instance }}.getMaxDistance();\nif ({{ instance }}.isReady()) { /* at least one grid has been captured */ }\nif (!{{ instance }}_ok) { /* not plugged in, or begin() failed */ }\n\n// --- per-zone (0..63 == row*8 + col); -1 for an out-of-range zone index ---\nint16_t d = {{ instance }}.getDistance(27);\nint16_t grid[64];\n{{ instance }}.getDistanceGrid(grid);                // copy the full 8x8 frame\n\n// RESPONSIVE PRESENCE (the common ask: \"do X when something is in front\"):\n// edge-trigger with hysteresis \u2014 fire once on entry, re-arm on exit. No cooldown.\n//   static bool present = false;\n//   int16_t md = {{ instance }}.getMinDistance();\n//   if (!present && md < 300) { present = true;  /* entered: start action */ }\n//   else if (present && md > 400) { present = false; /* left:  stop action */ }"
+  },
+  "icm40608": {
+   "actions": [],
+   "category": "sensor",
+   "caution": "",
+   "class": "ICM40608",
+   "description": "6-axis inertial measurement unit: 3-axis accelerometer (\u00b12g), 3-axis\ngyroscope (\u00b1250\u00b0/s), and on-die temperature. The driver auto-detects which\nchip is present at boot (ICM-40608 at 0x68 or LSM6DSOX at 0x6A) \u2014 your code\nis identical either way. A background FreeRTOS task polls at 100 Hz and\ncaches readings, so every getter returns instantly. Single port: SDA on\nLine A, SCL on Line B.",
+   "events": [
+    {
+     "description": "Emitted (value 1) on a shake/tap spike: total acceleration more than 0.8 g from 1 g, at most every 300 ms. setShakeThreshold() does not change it.",
+     "key": "{{ instance }}_shake",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "int"
+    },
+    {
+     "description": "Total tilt from upright (0 = flat face-up, 180 = face-down). Emitted every 1 s.",
+     "key": "{{ instance }}_tilt",
+     "type": "sensor",
+     "unit": "deg",
+     "value_type": "float"
+    },
+    {
+     "description": "Coarse 6-way pose: face_up / face_down / edge_right / edge_left / edge_front / edge_back / unknown. Emitted every 1 s.\n",
+     "key": "{{ instance }}_orientation",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "string"
+    }
+   ],
+   "interface": "i2c",
+   "methods": [
+    "applyMountRotation",
+    "begin",
+    "calibrateGyro",
+    "detectChip",
+    "getChipName",
+    "getChipType",
+    "getOrientation",
+    "getOrientationName",
+    "getPitch",
+    "getRoll",
+    "getTiltAngle",
+    "initIcm40608",
+    "initLsm6dsox",
+    "isConnected",
+    "readAccelX",
+    "readAccelY",
+    "readAccelZ",
+    "readGyroX",
+    "readGyroY",
+    "readGyroZ",
+    "readIcmData",
+    "readLsmData",
+    "readRegister",
+    "readRegisterAt",
+    "readSensorData",
+    "readTemperature",
+    "setMountRotation",
+    "setShakeThreshold",
+    "wasShaken",
+    "writeRegister"
+   ],
+   "name": "6-Axis IMU (ICM-40608 / LSM6DSOX)",
+   "size": 1,
+   "usage": "// Public API of ICM40608 \u2014 the instance is `{{ instance }}`.\n// begin() ran in setup() and started a 100 Hz background task, so every getter\n// below returns the latest cached value instantly (never blocks). If you leave\n// loop empty, the module already streams shake + tilt + orientation events.\n\n// --- DERIVED HELPERS (prefer these \u2014 users want tilt/shake/\"which way up\") ---\nfloat tilt  = {{ instance }}.getTiltAngle();     // 0 = flat face-up .. 180 = face-down\nfloat pitch = {{ instance }}.getPitch();         // -90..+90 (nose up positive)\nfloat roll  = {{ instance }}.getRoll();          // -180..+180 (left/right)\nconst char* pose = {{ instance }}.getOrientationName();  // \"face_up\", \"edge_left\", ...\nif ({{ instance }}.wasShaken()) { /* fires once per shake; reading clears it */ }\n{{ instance }}.setShakeThreshold(1.4f);          // lower = more sensitive (default 1.8g)\n\n// --- RAW AXES (only when explicitly needed: custom fusion / logging) ---\nfloat ax = {{ instance }}.readAccelX();          // g, \u00b12g   (Z \u2248 +1.0 at rest, flat)\nfloat gz = {{ instance }}.readGyroZ();           // deg/s, \u00b1250\u00b0/s\n// If you read raw gyro, call once in setup() with the board still:\n//   {{ instance }}.calibrateGyro();             // averages 100 samples, subtracts bias\nif ({{ instance }}.isConnected()) { /* sensor is responding on the bus */ }"
+  },
+  "micro_sd_card": {
+   "actions": [
+    {
+     "description": "Card type, capacity, used and free bytes. Answered with the {{ instance }}_info event.",
+     "key": "{{ instance }}_info",
+     "value_type": "null"
+    },
+    {
+     "description": "A directory, e.g. \"/\" (the default). Answered with the {{ instance }}_list event.",
+     "key": "{{ instance }}_list",
+     "value_type": "string"
+    },
+    {
+     "description": "A file path, e.g. \"/log.csv\". Answered with the {{ instance }}_file event; refused over 16 KB.",
+     "key": "{{ instance }}_read",
+     "value_type": "string"
+    },
+    {
+     "description": "Object {\"path\": \"/notes.txt\", \"text\": \"...\"} replaces the file. The whole action line is at most 4 KB.",
+     "key": "{{ instance }}_write",
+     "value_type": "json"
+    },
+    {
+     "description": "Object {\"path\": \"/log.csv\", \"line\": \"...\"} appends one line (a newline is added).",
+     "key": "{{ instance }}_append",
+     "value_type": "json"
+    },
+    {
+     "description": "A file path. Deletes the file.",
+     "key": "{{ instance }}_delete",
+     "value_type": "string"
+    },
+    {
+     "description": "Mount a card inserted after boot (or after a swap). Fails when none mounts.",
+     "key": "{{ instance }}_remount",
+     "value_type": "null"
+    }
+   ],
+   "category": "storage",
+   "caution": "",
+   "class": "MicroSDCard",
+   "description": "Removable microSD storage, FAT16/FAT32 (exFAT is not supported: a 64 GB+ card\nfrom the factory is usually exFAT and will not mount until reformatted). For\ndata logs, photos and camera clips (AviRecorder, avi_recorder.h), anything to\nread on a computer afterwards. Spans TWO adjacent ports. Pin map: CS on Line A1,\nSCLK on Line B1, MOSI on Line A2, MISO on Line B2. begin() also tries the pair\nthe other way round (pinsWereReversed() says which mounted): studio measured\nthis card reversed on a 14-port board at ports 3+4.\nDriver copied from studio (firmware/esp32/modules/storage/micro_sd_card); not\nyet tried on a board through the SDK.",
+   "events": [
+    {
+     "description": "Answer to {{ instance }}_info: {\"mounted\": bool, \"type\": \"SD\"|\"SDHC\"|\"MMC\"|\"UNKNOWN\"|\"NONE\", \"size\": bytes, \"used\": bytes, \"free\": bytes, \"reversed\": bool}.\n",
+     "key": "{{ instance }}_info",
+     "type": "state",
+     "unit": null,
+     "value_type": "json"
+    },
+    {
+     "description": "Answer to {{ instance }}_list: [{\"name\": \"log.csv\", \"size\": 8214}, {\"name\": \"img\", \"dir\": true}], at most 32.",
+     "key": "{{ instance }}_list",
+     "type": "state",
+     "unit": null,
+     "value_type": "json"
+    },
+    {
+     "description": "Answer to {{ instance }}_read: the whole file as text (files up to 16 KB).",
+     "key": "{{ instance }}_file",
+     "type": "state",
+     "unit": null,
+     "value_type": "string"
+    }
+   ],
+   "interface": "gpio",
+   "methods": [
+    "appendFile",
+    "appendLine",
+    "begin",
+    "beginLogger",
+    "bool",
+    "cardSizeBytes",
+    "cardType",
+    "countLines",
+    "droppedLines",
+    "end",
+    "endLogger",
+    "exists",
+    "fileContains",
+    "fileSize",
+    "flushLog",
+    "freeBytes",
+    "grepFile",
+    "isMounted",
+    "listDir",
+    "listDirJson",
+    "logLine",
+    "logPrintf",
+    "matchGlob",
+    "mkdir",
+    "pathJoin",
+    "pathUp",
+    "pinsWereReversed",
+    "readBytes",
+    "readFile",
+    "readLine",
+    "remount",
+    "remove",
+    "rename",
+    "rmdir",
+    "searchTruncated",
+    "setSearchBudget",
+    "setSpiHost",
+    "usedBytes",
+    "writeAt",
+    "writeFile",
+    "writtenLines"
+   ],
+   "name": "microSD Card (SPI)",
+   "size": 2,
+   "usage": "// Public API of MicroSDCard \u2014 the instance is `{{ instance }}`. begin() ran in setup()\n// (after atech::reserveSpiHosts(), which codegen puts first). One card per project.\nif (!{{ instance }}.isMounted()) { /* no card, or exFAT: {{ instance }}.remount() later */ }\n\n// WRITES BLOCK for tens of ms, sometimes far longer. Never write on a periodic path:\n// start the background writer once in setup, then queue lines from loop.\n{{ instance }}.beginLogger(\"/log.csv\");                          // in setup()\n{{ instance }}.logPrintf(\"%lu,%d\", (unsigned long)millis(), 42);  // queued, returns at once\n{{ instance }}.logLine(\"text\");\nif ({{ instance }}.droppedLines() > 0) { /* logging faster than the card absorbs */ }\n\n// One-off file operations (blocking):\n{{ instance }}.writeFile(\"/notes.txt\", \"hello\");                 // replaces; also (path, bytes, len)\n{{ instance }}.appendFile(\"/notes.txt\", \" more\");\n{{ instance }}.appendLine(\"/notes.txt\", \"a line\");\nString all = {{ instance }}.readFile(\"/notes.txt\");              // WHOLE file into RAM: small files only\nuint8_t buf[512];\nsize_t n = {{ instance }}.readBytes(\"/big.bin\", 0, buf, sizeof buf);  // (path, offset, buf, len)\nString line3 = {{ instance }}.readLine(\"/log.csv\", 3);\nuint32_t lines = {{ instance }}.countLines(\"/log.csv\");\nbool there = {{ instance }}.exists(\"/notes.txt\");\nuint32_t bytes = {{ instance }}.fileSize(\"/notes.txt\");\n{{ instance }}.rename(\"/a.txt\", \"/b.txt\");\n{{ instance }}.remove(\"/b.txt\");\n{{ instance }}.mkdir(\"/photos\");                                 // parents are not created\n{{ instance }}.rmdir(\"/photos\");\n\n// Directories: names, sizes (-1 for a directory), isDir, up to max entries.\nString names[16]; int32_t sizes[16]; bool isDir[16];\nint count = {{ instance }}.listDir(\"/\", names, sizes, isDir, 16);\nchar path[64];\nMicroSDCard::pathJoin(\"/photos\", \"a.jpg\", path, sizeof path);\nMicroSDCard::pathUp(path);                                       // \"/photos/a.jpg\" -> \"/photos\"\n\n// Search: glob over names, text inside a file.\nbool hit = MicroSDCard::matchGlob(\"*.csv\", \"log.csv\");\nbool has = {{ instance }}.fileContains(\"/log.csv\", \"error\");\nString found[8];\nint nf = {{ instance }}.grepFile(\"/log.csv\", \"error\", found, 8);\n\n// Card info\nconst char* kind = {{ instance }}.cardType();                   // \"SD\", \"SDHC\", \"MMC\", \"UNKNOWN\", \"NONE\"\nuint64_t total = {{ instance }}.cardSizeBytes(), used = {{ instance }}.usedBytes(), left = {{ instance }}.freeBytes();\n\n// Camera clips: Motion JPEG .avi that VLC, QuickTime and browsers play.\n// In code.globals: #include \"avi_recorder.h\"   and   AviRecorder rec;\nrec.begin(&{{ instance }}, \"/clip_001.avi\", 320, 240, 10);       // width/height = the camera's resolution, real fps\nrec.addFrame(cam.frameData(), cam.frameLength());                // blocking card write, per frame\nrec.finish();                                                    // WITHOUT THIS THE FILE WILL NOT PLAY\nAviRecorder::repair(&{{ instance }}, \"/clip_001.avi\", 10);       // a clip cut off by power loss\n// At most AviRecorder::MAX_FRAMES (600) frames per clip: 60 s at 10 fps.\n\n// Show a JPEG from the card on a screen (atech_image.h is in every project):\natech::drawJpegFile(screen, {{ instance }}, \"/photos/a.jpg\", 0, 0, screen.width(), screen.height());"
+  },
+  "microphone": {
+   "actions": [],
+   "category": "audio",
+   "caution": "",
+   "class": "Microphone",
+   "description": "I2S MEMS microphone (ICS-43434) for sound-level detection and audio capture.\n24-bit samples at 16 kHz. Spans TWO adjacent ports \u2014 placement requires an\nadjacent pair like [1, 2] / [3, 4]. A background FreeRTOS task reads the I2S\nbus (on I2S_NUM_1, so it won't clash with the speaker on I2S_NUM_0) and caches\nthe RMS/peak level, so the getters return instantly. Line A1 = LR select,\nLine B1 = WS, Line A2 = SCK, Line B2 = SD.",
+   "events": [
+    {
+     "description": "Current RMS sound level, 0-32767. Emitted every 250 ms.",
+     "key": "{{ instance }}_level",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "int"
+    }
+   ],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "getPeakAmplitude",
+    "getRecording",
+    "getRecordingLength",
+    "getSamples",
+    "getSoundLevel",
+    "isRecording",
+    "isSoundDetected",
+    "onAudio",
+    "setChannel",
+    "startRecording",
+    "stopRecording",
+    "void"
+   ],
+   "name": "I2S MEMS Microphone (ICS-43434)",
+   "size": 2,
+   "usage": "// Public API of Microphone \u2014 the instance is `{{ instance }}`.\n// begin() ran in setup() and started a background capture task, so the level\n// getters below return the latest cached value instantly (never block). If you\n// leave loop empty, the module already streams a `level` event every 250 ms.\n\n// --- sound level / detection ---\nint16_t level = {{ instance }}.getSoundLevel();          // RMS, 0..32767\nif ({{ instance }}.isSoundDetected(500)) { /* above threshold */ }\nint16_t peak = {{ instance }}.getPeakAmplitude();        // peak since last read (resets)\n\n// --- raw samples (max BUFFER_SAMPLES = 512 per call) ---\nint16_t buf[512];\nint n = {{ instance }}.getSamples(buf, 512);\n\n// --- record to a heap buffer (up to ~3 s at 16 kHz), then play back ---\n{{ instance }}.startRecording();\n// ... let time pass in your loop (non-blocking) ...\n{{ instance }}.stopRecording();\nconst int16_t* rec = {{ instance }}.getRecording();      // MUST be const\nint len = {{ instance }}.getRecordingLength();           // sample count\n// Pair with a speaker on another port for playback: spk.writeSamples(rec, len);\n\n// --- every sample, gap-free (getSamples() only snapshots the latest chunk) ---\n// The callback runs on the capture task (core 0): copy into a ring buffer and return,\n// never block or touch other modules from it. Define it in code.globals:\n//   static void onMic(const int16_t* samples, int count, void* ctx) { /* copy */ }\n{{ instance }}.onAudio(onMic, nullptr);                 // in setup(); nullptr stops it"
+  },
+  "neopixel": {
+   "actions": [
+    {
+     "description": "Object {\"r\": 0-255, \"g\": 0-255, \"b\": 0-255} sets every LED to that colour.",
+     "key": "{{ instance }}_fill",
+     "value_type": "json"
+    },
+    {
+     "description": "Object {\"index\": 0-8, \"r\": ..., \"g\": ..., \"b\": ...} sets one LED.",
+     "key": "{{ instance }}_pixel",
+     "value_type": "json"
+    },
+    {
+     "description": "Turn every LED off.",
+     "key": "{{ instance }}_clear",
+     "value_type": "null"
+    }
+   ],
+   "category": "led",
+   "caution": "",
+   "class": "NeoPixelGrid",
+   "description": "3x3 grid of WS2812B / SK6812 LEDs. Drives both Line A (RGB) and Line B\n(RGBW) so the same driver works for both module revisions. Accepts a\n'pixel' action ({index, r, g, b}) and a 'fill' action ({r, g, b}).",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "clear",
+    "getBrightness",
+    "getPixelColor",
+    "rgbwColor",
+    "setAll",
+    "setAllRGBW",
+    "setBrightness",
+    "setBrightnessCap",
+    "setColumn",
+    "setPixel",
+    "setPixelRGBW",
+    "setPixelXY",
+    "setRow",
+    "show",
+    "xyToIndex"
+   ],
+   "name": "NeoPixel 3x3 Grid",
+   "size": 1,
+   "usage": "// Public API of NeoPixelGrid \u2014 the instance is `{{ instance }}`.\n// 3x3 grid (9 LEDs). Always call show() after staging colors.\n// Indices 0-8, or row/col 0-2. Brightness is capped at 20% (51/255) by default.\n{{ instance }}.setAll(255, 0, 0);                   // every LED red\n{{ instance }}.setPixel(4, 0, 255, 0);              // centre LED green\n{{ instance }}.setPixelXY(0, 2, 0, 0, 255);         // top-right blue\n{{ instance }}.setRow(1, 80, 80, 80);               // middle row dim white\n{{ instance }}.setColumn(0, 0, 0, 0);               // left column off\n{{ instance }}.clear();                             // stage all-off\n{{ instance }}.show();                              // push to LEDs (do this!)\n{{ instance }}.setBrightness(30);                   // up to the cap (51 by default)\n{{ instance }}.setBrightnessCap(255);               // only when a brighter grid is wanted\n// The newer RGBW grid has a white LED per pixel; the older RGB grid shows r,g,b.\n{{ instance }}.setPixelRGBW(4, 0, 0, 0, 255);       // centre pure white\n{{ instance }}.setAllRGBW(0, 0, 0, 40);"
+  },
+  "robot_arm": {
+   "actions": [
+    {
+     "description": "Move one joint: {\"id\":1-6,\"position\":0-4095,\"timeMs\":ms}. timeMs is optional (0 = as fast as the servo goes). Fails if the servo does not answer.",
+     "key": "{{ instance }}_move_joint",
+     "value_type": "json"
+    },
+    {
+     "description": "Move all 6 joints: {\"positions\":[p1..p6],\"timeMs\":ms} (0-4095 each). timeMs is optional (0 = as fast as the servos go). The move is broadcast: an ok means it was sent, not that the arm got there. Check with {{ instance }}_read.",
+     "key": "{{ instance }}_move_all",
+     "value_type": "json"
+    },
+    {
+     "description": "Center all joints to 2048 over the given time in ms (1000 if no value is given).",
+     "key": "{{ instance }}_center_all",
+     "value_type": "int"
+    },
+    {
+     "description": "Enable (true) or disable (false) holding torque on all joints.",
+     "key": "{{ instance }}_set_torque",
+     "value_type": "bool"
+    },
+    {
+     "description": "Load a saved recording from flash slot 0-9 and play it back.",
+     "key": "{{ instance }}_play_slot",
+     "value_type": "int"
+    },
+    {
+     "description": "Read all 6 joints. Answers with the event {{ instance }}_positions = [p1..p6] (0-4095 each, -1 for a joint that did not answer), sent before the acknowledgement. Fails if no joint answers.",
+     "key": "{{ instance }}_read",
+     "value_type": "null"
+    }
+   ],
+   "category": "robotics",
+   "caution": "The Robot Arm module passes the board's high-voltage rail (labelled 12 V) straight to\nthe servos. That rail is fed by a power module (the power jack module, or the USB-C PD power\nmodule) and carries whatever that module is given: nothing regulates it, and the\nstandard USB-C module does not feed it. So the supply\nmust match the arm. SO-101 arms come in a 12 V and a 5 V version: use a 12 V supply\nfor the 12 V arm and a 5 V supply for the 5 V arm. A 12 V supply on a 5 V arm damages\nthe servos. Never plug more than 12 V into the jack. Check the voltage printed on the\nsupply and which arm you have before you connect anything.",
+   "class": "RobotArm",
+   "description": "6-axis robot-arm controller for the SO-101 / SO-ARM100 (Feetech STS3215 servos).\nNeeds a UART port.\nSingle port using half-duplex UART at 1 Mbps to drive 6 daisy-chained servos\n(IDs 1-6, position 0-4095 = one full turn: 4096 steps per 360\u00b0, center 2048).\nSupports per-joint and synchronized moves, position/temperature read-back, motion recording &\nplayback, and 10 flash save-slots. TX on Line A, RX on Line B. **The module\npasses the board's high-voltage rail to the servos: the arm gets whatever supply\nis plugged into the power jack module (or comes from the USB-C PD power module), unregulated. The supply must match the arm\n(12 V or 5 V). See `caution`.**",
+   "events": [
+    {
+     "description": "All 6 joint positions [p1..p6] (-1 = that joint did not answer), sent in answer to the {{ instance }}_read action.",
+     "key": "{{ instance }}_positions",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "json"
+    }
+   ],
+   "interface": "uart",
+   "methods": [
+    "begin",
+    "captureFrame",
+    "centerAll",
+    "getFrameCount",
+    "getFrames",
+    "getJointCount",
+    "getRecordingInterval",
+    "isPlaying",
+    "isRecording",
+    "loadFromSlot",
+    "moveAll",
+    "moveJoint",
+    "pingJoint",
+    "playRecording",
+    "printDiagnostics",
+    "readAll",
+    "readJoint",
+    "readStatus",
+    "readTemperature",
+    "readVoltage",
+    "saveToSlot",
+    "scanJoints",
+    "setTorque",
+    "setTorqueAll",
+    "startRecording",
+    "stopPlayback",
+    "stopRecording"
+   ],
+   "name": "SO-101 / SO-ARM100 6-Axis Robot Arm",
+   "size": 1,
+   "usage": "// Public API of RobotArm \u2014 the instance is `{{ instance }}`.\n// begin() + setTorqueAll(true) ran in setup(). Positions are 0-4095\n// (4096 steps per 360\u00b0, about 0.088\u00b0 per step; center 2048); joint IDs are 1-6.\n// POWER: the servos get whatever supply is plugged into the power jack module\n// (board high-voltage rail, unregulated; the standard USB-C module does not feed it). Match it to the\n// arm: 12 V supply for a 12 V arm, 5 V for a 5 V arm. 12 V on a 5 V arm damages it.\n\n// --- move ---\n{{ instance }}.moveJoint(1, 2048, 800);           // joint 1 -> center over 800 ms\nuint16_t pose[6] = {2048,2048,2048,2048,2048,2048};\n{{ instance }}.moveAll(pose, 1000);               // synchronized move (uint16_t[6]!)\n{{ instance }}.centerAll(1000);                   // all joints to 2048\n\n// --- read (declare position buffers as uint16_t[6], NOT int[]) ---\nuint16_t pos[6];\nint ok = {{ instance }}.readAll(pos);             // returns count of good reads\nint p1 = {{ instance }}.readJoint(1);             // 0-4095, or -1 on error\nint tC = {{ instance }}.readTemperature(1);       // \u00b0C, -1 on error\n\n// --- torque ---\n{{ instance }}.setTorque(3, false);               // release one joint (hand-pose it)\n{{ instance }}.setTorqueAll(true);\n\n// --- record a motion, then replay it ---\n{{ instance }}.startRecording(100);               // capture every 100 ms\n// call {{ instance }}.captureFrame(); each loop while recording, then:\n{{ instance }}.stopRecording();\n{{ instance }}.playRecording(100);                // 100 = normal, 50 = half, 200 = double\n{{ instance }}.saveToSlot(0);                     // persist to flash (slots 0-9)\n{{ instance }}.loadFromSlot(0);"
+  },
+  "rotary_encoder": {
+   "actions": [],
+   "category": "input",
+   "caution": "",
+   "class": "RotaryEncoder",
+   "description": "18-step quadrature rotary encoder with a push-button switch and a 12-LED\nNeoPixel indicator ring. Spans TWO adjacent ports \u2014 placement requires an\nadjacent pair like [1, 2] or [3, 4] on the 8-port board. Uses interrupts\nfor missed-step-free decoding at any speed, plus a background FreeRTOS\ntask that renders the ring indicator in ~1ms regardless of loop timing.",
+   "events": [
+    {
+     "description": "Cumulative knob position (acceleration applied). Emitted on every detent of rotation.",
+     "key": "{{ instance }}",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "int"
+    },
+    {
+     "description": "Emitted with value=1 each time the knob's push-button is pressed.",
+     "key": "{{ instance }}_btn",
+     "type": "button",
+     "unit": null,
+     "value_type": "int"
+    }
+   ],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "enableRing",
+    "getDirection",
+    "getGesture",
+    "getPosition",
+    "isPressed",
+    "resetPosition",
+    "setAcceleration",
+    "setGestureTiming",
+    "setPosition",
+    "setRingBrightness",
+    "setRingColor",
+    "setRingPosition",
+    "update",
+    "wasPressed",
+    "wasRotatedCCW",
+    "wasRotatedCW"
+   ],
+   "name": "Rotary Encoder Knob",
+   "size": 2,
+   "usage": "// Public API of RotaryEncoder \u2014 the instance is `{{ instance }}`.\n// Position decoding is interrupt-driven and missed-step-free; call update()\n// each loop only for button edge detection.\n{{ instance }}.update();\n\nif ({{ instance }}.wasRotatedCW())  { /* CW edge since last call */ }\nif ({{ instance }}.wasRotatedCCW()) { /* CCW edge since last call */ }\nint32_t pos = {{ instance }}.getPosition();        // accelerated counter\n{{ instance }}.resetPosition();                    // zero it\n{{ instance }}.setAcceleration(true, 5);           // off, or multiplier 1..N\n\nif ({{ instance }}.wasPressed()) { /* button down edge */ }\n\n// Knob push: tap, double tap, triple tap, long press (interrupt-caught, so quick taps are not missed).\n// Once each, else GESTURE_NONE. A single TAP arrives 400 ms after release: for an instant\n// reaction use wasPressed(). Uses the same presses as wasPressed(): pick one per knob.\nAtechGesture g = {{ instance }}.getGesture();     // GESTURE_TAP / _DOUBLE_TAP / _TRIPLE_TAP / _LONG_PRESS\nif (g == GESTURE_DOUBLE_TAP) { /* ... */ }\n{{ instance }}.setGestureTiming(400, 700);       // multi-tap window, long-press time (ms)\nif ({{ instance }}.isPressed())  { /* polled level */ }\n\n// Taps on the knob's push: call getGesture() every loop, in one place. Each\n// gesture once, else GESTURE_NONE. A single TAP arrives 400 ms after release.\nAtechGesture g = {{ instance }}.getGesture();\nif (g == GESTURE_DOUBLE_TAP) { /* two quick pushes */ }\n// also GESTURE_TAP, GESTURE_TRIPLE_TAP, GESTURE_LONG_PRESS (700 ms, while held)\n{{ instance }}.setGestureTiming(400, 700);         // multi-tap window, long-press time (ms)\n\n// Optional indicator ring (12 NeoPixels). Position auto-follows the knob.\n{{ instance }}.setRingColor(255, 0, 0);            // ring colour\n{{ instance }}.setRingBrightness(80);              // 0..255 (Adafruit scale)\n{{ instance }}.enableRing(false);                  // turn ring off entirely\n{{ instance }}.setRingPosition(3.5);               // override knob coupling"
+  },
+  "scd40_air_quality": {
+   "actions": [],
+   "category": "sensor",
+   "caution": "",
+   "class": "SCD40",
+   "description": "Sensirion SCD40 NDIR CO2 sensor over I2C (address 0x62) \u2014 true CO2\nmeasurement (400-2000 ppm typical), with temperature and humidity returned\nas calibration byproducts. A background FreeRTOS task polls the sensor at\nits native 5 s cadence and caches the reading, so the getters return\ninstantly and never block your loop. The first valid reading lands ~5 s\nafter boot. Single port: SDA on Line A, SCL on Line B.",
+   "events": [
+    {
+     "description": "CO2 concentration in ppm. First emitted when the first measurement lands (~5 s after boot), never as a 0 placeholder before it; then whenever a measurement changes a reading, and after 10 s without a change.\n",
+     "key": "{{ instance }}_co2",
+     "type": "sensor",
+     "unit": "ppm",
+     "value_type": "int"
+    },
+    {
+     "description": "Temperature in degrees Celsius. From the first measurement on, with the CO2 event.",
+     "key": "{{ instance }}_temperature",
+     "type": "sensor",
+     "unit": "C",
+     "value_type": "float"
+    },
+    {
+     "description": "Relative humidity in %RH. From the first measurement on, with the CO2 event.",
+     "key": "{{ instance }}_humidity",
+     "type": "sensor",
+     "unit": "%",
+     "value_type": "float"
+    }
+   ],
+   "interface": "i2c",
+   "methods": [
+    "begin",
+    "isConnected",
+    "isReady",
+    "readCO2",
+    "readHumidity",
+    "readTemperature"
+   ],
+   "name": "SCD40 Air Quality Sensor (CO2)",
+   "size": 1,
+   "usage": "// Public API of SCD40 \u2014 the instance is `{{ instance }}`.\n// begin() ran in setup() and started a background polling task, so the\n// getters below return the latest cached value instantly (no blocking).\n// If you leave loop empty, the module already streams co2 + temperature +\n// humidity events once the first measurement has landed \u2014 only\n// add code here for custom behaviour.\nuint16_t ppm = {{ instance }}.readCO2();           // 0 until first reading\nfloat c      = {{ instance }}.readTemperature();   // degrees Celsius\nfloat rh     = {{ instance }}.readHumidity();      // % relative humidity\n\n// readCO2() returns 0 for the first ~5 s. Guard any UI with isReady():\nif ({{ instance }}.isReady()) { /* a real measurement has landed */ }\nif ({{ instance }}.isConnected()) { /* sensor is responding on the bus */ }\n\n// The sensor only updates every 5 s \u2014 polling faster just re-reads the\n// same cached value. Indoor CO2 reference:\n//   <800 ppm fresh | 800-1200 acceptable | >1500 poor | >2000 uncomfortable\n//\n// Edge-trigger with hysteresis so it fires once per crossing, not every loop:\n//   static bool stuffy = false;\n//   if (!stuffy && ppm > 1200) { stuffy = true;  /* crossed into poor air */ }\n//   else if (stuffy && ppm < 1000) { stuffy = false; /* recovered */ }"
+  },
+  "soil_sensor": {
+   "actions": [
+    {
+     "description": "Record the current reading as 0 %. Hold the probe in air first.",
+     "key": "{{ instance }}_calibrate_dry",
+     "value_type": "null"
+    },
+    {
+     "description": "Record the current reading as 100 %. Put the prongs in water first.",
+     "key": "{{ instance }}_calibrate_wet",
+     "value_type": "null"
+    }
+   ],
+   "category": "sensor",
+   "caution": "",
+   "class": "SoilSensor",
+   "description": "A two-prong soil probe on a 70 mm blade. A CH32V003 co-processor on the module\nmeasures the resistance between the prongs and reports it over I2C at 0x37; its\nstatus LED colours itself from the reading (red dry ... blue wet). A background\ntask polls every 200 ms and caches the result, so the getters never block.\nReports calibrated moisture 0-100 %, conductance, resistance and the raw value\n(HIGH = DRY). An I2C module, not an analog one: analogRead() on its port reads\nnothing useful. Single port: SDA on Line A, SCL on Line B.\nDriver copied from studio (firmware/esp32/modules/soil_moisture/soil_sensor);\nnot yet tried on a board through the SDK.",
+   "events": [
+    {
+     "description": "Calibrated moisture, 0 % (dry point) to 100 % (wet point). Every 2 s, from the first measurement on. Only meaningful after calibration.\n",
+     "key": "{{ instance }}_moisture",
+     "type": "sensor",
+     "unit": "%",
+     "value_type": "float"
+    },
+    {
+     "description": "Raw oversampled reading, HIGH = DRY. The number calibration records. Every 2 s.",
+     "key": "{{ instance }}_raw",
+     "type": "sensor",
+     "unit": null,
+     "value_type": "int"
+    },
+    {
+     "description": "{\"dry\": raw, \"wet\": raw}: the calibration in use, sent after each calibrate action. It is lost at power-off: put it in setup() as setCalibration(dry, wet).\n",
+     "key": "{{ instance }}_calibration",
+     "type": "state",
+     "unit": null,
+     "value_type": "json"
+    }
+   ],
+   "interface": "i2c",
+   "methods": [
+    "begin",
+    "calibrateDry",
+    "calibrateWet",
+    "dryCalibration",
+    "hasReading",
+    "isConnected",
+    "isDry",
+    "isSaturated",
+    "readConductance",
+    "readMoisture",
+    "readNoise",
+    "readRaw",
+    "readResistance",
+    "setCalibration",
+    "setSamplePeriod",
+    "setSlewThreshold",
+    "setSmoothing",
+    "setStatusAuto",
+    "setStatusBrightness",
+    "setStatusColor",
+    "setStatusOff",
+    "triggerMeasurement",
+    "wetCalibration"
+   ],
+   "name": "Soil Moisture Sensor (two-prong probe, I2C)",
+   "size": 1,
+   "usage": "// Public API of SoilSensor \u2014 the instance is `{{ instance }}`. begin() ran in setup()\n// and started a background poll (every 200 ms), so the getters return the latest\n// cached value instantly. With no code.loop the module already sends moisture + raw\n// every 2 s.\nif ({{ instance }}.hasReading()) {                 // guard the first reads: no spurious 0 %\n  float pct = {{ instance }}.readMoisture();       // 0 % dry .. 100 % wet (after calibration)\n  uint16_t raw = {{ instance }}.readRaw();         // INVERTED: high = dry\n  float uS = {{ instance }}.readConductance();     // microsiemens between the prongs\n  float ohm = {{ instance }}.readResistance();     // saturates at RESISTANCE_MAX\n}\n// isDry(): the probe reads OPEN (in air, not touching soil). It does NOT mean\n// \"needs water\". isSaturated(): standing water or a short.\nbool open = {{ instance }}.isDry();\nbool shorted = {{ instance }}.isSaturated();\n\n// Calibration (lost at power-off). Record once (actions {{ instance }}_calibrate_dry\n// / _wet, or calibrateDry() / calibrateWet() in code), then hard-code it in setup:\n{{ instance }}.setCalibration(dryRaw, wetRaw);     // the raws you recorded; ignored unless dry > wet\n\n// The module already smooths: do not filter again. For a probe left in soil for\n// months, measure less often (the probe is only energised while measuring):\n{{ instance }}.setSamplePeriod(1000);              // ms\n{{ instance }}.setSmoothing(2);                    // on the module: 0 (none) to 4 (heaviest)\n// The status LED already shows moisture. Override only for something else:\n{{ instance }}.setStatusColor(255, 0, 0);          // keeps it until setStatusAuto()\n{{ instance }}.setStatusAuto();\n{{ instance }}.setStatusOff();\n{{ instance }}.setStatusBrightness(40);"
+  },
+  "speaker": {
+   "actions": [
+    {
+     "description": "RTTTL melody string, e.g. \"tune:d=4,o=5,b=140:c,e,g,2c6\". Plays in the background.",
+     "key": "{{ instance }}_play_rtttl",
+     "value_type": "string"
+    },
+    {
+     "description": "Volume 0.0 (silent) to 1.0 (max). 0.3-0.5 is comfortable; 1.0 clips.",
+     "key": "{{ instance }}_set_volume",
+     "value_type": "float"
+    },
+    {
+     "description": "Stop any sound immediately.",
+     "key": "{{ instance }}_stop",
+     "value_type": "null"
+    },
+    {
+     "description": "Base64-encoded 16-bit mono PCM at 16 kHz, at most ~3000 base64 characters per action (lines are capped at 4096). The host decodes an MP3/WAV, resamples to 16 kHz mono, and sends chunks. Blocks until the chunk has played.\n",
+     "key": "{{ instance }}_play_pcm",
+     "value_type": "string"
+    }
+   ],
+   "category": "audio",
+   "caution": "",
+   "class": "Speaker",
+   "description": "3W Class-D I2S audio amplifier (MAX98357A) for tones, chords, and full\nmelodies. Spans TWO adjacent ports \u2014 placement requires an adjacent pair\nlike [1, 2] / [3, 4] (8-port) or [1, 2] \u2026 [13, 14] (14-port). Audio plays\nin a background FreeRTOS task on Core 0, so the main loop never blocks. The\nRTTTL parser lets you play ringtone-style melody strings with a single call.",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "getVolume",
+    "isPlaying",
+    "playChord",
+    "playNote",
+    "playPCMBase64",
+    "playRTTTL",
+    "playTone",
+    "setVolume",
+    "stop",
+    "writeSamples"
+   ],
+   "name": "I2S Speaker (MAX98357A)",
+   "size": 2,
+   "usage": "// Public API of Speaker \u2014 the instance is `{{ instance }}`.\n// Audio runs in a background task: every call below returns immediately.\n// begin() + setVolume(0.4f) already ran in setup(); don't play on boot.\n//\n// NOTE_* frequency constants are provided by speaker.h, octaves 3-6:\n//   NOTE_C4, NOTE_CS4 (C#), NOTE_D4 ... NOTE_B4, NOTE_C5 ... NOTE_B6, NOTE_REST\n// Comfortable range is NOTE_C4..NOTE_B5 (~260-990 Hz). Above NOTE_C6 gets piercing.\n\n// --- single tone: one sine wave, auto-stops after durationMs ---\n{{ instance }}.playTone(NOTE_A4, 200);             // 440 Hz for 200 ms\n{{ instance }}.playTone(880, 50);                  // raw Hz also fine\n\n// --- melodies: call playNote() back-to-back (15% gap between notes) ---\n{{ instance }}.playNote(NOTE_C5, 90);              // success motif:\n{{ instance }}.playNote(NOTE_E5, 90);              //   C - E - G\n{{ instance }}.playNote(NOTE_G5, 120);\n\n// --- chords: up to 6 simultaneous frequencies ---\nfloat triad[] = { NOTE_C4, NOTE_E4, NOTE_G4 };\n{{ instance }}.playChord(triad, 3, 400);\n\n// --- RTTTL: play a whole ringtone/jingle from one string (non-blocking) ---\n{{ instance }}.playRTTTL(\"scale:d=4,o=5,b=160:c,d,e,f,g,a,b,2c6\");\n\n// --- control ---\n{{ instance }}.setVolume(0.5f);                    // 0.0 .. 1.0 (1.0 clips)\nif ({{ instance }}.isPlaying()) { /* still sounding */ }\n{{ instance }}.stop();                             // silence immediately\n\n// GUIDELINES (important for good-sounding firmware):\n//  - Prefer short 2-4 note playNote() motifs over bare sustained tones.\n//  - Only play in response to events; never call playTone() unguarded in loop().\n//  - Do NOT play on boot. Keep tone durations <= ~2000 ms.\n//  - Never use Arduino tone()/noTone() \u2014 they don't drive I2S."
+  },
+  "st7735_tft": {
+   "actions": [],
+   "category": "display",
+   "caution": "",
+   "class": "ST7735_TFT",
+   "description": "160x80 pixel colour TFT (ST7735 controller, SPI). Spans TWO adjacent ports.\n65K colours (RGB565), text, shapes, and a flicker-free canvas buffer. Two\ndrawing modes: canvas mode (default \u2014 clear/draw/display, best for\ndashboards) and direct mode (setDirectMode(true), best for games/animation).\nPin map: DC on Line A1, CS on Line B1, MOSI on Line A2, SCLK on Line B2.",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "clear",
+    "display",
+    "displayText",
+    "drawCircle",
+    "drawEllipse",
+    "drawLine",
+    "drawPixel",
+    "drawRect",
+    "drawRoundRect",
+    "drawTriangle",
+    "fillCircle",
+    "fillEllipse",
+    "fillRect",
+    "fillRoundRect",
+    "fillScreen",
+    "fillTriangle",
+    "height",
+    "isSoftwareSpi",
+    "lineHeight",
+    "print",
+    "println",
+    "setCursor",
+    "setDirectMode",
+    "setFont",
+    "setRotation",
+    "setTextColor",
+    "setTextSize",
+    "textBounds",
+    "textWidth",
+    "width"
+   ],
+   "name": "ST7735 TFT Color Display (160x80)",
+   "size": 2,
+   "usage": "// Public API of ST7735_TFT \u2014 the instance is `{{ instance }}`. 160x80 px.\n// begin() + clear() already ran in setup(). Colour constants live on the\n// class: ST7735_TFT::COLOR_BLACK / _WHITE / _RED / _GREEN / _BLUE / _CYAN /\n// _MAGENTA / _YELLOW / _ORANGE  (RGB565 uint16_t \u2014 raw values also accepted).\n\n// --- CANVAS MODE (default): clear -> draw -> display. Flicker-free. ---\n{{ instance }}.clear();\n{{ instance }}.setCursor(4, 4);\n{{ instance }}.setTextSize(1);\n{{ instance }}.setTextColor(ST7735_TFT::COLOR_WHITE);\n{{ instance }}.print(\"Hello\");                 // print() takes ONE arg only\n{{ instance }}.displayText(\"42C\", 4, 30, 2, ST7735_TFT::COLOR_RED); // text+pos+size+colour\n{{ instance }}.display();                       // push the frame to the screen\n\n// --- shapes ---\n{{ instance }}.fillScreen(ST7735_TFT::COLOR_BLACK);\n{{ instance }}.drawRect(10, 10, 40, 20, ST7735_TFT::COLOR_GREEN);\n{{ instance }}.fillRect(10, 10, 40, 20, ST7735_TFT::COLOR_BLUE);\n{{ instance }}.drawCircle(80, 40, 15, ST7735_TFT::COLOR_YELLOW);\n{{ instance }}.fillCircle(80, 40, 15, ST7735_TFT::COLOR_CYAN);\n{{ instance }}.drawLine(0, 0, 159, 79, ST7735_TFT::COLOR_WHITE);\n{{ instance }}.drawPixel(5, 5, ST7735_TFT::COLOR_RED);\n{{ instance }}.fillRoundRect(10, 10, 40, 20, 4, ST7735_TFT::COLOR_ORANGE);  // radius 4\n{{ instance }}.fillTriangle(0, 79, 20, 50, 40, 79, ST7735_TFT::COLOR_GREEN);\n{{ instance }}.drawEllipse(120, 40, 20, 10, ST7735_TFT::COLOR_MAGENTA);\n\n// --- DIRECT MODE (games/animation): set once in setup, then never call ---\n// clear()/fillScreen()/display() in the loop. Erase old position with a\n// small fillRect(bg), then draw at the new position.\n{{ instance }}.setDirectMode(true);\n\nint16_t w = {{ instance }}.width();             // 160\nint16_t h = {{ instance }}.height();            // 80\n{{ instance }}.setRotation(1);                   // 1/3 landscape 160x80, 0/2 portrait; begin() sets 3\nint16_t tw = {{ instance }}.textWidth(\"Hello\");   // pixels, current font and size (also lineHeight(), textBounds())\nbool slow = {{ instance }}.isSoftwareSpi();       // true: no hardware SPI host was left (card/camera took them)\n\n// To position text: setCursor(x,y) THEN print(value) \u2014 never pass coords to print()."
+  },
+  "st7789_tft": {
+   "actions": [],
+   "category": "display",
+   "caution": "",
+   "class": "ST7789_TFT",
+   "description": "2.0 inch 320x240 IPS colour TFT (ST7789 controller, SPI). Spans TWO adjacent\nports. Same drawing API as the small screen (st7735_tft) with four times the\npixels: canvas mode (default: clear/draw/display, flicker-free) and direct mode\n(setDirectMode(true), for small sprites over a still background). The panel\noverhangs the board edge; the backlight is always on (no brightness control).\nPin map: DC on Line A1, CS on Line B1, MOSI on Line A2, SCLK on Line B2.\nDriver copied from studio (firmware/esp32/modules/display/st7789_tft); not yet\ntried on a board through the SDK.",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "clear",
+    "display",
+    "displayText",
+    "drawCircle",
+    "drawEllipse",
+    "drawLine",
+    "drawPixel",
+    "drawRect",
+    "drawRoundRect",
+    "drawTriangle",
+    "fillCircle",
+    "fillEllipse",
+    "fillRect",
+    "fillRoundRect",
+    "fillScreen",
+    "fillTriangle",
+    "height",
+    "isDirectMode",
+    "isSoftwareSpi",
+    "lineHeight",
+    "print",
+    "println",
+    "setCursor",
+    "setDirectMode",
+    "setFont",
+    "setRotation",
+    "setTextColor",
+    "setTextSize",
+    "textBounds",
+    "textWidth",
+    "width"
+   ],
+   "name": "ST7789 TFT Color Display (320x240), the Big Screen",
+   "size": 2,
+   "usage": "// Public API of ST7789_TFT \u2014 the instance is `{{ instance }}`. 320x240 px landscape\n// (x 0-319, y 0-239). begin() + clear() already ran in setup(). Colours on the class:\n// ST7789_TFT::COLOR_BLACK / _WHITE / _RED / _GREEN / _BLUE / _CYAN / _MAGENTA /\n// _YELLOW / _ORANGE (RGB565), or raw RGB565 values.\n\n// --- CANVAS MODE (default): clear -> draw -> display. Flicker-free. ---\n// display() pushes the whole 150 KB frame in about 31 ms: full redraws top out near\n// 20-25 fps, so redraw every 33-50 ms, not every loop. If begin() could not allocate\n// the frame buffer the driver runs in direct mode by itself: isDirectMode() says so.\n{{ instance }}.clear();\n{{ instance }}.setCursor(8, 8);\n{{ instance }}.setTextSize(2);\n{{ instance }}.setTextColor(ST7789_TFT::COLOR_WHITE);\n{{ instance }}.print(\"Hello\");                  // print() takes ONE arg (print(f, 2) for decimals)\n{{ instance }}.displayText(\"42C\", 8, 40, 4, ST7789_TFT::COLOR_RED);  // text+pos+size+colour\n{{ instance }}.display();                        // push the frame to the screen\n\n// --- shapes ---\n{{ instance }}.fillScreen(ST7789_TFT::COLOR_BLACK);\n{{ instance }}.drawRect(10, 10, 80, 40, ST7789_TFT::COLOR_GREEN);\n{{ instance }}.fillRect(10, 10, 80, 40, ST7789_TFT::COLOR_BLUE);\n{{ instance }}.drawCircle(160, 120, 30, ST7789_TFT::COLOR_YELLOW);\n{{ instance }}.fillCircle(160, 120, 30, ST7789_TFT::COLOR_CYAN);\n{{ instance }}.drawLine(0, 0, 319, 239, ST7789_TFT::COLOR_WHITE);\n{{ instance }}.drawPixel(5, 5, ST7789_TFT::COLOR_RED);\n{{ instance }}.fillRoundRect(10, 10, 80, 40, 6, ST7789_TFT::COLOR_ORANGE);  // radius 6\n{{ instance }}.fillTriangle(0, 239, 40, 180, 80, 239, ST7789_TFT::COLOR_GREEN);\n{{ instance }}.drawEllipse(240, 120, 40, 20, ST7789_TFT::COLOR_MAGENTA);\n\n// --- fonts: the built-in 5x7 font is tiny at 320x240 ---\n// In code.globals: #include <Fonts/FreeSansBold12pt7b.h>   (FreeSans / FreeSansBold, 9/12/18/24 pt)\n{{ instance }}.setFont(&FreeSansBold12pt7b);    // setFont(nullptr) for the built-in one\n{{ instance }}.setTextSize(1);                   // with a font, y in setCursor is the BASELINE\nint16_t tw = {{ instance }}.textWidth(\"Hello\");  // also lineHeight(), textBounds(text, x1, y1, w, h)\n\n// --- DIRECT MODE: set once in setup, then never clear()/fillScreen()/display() in loop. ---\n// Erase the old spot with a small fillRect, draw the new one. A full-screen fill in\n// direct mode takes about 31 ms and shows on its own: never per frame.\n{{ instance }}.setDirectMode(true);\n\nint16_t w = {{ instance }}.width();              // 320 (240 in portrait)\nint16_t h = {{ instance }}.height();             // 240 (320 in portrait)\n// 1 and 3 landscape, 0 and 2 portrait. st7789_tft.h says begin()'s 3 is upright on the\n// board's right-hand column and 1 on the left; not measured. Rotating between landscape\n// and portrait replaces the canvas (clears it): rotate first, in setup.\n{{ instance }}.setRotation(3);\nbool slow = {{ instance }}.isSoftwareSpi();      // true: no hardware SPI host was left\n\n// To position text: setCursor(x,y) THEN print(value). Never pass coords to print()."
+  },
+  "stepper_motor": {
+   "actions": [],
+   "category": "motor",
+   "caution": "",
+   "class": "StepperMotor",
+   "description": "Bipolar stepper motor (e.g. NEMA 17) driven by a TMC2209 in STEP/DIR mode.\nSpans TWO adjacent ports: STEP on Line A and DIR on Line B of the primary\nport, ENABLE on Line A of the secondary port. Requires an EXTERNAL motor\nsupply (typically 12-24 V) wired to the driver board \u2014 the SDK can't detect\na missing VMOT, the symptom is \"calls succeed but the motor doesn't move\".\nAll motion calls are BLOCKING (they return once the pulses are issued).",
+   "events": [],
+   "interface": "gpio",
+   "methods": [
+    "begin",
+    "disable",
+    "enable",
+    "getPosition",
+    "isEnabled",
+    "moveSteps",
+    "moveTo",
+    "resetPosition",
+    "setDirection",
+    "setReversed",
+    "step"
+   ],
+   "name": "Stepper Motor Driver (NEMA 17 / TMC2209)",
+   "size": 2,
+   "usage": "// Public API of StepperMotor \u2014 the instance is `{{ instance }}`.\n// begin() already ran in setup(); the motor starts DISABLED (coils released).\n// All moves are BLOCKING and auto-enable the driver. stepsPerSecond is\n// clamped to [1, 20000]; 200-2000 is smooth. Position is in microsteps,\n// counted from power-on / resetPosition() \u2014 there is no homing switch.\n\n// --- relative moves ---\n{{ instance }}.moveSteps(1600, 800);     // +1600 microsteps fwd @ 800 sps (~1 rev at 1/8)\n{{ instance }}.moveSteps(-800, 1200);    // reverse 800 microsteps\n\n// --- direction-then-step ---\n{{ instance }}.setDirection(true);       // true = forward\n{{ instance }}.step(400, 600);           // 400 microsteps in current direction\n\n// --- absolute positioning (relative to resetPosition/power-on) ---\n{{ instance }}.resetPosition();          // call at a known mechanical reference\n{{ instance }}.moveTo(3200, 1000);       // go to absolute position 3200\nint32_t pos = {{ instance }}.getPosition();\n\n// --- power / config ---\n{{ instance }}.enable();                 // energise coils (holding torque)\n{{ instance }}.disable();                // release coils when idle (saves heat/power)\n{{ instance }}.setReversed(true);        // flip what \"forward\" means for this motor\n\n// Never digitalWrite() the STEP/DIR/ENABLE pins directly \u2014 use these methods."
+  }
+ },
+ "sdk_version": "1.0.0a16"
+}

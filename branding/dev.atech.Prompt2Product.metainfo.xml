@@ -50,8 +50,8 @@
     </p>
   </description>
   <launchable type="desktop-id">dev.atech.Prompt2Product.desktop</launchable>
-  <url type="homepage">https://github.com/atechdotdev/prompt2product</url>
-  <url type="bugtracker">https://github.com/atechdotdev/prompt2product/issues</url>
+  <url type="homepage">https://github.com/atechdotdev/prompt-to-product</url>
+  <url type="bugtracker">https://github.com/atechdotdev/prompt-to-product/issues</url>
   <categories>
     <category>Graphics</category>
     <category>Engineering</category>

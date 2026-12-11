@@ -61,7 +61,7 @@ BACKEND_STATES = {
     "offline": ("Agent offline", "fail"),
     "idle": ("Agent ready", "ok"),
     "working": ("Working…", "accent"),
-    "checking": ("Checking…", "dim"),
+    "checking": ("Checking…", "text_2"),    # R1575: readable, not dim
 }
 
 # Worker threads are created with parent=None and held here until they have
@@ -115,7 +115,7 @@ PANEL_QSS = """
 #Context {{ background: {panel}; }}
 #DocName {{ color: {text}; font-size: 13px; font-weight: 600; }}
 #DocUnsaved {{ color: {warn}; font-size: 11px; }}
-#DocMeta {{ color: {dim}; font-size: 11px; }}
+#DocMeta {{ color: {text_2}; font-size: 11px; }}
 #StateText {{ color: {muted}; font-size: 11px; }}
 
 #Stream, #StreamInner {{ background: {panel}; border: none; }}
@@ -130,11 +130,11 @@ PANEL_QSS = """
     border-radius: 16px; border-top-right-radius: 4px; padding: 9px 14px;
 }}
 #AgentText {{ color: {text}; font-size: 13px; }}
-#Stamp {{ color: {dim}; font-size: 10px; }}
+#Stamp {{ color: {text_2}; font-size: 10px; }}
 
 #ToolCard {{ background: {card}; border: 1px solid {line}; border-radius: 12px; }}
 #ToolName {{ color: {text}; font-size: 12px; font-weight: 600; }}
-#ToolArgs {{ color: {dim}; font-size: 11px; }}
+#ToolArgs {{ color: {text_2}; font-size: 11px; }}
 /* QLabel#... matches '#AgentPanel QLabel' specificity (1,0,1), so the mono
    face wins by source order. MEASURED: as bare '#ToolBody' the panel-wide
    UI font outranked it and the measurement columns rendered proportional. */
@@ -144,31 +144,27 @@ QLabel#ToolBody {{ color: {muted}; font-family: {MONO}; font-size: 11px; }}
 /* R186: an explanation (work in progress, a check that could not confirm)
    is a muted note, not a warning. */
 #ToolInfo {{ color: {muted}; font-size: 12px; }}
+/* R1590: the status words sit on {panel} with a hairline, not on {hover}:
+   accent / ok / fail are readable on panel and card only (style
+   CONTRAST_ROLES); on {hover} they measured 4.47:1 in light. Idle is
+   secondary text (text_2). */
 #StatusRun, #StatusOk, #StatusFail, #StatusIdle {{
     font-size: 10px; font-weight: 600; border-radius: 8px; padding: 2px 8px;
+    background: {panel}; border: 1px solid {line};
 }}
-#StatusRun  {{ color: {accent}; background: {hover}; }}
-#StatusOk   {{ color: {ok}; background: {hover}; }}
-#StatusFail {{ color: {fail}; background: {hover}; }}
-#StatusIdle {{ color: {muted}; background: {hover}; }}
-QLabel#ShotCap {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
+#StatusRun  {{ color: {accent}; }}
+#StatusOk   {{ color: {ok}; }}
+#StatusFail {{ color: {fail}; }}
+#StatusIdle {{ color: {text_2}; }}
+QLabel#ShotCap {{ color: {text_2}; font-family: {MONO}; font-size: 10px; }}
 
 #Notice {{ background: {card}; border: 1px solid {line}; border-radius: 14px; }}
 #NoticeTitle {{ color: {text}; font-size: 13px; font-weight: 600; }}
 #NoticeBody {{ color: {muted}; font-size: 12px; }}
-QLabel#ErrDetail {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
-#NoticeBtn, #ChipBtn {{
-    background: {panel}; color: {text}; border: 1px solid {line};
-    border-radius: 13px; padding: 0 13px; font-size: 12px; font-family: {UI};
-    min-height: 26px; max-height: 26px;
-}}
-#NoticeBtn:hover, #ChipBtn:hover {{ background: {hover}; border-color: {line_strong}; }}
-#NoticeBtn[primary="true"] {{ background: {btn_bg}; color: {btn_text}; border: none; font-weight: 600; }}
-#NoticeBtn[primary="true"]:hover {{ background: {btn_bg_hover}; }}
-/* R203 (D23 residue): a disabled button reads as disabled - the same
-   tokens as #SendBtn:disabled - also when it is the filled primary one. */
-#NoticeBtn:disabled, #ChipBtn:disabled {{ color: {dim}; }}
-#NoticeBtn[primary="true"]:disabled {{ background: {line_strong}; color: {dim}; }}
+QLabel#ErrDetail {{ color: {text_2}; font-family: {MONO}; font-size: 10px; }}
+/* R1550: #NoticeBtn (the notice and Welcome pills) and #GhostBtn are
+   drawn by style.COMPONENTS_QSS (variant primary / secondary / quiet);
+   R203's disabled primary lives there too. */
 
 #Hello {{ color: {text}; font-size: 22px; font-weight: 600; }}
 #HelloSub {{ color: {muted}; font-size: 13px; }}
@@ -179,7 +175,7 @@ QLabel#ErrDetail {{ color: {dim}; font-family: {MONO}; font-size: 10px; }}
 }}
 #Suggest:hover {{ background: {hover}; border-color: {line_strong}; }}
 QLabel#SuggestText {{ color: {text}; font-size: 12px; background: transparent; }}
-#SectionLabel {{ color: {dim}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
+#SectionLabel {{ color: {text_2}; font-size: 10px; font-weight: 600; letter-spacing: 1px; }}
 
 #ComposerWrap {{ background: {panel}; }}
 #Composer {{ background: {composer}; border: 1px solid {line}; border-radius: 18px; }}
@@ -191,11 +187,6 @@ QLabel#SuggestText {{ color: {text}; font-size: 12px; background: transparent; }
 #SendBtn {{ background: {btn_bg}; border: none; border-radius: 15px; }}
 #SendBtn:hover {{ background: {btn_bg_hover}; }}
 #SendBtn:disabled {{ background: {line_strong}; }}
-#GhostBtn {{
-    background: transparent; color: {muted}; border: none; border-radius: 12px;
-    padding: 4px 9px; font-size: 11px; font-family: {UI};
-}}
-#GhostBtn:hover {{ background: {hover}; color: {text}; }}
 #Hint {{ color: {warn}; font-size: 11px; }}
 """
 
@@ -269,19 +260,21 @@ _TB = "Traceback (most recent call last):"
 
 
 def _model_line(err):
-    """'model.py line 7' from the innermost frame of the agent's script, or
-    "" when no frame names it. Install paths never leave this function."""
+    """'Line 7 of the script' from the innermost frame of the agent's
+    script (model.py), or "" when no frame names it. Install paths never
+    leave this function. R1590: plain words on the card, no file name; the
+    agent's fix message (_fix_report) keeps the real traceback."""
     import re
     hits = re.findall(r'File "([^"]*)", line (\d+)', err or "")
     for fname, line in reversed(hits):
         base = os.path.basename(fname)
         if base == "model.py" or fname == "<agent>":
-            return "model.py line %s" % line
+            return "Line %s of the script" % line
     return ""
 
 
 def _card_error(err):
-    """The build card's one line (R74): the model.py line + the exception,
+    """The build card's one line (R74): the script's line + the exception,
     nothing else - no runner.py frames, no install paths."""
     where = _model_line(err)
     summary = _error_summary(err)
@@ -487,20 +480,18 @@ class ToolCard(QtWidgets.QFrame):
         self.stall.setWordWrap(True)
         self.stall.setMinimumWidth(10)
         sl.addWidget(self.stall, 1)
-        self.stall_btn = QtWidgets.QPushButton("Retry")
-        self.stall_btn.setObjectName("NoticeBtn")
-        self.stall_btn.setCursor(QtCore.Qt.PointingHandCursor)
-        self.stall_btn.setToolTip("Stop this reply and send the message "
-                                  "again, in the same conversation")
+        # R1550: the #NoticeBtn look rules are gone; the variant draws it.
+        self.stall_btn = style.button(
+            "Retry", "secondary", "sm", name="NoticeBtn",
+            tip="Stop this reply and send the message again, in the same "
+                "conversation")
         self.stall_btn.clicked.connect(self._on_stall_btn)
         sl.addWidget(self.stall_btn, 0, QtCore.Qt.AlignTop)
         # R198/R201: Stop beside it - and alone, when the silence is the
         # model still working on an open message (a Retry would throw its
         # reasoning away).
-        self.stall_stop = QtWidgets.QPushButton("Stop")
-        self.stall_stop.setObjectName("NoticeBtn")
-        self.stall_stop.setCursor(QtCore.Qt.PointingHandCursor)
-        self.stall_stop.setToolTip("Stop this reply")
+        self.stall_stop = style.button("Stop", "secondary", "sm",
+                                       name="NoticeBtn", tip="Stop this reply")
         self.stall_stop.clicked.connect(self._on_stall_stop)
         sl.addWidget(self.stall_stop, 0, QtCore.Qt.AlignTop)
         self.stall_row.hide()
@@ -518,9 +509,7 @@ class ToolCard(QtWidgets.QFrame):
             self._action_fn = None
             return None
         if btn is None:
-            btn = QtWidgets.QPushButton(text)
-            btn.setObjectName("NoticeBtn")
-            btn.setCursor(QtCore.Qt.PointingHandCursor)
+            btn = style.button(text, "secondary", "sm", name="NoticeBtn")
             btn.clicked.connect(self._on_action)
             row = QtWidgets.QHBoxLayout()
             row.setContentsMargins(0, 2, 0, 0)
@@ -634,12 +623,25 @@ class ToolCard(QtWidgets.QFrame):
 
     def set_status(self, text, kind):
         """kind: run | ok | fail | idle. A failure must be louder than a
-        pass (R5) - and 'nothing to measure' is not a failure."""
+        pass (R5) - and 'nothing to measure' is not a failure.
+
+        R1572 (S11): a build card that is done says so in its title,
+        "Built 3 parts", and its "3 built" status is not drawn twice
+        (status.text() keeps it: the kept chat and the tests read it)."""
         self.status.setText(text)
         self.status.setObjectName({"run": "StatusRun", "ok": "StatusOk",
                                    "fail": "StatusFail",
                                    "idle": "StatusIdle"}[kind])
         _repolish(self.status)
+        if self.spec[0] != BUILD_CARD_TITLE:
+            return
+        name = self.findChild(QtWidgets.QLabel, "ToolName")
+        m = re.match(r"(\d+) built$", text or "")
+        done = kind == "ok" and m is not None
+        if name is not None:
+            name.setText(built_title(int(m.group(1))) if done
+                         else BUILD_CARD_TITLE)
+        self.status.setVisible(not done)
 
 
 class FileAction(object):
@@ -677,33 +679,101 @@ class FileAction(object):
 
 def _live_actions(actions):
     """Notice actions as kept: (label, callable) pairs from memory, or
-    [label, FileAction data] from a chat saved to disk."""
+    [label, FileAction data] from a chat saved to disk. A third item (the
+    button's variant, R1570) is kept when style knows it."""
     out = []
     for a in actions or ():
         try:
-            label, fn = a
-        except (TypeError, ValueError):
+            label, fn = a[0], a[1]
+            variant = a[2] if len(a) > 2 else None
+        except (TypeError, IndexError, KeyError):
             continue
         if not callable(fn):
             fn = FileAction.from_data(fn)
-        if fn is not None:
-            out.append((label, fn))
+        if fn is None:
+            continue
+        out.append((label, fn, variant) if variant in style.VARIANTS
+                   else (label, fn))
     return out
+
+
+#: R1572 (S11): the build card's title while it works (_turn_card) and how
+#: many characters of a part's name its lines show.
+BUILD_CARD_TITLE = "Building the model"
+BUILD_NAME_CHARS = 18
+#: ... and how long a part's line may be: a 340 px sidebar card shows about
+#: 39 mono characters (MEASURED: 278 px of body, 7 px a character).
+BUILD_LINE_CHARS = 36
+
+
+def built_title(n):
+    """The build card's title once it is done: "Built 1 part"."""
+    return "Built %d part%s" % (n, "" if n == 1 else "s")
+
+
+def _elide(text, n):
+    """`text` cut to `n` characters, the last one an ellipsis."""
+    text = str(text)
+    return text if len(text) <= n else text[:max(n - 1, 1)] + "…"
+
+
+def _kept_code(code):
+    """A notice's kept code row (R1570): a short text, else None."""
+    return code if isinstance(code, str) and 0 < len(code) <= 500 else None
+
+
+def _kept_links(links):
+    """A notice's kept links (R1570): [(text, url)] with http(s) URLs only;
+    a chat from another computer never brings back a link that runs
+    anything."""
+    out = []
+    for item in links or ():
+        try:
+            text, url = item[0], item[1]
+        except (TypeError, IndexError, KeyError):
+            continue
+        if isinstance(text, str) and isinstance(url, str) and \
+                url.startswith(("https://", "http://")):
+            out.append((text, url))
+    return out
+
+
+def _key_text(key):
+    """A key sequence as this platform writes it (⌘Z on macOS, Ctrl+Z
+    elsewhere), the rule of shell.key_text (R1571, UI spec H.1 S3)."""
+    return QtGui.QKeySequence(key).toString(QtGui.QKeySequence.NativeText) or key
+
+
+#: R1570: the href of a notice link that runs a function: atech:link/<n>.
+_LINK_HREF = "atech:link/"
+#: How long the Copy button says "Copied" (ms).
+COPIED_MS = 1500
 
 
 class Notice(QtWidgets.QFrame):
     """A designed system message: title, body, optional action buttons.
 
     This is what the user sees instead of a traceback. The first action is
-    the primary one and is drawn filled.
+    the primary one and is drawn filled (primary=False: every action is
+    secondary). An action may carry its own variant as a third item:
+    (label, fn, "quiet").
+
+    R1570 (UI spec G, contract C6): `code` adds a code row, the command as
+    selectable mono text with a Copy button. `links` is a list of
+    (text, target) drawn as one line joined by " · ": a target that
+    starts with "http" opens in the browser, a callable target runs on
+    click. self.spec stays the 4-tuple (title, body, actions, detail).
     """
 
-    def __init__(self, title, body, actions=None, detail=None, parent=None):
+    def __init__(self, title, body, actions=None, detail=None, parent=None,
+                 code=None, links=None, primary=True):
         super().__init__(parent)
         self.setObjectName("Notice")
         # R190: the notice as data - its actions included - so a document's
         # kept chat can draw it again after a tab switch.
         self.spec = (title, body, list(actions or ()), detail)
+        self.code = code or None
+        self.links = [(str(t), g) for t, g in (links or ())]
         lay = QtWidgets.QVBoxLayout(self)
         lay.setContentsMargins(16, 14, 16, 14)
         lay.setSpacing(6)
@@ -718,6 +788,49 @@ class Notice(QtWidgets.QFrame):
         b.setWordWrap(True)
         b.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
         lay.addWidget(b)
+
+        self.code_label = self.copy_btn = self.code_row = None
+        if self.code:
+            row = QtWidgets.QFrame()
+            row.setProperty("codeRow", "true")
+            rl = QtWidgets.QHBoxLayout(row)
+            rl.setContentsMargins(10, 2, 2, 2)
+            rl.setSpacing(6)
+            c = QtWidgets.QLabel(self.code)
+            c.setProperty("codeText", "true")
+            c.setTextFormat(QtCore.Qt.PlainText)
+            c.setWordWrap(True)
+            c.setTextInteractionFlags(QtCore.Qt.TextSelectableByMouse)
+            c.setMinimumWidth(10)
+            c.setSizePolicy(QtWidgets.QSizePolicy.Ignored,
+                            QtWidgets.QSizePolicy.Preferred)
+            rl.addWidget(c, 1)
+            cp = style.button("Copy", "quiet", "sm", name="NoticeCopy",
+                              tip="Copy the command")
+            cp.clicked.connect(self._copy_code)
+            rl.addWidget(cp, 0, QtCore.Qt.AlignVCenter)
+            lay.addWidget(row)
+            self.code_label, self.copy_btn, self.code_row = c, cp, row
+
+        self.links_label = None
+        if self.links:
+            import html
+            parts = []
+            for i, (text, target) in enumerate(self.links):
+                href = target if isinstance(target, str) else \
+                    "%s%d" % (_LINK_HREF, i)
+                parts.append('<a href="%s">%s</a>' % (
+                    html.escape(href, quote=True), html.escape(text)))
+            ln = QtWidgets.QLabel(" · ".join(parts))
+            ln.setObjectName("NoticeLinks")
+            ln.setProperty("textRole", "secondary")
+            ln.setTextFormat(QtCore.Qt.RichText)
+            ln.setWordWrap(True)
+            ln.setOpenExternalLinks(False)
+            ln.setTextInteractionFlags(QtCore.Qt.TextBrowserInteraction)
+            ln.linkActivated.connect(self._on_link)
+            lay.addWidget(ln)
+            self.links_label = ln
 
         self.detail = None
         if detail:
@@ -735,20 +848,20 @@ class Notice(QtWidgets.QFrame):
         self.buttons = []
         if actions or detail:
             lay.addSpacing(4)
-            row = QtWidgets.QHBoxLayout()
-            row.setSpacing(6)
-            for i, (label, fn) in enumerate(actions or ()):
-                btn = QtWidgets.QPushButton(label)
-                btn.setObjectName("NoticeBtn")
-                btn.setProperty("primary", i == 0)
-                btn.setCursor(QtCore.Qt.PointingHandCursor)
+            # R1590: the actions wrap. In a 380 px sidebar the not-installed
+            # notice's four buttons were squeezed to 60-70% of their width
+            # (MEASURED in the grab, N3).
+            row = _flow_row(6)
+            for i, a in enumerate(actions or ()):
+                label, fn = a[0], a[1]
+                variant = a[2] if len(a) > 2 and a[2] in style.VARIANTS \
+                    else ("primary" if i == 0 and primary else "secondary")
+                btn = style.button(label, variant, "sm", name="NoticeBtn")
                 btn.clicked.connect(fn)
                 row.addWidget(btn)
                 self.buttons.append(btn)
             if detail:
-                tog = QtWidgets.QPushButton("Details")
-                tog.setObjectName("GhostBtn")
-                tog.setCursor(QtCore.Qt.PointingHandCursor)
+                tog = style.button("Details", "quiet", "sm", name="GhostBtn")
                 tog.clicked.connect(self._toggle_detail)
                 row.addWidget(tog)
                 self._detail_btn = tog
@@ -759,6 +872,43 @@ class Notice(QtWidgets.QFrame):
         show = self.detail.isHidden()
         self.detail.setVisible(show)
         self._detail_btn.setText("Hide details" if show else "Details")
+
+    def _copy_code(self):
+        """Copy: the command goes on the clipboard and the button says
+        "Copied" for COPIED_MS."""
+        try:
+            QtGui.QGuiApplication.clipboard().setText(self.code or "")
+        except Exception as exc:                       # noqa: BLE001
+            _log("copy: %r" % (exc,))
+            return
+        btn = self.copy_btn
+        btn.setText("Copied")
+
+        def back(b=btn):
+            try:
+                b.setText("Copy")
+            except RuntimeError:
+                pass                    # the notice is gone
+        QtCore.QTimer.singleShot(COPIED_MS, back)
+
+    def _on_link(self, href):
+        """A link of the link line: a URL opens in the browser, an
+        atech:link/<n> href runs the n-th link's function."""
+        try:
+            if href.startswith(_LINK_HREF):
+                target = self.links[int(href[len(_LINK_HREF):])][1]
+                if callable(target):
+                    target()
+                return
+            QtGui.QDesktopServices.openUrl(QtCore.QUrl(href))
+        except Exception as exc:                       # noqa: BLE001
+            _log("notice link %s: %r" % (href, exc))
+
+    def url_links(self):
+        """The links that can be kept with the chat: [(text, url)] (a
+        function cannot be saved)."""
+        return [(t, g) for t, g in self.links
+                if isinstance(g, str) and g.startswith("http")]
 
 
 #: A GFM table: a pipe row followed by its delimiter row (|---|:--:|).
@@ -986,6 +1136,19 @@ class SuggestButton(QtWidgets.QPushButton):
             self.updateGeometry()       # the height follows the width
 
 
+def _flow_row(spacing=6):
+    """shell.FlowRow (a row that wraps) when the shell can be imported, else
+    a plain row (a standalone panel without the shell still works)."""
+    try:
+        from .shell import FlowRow
+        return FlowRow(spacing=spacing)
+    except Exception as exc:                           # noqa: BLE001
+        _log("flow row: %r" % (exc,))
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(spacing)
+        return row
+
+
 class Welcome(QtWidgets.QFrame):
     """What the chat shows before anyone has typed anything.
 
@@ -1027,17 +1190,18 @@ class Welcome(QtWidgets.QFrame):
         lay.addWidget(b)
         self.sub = b
 
+        self.action_btns = []
         if actions:
             lay.addSpacing(16)
-            row = QtWidgets.QHBoxLayout()
-            row.setSpacing(6)
-            for i, (label, fn) in enumerate(actions):
-                btn = QtWidgets.QPushButton(label)
-                btn.setObjectName("NoticeBtn")
-                btn.setProperty("primary", i == 0)
-                btn.setCursor(QtCore.Qt.PointingHandCursor)
+            # R1561: the actions wrap onto a second line in a narrow
+            # sidebar instead of clipping (audit P1-5). All secondary: no
+            # filled primary before a project is open.
+            row = _flow_row(6)
+            for label, fn in actions:
+                btn = style.button(label, "secondary", "sm", name="NoticeBtn")
                 btn.clicked.connect(fn)
                 row.addWidget(btn)
+                self.action_btns.append(btn)
             row.addStretch(1)
             lay.addLayout(row)
 
@@ -1048,7 +1212,7 @@ class Welcome(QtWidgets.QFrame):
         if prompts:
             self._sec_gap = QtWidgets.QSpacerItem(0, self.FULL[2])
             lay.addSpacerItem(self._sec_gap)
-            sec = QtWidgets.QLabel("TRY ASKING")
+            sec = QtWidgets.QLabel("Try asking")
             sec.setObjectName("SectionLabel")
             lay.addWidget(sec)
             self._sec = sec
@@ -1389,6 +1553,12 @@ class ChatState(object):
 #: the newest one below it, so a bad level never loses the product.
 LEVEL_CKPT_MODEL = ".atech_level%d_model.py"
 LEVEL_CKPT_INTENT = ".atech_level%d_intent.json"
+#: R1406: the level's style.json (the script reads S.color at build time, so
+#: a rollback puts the style back with the script). An EMPTY checkpoint
+#: means "the level had no style.json"; no checkpoint at all (a level kept
+#: before R1406) leaves style.json as it is.
+LEVEL_CKPT_STYLE = ".atech_level%d_style.json"
+STYLE_FILE = "style.json"
 
 
 def _read_regular(path):
@@ -1436,10 +1606,25 @@ def save_level_checkpoint(ws, level):
             _write_file(ipath, intent, 0o444)
         elif os.path.lexists(ipath):
             os.unlink(ipath)
+        style_data = _read_regular(os.path.join(ws, STYLE_FILE))
+        _write_file(os.path.join(ws, LEVEL_CKPT_STYLE % level),
+                    style_data if style_data is not None else b"", 0o444)
         return True
     except OSError as exc:
         _log("level checkpoint %s not saved: %r" % (level, exc))
         return False
+
+
+def _restore_style(ws, data):
+    """R1406: put a kept style.json back (read-only), or remove it when the
+    kept one is empty (there was none); None (nothing kept) leaves it."""
+    if data is None:
+        return
+    path = os.path.join(ws, STYLE_FILE)
+    if data:
+        _write_file(path, data, 0o444)
+    elif os.path.lexists(path):
+        os.unlink(path)
 
 
 def last_level_checkpoint(ws, below):
@@ -1464,6 +1649,7 @@ def restore_level_checkpoint(ws, level):
             _write_file(ipath, intent)
         elif os.path.lexists(ipath):
             os.unlink(ipath)
+        _restore_style(ws, _read_regular(os.path.join(ws, LEVEL_CKPT_STYLE % level)))
         return True
     except OSError as exc:
         _log("level checkpoint %s not restored: %r" % (level, exc))
@@ -1481,6 +1667,9 @@ def restore_level_checkpoint(ws, level):
 BUILDS_FILE = ".atech_builds.json"
 BUILD_CKPT_MODEL = ".atech_build%d_model.py"
 BUILD_CKPT_INTENT = ".atech_build%d_intent.json"
+#: R1406: the build's style.json; the entry's "style" says whether it had one
+#: (True / False; no key = kept before R1406: style.json is left alone).
+BUILD_CKPT_STYLE = ".atech_build%d_style.json"
 BUILDS_MAX = 60
 UNDO_TXNS = (build.BUILD_TXN, build.PREVIEW_TXN)
 GO_BACK_TEXT = "Go back to this build"
@@ -1525,14 +1714,15 @@ def _clean_record(rec):
                                                        "undo_count")}
 
 
-def _keep_ckpt(ws, n, code, intent):
+def _keep_ckpt(ws, n, code, intent, style=None):
     _write_file(os.path.join(ws, BUILD_CKPT_MODEL % n), code, 0o444) \
         if code is not None else None
-    ipath = os.path.join(ws, BUILD_CKPT_INTENT % n)
-    if intent is not None:
-        _write_file(ipath, intent, 0o444)
-    elif os.path.lexists(ipath):
-        os.unlink(ipath)
+    for pat, data in ((BUILD_CKPT_INTENT, intent), (BUILD_CKPT_STYLE, style)):
+        path = os.path.join(ws, pat % n)
+        if data is not None:
+            _write_file(path, data, 0o444)
+        elif os.path.lexists(path):
+            os.unlink(path)
 
 
 def record_build(ws, record, undo_count, built_hash=None, base=None):
@@ -1544,16 +1734,20 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
     data = load_builds(ws)
     try:
         if not data["builds"] and base is not None:
-            _keep_ckpt(ws, 0, base.get("script"), base.get("intent"))
+            _keep_ckpt(ws, 0, base.get("script"), base.get("intent"),
+                       base.get("style"))
             data["builds"].append({
                 "n": 0, "undo_count": None, "hash": None,
                 "record": _clean_record(base.get("record")),
                 "script": base.get("script") is not None,
                 "intent": base.get("intent") is not None, "t": time.time()})
+            if "style" in base:                 # else: style.json is left alone
+                data["builds"][-1]["style"] = base["style"] is not None
         n = 1 + max([e["n"] for e in data["builds"] + data["undone"]] or [0])
         code = _read_regular(os.path.join(ws, build.SCRIPT))
         intent = _read_regular(os.path.join(ws, build.INTENT))
-        _keep_ckpt(ws, n, code, intent)
+        style_data = _read_regular(os.path.join(ws, STYLE_FILE))
+        _keep_ckpt(ws, n, code, intent, style_data)
     except OSError as exc:
         _log("build not kept: %r" % (exc,))
         return None
@@ -1563,7 +1757,8 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
     data["builds"].append({"n": n, "undo_count": undo_count,
                            "record": _clean_record(record),
                            "hash": built_hash, "script": code is not None,
-                           "intent": intent is not None, "t": time.time()})
+                           "intent": intent is not None,
+                           "style": style_data is not None, "t": time.time()})
     while len(data["builds"]) > BUILDS_MAX:
         _drop_ckpt(ws, data["builds"].pop(1)["n"])
     save_builds(ws, data)
@@ -1571,7 +1766,7 @@ def record_build(ws, record, undo_count, built_hash=None, base=None):
 
 
 def _drop_ckpt(ws, n):
-    for pat in (BUILD_CKPT_MODEL, BUILD_CKPT_INTENT):
+    for pat in (BUILD_CKPT_MODEL, BUILD_CKPT_INTENT, BUILD_CKPT_STYLE):
         try:
             path = os.path.join(ws, pat % n)
             if os.path.lexists(path):
@@ -1602,6 +1797,12 @@ def restore_build(ws, entry):
                 _write_file(path, data)
             elif os.path.lexists(path):
                 os.unlink(path)
+        # R1406: the style goes back with the script ("style" True: the kept
+        # bytes; False: none; no key, an older entry: left as it is).
+        if entry.get("style") is True:
+            _restore_style(ws, _read_regular(os.path.join(ws, BUILD_CKPT_STYLE % n)))
+        elif entry.get("style") is False:
+            _restore_style(ws, b"")
         return True
     except OSError as exc:
         _log("build %s not restored: %r" % (n, exc))
@@ -1883,6 +2084,48 @@ class _QuitGuard(QtCore.QObject):
         return False
 
 
+class _ActivateWatch(QtCore.QObject):
+    """R1480: tells the panel when its main window is activated. Watches
+    the panel for Show and ParentChange to find its current top-level
+    window, and that window for WindowActivate."""
+
+    def __init__(self, panel):
+        super().__init__(panel)
+        self._panel = panel
+        self._window = None
+        panel.installEventFilter(self)
+        self.attach()
+
+    def attach(self):
+        try:
+            win = self._panel.window()
+        except RuntimeError:
+            return None
+        if win is self._window:
+            return win
+        if self._window is not None:
+            try:
+                self._window.removeEventFilter(self)
+            except RuntimeError:
+                pass
+        self._window = win
+        if win is not None and win is not self._panel:
+            win.installEventFilter(self)
+        return win
+
+    def eventFilter(self, obj, ev):                    # noqa: N802
+        t = ev.type()
+        if obj is self._panel and t in (QtCore.QEvent.Show,
+                                        QtCore.QEvent.ParentChange):
+            self.attach()
+        if t == QtCore.QEvent.WindowActivate and obj is self._window:
+            try:
+                self._panel._on_window_activate()
+            except Exception as exc:                   # noqa: BLE001
+                _log("window activate: %r" % (exc,))
+        return False
+
+
 class AgentPanel(QtWidgets.QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -1899,6 +2142,9 @@ class AgentPanel(QtWidgets.QWidget):
         self._backend_state = "idle"
         self._has_messages = False  # the Welcome shows only while False
         self._last_text = ""        # the last message the user sent (R23)
+        self._plan_request = None   # R1732: the request a plan turn is for
+        self._plan_repairs = 0
+        self._plan_cards = []
         self._pending_shots = []    # "Add view" captures for the next turn
         self._shot_captions = {}    # their captions (R138 re-shows them)
         self._docs = {}             # project id -> ChatState (R17, R365)
@@ -1942,12 +2188,14 @@ class AgentPanel(QtWidgets.QWidget):
         self._build()
         self.restyle()
         self._probe_backend()
+        self._connect_setup_events()        # R1480
         # The context line MEASURES the document; poll it rather than trust a
         # signal we might miss (documents open from menus, macros, the RPC).
         self._doc_timer = QtCore.QTimer(self)
         self._doc_timer.timeout.connect(self.refresh_doc_pill)
         # R500: an undo of an agent build rolls the chat back with it.
         self._doc_timer.timeout.connect(self._check_undo)
+        self._doc_timer.timeout.connect(self._refresh_run)     # R1733
         self._doc_timer.start(800)
         # R93: a sandboxed build runs in its own process group; quitting
         # while one is in flight must not leave it running to its timeout.
@@ -2018,7 +2266,7 @@ class AgentPanel(QtWidgets.QWidget):
 
     def restyle(self):
         """Re-read the mode and repaint. Called by the shell on theme flips."""
-        self.setStyleSheet(style.qss(PANEL_QSS))
+        self.setStyleSheet(style.qss(PANEL_QSS, components=True))
         t = style.tokens()
         self.send.setIcon(style.icon("arrow-up", t["btn_text"], 16, 2.4))
         for b, name in ((self.btn_measure, "ruler"), (self.btn_view, "camera"),
@@ -2038,6 +2286,23 @@ class AgentPanel(QtWidgets.QWidget):
             # R205: failed rows carry the failure colour inline.
             if card.body.has_failed_rows():
                 card.body.render()
+        self._restyle_slot()
+
+    def _restyle_slot(self):
+        """R1590: a composer slot widget (STYLE's style bar) carries its own
+        sheet, so it repaints with the panel; in dark mode it kept the light
+        sheet's secondary text (2.96:1, MEASURED in the grab)."""
+        slot = getattr(self, "style_slot", None)
+        if slot is None:
+            return
+        try:
+            from . import ui_slots
+            for w in ui_slots.widgets("composer.style"):
+                fn = getattr(w, "restyle", None)
+                if slot.isAncestorOf(w) and callable(fn):
+                    fn()
+        except Exception as exc:                       # noqa: BLE001
+            _log("composer slot restyle: %r" % (exc,))
 
     # ------------------------------------------------------------- build
     def _build(self):
@@ -2063,8 +2328,8 @@ class AgentPanel(QtWidgets.QWidget):
         self.doc_unsaved = QtWidgets.QLabel("\u25cf")
         self.doc_unsaved.setObjectName("DocUnsaved")
         self.doc_unsaved.setAccessibleName("Unsaved changes")
-        self.doc_unsaved.setToolTip("Unsaved changes. Save with \u2318S or "
-                                    "the Save button.")
+        self.doc_unsaved.setToolTip("Unsaved changes. Save with %s or "
+                                    "the Save button." % _key_text("Ctrl+S"))
         self.doc_unsaved.setVisible(False)
         name_row = QtWidgets.QHBoxLayout()
         name_row.setContentsMargins(0, 0, 0, 0)
@@ -2115,6 +2380,17 @@ class AgentPanel(QtWidgets.QWidget):
         self.review_bar.hide()
         outer.addWidget(self.review_bar)
 
+        # R1733: the run header - Plan, Form, Build, Finish and the time
+        try:
+            from . import run_ui
+            self.run_header = run_ui.RunHeader(self, pad=PAD)
+            self.run_header.make_it.connect(self._run_make_it)     # R1738
+            self.run_header.go_on.connect(self._run_go_on)         # R1744
+            outer.addWidget(self.run_header)
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header: %r" % (exc,))
+            self.run_header = None
+
         # transcript
         self.scroll = QtWidgets.QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -2147,6 +2423,17 @@ class AgentPanel(QtWidgets.QWidget):
         self.hint.hide()
         wl.addWidget(self.hint)
 
+        # R1561: STYLE's style bar goes here (ui_slots "composer.style");
+        # hidden while empty, and while its bar hides itself.
+        self.style_slot = QtWidgets.QWidget()
+        self.style_slot.setObjectName("ComposerStyleSlot")
+        self.style_slot.panel = self
+        sl = QtWidgets.QVBoxLayout(self.style_slot)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.setSpacing(4)
+        self.style_slot.hide()
+        wl.addWidget(self.style_slot)
+
         self.composer = QtWidgets.QFrame()
         self.composer.setObjectName("Composer")
         kl = QtWidgets.QVBoxLayout(self.composer)
@@ -2166,8 +2453,7 @@ class AgentPanel(QtWidgets.QWidget):
                                        "Measure every solid in the document")
         self.btn_view = self._ghost("Add view", self._on_capture,
                                     "Capture the 3D view into the chat")
-        self.btn_settings = self._ghost("", self._on_settings,
-                                        "Agent settings: backend and model")
+        self.btn_settings = self._ghost("", self._on_settings, "Settings")
         tools.addWidget(self.btn_measure)
         tools.addWidget(self.btn_view)
         tools.addStretch(1)
@@ -2186,12 +2472,16 @@ class AgentPanel(QtWidgets.QWidget):
         outer.addWidget(wrap)
         self._sync_send()
         self.refresh_doc_pill()
+        try:
+            from . import ui_slots
+            ui_slots.fill("composer.style", self.style_slot)
+        except Exception as exc:                       # noqa: BLE001
+            _log("composer style slot: %r" % (exc,))
 
     def _ghost(self, text, fn, tip):
-        b = QtWidgets.QPushButton(text)
-        b.setObjectName("GhostBtn")
-        b.setCursor(QtCore.Qt.PointingHandCursor)
-        b.setToolTip(tip)
+        b = style.button(text, "quiet", "sm", tip=tip, name="GhostBtn")
+        if not text:
+            b.setProperty("iconOnly", "true")
         b.setIconSize(QtCore.QSize(14, 14))
         b.clicked.connect(fn)
         return b
@@ -2300,7 +2590,34 @@ class AgentPanel(QtWidgets.QWidget):
                 self._fit_welcome()
         if not connected:
             self._offline = self._offline_notice()
+            if self._cli_engine() and self._empty is not None and \
+                    not self._has_messages:
+                # R1570: with the engine not installed nothing can be
+                # sent, so the notice comes first and the Welcome's
+                # "Try asking" examples go (_fit_welcome); its heading and
+                # New / Open pills stay below the notice. Final review: the
+                # same for the sign-in notice, whose buttons sat half
+                # hidden behind the composer at 1280x720 below the Welcome.
+                self.stream.removeWidget(self._offline)
+                self.stream.insertWidget(0, self._offline)
             self._fit_welcome()
+
+    @staticmethod
+    def _cli_engine():
+        """True when the chat runs a CLI engine (its offline notice is the
+        install or the sign-in notice, never the HTTP backend's)."""
+        try:
+            return bool(engine.is_cli())
+        except Exception:                              # noqa: BLE001
+            return False
+
+    def _not_installed(self):
+        """True while the chat's CLI engine is not installed (the offline
+        notice is the install notice, not the sign-in one)."""
+        try:
+            return bool(engine.is_cli()) and self._unavailable_kind != "auth"
+        except Exception:                              # noqa: BLE001
+            return False
 
     # ----------------------------------------------- welcome fit (R132)
     def eventFilter(self, obj, ev):                    # noqa: N802
@@ -2342,6 +2659,13 @@ class AgentPanel(QtWidgets.QWidget):
             # cannot be sent anyway; they go before the notice is pushed
             # out of sight.
             w.fit(avail, width, keep=0 if self._offline is not None else 1)
+            if self._offline is not None and self._not_installed():
+                # R1570: no examples at all while the engine is missing:
+                # the install notice above replaces them.
+                for r in w.rows:
+                    r.setVisible(False)
+                w._set_section(False)
+                w.updateGeometry()
         finally:
             self._fitting = False
 
@@ -2358,12 +2682,13 @@ class AgentPanel(QtWidgets.QWidget):
         return self._crane_ok
 
     def _nodoc_actions(self):
-        acts = [("New", self._on_new_document),
+        acts = [("New…", self._on_new_document),       # R1710: the sheet
                 ("Open file…", self._on_open_file),
                 ("How it works", self._on_getting_started)]       # R1010
         if self._crane_available():
-            # R89: the same name as the start card (shell.py).
-            acts.insert(0, ("Sample crane", self._on_reference))
+            # R89: the same name as the start card (shell.py). R1561: last,
+            # after the ways to start your own.
+            acts.append(("Sample crane", self._on_reference))
         return acts
 
     def _on_getting_started(self):
@@ -2402,7 +2727,8 @@ class AgentPanel(QtWidgets.QWidget):
         empty. R146: a document with no objects gets part examples, not
         "make the walls thicker" about walls that are not there."""
         if doc is None:
-            return "nodoc"
+            # R1561: Home is on screen; its prompt is where to start
+            return "home" if self._home_shown else "nodoc"
         try:
             empty = not any(_is_model_object(o)
                             for o in (getattr(doc, "Objects", None) or ()))
@@ -2529,6 +2855,14 @@ class AgentPanel(QtWidgets.QWidget):
                     "A phone stand that holds a phone at 60 degrees",
                     "A round knob, 30 mm across, for a 6 mm D-shaft",
                 ])
+        elif kind == "home":
+            # R1561: one prompt at a time - Home's. No second set of
+            # examples here; a message typed below starts a project too.
+            w = Welcome(
+                "Start on Home",
+                "Describe your idea under What will you make?, or open a "
+                "project.",
+                actions=self._nodoc_actions())
         elif kind == "nodoc":
             w = Welcome(
                 "What are we building?",
@@ -2561,21 +2895,7 @@ class AgentPanel(QtWidgets.QWidget):
             if self._unavailable_kind == "auth":
                 return self._add(self._auth_notice(
                     self._probe_backend_again))
-            cli = engine.cli()
-            return self._add(Notice(
-                "%s not found" % cli.PRODUCT,
-                "The chat runs on %s, installed on this computer. "
-                "Install it by running this in a terminal:\n\n"
-                "    %s\n\n"
-                "then sign in by running `%s`, and press Retry. "
-                "Instructions: %s\n"
-                "Already installed somewhere else? Set its path in "
-                "Settings. Or pick another agent engine there."
-                % (cli.PRODUCT, cli.INSTALL_COMMAND, cli.LOGIN_COMMAND,
-                   cli.INSTALL_URL),
-                actions=[("Retry", self._probe_backend_again),
-                         ("Settings…", self._on_settings)],
-                detail=self._unavailable_why or None))
+            return self._add(self._install_notice(engine.cli()))
         base = self._base_url()
         return self._add(Notice(
             "Agent backend not reachable",
@@ -2585,18 +2905,95 @@ class AgentPanel(QtWidgets.QWidget):
             actions=[("Retry", self._probe_backend_again),
                      ("Change address…", self._on_settings)]))
 
+    # ------------------------------------- engine notices (R1570, INT-C11)
+    #: The Settings page the engine notices open.
+    ENGINE_PAGE = "SettingsPageEngine"
+
+    def _open_engine_settings(self):
+        return self._on_settings(page=self.ENGINE_PAGE)
+
+    @staticmethod
+    def _slot_action(slot, holder):
+        """The first action registered for `slot` (ui_slots, INT-C1) as a
+        notice action (label, fn, "primary"), or None. fn calls the
+        registered callback with the notice, which `holder` gets once it
+        is built."""
+        try:
+            from . import ui_slots
+            acts = ui_slots.actions(slot)
+        except Exception as exc:                       # noqa: BLE001
+            _log("%s actions: %r" % (slot, exc))
+            return None
+        if not acts:
+            return None
+        label, callback = acts[0]
+
+        def run(*_a):
+            try:
+                callback(holder[0] if holder else None)
+            except Exception:                          # noqa: BLE001
+                _log("%s action failed:\n%s" % (slot, traceback.format_exc()))
+        return (label, run, "primary")
+
+    def _install_notice(self, cli):
+        """The engine is not installed (UI spec G): one sentence, the
+        install command in a code row, the guide and the Settings path as
+        links. Actions: PACKAGING's install action first when one is
+        registered (notice.engine_install), then Check again, then Use
+        another engine…"""
+        holder = []
+        first = self._slot_action("notice.engine_install", holder)
+        acts = [first] if first else []
+        acts.append(("Check again", self._probe_backend_again,
+                     "secondary" if first else "primary"))
+        acts.append(("Use another engine…", self._open_engine_settings,
+                     "quiet"))
+        n = Notice(
+            "%s is not installed" % cli.PRODUCT,
+            "The chat needs %s on this computer. Run this in a terminal, "
+            "then sign in." % cli.PRODUCT,
+            actions=acts, detail=self._unavailable_why or None,
+            code=cli.INSTALL_COMMAND,
+            links=[("How to install", cli.INSTALL_URL),
+                   ("Already installed? Set its path",
+                    self._open_engine_settings)])
+        holder.append(n)
+        return n
+
+    @staticmethod
+    def _login_hint(cli):
+        """The sign-in command to show: the CLI's login_command_hint()
+        (PKG-3, starts no process) when it has one, else LOGIN_COMMAND."""
+        hint = getattr(cli, "login_command_hint", None)
+        if callable(hint):
+            try:
+                text = hint()
+                if text:
+                    return text
+            except Exception as exc:                   # noqa: BLE001
+                _log("login hint: %r" % (exc,))
+        return cli.LOGIN_COMMAND
+
     def _auth_notice(self, retry):
+        """Signed out (UI spec G): the sign-in command in a code row.
+        Actions: PACKAGING's Sign in here first when registered
+        (notice.signin), then Open terminal, then Retry."""
         cli = engine.cli() if engine.is_cli() else engine.cli(engine.CLAUDE)
-        older = (" (Older Claude Code: run `claude` and type /login.)"
-                 if cli.PRODUCT == "Claude Code" else "")
-        return Notice(
+        older = ("In an older Claude Code, type /login inside it."
+                 if cli.PRODUCT == "Claude Code" else None)
+        holder = []
+        first = self._slot_action("notice.signin", holder)
+        acts = [first] if first else []
+        acts.append(("Open terminal", self._open_claude_terminal,
+                     "secondary" if first else "primary"))
+        acts.append(("Retry", retry, "secondary"))
+        n = Notice(
             "Sign in to %s" % cli.PRODUCT,
-            "%s is not signed in. In a terminal, run\n"
-            "    %s\n"
-            "follow its steps, then press Retry.%s"
-            % (cli.PRODUCT, cli.LOGIN_COMMAND, older),
-            actions=[("Open terminal", self._open_claude_terminal),
-                     ("Retry", retry)])
+            "%s is installed. Sign in once, then send your message again."
+            % cli.PRODUCT,
+            actions=acts, detail=older, code=self._login_hint(cli))
+        holder.append(n)
+        return n
 
     def _use_prompt(self, text):
         self.input.setPlainText(text)
@@ -2626,70 +3023,139 @@ class AgentPanel(QtWidgets.QWidget):
     # Kept for callers outside this file (backend.py).
     _on_retry = _probe_backend_again
 
-    def _open_macos_terminal(self, exe, args=()):
-        """macOS: run `exe` (with `args`) in Terminal.app through a .command
-        file. `open` needs no Automation permission (an AppleScript `do
-        script` would ask the user to let Atech control Terminal). True
-        when it was opened."""
-        import shlex
-        import tempfile
+    # ------------------------------ re-probe after setup (R1480, INT-C11)
+    #: at most one re-probe per this many seconds after a setup change
+    SETUP_REPROBE_S = 2.0
+    #: at most one re-probe per this many seconds on a window activation
+    ACTIVATE_REPROBE_S = 5.0
+
+    def _connect_setup_events(self):
+        """The chat never keeps saying "not installed" or "not signed in"
+        after the person fixed it: re-check the engine when the setup
+        window reports a change (setup_ui.EVENTS.changed), and when the
+        window comes back to the front while the missing or sign-in notice
+        shows (back from a terminal or the browser). A no-op when setup_ui
+        cannot be imported, and offscreen unless ATECH_UI_PROVIDERS=1 (as
+        for every ui_slots provider). True when connected."""
+        self._setup_probe_at = None
+        self._setup_probe_timer = None
+        self._setup_batch = False
+        self._activate_probe_at = None
+        self._activate_watch = _ActivateWatch(self)
         try:
-            fd, path = tempfile.mkstemp(prefix="atech-claude-signin-",
-                                        suffix=".command")
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write("#!/bin/sh\nrm -f %s\nexec %s\n"
-                         % (shlex.quote(path),
-                            " ".join(shlex.quote(a)
-                                     for a in [exe] + list(args))))
-            os.chmod(path, 0o700)
-        except OSError as exc:
+            from . import ui_slots
+            if not ui_slots.providers_enabled():
+                # offscreen tests: importing setup_ui would register the
+                # setup actions (INT-C1: none there unless asked for)
+                return False
+            from . import setup_ui
+            setup_ui.EVENTS.changed.connect(self._on_setup_changed)
+        except Exception as exc:                       # noqa: BLE001
+            _log("setup events: %r" % (exc,))
+            return False
+        return True
+
+    @QtCore.Slot(str)
+    def _on_setup_changed(self, _cid=""):
+        """setup_ui.EVENTS.changed: re-check the engine, at most once per
+        2 s. The changes of one setup check arrive together (setup_ui
+        emits them one after the other before the event loop runs again):
+        the probe the first one starts runs after all of them, so it
+        covers them. A change later in the 2 s gap (signed in a moment
+        after the install) gets one more probe at the end of the gap,
+        never a second one sooner."""
+        if self._setup_batch:
+            return                      # the same check's changes
+        now = time.monotonic()
+        last = self._setup_probe_at
+        if last is not None and now - last < self.SETUP_REPROBE_S:
+            if self._setup_probe_timer is None:
+                t = QtCore.QTimer(self)
+                t.setSingleShot(True)
+                t.timeout.connect(self._setup_reprobe)
+                t.start(int((self.SETUP_REPROBE_S - (now - last)) * 1000) + 1)
+                self._setup_probe_timer = t
+            return
+        self._setup_reprobe()
+
+    def _setup_reprobe(self):
+        t, self._setup_probe_timer = self._setup_probe_timer, None
+        if t is not None:
+            t.deleteLater()
+        self._setup_probe_at = time.monotonic()
+        # the rest of this check's changes come before the event loop runs
+        self._setup_batch = True
+        QtCore.QTimer.singleShot(0, self._setup_batch_over)
+        if self._busy:
+            return                      # the turn in flight says what is wrong
+        self._probe_backend_again()
+
+    def _setup_batch_over(self):
+        self._setup_batch = False
+
+    def _engine_notice_shows(self):
+        """The missing or sign-in notice is on screen."""
+        return (self._offline is not None and engine.is_cli()
+                and self._unavailable_kind in ("missing", "auth"))
+
+    def _on_window_activate(self):
+        if self._busy or not self._engine_notice_shows():
+            return False
+        now = time.monotonic()
+        last = self._activate_probe_at
+        if last is not None and now - last < self.ACTIVATE_REPROBE_S:
+            return False
+        self._activate_probe_at = now
+        self._probe_backend_again()
+        return True
+
+    def _open_macos_terminal(self, exe, args=()):
+        """macOS: run `exe` (with `args`) in Terminal.app (ext_terminal: a
+        .command file, which needs no Automation permission). True when it
+        was opened."""
+        from . import ext_terminal
+        try:
+            ok = ext_terminal.open_external([exe] + list(args))
+        except Exception as exc:                       # noqa: BLE001
             _log("terminal .command: %r" % (exc,))
             return False
-        ok = QtCore.QProcess.startDetached("/usr/bin/open", ["-a", "Terminal", path])
-        if isinstance(ok, tuple):
-            ok = ok[0]
         if ok:
             _log("opened Terminal running %s" % exe)
         return bool(ok)
 
     def _open_claude_terminal(self):
         """Run the engine's sign-in in a terminal (R21; R870: `claude`,
-        `codex login` or `cursor-agent login`).
+        `codex login` or `cursor-agent login`; R1463: `claude auth login`
+        when this claude has it).
 
         A desktop terminal first (the sign-in is a full-screen terminal
-        app); the in-app terminal dock if none can be started."""
+        app, ext_terminal); the in-app terminal dock if none can be
+        started."""
         from . import claude_cli
+        from . import ext_terminal
         cli = engine.cli() if engine.is_cli() else claude_cli
-        exe = cli.find() or {"Codex": "codex", "Cursor": "cursor-agent"}.get(
+        found = cli.find()
+        exe = found or {"Codex": "codex", "Cursor": "cursor-agent"}.get(
             cli.PRODUCT, "claude")
-        login = list(getattr(cli, "LOGIN_ARGS", ()))
+        try:
+            # A click: `claude auth --help` answers in well under a second
+            # and is cached per binary; 5 s caps a CLI that hangs.
+            login = list(cli.login_args(found, 5) if found else
+                         getattr(cli, "LOGIN_ARGS", ()))
+        except Exception as exc:                       # noqa: BLE001
+            _log("login_args: %r" % (exc,))
+            login = list(getattr(cli, "LOGIN_ARGS", ()))
         cmd = [exe] + login
-        env = QtCore.QProcessEnvironment()
-        for k, v in claude_cli._child_env().items():
-            env.insert(k, v)
+        env = claude_cli._child_env()
         if sys.platform == "darwin" and self._open_macos_terminal(exe, login):
             return
-        for term, args in (("x-terminal-emulator", ["-e"] + cmd),
-                           ("gnome-terminal", ["--"] + cmd),
-                           ("konsole", ["-e"] + cmd),
-                           ("xfce4-terminal", ["-x", " ".join(cmd)]),
-                           ("kitty", cmd),
-                           ("alacritty", ["-e"] + cmd),
-                           ("xterm", ["-e"] + cmd)):
-            path = shutil.which(term)
-            if not path:
-                continue
-            proc = QtCore.QProcess()
-            proc.setProgram(path)
-            proc.setArguments(args)
-            proc.setProcessEnvironment(env)
-            proc.setWorkingDirectory(os.path.expanduser("~"))
-            ok = proc.startDetached()   # MEASURED PySide6 6.8.3: a bool
-            if isinstance(ok, tuple):
-                ok = ok[0]
-            if ok:
-                _log("opened %s running %s" % (term, " ".join(cmd)))
-                return
+        if sys.platform != "darwin":
+            try:
+                if ext_terminal.open_external(cmd, env):
+                    _log("opened a terminal running %s" % " ".join(cmd))
+                    return
+            except Exception as exc:                   # noqa: BLE001
+                _log("terminal: %r" % (exc,))
         import shlex
         line = " ".join(shlex.quote(a) for a in cmd)
         try:
@@ -2700,8 +3166,9 @@ class AgentPanel(QtWidgets.QWidget):
                 return
         except Exception as exc:                       # noqa: BLE001
             _log("terminal dock: %r" % (exc,))
+        hint = getattr(cli, "login_command_hint", None)
         self._flash_hint("Could not open a terminal. Open one yourself and "
-                         "run: %s" % cli.LOGIN_COMMAND)
+                         "run: %s" % (hint() if hint else cli.LOGIN_COMMAND))
 
     def _active_document(self):
         try:
@@ -2801,10 +3268,19 @@ class AgentPanel(QtWidgets.QWidget):
         except Exception as exc:                       # noqa: BLE001
             _log("reference model failed: %r" % (exc,))
             self.show_notice("Could not open the sample crane",
-                             "The details are in the Report view.")
+                             "Loading it failed.",
+                             detail="%s: %s" % (type(exc).__name__, exc))
         self.refresh_doc_pill()
 
     def _on_new_document(self):
+        """The welcome card's "New…". R1710: the New project sheet; an
+        empty document only when the sheet cannot open."""
+        try:
+            from . import shell
+            if shell.open_new_project("", parent=self.window()) is not None:
+                return
+        except Exception as exc:                       # noqa: BLE001
+            _log("new project sheet: %r" % (exc,))
         try:
             import FreeCAD
             FreeCAD.newDocument()
@@ -2812,8 +3288,8 @@ class AgentPanel(QtWidgets.QWidget):
             _log("newDocument failed: %r" % (exc,))
             self.show_notice(
                 "Could not create a document",
-                "FreeCAD refused to open a new document. The details are in "
-                "the Report view.")
+                "FreeCAD refused to open a new document.",
+                detail="%s: %s" % (type(exc).__name__, exc))
             return
         self.refresh_doc_pill()
 
@@ -2830,8 +3306,9 @@ class AgentPanel(QtWidgets.QWidget):
             _log("openDocument failed: %r" % (exc,))
             self.show_notice(
                 "Could not open that file",
-                "%s could not be read as a CAD document. The details are in "
-                "the Report view." % os.path.basename(path))
+                "%s could not be read as a CAD document."
+                % os.path.basename(path),
+                detail="%s: %s" % (type(exc).__name__, exc))
             return
         self.refresh_doc_pill()
 
@@ -2909,6 +3386,38 @@ class AgentPanel(QtWidgets.QWidget):
         else:
             self._on_send()
 
+    #: R1561: Home is on screen (the shell says so, shell.show_home H8). A
+    #: standalone panel never hears it, so its Welcome stays "nodoc".
+    _home_shown = False
+
+    def set_home_shown(self, on):
+        """Home shown or not. While it is and no document is open, the
+        Welcome is the short "home" kind and a message sent here starts a
+        project through Home's start (one prompt at a time)."""
+        on = bool(on)
+        if on == self._home_shown:
+            return
+        self._home_shown = on
+        if not self._has_messages:
+            self._show_empty_state(getattr(self, "_connected", True))
+
+    def _route_home(self, text):
+        """Send `text` the way Home's prompt does (shell.start_from_prompt:
+        a new project named after it, then the agent), so a style picked on
+        Home applies either way. True when a project came back; on None or
+        an error the message is sent here as usual."""
+        try:
+            from . import shell
+            doc = shell.start_from_prompt(text)
+        except Exception as exc:                       # noqa: BLE001
+            _log("start from the sidebar: %r" % (exc,))
+            return False
+        if doc is None:
+            _log("start from the sidebar: no project; sending in the chat")
+            return False
+        self.input.clear()
+        return True
+
     def _on_stop(self):
         """Stop the turn: the process is signalled, and nothing more is
         built from it - not even a live preview already queued (R19)."""
@@ -2959,16 +3468,23 @@ class AgentPanel(QtWidgets.QWidget):
             self._flash_hint(
                 "Still working on the previous message. Press stop to interrupt.")
             return
+        if self._home_shown and self._active_document() is None \
+                and self._route_home(text):
+            return                  # R1561 (H9): started like Home's prompt
 
         if engine.is_cli():
+            # R138; R1590: BEFORE the data notice. Home's Start sends while
+            # the chat still shows Home's transcript; the next document poll
+            # then moved the notice and the text away with it, and the first
+            # message of a new install vanished (MEASURED, UI-6 run 6).
+            self._follow_active_doc()
             if not self._privacy_gate():
                 return              # the notice is up; the text stays put
-            self._follow_active_doc()       # R138
             self._last_text = text
             self.input.clear()
             self.say(text, role="user")
             self._attempt = 0
-            if not self._send_claude(text):
+            if not self._send_first(text):
                 self._restore_input()
             return
 
@@ -3051,9 +3567,14 @@ class AgentPanel(QtWidgets.QWidget):
         if not cfgmod.acknowledge_privacy():
             _log("could not persist the data-notice acknowledgement")
         self._dismiss_privacy()
+        pending, self._pending_ask = getattr(self, "_pending_ask", None), None
+        if pending:
+            self.ask(pending)       # a hook's turn; the draft stays typed
+            return
         self._on_send()
 
     def _on_privacy_later(self):
+        self._pending_ask = None
         self._dismiss_privacy()
 
     def _dismiss_privacy(self):
@@ -3252,7 +3773,8 @@ class AgentPanel(QtWidgets.QWidget):
         except Exception as exc:                       # noqa: BLE001
             _log("trust_script: %r" % (exc,))
             self.show_notice("Could not use that script",
-                             "The details are in the Report view.")
+                             "Prompt2Product could not take it over.",
+                             detail="%s: %s" % (type(exc).__name__, exc))
             return False
         state.good_hash = None      # never built here: the next build runs it
         state.failed = None
@@ -3407,6 +3929,9 @@ class AgentPanel(QtWidgets.QWidget):
         if shown == key and had:
             return False                # this session's chat wins
         if shown in (None, key):
+            # R1411: the chat is this key BEFORE its entries come back, so a
+            # restored look-check card binds to this chat, not panel._cur
+            self._shown_key = key
             self._restore(kept)
             # A script review posted while reading stays the last word.
             n = getattr(state, "review_notice", None)
@@ -3823,6 +4348,17 @@ class AgentPanel(QtWidgets.QWidget):
             return sp, engine.cli().agent_kwargs(ws)        # R870
         agent = dict(claude_cli.agent_settings(), ws=ws,
                      allowed=claude_cli.CHECK_ALLOW)
+        # R1735: the effort follows the stage (plan and form: medium; build
+        # and finish: high) unless the person chose one in Settings or the
+        # environment names one
+        try:
+            own = (cfgmod.load().get("agent_effort") or "").strip()
+            env = (os.environ.get("ATECH_AGENT_EFFORT") or "").strip()
+            staged = None if (own or env) else build.stage_effort(ws, text)
+            if staged:
+                agent["effort"] = staged
+        except Exception as exc:                       # noqa: BLE001
+            _log("stage effort: %r" % (exc,))
         return sp, agent
 
     def _turn_images(self, ws):
@@ -3905,6 +4441,23 @@ class AgentPanel(QtWidgets.QWidget):
         Claude Code, Codex or Cursor (engine.cli(): the same signals)."""
         eng = engine.current() if engine.is_cli() else engine.CLAUDE
         cli = engine.cli(eng)
+        # R1702: what this turn was asked, kept so a turn that ran into a
+        # usage limit, a busy service or a dropped connection can be sent
+        # again exactly as it was (_resume_last), a design step included
+        self._last_send = {"text": text, "state": state, "fix": fix,
+                           "title": title}
+        try:
+            state.run_wait = None       # R1744: a turn runs; nothing waits
+        except Exception:                               # noqa: BLE001
+            pass
+        # R1771: the run header follows at once (and again when the turn is
+        # under way). MEASURED in the scripted walk: for up to a second
+        # after a second project was started, the strip still showed the
+        # first one's "Done ... Make it".
+        try:
+            QtCore.QTimer.singleShot(0, self._refresh_run_soon)
+        except Exception:                               # noqa: BLE001
+            pass
         view = self._take_view_question(state, fix)        # R500
         try:
             doc = self._active_document() if state is None else None
@@ -3926,6 +4479,9 @@ class AgentPanel(QtWidgets.QWidget):
                 brief_doc = self._state_doc(state)
             self._cur = state
             self._shown_key = state.key     # R138
+            if not fix and not view and getattr(state, "look_gate_redo", 0) \
+                    and not build.is_level_turn(text):
+                state.look_gate_redo = 0    # R1411: the person took over the ladder
             self._before = build.snapshot(state.ws)
             # Live preview: build model.py the moment the agent writes it,
             # not when the whole turn ends. _applied is the snapshot of what
@@ -3987,7 +4543,7 @@ class AgentPanel(QtWidgets.QWidget):
             self.show_notice(
                 "Could not start the agent",
                 "Something went wrong before your message was sent. It is "
-                "back in the box below. The details are in the Report view.",
+                "back in the box below.",
                 actions=[("Retry", self._retry_last)],
                 detail="%s: %s" % (type(exc).__name__, exc))
             return False
@@ -4017,6 +4573,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._set_busy(True)
         self._msg_open = False          # R198
         self._tool_fail = None          # R201
+        self._write_refused = None      # R1776
         self._heard("model", "")        # R184: the stall clock starts now
         self._build_t = time.monotonic()    # R217: and the no-build clock
         self._quiet_line = ""
@@ -4071,9 +4628,21 @@ class AgentPanel(QtWidgets.QWidget):
             self._flash_hint(
                 "Still working on the previous message. Press stop to interrupt.")
             return False
+        # The person may be typing in the composer (the style bar sits right
+        # above it): their draft is put back after the hook's text went out
+        # (final review: a Restyle turn threw the draft away).
+        draft = self.input.toPlainText()
         self.input.setPlainText(text)
         self._on_send()
-        return bool(self._busy)
+        started = bool(self._busy)
+        if draft.strip() and draft.strip() != text:
+            if not started and getattr(self, "_privacy_notice", None) is not None:
+                # the data notice is up: the hook's text goes on Continue,
+                # the draft stays in the box
+                self._pending_ask = text
+            self.input.setPlainText(draft)
+            self.input.moveCursor(QtGui.QTextCursor.End)
+        return started
 
     # ------------------------------------------- R500: agent integration
     def focus_composer(self):
@@ -4148,9 +4717,12 @@ class AgentPanel(QtWidgets.QWidget):
         if self._builds_of(state)["builds"] or \
                 getattr(state, "base_ckpt", None) is not None:
             return
+        # R1406: and its style.json (None: there was none, so an undo back to
+        # build 0 removes the one the chat added)
         state.base_ckpt = {
             "script": _read_regular(os.path.join(state.ws, build.SCRIPT)),
             "intent": _read_regular(os.path.join(state.ws, build.INTENT)),
+            "style": _read_regular(os.path.join(state.ws, STYLE_FILE)),
             "record": copy.deepcopy(state.prev)}
 
     def _record_build(self, state, res, built_hash, card):
@@ -4265,8 +4837,7 @@ class AgentPanel(QtWidgets.QWidget):
             return False
         if not restore_build(state.ws, entry):
             self.show_notice("Could not go back",
-                             "Build %d's script could not be put back. The "
-                             "details are in the Report view." % n)
+                             "Build %d's script could not be put back." % n)
             return False
         self._cur = state
         self._build_card = None
@@ -4278,7 +4849,8 @@ class AgentPanel(QtWidgets.QWidget):
             os.path.join(state.ws, build.INTENT)) else [])
         self.show_notice("Going back to build %d" % n,
                          "Rebuilding that design from its script. Undo "
-                         "(⌘Z) puts the current one back.")
+                         "(%s) puts the current one back."
+                         % _key_text("Ctrl+Z"))
 
         def done(fix, n=n):
             if fix:
@@ -4354,8 +4926,9 @@ class AgentPanel(QtWidgets.QWidget):
         self._has_messages = True
         self.show_notice(
             "Rebuilding with your dimensions",
-            (said + ". " if said else "") + "Undo (⌘Z) puts the last "
-            "build back. The agent keeps your values in its next turns.")
+            (said + ". " if said else "") + "Undo (%s) puts the last "
+            "build back. The agent keeps your values in its next turns."
+            % _key_text("Ctrl+Z"))
         self._cur = state
         self._build_card = None
         self._build_sig = None
@@ -4408,7 +4981,7 @@ class AgentPanel(QtWidgets.QWidget):
         except Exception as exc:                       # noqa: BLE001
             _log("example: %s" % traceback.format_exc())
             self.show_notice("Could not start from the example",
-                             "The details are in the Report view.",
+                             "Something went wrong while setting it up.",
                              detail="%s: %s" % (type(exc).__name__, exc))
             return None
         self._docs[key] = state
@@ -4419,8 +4992,8 @@ class AgentPanel(QtWidgets.QWidget):
         self._has_messages = True
         self.show_notice(
             "Starting from the %s example" % str(title).lower(),
-            "Its design script is this chat's model.py. Ask for a change and "
-            "the agent edits that design.")
+            "Its design script is saved with this chat. Ask for a change "
+            "and the agent edits that design.")
         state.base_ckpt = {"script": None, "intent": None, "record": None}
         self._cur = state
         self._build_card = None
@@ -4493,7 +5066,7 @@ class AgentPanel(QtWidgets.QWidget):
         except Exception as exc:                       # noqa: BLE001
             _log("import: %s" % traceback.format_exc())
             self.show_notice("Could not import the file",
-                             "The details are in the Report view.",
+                             "Something went wrong while reading it.",
                              detail="%s: %s" % (type(exc).__name__, exc))
             return None
         self._docs[key] = state
@@ -4685,8 +5258,7 @@ class AgentPanel(QtWidgets.QWidget):
         except Exception as exc:                       # noqa: BLE001
             _log("new chat: %r" % (exc,))
             self.show_notice("Could not start a new chat",
-                             "No folder could be made for it. The details "
-                             "are in the Report view.",
+                             "No folder could be made for it.",
                              detail="%s: %s" % (type(exc).__name__, exc))
             return False
         old = self._docs.get(key)
@@ -4932,16 +5504,27 @@ class AgentPanel(QtWidgets.QWidget):
                     tag = ("review", review_of[id(w)])
                 elif w is getattr(self, "_budget_notice", None):
                     tag = ("budget", None)
-                entries.append({
+                ent = {
                     "kind": "notice", "title": title, "body": body,
                     "actions": list(actions), "detail": detail, "tag": tag,
-                    "enabled": [b.isEnabled() for b in w.buttons]})
+                    "enabled": [b.isEnabled() for b in w.buttons]}
+                # R1570: the code row and the URL links, when there are any
+                # (a link that runs a function is not data: left out).
+                if getattr(w, "code", None):
+                    ent["code"] = w.code
+                urls = w.url_links() if hasattr(w, "url_links") else []
+                if urls:
+                    ent["links"] = [list(u) for u in urls]
+                entries.append(ent)
             elif isinstance(w, Shot):
                 path, caption = w.spec
                 if path in skip:
                     continue
                 entries.append({"kind": "shot", "path": path,
                                 "caption": caption})
+            elif callable(getattr(w, "to_entry", None)) and \
+                    (ent := _widget_entry(w)) is not None:   # R1410
+                entries.append(ent)
             else:
                 _log("transcript: %s not kept" % type(w).__name__)
         return {"entries": entries,
@@ -4978,10 +5561,13 @@ class AgentPanel(QtWidgets.QWidget):
             elif kind == "notice":
                 n = self._add(Notice(e["title"], e["body"],
                                      actions=_live_actions(e.get("actions")),
-                                     detail=e.get("detail")))
+                                     detail=e.get("detail"),
+                                     code=_kept_code(e.get("code")),
+                                     links=_kept_links(e.get("links"))))
                 for b, on in zip(n.buttons, e.get("enabled") or ()):
                     b.setEnabled(on)
-                for b, (_l, fn) in zip(n.buttons, n.spec[2]):
+                for b, act in zip(n.buttons, n.spec[2]):
+                    fn = act[1]     # (label, fn) or (label, fn, variant)
                     if isinstance(fn, FileAction) and not os.path.exists(fn.path):
                         b.setEnabled(False)         # moved or deleted since
                         b.setToolTip("%s is no longer there" % fn.path)
@@ -4997,6 +5583,12 @@ class AgentPanel(QtWidgets.QWidget):
                     self._pill_sig = None
             elif kind == "shot":
                 self._add(Shot(e["path"], e["caption"]))
+            elif _entry_kind(kind) is not None:               # R1410
+                w = _entry_widget(self, kind, e)
+                if w is not None:
+                    self._add(w)
+            else:
+                _log("transcript: entry kind %r skipped" % (kind,))
         self._pending_shots = [p for p in kept.get("shots") or ()
                                if os.path.isfile(p)]
         self._shot_captions = dict(kept.get("captions") or {})
@@ -5013,6 +5605,179 @@ class AgentPanel(QtWidgets.QWidget):
             return any(b.isEnabled() for b in getattr(n, "buttons", []))
         except RuntimeError:                           # notice deleted
             return False
+
+    # ------------------------------------------------ R1732: plan first
+    PLAN_TITLE = "Planning the product"
+    PLAN_REPAIRS = 1
+
+    def _send_first(self, text):
+        """R1732: a message that starts a NEW product begins with the plan
+        turn (build.plan_first): the agent writes the plan, nothing is
+        built, and the plan card asks before the design starts. Any other
+        message goes out as it is. True when a turn started."""
+        try:
+            doc = self._active_document()
+            state = self._state_for(doc)
+            plan = build.plan_first(state.ws, text, doc) and \
+                build.plan_message(state.ws, text)
+        except Exception as exc:                       # noqa: BLE001
+            _log("plan first: %r" % (exc,))
+            plan = None
+        if not plan:
+            return self._send_claude(text)
+        self._plan_request = text
+        self._plan_repairs = 0
+        return self._send_claude(plan, title=self.PLAN_TITLE)
+
+    def _plan_turn_ended(self):
+        """True when the turn that just ended was a plan turn of this
+        chat (and so has a proposal to read, not a build)."""
+        sent = getattr(self, "_last_send", None) or {}
+        return getattr(self, "_plan_request", None) is not None and \
+            build.is_plan_turn(sent.get("text"))
+
+    def _plan_done(self, state):
+        """The plan turn ended: read what the agent proposed. A plan with
+        errors goes back once; a sound one is shown on the plan card, or
+        built at once when the person chose "Just build it"."""
+        request = self._plan_request or ""
+        try:
+            flow = build._flow()
+            proposal = flow.read_proposal(state.ws)
+        except Exception as exc:                       # noqa: BLE001
+            _log("read proposal: %r" % (exc,))
+            proposal = {"found": False, "errors": [], "problems": [],
+                        "questions": [], "directions": [], "plan": None}
+        bad = (not proposal["found"]) or proposal["errors"]
+        refused = getattr(self, "_write_refused", None)
+        if not proposal["found"] and not proposal["errors"] and refused:
+            # (no plan.json at all: a file that is there but cannot be read
+            # was written, and goes back as before)
+            # R1776: the engine would not let the agent write in the chat's
+            # folder. Asking again costs a turn and is refused again
+            # (MEASURED 2026-12-09), and so would a build be: say what
+            # happened, and offer neither.
+            self._plan_request = None
+            _log("plan not saved: %s %s refused: %s" % refused)
+            title, body, detail = build.plan_refused_note(state.ws, refused[2])
+            self.show_notice(title, body, detail=detail)
+            return
+        if bad and self._plan_repairs < self.PLAN_REPAIRS:
+            self._plan_repairs += 1
+            errors = proposal["errors"] or [
+                {"text": "No plan.json was written.", "fix": ""}]
+            _log("plan sent back: %s" % "; ".join(e["text"] for e in errors))
+            self._send_claude(flow.repair_message(errors), state=state,
+                              title=self.PLAN_TITLE)
+            return
+        if bad:
+            self._plan_request = None
+            self.show_notice(
+                "The agent could not settle on a plan",
+                "It tried twice and the plan still had a fault. You can build "
+                "without a plan (the agent decides as it goes), or say it "
+                "again in other words.",
+                actions=[("Build without a plan", functools.partial(
+                    self._build_without_plan, state, request))],
+                detail="\n".join(e["text"] for e in proposal["errors"]) or None)
+            return
+        if not build.ask_first(state.ws):
+            direction = flow.pick_direction(proposal["directions"],
+                                            int(time.time()))
+            self._build_from_plan(state, proposal, {}, direction,
+                                  None, request)
+            return
+        try:
+            from . import plan_ui
+            card = plan_ui.show(self, state, proposal, request=request)
+        except Exception as exc:                       # noqa: BLE001
+            _log("plan card: %r" % (exc,))
+            card = None
+        if card is None:
+            self._build_from_plan(state, proposal, {},
+                                  flow.pick_direction(proposal["directions"], 0),
+                                  None, request)
+
+    def _build_from_plan(self, state, proposal, answers, direction, number,
+                         request):
+        """"Build it" on the plan card: keep what was chosen, then send
+        the first build turn - the request, the answers and the direction
+        (p2p_flow.build_message). The three stages start with it. True
+        when the turn started."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        flow = build._flow()
+        try:
+            flow.save_choice(state.ws, answers, direction, number)
+        except Exception as exc:                       # noqa: BLE001
+            _log("save choice: %r" % (exc,))
+        self._plan_request = None
+        self._attempt = 0
+        return bool(self._send_claude(
+            flow.build_message(request, proposal.get("questions") or (),
+                               answers, direction), state=state))
+
+    def _build_without_plan(self, state, request):
+        """The fallback when no sound plan came: the request as it is."""
+        if self._busy:
+            return False
+        self._plan_request = None
+        try:
+            plan = os.path.join(state.ws, "plan.json")
+            if os.path.isfile(plan) and not os.path.islink(plan):
+                os.replace(plan, plan + ".rejected")
+        except OSError as exc:
+            _log("rejected plan not set aside: %r" % (exc,))
+        self._attempt = 0
+        return bool(self._send_claude(request, state=state))
+
+    def _plan_again(self, state, request, words):
+        """"Plan again" on the plan card: the person's words go to the
+        planner, which rewrites plan.json. True when the turn started."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        flow = build._flow()
+        self._plan_request = request
+        self._plan_repairs = 0
+        self.say(words, role="user")
+        msg = "The person wants the plan changed: %s\n%s" % (
+            " ".join(words.split())[:1500], flow.PLAN_TAIL)
+        return bool(self._send_claude(msg, state=state, title=self.PLAN_TITLE))
+
+    def _resume_last(self, sent=None, fresh=False):
+        """R1702: "Resume" on a notice about a usage limit, a busy service,
+        a dropped connection or a lost session: the turn that stopped is
+        sent again as it was - the same chat, the same design step - and
+        the design steps go on from there (a plain Retry of the person's
+        own message would end them: build.start_levels). `fresh` drops the
+        CLI's session id first, for a conversation the CLI no longer has."""
+        sent = sent or getattr(self, "_last_send", None)
+        if not sent or not sent.get("text"):
+            self._retry_last()
+            return
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return
+        state = sent.get("state") or self._cur
+        if fresh and state is not None:
+            state.sid = None
+        try:
+            if state is not None and getattr(state, "ws", None):
+                build.mark_resume(state.ws)
+        except Exception as exc:                       # noqa: BLE001
+            _log("mark_resume: %r" % (exc,))
+        if self.input.toPlainText().strip() == sent["text"]:
+            self.input.clear()
+        self._attempt = 0
+        if not self._send_claude(sent["text"], state=state,
+                                 fix=bool(sent.get("fix")),
+                                 title=sent.get("title")):
+            self._restore_input()
 
     def _retry_last(self):
         """Retry on a failure notice: send the last message again (R23)."""
@@ -5369,6 +6134,11 @@ class AgentPanel(QtWidgets.QWidget):
                     self.say("Build failed checks, fixing. " + final)
             else:
                 self.say(final)
+        if not fix and not view and not self._turn_failed and \
+                self._cur is not None and self._plan_turn_ended():
+            # R1732: the plan turn ended - the plan card, not a build
+            self._plan_done(self._cur)
+            return
         if fix:
             self._send_fix(fix)
         elif not self._turn_failed and self._cur is not None and not view:
@@ -5378,14 +6148,69 @@ class AgentPanel(QtWidgets.QWidget):
             lvl = self._ladder_level(self._cur.ws)
             if lvl is not None:
                 save_level_checkpoint(self._cur.ws, lvl)
-            nxt = getattr(build, "next_level", None)
-            msg = nxt(self._cur.ws) if callable(nxt) else None
-            if msg:
-                self._send_level(msg)
-            else:
-                # R1005: the design is done (the last level, or a clean
-                # build): hand over to Make it
-                self._offer_make_it(finished_levels=lvl is not None)
+            if lvl == 1:
+                # R1408: the look check holds level 2 until the person
+                # says go on (or its countdown ends); it never advances
+                # the ladder itself. No module, no gate.
+                try:
+                    from . import look_gate
+                except Exception as exc:               # noqa: BLE001
+                    _log("look gate not loaded: %r" % (exc,))
+                    look_gate = None
+                if look_gate is not None and look_gate.enabled(self):
+                    gate = look_gate.show(self, self._cur)
+                    if gate is not None:
+                        self._cur.run_wait = gate       # R1744
+                        self._refresh_run_soon()
+                        return
+            if lvl is not None and self._pause_here(lvl):
+                return
+            self._advance_level(lvl)
+
+    #: R1733: the notice when the person asked to pause after a step.
+    PAUSED_TITLE = "Paused after %s"
+    PAUSED_BODY = ("The step is built and checked. Look at it, measure it, or "
+                   "write what should be different; press Go on for the next "
+                   "step.")
+
+    def _pause_here(self, lvl):
+        """R1733: "Pause after this step" was ticked and another step
+        follows: hold it behind a notice with Go on. True when paused."""
+        head = getattr(self, "run_header", None)
+        try:
+            if head is None or not head.pause_wanted():
+                return False
+            count = build._levels().COUNT
+            if lvl >= count:
+                return False
+            head.clear_pause()
+            name = build._levels().LEVELS[lvl - 1][0].split(":", 1)[0]
+            state = self._cur
+
+            def go_on():
+                if self._busy or self._cur is not state:
+                    return
+                self._advance_level(lvl)
+            state.run_wait = self.show_notice(         # R1744
+                self.PAUSED_TITLE % name, self.PAUSED_BODY,
+                actions=[("Go on", go_on)])
+            self._refresh_run_soon()
+            return True
+        except Exception as exc:                       # noqa: BLE001
+            _log("pause after step: %r" % (exc,))
+            return False
+
+    def _advance_level(self, lvl):
+        """R400: the ladder goes on after a clean level `lvl` (None: no
+        ladder): the next level's message, or Make it when it is done."""
+        nxt = getattr(build, "next_level", None)
+        msg = nxt(self._cur.ws) if callable(nxt) else None
+        if msg:
+            self._send_level(msg)
+        else:
+            # R1005: the design is done (the last level, or a clean
+            # build): hand over to Make it
+            self._offer_make_it(finished_levels=lvl is not None)
 
     #: R1005: the hand-over card after a clean build.
     MAKE_IT_TITLE = "Ready to make it"
@@ -5424,20 +6249,24 @@ class AgentPanel(QtWidgets.QWidget):
             from . import electrical_suite
             electrical_suite.open_suite(doc, "overview", self.window())
 
+        def video():
+            self.make_video(doc)                        # R1782
+
         has_modules = any(getattr(o, "AtechRole", None) == "module" for o in doc.Objects)
         actions = [("Make it\u2026", make_it)]
         if has_modules:
             actions.append(("Electrical suite", electrical))
+        actions.append(("Assembly video", video))
         return self.show_notice(self.MAKE_IT_TITLE,
                                 self.MAKE_IT_BODY % (doc.Label or "The design"),
                                 actions=actions)
 
     #: R191: the card line and note when a fix turn leaves model.py as it
     #: was and only intent.json misses remain.
-    NOT_CONFIRMED_LINE = "could not confirm: intent.json targets"
+    NOT_CONFIRMED_LINE = "could not confirm the target sizes"
     NOT_CONFIRMED_NOTE = (
-        "The check could not confirm %s. The agent left model.py unchanged, "
-        "so no further fix was sent. The part is "
+        "The check could not confirm %s. The agent did not change the "
+        "design, so no further fix was sent. The part is "
         "built: compare it in the view, or say what is wrong.")
 
     def _disputed_check(self):
@@ -5469,7 +6298,7 @@ class AgentPanel(QtWidgets.QWidget):
         target.append(self.NOT_CONFIRMED_LINE)
         target.set_status("not confirmed", "idle")
         what = "; ".join(str(p) for p in problems[:3]) or \
-            "the intent.json targets"
+            "the target sizes"
         if len(what) > 240:
             what = what[:239] + "…"
         target.set_notes(target.caveat, self.NOT_CONFIRMED_NOTE % what)
@@ -5485,9 +6314,7 @@ class AgentPanel(QtWidgets.QWidget):
         self._busy = False
         self._set_sending(False)
         self.set_backend_state("idle")
-        due, self._video_due = getattr(self, "_video_due", None), None
-        if due is not None and not self._stopped:
-            QtCore.QTimer.singleShot(800, functools.partial(self._video_after_build, due))
+        self._refresh_run_soon()        # R1733, R1754
 
     # assembly video (R730) ---------------------------------------------
     def _videos(self):
@@ -5496,24 +6323,11 @@ class AgentPanel(QtWidgets.QWidget):
             self._video_runner = promo_video.Runner(self, ToolCard)
         return self._video_runner
 
-    def _video_after_build(self, state):
-        """R730: the assembly video of the build that just landed, when
-        Settings has it on (the default)."""
-        try:
-            from . import promo_video
-            if not promo_video.enabled():
-                return
-            doc = self._state_doc(state)
-            if doc is None:
-                return
-            self._videos().start(doc, ws=state.ws, request=getattr(self, "_last_text", None),
-                                 key=state.key)
-        except Exception as exc:                       # noqa: BLE001
-            _log("assembly video: %r" % (exc,))
-
     def make_video(self, doc=None):
-        """R730: an assembly video of `doc` (default: the active one) now,
-        whatever the setting (the Atech menu's Make assembly video)."""
+        """R730: an assembly video of `doc` (default: the active one) now.
+        R1782: this is the only way one is made - the view bar's Assembly
+        video button, the Atech menu's entry and the Ready to make it
+        notice call it; no build starts one by itself."""
         import FreeCAD
         doc = doc or FreeCAD.ActiveDocument
         if doc is None:
@@ -5546,7 +6360,168 @@ class AgentPanel(QtWidgets.QWidget):
         self._tick.start()
         self._on_tick()
 
+    def _refresh_run_soon(self):
+        """R1754: draw the run header now and once more when the event
+        loop has run. A card or notice just added to the chat is shown by
+        Qt on the next pass of the loop, not at once, so "does something
+        on screen wait for the person" (_run_waits) is only true then.
+        MEASURED in the scripted walk: Go on showed beside the look
+        check."""
+        self._refresh_run()
+        try:
+            QtCore.QTimer.singleShot(150, self._refresh_run)
+        except Exception:                               # noqa: BLE001
+            pass
+
+    def _refresh_run(self):
+        """R1733: draw the run header for the chat on screen."""
+        head = getattr(self, "run_header", None)
+        if head is None:
+            return
+        try:
+            # while a turn runs, its chat; else the chat on screen
+            state = self._cur if self._busy else (
+                self._docs.get(getattr(self, "_shown_key", None)) or self._cur)
+            ws = getattr(state, "ws", None)
+            if state is None or not ws:
+                head.refresh(None)
+                return
+            sent = getattr(self, "_last_send", None) or {}
+            planning = bool(self._busy and build.is_plan_turn(sent.get("text")))
+            rs = build._flow().run_state(ws, planning=planning)
+            t0 = getattr(state, "run_t0", None)
+            if rs.get("show") and t0 is None and self._busy:
+                t0 = state.run_t0 = time.monotonic()
+            if rs.get("done"):
+                if getattr(state, "run_s", None) is None and t0 is not None:
+                    state.run_s = time.monotonic() - t0
+                elapsed = getattr(state, "run_s", None)
+            else:
+                state.run_s = None
+                elapsed = (time.monotonic() - t0) if t0 is not None else None
+            head.refresh(rs, elapsed, busy=bool(self._busy),
+                         makeable=bool(rs.get("done")) and self._makeable(),
+                         stopped=None if self._busy else self._run_stopped(state))
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header refresh: %r" % (exc,))
+
+    # ------------------------------------------- R1744: a stopped run
+    @staticmethod
+    def _level_built(ws, lvl):
+        """True when step `lvl` in `ws` is built and passed and nothing was
+        changed since: its checkpoint is model.py as it stands."""
+        try:
+            kept = _read_regular(os.path.join(ws, LEVEL_CKPT_MODEL % lvl))
+            return kept is not None and kept == _read_regular(
+                os.path.join(ws, build.SCRIPT))
+        except Exception:                               # noqa: BLE001
+            return False
+
+    def _wait_notice(self, sent, *args, **kw):
+        """A notice whose action carries the run on (Resume): shown, and
+        kept as what the run waits for, so the run header does not offer a
+        second way on beside it."""
+        n = self.show_notice(*args, **kw)
+        try:
+            st = (sent or {}).get("state") or self._cur
+            if st is not None:
+                st.run_wait = n
+            self._refresh_run_soon()
+        except Exception:                               # noqa: BLE001
+            pass
+        return n
+
+    def _run_waits(self, state):
+        """True while something on screen already waits for the person and
+        will carry the run on itself: the pause notice, the look check, a
+        notice with Resume."""
+        w = getattr(state, "run_wait", None)
+        if w is None:
+            return False
+        try:
+            # hidden by the person, not "not painted yet": a card just
+            # added to the chat is not visible until the next paint
+            # (MEASURED in the scripted walk: Go on showed beside the
+            # look check)
+            return not w.isHidden()
+        except RuntimeError:                            # the widget is gone
+            return False
+
+    def _run_stopped(self, state):
+        """None, or how the run of `state` stands when it stopped before
+        its end and nothing else waits to carry it on: "work" (the step in
+        work was interrupted), "built" (it is built; the next never
+        started)."""
+        try:
+            ws = getattr(state, "ws", None)
+            if not ws or self._run_waits(state):
+                return None
+            lvl = self._ladder_level(ws)
+            if lvl is None:
+                return None
+            return "built" if self._level_built(ws, lvl) else "work"
+        except Exception as exc:                       # noqa: BLE001
+            _log("run stopped: %r" % (exc,))
+            return None
+
+    def _run_go_on(self):
+        """R1744: "Go on" in the run header: the step that was interrupted
+        is taken up again (build.resume_message: where the work stands,
+        what the person chose, the step's text), or the next one starts
+        when the step was already built."""
+        if self._busy:
+            self._flash_hint(
+                "Still working on the previous message. Press stop to interrupt.")
+            return False
+        state = self._docs.get(getattr(self, "_shown_key", None)) or self._cur
+        if state is not None:
+            # pressed on a notice that held the run (a step that did not
+            # pass): that notice no longer waits
+            state.run_wait = None
+        how = self._run_stopped(state) if state is not None else None
+        if how is None:
+            return False
+        try:
+            ws = state.ws
+            if how == "built":
+                msg = build.next_level(ws)
+                if not msg:                 # it was the last step
+                    self._refresh_run()
+                    return False
+            else:
+                msg = build.resume_message(ws)
+            if not msg:
+                return False
+            self._attempt = 0
+            ok = bool(self._send_claude(msg, state=state, title=self._level_title(msg)))
+            self._refresh_run()
+            return ok
+        except Exception as exc:                       # noqa: BLE001
+            _log("run go on: %r" % (exc,))
+            return False
+
+    def _makeable(self):
+        """R1738: True when the document on screen holds parts the agent
+        built (what Make it works on)."""
+        try:
+            import FreeCAD
+            from . import export_tools
+            doc = FreeCAD.ActiveDocument
+            return doc is not None and bool(export_tools.agent_parts(doc))
+        except Exception:                               # noqa: BLE001
+            return False
+
+    def _run_make_it(self):
+        """R1738: the run header's Make it."""
+        try:
+            import FreeCAD
+            from . import product_view
+            product_view.open_make_it(FreeCAD.ActiveDocument, self.window())
+        except Exception as exc:                       # noqa: BLE001
+            _log("run header make it: %r" % (exc,))
+
     def _on_tick(self):
+        self._refresh_run()             # R1733
         if self._card is None:
             return
         self._check_stall()             # R184
@@ -5634,6 +6609,8 @@ class AgentPanel(QtWidgets.QWidget):
         refused (in the failure colour, R205) rather than leaving a
         permission request the user never sees."""
         self._tool_fail = (name, arg, reason)
+        if name in build.WRITE_TOOLS:
+            self._write_refused = (name, arg, reason)      # R1776
         self._heard("failed", ("%s %s" % (name, arg)).strip())
         _log("tool call refused: %s %s: %s" % (name, arg, reason))
         if self._card:
@@ -6042,7 +7019,8 @@ class AgentPanel(QtWidgets.QWidget):
         if not preview and res.ok:
             self._atech_check(res)
         lines, fix, status = self._build_lines(res, preview)
-        sig = (bool(res.ok), tuple(lines), status)
+        tip = getattr(self, "_build_tip", "")            # R1572: volumes
+        sig = (bool(res.ok), tuple(lines), status, tip)
         card = self._turn_card(preview)
         if sig != self._build_sig:
             # Updated in place, and only when the result changed (R76).
@@ -6050,6 +7028,7 @@ class AgentPanel(QtWidgets.QWidget):
             card.clear()
             for ln in lines:
                 card.append(ln)
+            card.body.setToolTip(tip)
         card.set_status(*status)
         # R127: build.isolation_warning sets res.warning once per session
         # per isolation mode (R115): the first build without bwrap says so
@@ -6086,10 +7065,6 @@ class AgentPanel(QtWidgets.QWidget):
             self.refresh_doc_pill()
             if not preview:
                 self._autosave_after_build(state)       # R363
-        if not preview:
-            # R730: a final build that landed cleanly gets its assembly
-            # video when the turn ends (a failed one cancels it).
-            self._video_due = state if (res.ok and status[1] == "ok") else None
         if not preview:
             # R98: what the script on disk measured, for a fix turn that
             # leaves it unchanged.
@@ -6219,8 +7194,8 @@ class AgentPanel(QtWidgets.QWidget):
     SLIDE_PROGRESS_LINE = "in progress: not yet declared as fitted after"
     SLIDE_PROGRESS_NOTE = (
         "A module's slide path is closed by a part not yet declared as "
-        "fitted after the modules (intent.json \"fitted_after\"). The "
-        "end-of-turn check still fails it if it stays that way.")
+        "fitted after the modules. The end-of-turn check still fails it "
+        "if it stays that way.")
 
     def _in_progress(self, res):
         """S49 + S51: the card lines saying why a preview whose only
@@ -6243,7 +7218,7 @@ class AgentPanel(QtWidgets.QWidget):
             return None
         lines = []
         if getattr(res, "intent_problems", None):
-            lines.append("in progress: not at the intent.json targets yet")
+            lines.append("in progress: not at the target sizes yet")
         if caps:
             # R174: the mono body clips (no wrap): the 99-char sentence
             # showed only to "...is closed by" (318 px of a 655 px
@@ -6258,6 +7233,7 @@ class AgentPanel(QtWidgets.QWidget):
         Sets self._progress_note: the card note of an in-progress preview
         (R174), "" otherwise."""
         self._progress_note = ""
+        self._build_tip = ""
         if preview:
             self._preview_intent = None
         if not res.ok:
@@ -6273,6 +7249,10 @@ class AgentPanel(QtWidgets.QWidget):
             return lines, self._fix_message(res.error), ("failed", "fail")
         self._preview_error = ""
         lines = []
+        # R1572 (S11): the sidebar card is narrow, so a part's line is its
+        # name (elided) and its size; the volume and the solid count go in
+        # the card body's tooltip (self._build_tip).
+        tips = []
         if res.kept:
             lines.append("kept previous: %s (your features use it)"
                          % ", ".join(res.kept))
@@ -6282,22 +7262,24 @@ class AgentPanel(QtWidgets.QWidget):
             except (TypeError, ValueError):
                 vol = "—"
             bb = m.get("bbox_bound") or []
-            dims = " x ".join("%g" % v for v in bb) if len(bb) == 3 else "—"
+            dims = " x ".join("%g" % v for v in bb) if len(bb) == 3 else ""
+            label = m.get("label") or "?"
+            room = BUILD_LINE_CHARS - (len(dims) + 5 if dims else 0)
+            name = _elide(label, max(8, min(BUILD_NAME_CHARS, room)))
             o = FreeCAD_doc_obj(res.doc, m.get("name"))
             if o is not None and getattr(o, "AtechPorts", None):
-                lines.append("%-18s seated on port%s %s" % (
-                    (m.get("label") or "?")[:18],
-                    "s" if len(o.AtechPorts) > 1 else "",
+                lines.append("%s  on port%s %s" % (
+                    name, "s" if len(o.AtechPorts) > 1 else "",
                     ", ".join(str(x) for x in sorted(o.AtechPorts))))
                 continue
             if o is not None and getattr(o, "AtechRole", None) == "board":
-                lines.append("%-18s Atech 14-port board"
-                             % (m.get("label") or "?")[:18])
+                lines.append("%s  Atech 14-port board" % name)
                 continue
             n = m.get("solids")
-            lines.append("%-18s %10s mm³  %s%s" % (
-                (m.get("label") or "?")[:18], vol, dims,
-                "  (%s solids)" % n if n and n > 1 else ""))
+            lines.append("%s  %s mm" % (name, dims) if dims else name)
+            tips.append("%s: %s mm³%s" % (label, vol, ", %s solids" % n
+                                          if n and n > 1 else ""))
+        self._build_tip = "\n".join(tips)
         bad = build.failures(res)
         progress = self._in_progress(res) if bad and preview else None
         if progress:
@@ -6433,7 +7415,7 @@ class AgentPanel(QtWidgets.QWidget):
             return
         self._attempt = 0
         title = self._level_title(message)
-        self._flash_hint("Next design level: %s" % title)
+        self._flash_hint("Next: %s" % title)
         self._send_claude("%s\n\n%s" % (note, message) if note else message,
                           state=self._cur, title=title)
 
@@ -6457,6 +7439,42 @@ class AgentPanel(QtWidgets.QWidget):
                           "earlier passing level to go back to, so the "
                           "design levels stop here.")
 
+    #: R1757: the notice when a step of the three ended without passing.
+    STEP_STOPPED_TITLE = "%s is not finished"
+    STEP_STOPPED_BODY = (
+        "The step ended before its check passed (%s). Nothing is thrown "
+        "away: the design is as the agent left it, and what is still wrong "
+        "is in the build card above. Go on gives the agent another go at "
+        "this step from where it is. Or write what should be different.")
+
+    def _step_stopped(self, state, failed, why):
+        """R1757: with the three steps (not the nine-level ladder), a step
+        that ended failing is NOT rolled back with the next one sent from
+        the older build. MEASURED 2026-12-09, a car: its Build step ran
+        out of time 8 problems from passing, with 28 parts drawn; rolling
+        back threw 25 minutes of work away and sent Finish to decorate
+        solid masses. The work stays, the run stops in that step, and Go
+        on (the notice's, or the run header's when the notice is closed)
+        takes it up again. True when this was done; False with the
+        nine-level ladder (the caller rolls back)."""
+        try:
+            lv = build._levels()
+            if lv.nine():
+                return False
+            name = lv.LEVELS[failed - 1][0].split(":", 1)[0]
+        except Exception as exc:                       # noqa: BLE001
+            _log("step stopped: %r" % (exc,))
+            return False
+        _log("step %d (%s) ended failing (%s); kept as it is" % (failed, name, why))
+        self._attempt = 0
+        self._turn_failed = False
+        n = self.show_notice(self.STEP_STOPPED_TITLE % name,
+                             self.STEP_STOPPED_BODY % why,
+                             actions=[("Go on", self._run_go_on)])
+        state.run_wait = n
+        self._refresh_run_soon()
+        return True
+
     def _level_rollback(self, why):
         """R452: a design level ended failing (out of fix rounds, or its CLI
         died). Restore the newest checkpoint below it into the workspace,
@@ -6470,6 +7488,8 @@ class AgentPanel(QtWidgets.QWidget):
         failed = self._ladder_level(state.ws)
         if failed is None:
             return False                # no ladder: the old behaviour
+        if self._step_stopped(state, failed, why):      # R1757: the three steps
+            return True
         back = last_level_checkpoint(state.ws, failed)
         if back is None or not restore_level_checkpoint(state.ws, back):
             _log("level %d failed (%s); no checkpoint to roll back to"
@@ -6511,15 +7531,24 @@ class AgentPanel(QtWidgets.QWidget):
     def _level_title(message):
         """"LEVEL 3 of 9 - SHAPE THE SURFACES (...)" -> "Level 3/9: Shape the
         surfaces" for the turn's card."""
-        m = re.match(r"LEVEL (\d+) of (\d+) - ([^(\n]+)", message or "")
+        m = re.match(r"(LEVEL|STAGE) (\d+) of (\d+) - ([^(\n]+)", message or "")
         if not m:
+            # R1781: the look-over rounds after the last step
+            k = re.match(r"LOOK IT OVER - round (\d+) of (\d+)", message or "")
+            if k:
+                return "Looking it over (%s of %s)" % (k.group(1), k.group(2))
             return "Designing"
-        name = m.group(3).strip().capitalize()
+        name = m.group(4).strip().capitalize()
         try:
-            name = build._levels().LEVELS[int(m.group(1)) - 1][0]
+            name = build._levels().LEVELS[int(m.group(2)) - 1][0]
         except Exception:                              # noqa: BLE001
             pass                                       # the message's own words
-        return "Level %s/%s: %s" % (m.group(1), m.group(2), name)
+        # R1730: the three stages are "steps" to a person, named by their
+        # first word (Form, Build, Finish); the nine levels keep their title
+        if m.group(1) == "STAGE":
+            return "Step %s of %s: %s" % (m.group(2), m.group(3),
+                                          name.split(":", 1)[0])
+        return "Level %s/%s: %s" % (m.group(2), m.group(3), name)
 
     def _on_claude_failed(self, msg):
         """Name the cause in words (R21): signed out, offline, or something
@@ -6542,13 +7571,18 @@ class AgentPanel(QtWidgets.QWidget):
             self._on_budget_stop(msg)
             return
         eng = getattr(self, "_chat_engine", engine.CLAUDE)      # R870
+        waiting = kind in (getattr(claude_cli, "LIMIT", None),
+                           getattr(claude_cli, "OVERLOADED", None),
+                           getattr(claude_cli, "SESSION", None))
         if kind not in (claude_cli.CANCELLED, claude_cli.AUTH,
-                        claude_cli.OFFLINE) and \
+                        claude_cli.OFFLINE) and not waiting and \
                 engine.available(eng)[0] and \
                 self._level_rollback("the agent stopped before finishing"):
             # R452: a design level whose CLI died goes back to the last
             # passing level and the ladder goes on (Stop, sign-in and
-            # offline keep their own notices: the next level would fail too).
+            # offline keep their own notices: the next level would fail too.
+            # R1702: so would a usage limit or a busy service - those wait
+            # for the person and Resume, with the design as it is).
             self.set_backend_state("idle")
             return
         self._restore_input()
@@ -6572,15 +7606,49 @@ class AgentPanel(QtWidgets.QWidget):
             self._offline = self._offline_notice()
             return
         self.set_backend_state("idle")
+        sent = dict(getattr(self, "_last_send", None) or {})
+        if sent and sent.get("state") is None:
+            sent["state"] = self._cur
+        resume = functools.partial(self._resume_last, sent) if sent \
+            else self._retry_last
+        detail = msg if len(msg) < 2000 else msg[-2000:]
         if kind == claude_cli.OFFLINE:
             cli = engine.cli(eng)
-            self.show_notice(
+            self._wait_notice(sent,
                 "No internet connection",
-                "%s could not reach %s. Check the connection, "
-                "then press Retry. Your message is back in the box below."
+                "%s could not reach %s. Check the connection, then press "
+                "Resume. The design so far is kept."
                 % (cli.PRODUCT, cli.VENDOR),
-                actions=[("Retry", self._retry_last)],
-                detail=msg if len(msg) < 2000 else msg[-2000:])
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "LIMIT", None):
+            cli = engine.cli(eng)
+            when = claude_cli.limit_reset(msg)
+            self._wait_notice(sent,
+                "The usage limit of your AI plan is reached",
+                "%s says the plan it runs on has no usage left right now%s. "
+                "Nothing is lost: the design so far is kept. Press Resume "
+                "when the limit has reset."
+                % (cli.PRODUCT, "; it resets %s" % when if when else ""),
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "OVERLOADED", None):
+            cli = engine.cli(eng)
+            self._wait_notice(sent,
+                "The AI service is busy",
+                "%s answered that it cannot take the request right now. "
+                "This usually passes in a few minutes. The design so far is "
+                "kept; press Resume to go on." % cli.VENDOR,
+                actions=[("Resume", resume)], detail=detail)
+            return
+        if kind == getattr(claude_cli, "SESSION", None):
+            self._wait_notice(sent,
+                "The agent lost its place in this chat",
+                "The AI engine no longer has this conversation. The design "
+                "is safe in the project. Resume starts a fresh conversation "
+                "that reads the design as it is and goes on.",
+                actions=[("Resume", functools.partial(
+                    self._resume_last, sent, True))], detail=detail)
             return
         self.show_notice(
             "The agent stopped before finishing",
@@ -6755,11 +7823,15 @@ class AgentPanel(QtWidgets.QWidget):
         else:
             card.set_status("%d measured" % len(rows), "ok")
 
-    def _on_settings(self):
+    def _on_settings(self, page=None):
         """After Save, re-check the engine so the chat reflects the change
-        (a new engine, a Claude Code path) without a restart (R28)."""
+        (a new engine, a Claude Code path) without a restart (R28).
+        `page` (C7): the Settings page to open on, passed to open_dialog."""
         from . import settings
-        if settings.open_dialog(self, keep_workspaces=self.workspaces()):
+        if isinstance(page, bool):
+            page = None             # a button's clicked(checked), not a page
+        if settings.open_dialog(self, keep_workspaces=self.workspaces(),
+                                page=page):
             self._probe_backend_again()
 
 
@@ -6773,3 +7845,67 @@ def ensure_panel():
 def get_panel():
     from . import shell
     return shell.chat_panel()
+
+
+# ------------------------------------------- R1410: transcript entry kinds
+#: Transcript entries besides bubble, card, notice and shot: kind ->
+#: from_entry(panel, entry) -> QWidget | None. A widget of such a kind has
+#: to_entry() -> {"kind": kind, ...}; projects_store._ENTRY_FIELDS names the
+#: fields that travel in the project file.
+_ENTRY_KINDS = {}
+#: kinds whose module registers itself on import; imported on first use, so
+#: a restore before that module was ever imported still finds the kind
+_ENTRY_PROVIDERS = {"lookgate": "acadagent.look_gate",
+                    "plan": "acadagent.plan_ui"}      # R1732
+_BUILTIN_KINDS = ("bubble", "card", "notice", "shot")
+_PROVIDERS_TRIED = set()
+
+
+def register_entry_kind(kind, from_entry):
+    """Draw transcript entries of `kind` with from_entry(panel, entry) on
+    restore. True when registered (the built-in kinds cannot be replaced)."""
+    if not isinstance(kind, str) or not kind or kind in _BUILTIN_KINDS \
+            or not callable(from_entry):
+        return False
+    _ENTRY_KINDS[kind] = from_entry
+    return True
+
+
+def _entry_kind(kind):
+    """The from_entry of `kind`: registered, else its provider module is
+    imported once and asked again. None on any error."""
+    try:
+        if not isinstance(kind, str):
+            return None
+        fn = _ENTRY_KINDS.get(kind)
+        if fn is None and kind in _ENTRY_PROVIDERS \
+                and kind not in _PROVIDERS_TRIED:
+            _PROVIDERS_TRIED.add(kind)
+            import importlib
+            importlib.import_module(_ENTRY_PROVIDERS[kind])
+            fn = _ENTRY_KINDS.get(kind)
+        return fn
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript kind %r: %r" % (kind, exc))
+        return None
+
+
+def _widget_entry(w):
+    """w.to_entry() when it is a dict of a registered kind, else None."""
+    try:
+        e = w.to_entry()
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript: %s.to_entry: %r" % (type(w).__name__, exc))
+        return None
+    if isinstance(e, dict) and _entry_kind(e.get("kind")) is not None:
+        return e
+    return None
+
+
+def _entry_widget(panel, kind, e):
+    """The widget for a kept entry of a registered kind, or None."""
+    try:
+        return _entry_kind(kind)(panel, e)
+    except Exception as exc:                           # noqa: BLE001
+        _log("transcript: %s entry not restored: %r" % (kind, exc))
+        return None

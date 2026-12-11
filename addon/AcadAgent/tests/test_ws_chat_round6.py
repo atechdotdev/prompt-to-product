@@ -165,16 +165,16 @@ class TestR143FirstRun(_Shown):
         self.assertEqual(bar.value(), 0, "scrolled to the bottom")
         self.assertGreaterEqual(self.heading_top(), 0)
         self.assertEqual(self.p._empty.title.text(), "What are we building?")
-        # The pills (Sample crane / New / Open) are in view, and so is the
-        # notice's Retry, now that the examples made room.
+        # Final review (signin-notice-cut): the sign-in notice comes first
+        # (nothing can be sent while signed out), so its buttons are in
+        # view; the Welcome's heading and pills follow below it.
         vp = self.p.scroll.viewport()
-        pills = [b for b in self.p._empty.findChildren(QtWidgets.QPushButton)
-                 if b.objectName() == "NoticeBtn"]
-        self.assertTrue(pills)
-        for b in pills:
+        notice = self.notices()[0]
+        self.assertLess(self.p.stream.indexOf(notice),
+                        self.p.stream.indexOf(self.p._empty))
+        for b in notice.buttons:
             self.assertLessEqual(b.mapTo(vp, QtCore.QPoint(0, b.height())).y(),
                                  vp.height(), b.text())
-        notice = self.notices()[0]
         retry = [b for b in notice.buttons if b.text() == "Retry"][0]
         retry_bottom = retry.mapTo(vp, QtCore.QPoint(0, retry.height())).y()
         shown = sum(1 for r in self.p._empty.rows if not r.isHidden())
@@ -515,7 +515,7 @@ class TestS49PreviewIntent(twp.Round3):
         card = self.p._build_card
         self.assertEqual(card.status.text(), "preview: in progress")
         self.assertEqual(card.status.objectName(), "StatusIdle")
-        self.assertIn("not at the intent.json targets yet", card.body.text())
+        self.assertIn("not at the target sizes yet", card.body.text())
         self.assertEqual(self.p.stats["previews_failed"], failed0)
         self.assertEqual(self.p._preview_error, "")
 

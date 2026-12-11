@@ -387,27 +387,6 @@ pir:
     put a window in front of it. Point +Y toward where people move.
     The lens is a placeholder shape: measure the real part before a
     design depends on its exact size.
-scd40_air_quality:
-  display_name: CO2 Sensor (SCD40)
-  category: module
-  derived: Shell and pin header from Atech's button module; the SCD40 sensor
-    and parts on top are placeholders, not Atech CAD of this module.
-  description: Air-quality sensor (Sensirion SCD40) measuring CO2,
-    temperature and humidity. It must breathe room air.
-  file: scd40_air_quality.stl
-  recommended_templates: []
-  default_params: {}
-  dimensions_mm: {x: 19.5, y: 10.6, z: 19.5}
-  accessible_faces: ["+Y", "+X", "-X", "+Z", "-Z"]
-  agent_notes: |
-    Build AROUND this CO2 sensor — it reads the air that reaches it, so the
-    enclosure must let room air flow past the +Y face: vent slots or a
-    grid of is_hole=true cylinders over it, ideally with a second vent
-    elsewhere so air moves through. A sealed pocket reads its own stale
-    air. Keep it away from warm modules (motor drivers, the stepper
-    driver) and from where people breathe straight onto it.
-    The sensor body is a placeholder shape: measure the real part before a
-    design depends on its exact size.
 robot_arm:
   display_name: Robot Arm Integrator
   category: module
@@ -555,3 +534,44 @@ camera:
     barrel), or a clear window right on the lens; never tint or cap it,
     and keep walls out of its view cone (a countersunk opening, wider
     outside, avoids vignetting). Point +Y at what it should see.
+
+# ------------------------------------------- ATECH CAD, FROM THE RELEASE GLB
+# Atech CAD of renders v1.17 (models/glb/co2-sensor.glb, micro-sd.glb), the
+# models studio draws. projects/release_stl.py makes their STLs straight
+# from those GLBs (models/RELEASE_STL.json), with the standard 6-pin header
+# in place of the one fused body the release draws.
+scd40_air_quality:
+  display_name: CO2 Sensor (SCD40)
+  category: module
+  description: Air-quality sensor (Sensirion SCD40) measuring CO2,
+    temperature and humidity. The sensor's can stands 0.9 mm proud of the
+    lid on +Y and must breathe room air.
+  file: scd40_air_quality.stl
+  recommended_templates: []
+  default_params: {}
+  dimensions_mm: {x: 19.5, y: 10.44, z: 19.72}
+  accessible_faces: ["+Y", "+X", "-X", "+Z", "-Z"]
+  agent_notes: |
+    Build AROUND this CO2 sensor: it reads the air that reaches the can on
+    its +Y face, so the product must let room air flow past it (vents over
+    it, ideally a second vent elsewhere so air moves through). A sealed
+    pocket reads its own stale air. Keep it away from warm modules (motor
+    drivers) and from where people breathe straight onto it.
+micro_sd_card:
+  display_name: microSD Card
+  category: module
+  description: microSD card socket, two ports wide. The card goes in and
+    comes out through a 14 x 2.5 mm slot in the outer face (-Z), 4.0 to
+    6.5 mm above the module's underside.
+  file: micro_sd_card.stl
+  recommended_templates: []
+  default_params: {}
+  dimensions_mm: {x: 39.5, y: 9.52, z: 19.72}
+  accessible_faces: ["-Z", "+Y", "+X", "-X"]
+  agent_notes: |
+    Build AROUND this card socket: a person must reach the slot in its
+    outer face (-Z) to put a card in and take it out. Seat it on a port
+    pair on the board's edge with -Z toward the outside, and give the wall
+    in front of the slot an opening for the card and a fingertip (the slot
+    is 14 x 2.5 mm; a card is 11 mm wide). Nothing on its +Y face needs
+    to be reached or seen.

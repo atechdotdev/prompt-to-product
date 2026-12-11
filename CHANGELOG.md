@@ -7,6 +7,619 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### An order of assembly that can be followed, and steps that can be seen (R1789)
+
+From Julius, 11 December 2026, on the assembly video of a robot: a key cap
+"placed floating in the air", the button under it put in before the cap,
+a ring that "should slide in from the bottom and not from the side", and
+cable steps where "the shell is blocking the view" of the plugs. And: "take
+care in making changes that generalize".
+
+- **The order is the plan's where it can be followed.** The plan is written
+  before there is any geometry; its order was taken as it stood, and each
+  step was asked one thing: is there a way in. `./check` now settles the
+  order from what was built (`atech_assembly.settle`) and leaves the plan's
+  only where a measurement says a step cannot work:
+  - a part goes on only when something it lies against, or is joined to, is
+    in place; one that nothing holds yet waits for the first part that does;
+  - a part that has no way in once the part that holds it is on is fitted
+    into that part first, as a module on a cable already was. The order
+    inside is found by taking the finished group apart: what can come out
+    goes in last;
+  - a part that has no way in at its turn goes on at the last moment it
+    still has one. A wrong order used to fail the check with "change the
+    order in plan.json"; now it is put right and said;
+  - a body the plan does not place goes on last when it still can, and
+    otherwise as soon as what holds it is there. Fasteners stay last.
+- **`plan.json` follows.** A part the check moved is moved in the plan's
+  order of assembly too, to just before what follows it in the settled
+  order; every other part keeps its place. So the printed instructions,
+  the step pictures and the video say the same. The plan's own rule accepts a part listed just before
+  the part it is fitted into, and the instructions say it that way ("Before
+  the Shell goes on, put the Key cap into it").
+- **A free way in comes first.** A snap, clip or press joint may pass
+  through a little material. That allowance now only decides whether a part
+  can go on; of the ways in, one with nothing in it is taken before one
+  that needs the allowance.
+- **Bought parts keep their place.** A body is matched to its part of the
+  plan by the part's id too ("Caster_Ball" for "Caster ball (16 mm steel
+  ball)"); it was "a body the plan does not list" and went on last.
+- **What a step is about can be seen.** A cable step is about the two
+  plugs, and its side is chosen for them. When a printed part still covers
+  what a step is about, from the best side there is, the video draws that
+  part see-through for the step (`atech_steps.views`: "hides"). A part
+  fitted into a waiting part is watched from where it goes in.
+- Surfaces are sampled densely enough to cover what is behind them: a box
+  of twelve triangles used to leave holes a plug "showed" through.
+- The measuring was made cheaper so that settling the order fits the time
+  the check gives it: rays are tested against the triangles of their own
+  4 mm strip only (the same hits), and very fine sample points are merged
+  (the same verdicts and directions on the designs compared). A design
+  with wheels of 290,000 triangles took 3.1 s before this change, ran out
+  of the 25 s with the first version of it, and takes 7.6 s now.
+- Not changed: the agent's own step pictures do not draw anything
+  see-through; a part is "held" when it touches or is joined to something,
+  whether it would stay there if the product were turned over is not asked;
+  only straight moves along the axes are measured.
+
+### Text on the product only where it is wanted (R1788)
+
+From Julius, 11 December 2026: "the agent should only add text on the
+product if the user has asked for it" (asked for "A robot that follows my
+cat", the agent had written "hi, cat!" on the chassis).
+
+- The design steps no longer list lettering among the details to add, and
+  say: text on the product only where the person indicated it or it
+  obviously belongs. The style's Lettering line and the prompt's own rule,
+  which said only "no brand name unless asked", say the same.
+- It is a hint to the agent and nothing checks it: whether a text was
+  wanted is a matter of reading the person ("add a friendly greeting on
+  the front" names no words).
+- Text is no longer counted as an exterior detail. The steps ask for a
+  number of details on the outside, and a line of lettering was the
+  cheapest one to add.
+- Not changed: 41 of the 64 examples the agent learns from carry text.
+
+### What the app knows about a module is in one place, most of it Atech's own (R1787)
+
+From Julius, 11 December 2026: define what the app knows about each module
+in one place, in a config format; bring most of it in from `atech_docs`;
+and "there should be a model for the SD card reader".
+
+- **One record per module.** `agent_kit/modules/<name>.toml` holds what
+  Atech's own sources do not say of a module: the words a prompt uses for
+  it, what it needs from the product round it, how `./check` judges it, its
+  lines in the manual and the QA sheet, its names in the shop and the model
+  library. Until now those were tables in about twenty files, each to be
+  found and kept in step when a module came or changed. Every one of them
+  is now read from the records. One had already drifted: the check of
+  whether the firmware does what was asked still held that the soil sensor,
+  the camera and the big screen had no firmware, so it never looked for
+  them in the code.
+- **Atech's own page of each module comes with the app.**
+  `tools/vendor_atech.py` now copies, from `atech_docs`, the page of every
+  available module the app has a record for, the 14-port board's page and
+  the drivers (17 pages, 49 driver files), with a manifest of what came
+  from where. Internal blocks are taken out with `atech_docs`' own filter.
+  Pages of modules the app does not know or Atech does not sell yet stay
+  where they are, and so does any driver that is not, byte for byte, a
+  file the public SDK already ships. Until now nothing of `atech_docs`
+  was copied.
+- **The planner is told what a module is for.** Each module's line was its
+  name and the first words of the SDK's description, which is written for
+  whoever codes the firmware. It is now the opening of Atech's page (what
+  the module is; "Reach for it for ...", and what to reach for instead) and
+  one sentence from the record on what it needs from the product: an
+  opening, a line of sight, a finger's reach.
+- **The agent that writes the firmware can read the module's page.** Each
+  page is in its workspace as `reference/MODULE_<name>.md`: the C++ class
+  method by method, the usage notes, worked examples.
+- **A microSD card module.** A design may now use one (two ports; a card
+  slot in its outer face). Its model is Atech's, the one the studio draws.
+- **The CO2 sensor is Atech's own model now.** It was a stand-in (a button
+  shell with placeholder parts, 10.64 mm tall); it is the model the studio
+  draws (10.44 mm, the sensor's can standing 0.9 mm out of the lid).
+- **The module models are release v1.17 of `atech-module-renders`**, the
+  one the studio serves. The fourteen models the app already had are the
+  same files in it.
+- The mounting table the building agent reads
+  (`reference/ATECH_PRODUCTS.md`, section 3) is written from the records
+  and has rows for the microSD card and the CO2 sensor.
+
+### Only modules Atech makes; an assembly video that shows every part going in (R1785-R1786)
+
+From Julius's second trial of 10 December 2026 (a robot that follows a
+cat: designed round a "motion sensor", a module Atech does not make; in
+its video the button, the sensors and every wire were never seen going
+in, and the wheels dropped onto their axles from above).
+
+- **A design uses only modules that exist.** The modules a design may use
+  now follow `atech_docs` (the module exists and is sold) and one release
+  of the Atech SDK (firmware can be built for it). Five modules the app
+  offered are held back: the motion sensor, the weight sensor and the
+  power jack (Atech makes no such module), the robot arm and the stepper
+  motor (not sold yet). The New project sheet does not list them, a
+  prompt that asks for one is told so in the brief, the planner is not
+  shown them, and a plan that names one is sent back with the reason.
+  Their shapes and examples stay, and a design that already has one still
+  opens and builds.
+- **Brought up to the Atech SDK 1.0.0a16** (it knew 1.0.0a11 of 26
+  October). The big screen, the camera and the soil sensor now have
+  firmware: a design with one gets its `project.yaml` entry and the agent
+  its C++ API. "Run without a board" is gone from the firmware page: the
+  SDK dropped `atech emulate` on 1 November. The app asks for this SDK
+  release by number and says so when the `atech` on the machine is
+  another one.
+- **One step brings Atech's modules and firmware in:**
+  `tools/vendor_atech.py` (see CONTRIBUTING). It reads `atech_docs` at a
+  pushed commit and the SDK at one release, writes the catalog and a
+  record of where it came from, and `--check` says when either has moved
+  on. It also compares the SDK's drivers with `atech_docs`' own (at this
+  release two of 51 differ: the two screens', newer in `atech_docs`).
+  Built like the studio's vendoring, except that it copies no text or
+  code of `atech_docs`: this repository is public.
+- **The video shows each module going into the part that holds it, and
+  each cable being plugged in.** A module on a cable used to arrive
+  inside the part that holds it, unseen, and its cable with it. Now the
+  part waits lifted off the product; each of its modules goes into it,
+  watched from the side that shows the pocket (from underneath, for a
+  shell); each cable is lit and drawn from the waiting module down to its
+  port on the board; then the part comes down with all of it. The step
+  pictures `./check` draws for the agent show the same steps.
+- **A wheel goes onto its shaft from the side.** Of several free ways in,
+  the one that leads away from what the part is joined to is taken (a
+  thin shaft blocks less than the measurement can tell, so "from above"
+  was free too, and it was tried first).
+- In the video a sideways way in is named as the picture shows it ("from
+  the left" is the left of the picture).
+
+### The agent looks at what it built, and an assembly video you ask for (R1780-R1784)
+
+From Julius's own trial of 10 December 2026 (a cat-chasing robot whose
+smooth shell had small leftover bits sticking out, and an assembly video
+he could not follow).
+
+- **The agent looks the finished product over.** When the last step has
+  passed, Prompt2Product sends the agent back to look: at the product from
+  its six sides, each a full-size picture (`look_front.png` ...
+  `look_bottom.png`), and at the assembly one step to a panel
+  (`steps_1.png` ...), in the plan's order, each step drawn from the side
+  that shows it. It writes down what does not belong (a bit that sticks
+  out of a smooth surface, a part that hangs in the air, a step no hand
+  could do), measures, fixes it and looks again. At most two rounds; a
+  round that changes nothing ends it. The chat shows these turns as
+  "Looking it over (1 of 2)". `./check` draws the pictures for every
+  passing build once the Form and Build steps are done.
+- **The assembly video is made when you ask for it.** The view bar has an
+  **Assembly video** button, by name; the "Ready to make it" notice has
+  one too. No build starts a video by itself any more (it takes ten to
+  fifteen minutes of every core for a product of thirty parts, and a design
+  that is still changing does not need a new one each time). Press it again after a change. The two video
+  settings are gone.
+- **The video shows the assembly that was checked.** It follows the plan's
+  order and brings each part in from the direction `./check` measured it
+  can come in from; a module slides along its port, a cabled module comes
+  with the part that holds it, a screw turns in along its own length. For
+  each step the camera goes to the side that shows the part and its way
+  in, and under the product for what goes in from below. No tumbling
+  parts, no confetti.
+- **It looks like a photograph of the product.** Light is added in linear
+  values; every surface has a roughness; the key light stands to one side
+  and throws a soft shadow; there are no ink outlines. The Atech board and
+  modules are drawn from their own models and materials (the white board,
+  black housings, gold pins, clear lids), as the 3D view shows them. One
+  stage instead of nine themed ones: the floor of the studio editor.
+  Nothing is sent to an AI engine to style the video any more.
+- **The studio editor's floor, in the video and in the 3D view.** A round
+  mat of dots under the design, sized to it by the editor's own rule (dots
+  10 mm apart up to a product about 130 mm across, then spread in
+  proportion), fading out toward its rim. In the 3D view it is display
+  only: it cannot be picked, is not saved with the design, and Fit all
+  does not count it.
+
+### A plan first, three steps, and checks that can be afforded (R1700-R1759)
+
+The round of 9 December 2026: the brief and the plan are in
+[`docs/PRODUCTION_READY_BRIEF.md`](docs/PRODUCTION_READY_BRIEF.md) and
+[`docs/PRODUCTION_READY_PLAN.md`](docs/PRODUCTION_READY_PLAN.md), with what
+was measured at each step. For the person using the app:
+[`docs/FROM_IDEA_TO_PRODUCT.md`](docs/FROM_IDEA_TO_PRODUCT.md).
+
+- **You choose before the agent starts.** Every way of starting a project
+  opens the New project sheet: what to make; a working product or just the
+  shape; the look and its colours; a size; the modules you have, or "let
+  the agent choose"; your printer and filament; and whether the agent
+  should ask first. The choice between shape only and a working product is
+  kept with each project.
+- **A plan before anything is built.** About half a minute after you
+  start, the chat shows the plan: what the product will have (each module
+  with its job), the parts to print, what to buy, a few questions with
+  choices, and three directions that differ in shape. You pick one, or
+  "Surprise me", and press **Build it**. "Change the plan…" sends your
+  words back to the planner.
+- **The same request no longer gives the same design.** A new product used
+  to start as a copy of the closest example: a car made that way kept 700
+  of the toy car's 735 lines. Nothing is copied now. And because the
+  planner offered the same three ideas every time, each plan now starts
+  from three shape ideas drawn out of twenty-four. The hardware does not
+  change with the direction.
+- **Three steps in place of nine levels**: Form (the shape, with the
+  hardware in its places), Build (shells, joints, everything that holds)
+  and Finish (details, colour, the last check). A strip above the chat
+  shows Plan, Form, Build and Finish with the time so far, and "Pause
+  after this step". When a run stops (you pressed Stop, the app was
+  closed, a step did not pass) the strip offers **Go on**, and the work so
+  far is kept. When it is done it offers **Make it**.
+- **Hardware that is right by construction.** The agent no longer types
+  port numbers, cable routes and pocket sizes. It says where a module goes;
+  `atech_hw` seats it on the plan's port or cables it from the nearest free
+  one, routes the ribbon and measures it against the real 80 mm cable, and
+  draws what holds the board and each module with the clearances that
+  printed (Gustav's fit prints: 0.9 mm a side for a module pocket, 0.6 for
+  the board). A ribbon or a holder that nothing changed for is not worked
+  out again at the next check. Modules plug into the board unless their
+  job is elsewhere:
+  at most four on cables, never a two-port module; motors that drive
+  wheels get ports that face each other; a two-port module only gets a
+  pair of ports it seats on.
+- **What passes can be put together.** With a plan, the check asks, part
+  by part in the plan's order, whether there is a straight direction the
+  part can come in from. A closed box round the board no longer passes. A
+  wheel on a motor's D-shaft without its keyed bore, an electrical error,
+  a plugged-in module on another port than planned, and a ribbon longer
+  than the real cable now fail the check of a planned product.
+- **The check is two and a half times faster on a heavy design** (a saved
+  car: 427 s to 171 s) and finds the same things. Most of the time was one
+  intersection between two parts, computed four times, that can take a
+  minute when a part lies in a pocket cut with its own faces. Such
+  intersections now run beside the check, several at once, with a time
+  limit each; one that runs out of time is judged on sampled points, and
+  the check says so.
+- **A check report the agent can read.** The check printed up to 75 KB and
+  the agent was shown the first 2 KB, without the verdict. It now gets a
+  digest (the verdict first and last, every problem in full) and the full
+  report in a file.
+- **One build per version of the design.** The live preview shows what the
+  agent's own check just built instead of building the same script again.
+- **A usage limit pauses the run.** A used-up plan, a busy service and a
+  lost session are named, with **Resume**; the run no longer rolls a step
+  back and starts the next one into the same wall.
+- **The assembly paper** follows the plan's order and says how a module
+  really goes on: it slides in from the board's side (ports 7 and 8: from
+  its ends), it is not pushed down.
+- **The assembly video waits for the finished design.** It used to start
+  after every clean build, also between the steps of a design.
+
+Measured, one run each: a hinged box for earbuds, shape only, from the
+request to a finished 8-part design that passes the check in 24.6 minutes;
+"I want a car", a working product with two motors, a speaker, a sensor, a
+light and a button, 25 parts, in 79.7 minutes. The car is over the hour
+that was the aim: most of it is waiting for the check.
+The whole flow is walked in the real app, with a stand-in for the AI
+engine, by `tools/ui_shots/surfaces/walk.py`.
+
+Not done in this round, by decision: Windows (a test now keeps POSIX-only
+calls from growing, 58 places in 24 files), signing, the website's
+download button, GitHub Actions runs, and repairing the examples that
+fail the check. Nothing was run on macOS.
+
+
+### The board and modules look as they do in studio (R1609)
+
+- **No maker's name on what you make.** A product came out with "atech"
+  debossed on its shell, and so did most before it: the agent was told to
+  put that on the front when you gave no text of your own, and 52 of its
+  64 examples did the same. Now a product carries a name only when you
+  ask for one (the style sheet's "Text on the front", or in your own
+  words). The examples no longer letter the name either; their model
+  plates read "CL-1" where they read "ATECH CL-1". A project made before
+  this keeps the name until you ask the agent to take it off.
+- **A car has four wheels.** The planner is told so (the one product rule
+  it has): of six planned cars, four stood on two wheels and a caster.
+- **A plan that could not be saved is called that.** When Claude Code
+  refuses to write in the chat's folder (it does under any folder named
+  `.claude`), the app no longer asks for the plan a second time and then
+  says the plan "had a fault": it says the write was refused, where, and
+  that a build would be refused too.
+- **The look check shows that it is counting.** The Go on button counts
+  down ("Go on (87 s)"). When nobody answered, the card says so and its
+  buttons are gone; they used to stay, greyed out, which read as a fault.
+- **Sharp on Wayland, when asked.** The app runs as an X11 program, and
+  Hyprland, Sway and GNOME at a fractional scale stretch such a window:
+  everything was blurry. `ATECH_WINDOW_SYSTEM=wayland` starts it natively
+  on Wayland (measured on Hyprland at 1.33: sharp, same 3D picture). X11
+  stays the default until more of the app has been used on Wayland.
+- **The same models as studio.atech.dev.** The 14-port board, the USB-C
+  module and the twelve modules with Atech CAD are now the files of renders
+  release v1.15, the release studio draws (they were v1.7, and v1.5 for the
+  board and USB-C). The board's top is white inside its black frame, with
+  black port numbers; the motor's shaft is steel.
+- **Parts are shown at rest, as in studio.** Displays are blank, the grid
+  LEDs are unlit white, and the knob's lit ring sector is not drawn. The
+  release ships these lit and moving for the website; studio lights a part
+  only while its emulator drives it, and nothing drives them here.
+- **Nothing a fit check measures changed.** Every model's bounding box is
+  equal to 0.01 mm and the board's 14 ports are measured at the same places.
+  The STLs are untouched.
+- `projects/vendor_renders.py` takes one release whole and records each
+  file's sha256 in `models/glb/RELEASE.json`; `--check` compares the files
+  with it. Before and after, as the app colours the parts (an offline
+  preview, not a picture of the app):
+  [`docs/screenshots/models/renders_v115_before_after.png`](docs/screenshots/models/renders_v115_before_after.png).
+- Not the same as studio yet: the **CO2 sensor**. Studio draws Atech's own
+  CAD of it; here it is still the stand-in built from a button shell,
+  because taking the real one changes the mesh the fit checks measure.
+  The micro-SD module and the 10-port board are not in this app.
+
+### A style for every project (R1401-R1408)
+
+Designs came out looking alike: a cream or graphite rounded box, coral
+keys, a dot grille and "ATECH" on the front. The agent's instructions asked
+for that look, and there was no place to ask for another.
+
+- **Pick a look.** Under the prompt on Home, in a bar above the chat box and
+  in a Style window: eight looks (Sweet and bubbly, Retro radio, Workshop
+  tool, Chunky toy, Low-poly neon, Art deco, Calm and simple, From nature),
+  "Agent's choice", and "Surprise me". Each look has its own edges (round,
+  chamfered, sharp or faceted), surface (flutes, ribs, dimples, facets,
+  tiers), feet, lettering font and three colour sets.
+- **Make it yours.** A text for the front (a name, up to 24 letters) takes
+  the place of "ATECH"; a small symbol or your own drawing; who it is for;
+  mood pictures, which are read for mood and colour and not copied. "Make
+  this my taste" keeps a look as your default for new projects.
+- **A colour change is free.** The model reads its colours from the
+  project's style, so a new colour set redraws it at once with no agent
+  reply. A change of form is one more agent reply, and the button says so.
+- **The agent follows the style.** The style is in its instructions on
+  every turn, the design levels ask for that look (a crisp or faceted look
+  no longer fails the "no sharp edge" step), and it is told not to keep the
+  seeded example's colours and lettering. The instructions also got
+  shorter: about 40,100 characters before, 31,300 at most now, inside the
+  32,000 limit that had been broken since R600.
+- **Look check.** In quality mode the design stops once after the first
+  rough shape and shows it: Go on, Change the style, or Tell it what to
+  change. It goes on by itself after 90 s; a switch in Settings turns the
+  stop off.
+- **New shapes for the agent.** Flutes, ribs and dimples that follow a
+  curved body, a low-poly outside over a smooth inside, stepped tiers, more
+  foot shapes, eight named fonts, a name round a wheel or rim, and a
+  drawing turned into an outline. Each checks its own result; when one
+  cannot do its job the check says so and the build goes on.
+- The style travels in the project file and comes back with undo.
+
+### A cleaner, more even app (R1540-R1575)
+
+- **Dark mode can be read.** Labels, check boxes and radio buttons of plain
+  windows were black on the dark theme (contrast 1.1 to 1); they follow the
+  theme now.
+- **Every window fits a 1280 x 720 screen.** Settings (it was "Agent
+  Settings") is now pages that scroll, with a page for your style.
+- **One look for buttons and text.** The brand fonts (Inter and Geist Mono)
+  now ship with the app, so text no longer falls back to the desktop's
+  font. Buttons come in four kinds and three sizes everywhere. A test
+  counts stray colours and sizes per file and lets the counts only go down.
+- **Less to look at.** The sidebar head is three rows (134 px, was 186).
+  Home has one main button, "Start"; "Make it" stays the name of the
+  product window. The view bar has 11 controls in groups (it had more than 20); every
+  tool and shortcut is still there.
+- **Clear notices.** "AI engine not found" and "not signed in" are one short
+  text, the command with a Copy button, and one main action.
+- **Ctrl+K** opens a list of commands you can search.
+- Wording: one name per feature, the right shortcut names per system, no
+  file names on cards.
+
+### After the review: fixes, and fifteen more examples (R1599-R1603)
+
+A last review of the whole round by seven readers, each finding checked by
+a second one, found these. All are fixed.
+
+- **The app no longer writes or reads through a link in a chat folder.** A
+  design script cannot leave its sandbox, but it can write its own chat
+  folder. The look check saved its picture there by name, and saving a
+  project copied files from there; a link left in the folder could make the
+  app overwrite, or copy into the project file, a file outside it.
+- **Fifteen more examples build again** inside the port rules (R1600): air
+  monitor, arm dock, ball launcher, cloud lamp, coffee scale, desk fan, desk
+  organizer, desk robot, filament dry box, focus cube, follower counter,
+  fortune ball, hydration coaster, key hook and macro pad. Each keeps its
+  modules and parts. The **toy car** follows (R1605): its board is turned
+  half round so the USB-C port is at the tail, and its five ribbons are
+  routed again so none twists. 35 examples still fail `./check`; they are
+  named in
+  [`docs/CAD_WORKFLOW_MERGE.md`](docs/CAD_WORKFLOW_MERGE.md).
+- **Drawing sheets cannot freeze the app.** Each sheet is drawn in its own
+  process and stopped when its time is up. A part with 797 faces blocked
+  Make it for over 150 s; the pack now takes at most about 10 s and names
+  the part it left out.
+- **The style tools hold up in a real check.** A product written the way
+  the agent is taught failed `./check` in all three looks tried, because
+  its feet only touched the body; it passes now. The check says when a
+  style tool could not do its job, and its edge line tells round,
+  chamfered, faceted and plain sharp apart.
+- Unchecked check boxes and radio buttons could not be seen in dark mode.
+  Settings no longer undoes what the setup window just set. A restyle no
+  longer throws away what you had typed. The update check box starts
+  unticked. The notice before the first message names the style data and is
+  shown once more.
+- The mesh tool's notices credit the libraries built into it. The release
+  script publishes the newest release with `latest.json`. CI runs the
+  design counts and the round's style and window tests.
+- **The app opens on systems with a newer graphics driver** (R1608). On a
+  current Linux with Mesa 26.3 and an AMD card it stopped before any window
+  with "Could not initialize GLX": the system's driver was handed the older
+  libdrm that ships inside the app. The app now uses the system's libdrm
+  when it is as new or newer, and its own copy only when the system has
+  none or an older one. Seen and fixed on one machine (AMD); other cards and
+  older systems are covered by tests of the choice, not by a real launch.
+
+### How strong it is, how it drives, drawing sheets and mesh cuts (R1500-R1539)
+
+What Gustav's own tools did by hand, the app now does on its own
+([`docs/CAD_WORKFLOW_MERGE.md`](docs/CAD_WORKFLOW_MERGE.md), "Gustav's
+features in the app").
+
+- **How strong it is.** A part that carries a load (a hook, a clip, a
+  mount, an axle) gets a strength test on the computer. The agent says
+  where the load goes and what holds the part; the check works out the
+  safety factor and draws where the part is under the most stress. The
+  product pack and Share get a page, "How strong it is", in plain
+  sentences, with the pictures. The shipped bracket holds 50 N with a
+  safety factor of 5 (measured: 2.2 to 3.4 s the first time, 0.02 to 0.04 s again).
+- **How it drives.** A design with driven wheels gets its speed, the
+  slope it tips over on and, when the motor's data allows it, the hill it
+  can climb. The same page says it under "How it drives".
+- **Drawing sheets.** The pack and Share get a `drawings/` folder: one
+  sheet per printed part (up to 12) with three views, the overall sizes
+  and a hole table. Bought screws and nuts get none.
+- **Cutting a mesh.** On Linux, an STL or 3MF you bring in can be cut and
+  joined in seconds and comes back as one clean solid (the manifold3d
+  library, now part of the app). FreeCAD's own mesh cuts can crash it, and
+  the agent is told never to use them.
+- **What the agent knows.** A short list of designs people rejected on
+  sight, read at the first design level; where every size came from; and
+  how many details a style asks for (minimal about 12, balanced about 18,
+  rich about 25).
+
+Known limits: the strength results do not travel inside the project file
+(they come back after the agent's next check on the other computer);
+nothing of this was tried on macOS. The drive check was first proven on the
+toy car's rear axle built alone; since R1605 the whole car builds and the
+check runs on it (about 0.08 m/s, tips at 65 degrees to the side).
+
+### Style: tested with the real agent, and a user guide (R1409, R1411)
+
+- **Style test runs.** The test harness can now run an item with a style
+  (a look, or a look with your own text and symbol), with design levels
+  off, and stop after a given design level (`--style-file`,
+  `--max-level`). `tests/eval/style_compare.py` checks each result again
+  and says PASS, FAIL or CANNOT DETERMINE for: colours on the palette (by
+  area), edges, your text on the front, use of the style's colours in the
+  code, and a free colour change with no agent turn. Results:
+  [`docs/STYLE_EVAL.md`](docs/STYLE_EVAL.md). The workshop wall hook
+  passed every measure; the cars could not be measured, because the
+  seeded toy car failed `./check` (USB-C on port 7) and each agent spent
+  its level 1 turn on the hardware. The toy car is fixed in R1605, and
+  the three cars were then run: three clearly different cars, the two
+  styled ones 90 % and 100 % on their colour sets, a colour change free
+  on both. The name asked for is not on the car at level 1.
+- **Level 1 in a styled chat** now asks for `S.color(role)` on every part.
+- **User guide.** [`docs/STYLE.md`](docs/STYLE.md): where to pick a style,
+  the eight looks, the style sheet, what a change costs, the look check.
+- **Fixed.** A style change in the look check while the app is busy is
+  not saved, and the look check stays paused until you choose. Your own message resets the look check's
+  redo count. A reopened chat keeps its place. The brief's colour line
+  follows a free colour change. Mood pictures you did not use are removed
+  from the temporary folder. The style chips on Home and the style bar
+  above the chat box keep their size.
+
+### Setting up, checking and updating the app (R1450-R1489)
+
+A new user had to read the README to learn that the chat needs Claude Code,
+how to install it and how to sign in. Now the app does it with them.
+
+- **Set up Prompt2Product.** When the AI engine is missing or you are not
+  signed in, a window opens at the first start and walks you through it:
+  the AI engine (with "Install it for me"), the sign-in (in the window; you
+  paste the code from the browser), the design sandbox, your style and the
+  update check. It shows every command before it runs, never runs `sudo`,
+  and nothing is installed until you click. Once you finish it, it never
+  opens by itself again; open it from the gear menu or Settings. The tour
+  opens only when setup is not needed.
+- **The chat notices.** "Install Claude Code" and "Sign in here" in the
+  chat's notices open that step. After you fix something, in the window or
+  in a terminal, the chat checks again by itself: when setup reports a
+  change, and when you come back to the app (at most once per 5 s).
+- **Check your setup from a terminal.** `prompt2product --doctor` (and
+  `--json`) prints what the app needs and the command that fixes what is
+  missing, and exits 0, 1 or 2. On macOS it is
+  `Prompt2Product.app/Contents/Resources/bin/prompt2product-doctor`.
+- **The applications menu (Linux).** A downloaded AppImage offers to add
+  itself to the applications menu, and to replace an older version there.
+- **Update check, off until you say yes.** Once a day the app asks GitHub
+  for a small file that names the newest version. Nothing about you or your
+  designs is sent, and it never downloads or installs anything by itself.
+- **One repository name and the real version** in the installer, the
+  README, the app and the release files; `latest.json` is published with
+  each release; `docs/RELEASE_CHECKLIST.md` lists the release steps;
+  `site/download/` is a tested reference download page for the website (not
+  live this round).
+- **Windows, phase 1.** Stopping a turn no longer needs `os.killpg`, and
+  `freecadcmd` is found by its Windows names. There is no Windows build;
+  `docs/WINDOWS_PORT.md` says what stops one.
+
+MEASURED (offscreen, the built tree's python, the fake claude and
+installer): `test_fresh_user_r1481` goes from the doctor exiting 1 through
+install, sign-in, sandbox, style, updates and Done to the doctor exiting 0
+with no notice left in the chat; skipping the sign-in leaves the doctor at
+1. The installer ran once for real in an Ubuntu 24.04 container (exit 0,
+14.2 s). Not tried: a real sign-in, a real desktop menu, macOS and Windows.
+
+### The UI is measured, and the last review findings are fixed (R1590)
+
+- **UI numbers.** `tools/ui_shots/ui_numbers.py` measures the pictures
+  `grab_ui.py` takes: every window fits the screen, every text measures at
+  least 4.5:1, no button is clipped, the sidebar head is at most 136 px,
+  the view bar keeps its label, the bundled fonts are in use, and no step
+  failed. Each check says PASS, FAIL or CANNOT DETERMINE.
+- **Readable status words.** The chat's "working", "built" and "failed"
+  pills, Home's subtitle and the composer's style bar in dark mode now
+  measure at least 4.5:1.
+- **Nothing squeezed.** The buttons of the engine notices wrap onto a
+  second line; a long project name ends in "…" in the project picker.
+- **Plain words.** Messages say "Press Details to see why" instead of
+  pointing at the Report view; a failed build names "line 7 of the
+  script"; the share and order windows name your file manager on Linux.
+- **The first message from Home arrives.** On a new install, Start on
+  Home showed the data notice in Home's chat, and switching to the new
+  project's chat took the notice and the message away. Now both appear in
+  the project's chat.
+- **Home's style chips** use the whole row; a single button there keeps
+  its own width.
+- [`docs/UI_SYSTEM.md`](docs/UI_SYSTEM.md) explains the scales, the
+  buttons, the text colours, the slots and the lint.
+
+### A busy computer no longer fails a build (R1310-R1360)
+
+"Make me an RC car" stopped at level 5 of 9. The agent ran `./check` six
+times, and each time it was killed at its 210 s hard stop with no result.
+`model.py` itself had built in 30-45 s each time; what ran out was the
+checker's own work after it, on a computer at load 27. The message said
+"make the build lighter", so the agent removed its own level-5 features.
+Now a time limit stops only a runaway (a script or operation that never
+ends), never a slow computer
+([`docs/BUSY_COMPUTER.md`](docs/BUSY_COMPUTER.md)).
+
+- **Own time.** Every time limit and budget counts the time the build
+  had the processor (`agent_kit/atech_clock.py`, read from the kernel's
+  per-thread record on Linux), not the time it waited for other programs:
+  model.py's limit (180 s in quality mode, 60 s in fast mode), the
+  analysis budgets, the fillets, and the OCCT hang guard. A busy computer
+  now judges and builds the same parts as an idle one.
+- **Only model.py has a limit.** The checker's own work after it is never
+  cut short by that limit.
+- **CHECK UNFINISHED.** `./check` answers within 9 minutes of being asked
+  (the agent's shell gives a command 10). When the computer is too busy to
+  finish by then, its last line is `CHECK UNFINISHED: the computer is busy
+  - <where it was>`, exit code 4. That is never a CHECK FAIL, and never
+  "make the build lighter". The agent is told to run it again unchanged,
+  and the agent's shell now always allows a command 10 minutes.
+- **Studio's own build** is stopped only when it hangs: model.py past its
+  own limit, no sign of life for 10 minutes, or 30 minutes in all. It is no
+  longer stopped at the limit plus 5 s of wall clock for the whole job.
+  Live previews run at a lower priority than your other programs and the
+  agent's check.
+- **Security (R1325).** `./check` read two files back from the folder the
+  sandboxed build can write, and used them in shell arithmetic outside
+  the sandbox. A `model.py` could plant `a[$(command)]` there and have the
+  command run with your rights. Those files now live outside the sandbox's
+  reach, and only digits are read from them.
+
+MEASURED (the RC car's level-5 `model.py`, the real `./check` under
+bubblewrap, a busy loop twice over on every core, load 55-60 on 24 cores):
+before, `CHECK FAIL: no result (it ran past the hard wall-clock stop of
+210 s)` with "Make the build lighter"; after, `CHECK PASS` in 441 s with
+0 problems (model.py: 72 s of wall clock, 33 s of its own time).
+
 ### Ribbon cables no longer run through parts unseen (R1300)
 
 A ribbon bent across its width (in the direction of its 14 mm side)

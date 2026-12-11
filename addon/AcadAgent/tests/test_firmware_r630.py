@@ -17,6 +17,9 @@ What is pinned:
   - with `atech` installed, the live catalog has the snapshot's shape
 """
 import os
+# R1730: one test here pins the nine-level ladder's firmware lines; the
+# ladder stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import stat
 import sys
 import tempfile
@@ -53,9 +56,16 @@ class TestSnapshot(unittest.TestCase):
         self.assertNotIn([11, 12], b["adjacent"])
 
     def test_every_sdk_id_exists(self):
+        """Every module a design may use has its firmware in the catalog.
+        One the SDK dropped (the PIR sensor, R1785) is held back instead."""
+        import atech_catalog
         for cad, sid in fw.SDK_ID.items():
-            if sid is not None:
+            if sid is None:
+                continue
+            if atech_catalog.is_offered(cad):
                 self.assertIn(sid, self.cat["modules"], cad)
+        self.assertNotIn("pir", self.cat["modules"])
+        self.assertFalse(atech_catalog.is_offered("pir"))
 
     def test_methods_are_the_public_api(self):
         m = self.cat["modules"]["button"]["methods"]
@@ -191,14 +201,24 @@ class TestReference(unittest.TestCase):
         self.assertIn("## Rules for the `code:` block (from the SDK guide)", md)
         self.assertIn("### robot_arm", md)
         self.assertIn("| robot_arm | robot_arm | 1 |", md)
-        self.assertNotIn("no CAD model yet", md)        # all 14 have CAD now
+        # R1787: the microSD card has a shape here now, so every module the
+        # SDK can build can be placed
+        self.assertIn("| micro_sd_card | micro_sd_card | 2 |", md)
+        self.assertNotIn("SDK modules with no CAD model yet", md)
+        self.assertIn("| big_screen | st7789_tft | 2 |", md)
+        self.assertIn("| pir | pir (not in this SDK) |", md)
+        self.assertIn("NOT available for a new design", md)
+        self.assertIn("pir (Atech makes no such module)", md)
         self.assertIn("**CAUTION:**", md)
         self.assertNotIn("{{ instance }}", md)
 
     def test_workspace_gets_it_read_only(self):
         ws = tempfile.mkdtemp()
-        self.assertEqual(build._write_firmware_reference(ws),
-                         ["reference/" + build.FIRMWARE_MD])
+        wrote = build._write_firmware_reference(ws)
+        self.assertEqual(wrote[0], "reference/" + build.FIRMWARE_MD)
+        # R1787: and Atech's own page of each module, beside it
+        self.assertTrue(all(w.startswith("reference/MODULE_") for w in wrote[1:]), wrote)
+        self.assertIn("reference/MODULE_button.md", wrote)
         p = os.path.join(ws, "reference", build.FIRMWARE_MD)
         self.assertFalse(os.stat(p).st_mode & stat.S_IWUSR)
         self.assertEqual(build._write_firmware_reference(ws), [])   # unchanged

@@ -8,29 +8,31 @@ How it is built (R270):
   * STAGE A - hardware, shell, every working-face opening, fasteners: the
     board LANDSCAPE in the torso, modules facing the front (-Y): speaker
     (1, 2) behind the belly grille, button (3) under a key cap, microphone
-    (4, 5) behind pin holes, USB-C (7) in a pocket in the left side; the
-    SCREEN CABLED up the neck into the head (from the top-row pair 11/12,
-    its ribbons jog forward inside the neck) right behind a big smoked
-    visor. Torso (deep: depth / width 0.6, a crowned belly) and head from
-    a front silhouette and a top outline (cad.profile_body), hollowed with
-    their own cores, split front / back with a lip; the torso screwed
-    together from behind into insert bosses, the head halves too (two
-    screws in the side bands beside the visor); the screen held by ribs
-    down from the head's top wall.
+    (4, 5) behind pin holes, USB-C (8: the USB-C port takes the USB-C
+    module only, and that module no other port) in a pocket in the right
+    side; the SCREEN CABLED up the neck into the head right behind a big
+    smoked visor. Its ribbons come from the top-row pair 10 / 11, left of
+    the middle: port 12 (the reset port) stays empty, so the middle pair
+    11 / 12 cannot take it. They jog forward and swing 20 mm right up a
+    wide neck to the screen in the middle of the head. Torso (deep: depth /
+    width 0.6, a crowned belly) and head from a front silhouette and a top
+    outline (cad.profile_body), hollowed with their own cores, split front
+    / back with a lip; the torso screwed together from behind into insert
+    bosses, the head halves too (two screws in the side bands beside the
+    visor); the screen held by ribs down from the head's top wall.
   * STAGE B - details: the visor bezel, a neck pivot collar, ears, arms,
     feet, an antenna, the belly speaker chamber, lettering.
-DETAILS (visible, 30): 1 deep torso, crowned belly; 2 big head (the hero)
-3 smoked visor over the screen; 4 raised visor bezel; 5 neck pivot collar
-(brushed metal turntable); 6 collar groove; 7 round belly speaker grille;
+DETAILS (visible, 28): 1 deep torso, crowned belly; 2 big head (the hero)
+3 smoked visor over the screen; 4 raised visor bezel; 5 wide neck pivot
+collar (brushed metal turntable); 6 collar groove; 7 round belly speaker grille;
 8 speaker chamber to the driver; 9 mic pin holes; 10 mic seal ring;
 11 raised ring round the mic; 12 key cap with flange and plunger;
-13 raised ring round the key; 14 USB-C pocket with liner; 15 "ATECH"
-on the chest; 16 rib onto the board's spine; 17 board ledges and
-standoffs; 18 two screws from behind into insert bosses; 19 hex vents on
-the back; 20 "ATECH" on the back; 21 front / back parting-line lip;
-22 parting-line reveal round the head; 23-24 ear discs with pins;
-25 antenna with a ball; 26-27 arms (one waving) on shoulder discs;
-28 round hands; 29-30 long feet pinned into the torso.
+13 raised ring round the key; 14 USB-C pocket with liner; 15 rib onto the board's spine; 16 board ledges and
+standoffs; 17 two screws from behind into insert bosses; 18 hex vents on
+the back; 19 front / back parting-line lip;
+20 parting-line reveal round the head; 21-22 ear discs with pins;
+23 antenna with a ball; 24-25 arms (one waving) on shoulder discs;
+26 round hands; 27-28 long feet pinned into the torso.
 Materials: white shells, sky backs and arms, smoked visor, black bezel,
 brushed collar, coral ears and key, graphite feet, chrome screws.
 MEASURED (R270, 2026-10-20): see test_kit_examples_r270 (TIMINGS line).
@@ -83,6 +85,9 @@ COLOURS = {"Torso_Back": "sky", "Torso_Front": "matte_white", "Head_Front": "mat
 
 
 # === STAGE A: hardware, shell, every working-face opening, fasteners ===
+# landscape, modules to the front (-Y): ports 9-14 along the top (9 at
+# the left), 1-6 along the bottom, 7 the left end, 8 - the USB-C port -
+# the right end
 LANDSCAPE_UP = Rotation(Vector(0, 0, 1), 180).multiply(Rotation(Vector(0, 1, 0), -90))
 board = ap.board_object(doc)
 
@@ -98,16 +103,19 @@ place_board(LANDSCAPE_UP, 0, None, 36)        # x 0..120, z 36..96, modules face
 spk = ap.seat(doc, "speaker", (1, 2))          # hangs 20.6 below the board (belly)
 btn = ap.seat(doc, "button", 3)
 mic = ap.seat(doc, "microphone", (4, 5))
-usb = ap.seat(doc, "usbc", 7)                  # left end, mouth -X
+usb = ap.seat(doc, "usbc", 8)                  # right end, mouth +X (port 8: the USB-C port)
 BB = ap.bbox(board)
 HZ0 = TZ1 + NECK_Z
 HZ1 = HZ0 + HEAD_H
 SCREEN_Z = (HZ0 + HZ1) / 2
-# the screen's ribbons rise from the top-row pair and jog forward up the
-# neck (one shared route; each ribbon keeps its plug's offset)
-scr, scr_ribs = ap.cable(doc, "screen", (11, 12), ap.module_placement(
+# the screen's ribbons rise from the top-row pair 10 / 11 (x 30 and 50),
+# jog forward into the neck and swing 20 mm right in one long, gentle
+# curve to the screen in the middle (one shared route through the middle
+# of the pair, x 40 -> 60; each ribbon keeps its plug's offset, so they
+# run side by side, 3.3 mm apart at the closest, MEASURED)
+scr, scr_ribs = ap.cable(doc, "screen", (10, 11), ap.module_placement(
     "screen", (60, SCREEN_Y, SCREEN_Z), face="-Y", cable="-Z"),
-    via=[(60, -4, TZ1 - 6), (60, -12, HZ0 + 6)])
+    via=[(40, -3.5, TZ1 - 2), (50, -11, HZ0 + 8)], smooth=True)
 tick("hardware")
 
 
@@ -184,12 +192,17 @@ head_plan = [(HX0 - 4, HY0 + 10), (HX0 + 10, HY0 + 2.5), (cx_h, HY0), (HX1 - 10,
 head, head_core = hollow_profile(head_side, head_plan, WALL, 8)
 head_screws = []
 NECK_Y = -10.0                                   # the neck sits forward: the collar wraps it
-neck_o = cad.rounded_rect_wire(48, 20, 6, (60, NECK_Y, 0), "Z")     # carries both ribbons
+# the neck carries both ribbons: from ports 10 / 11 they rise at x 23..57,
+# so it is 84 wide (x 18..102; at 80 the ribbon from port 10 caught the
+# neck's rounded inner corner, MEASURED)
+NECK_W = 84.0
+NX0, NX1 = 60 - NECK_W / 2, 60 + NECK_W / 2
+neck_o = cad.rounded_rect_wire(NECK_W, 20, 6, (60, NECK_Y, 0), "Z")
 neck_i = neck_o.makeOffset2D(-1.5, join=0)
 neck = cad.cut(zprism(neck_o, TZ1 - 2.3, HZ0 + 1.0), zprism(neck_i, TZ1 - 5, HZ0 + 3))
 head = cad.cut(head, zprism(neck_i, HZ0 - 1, HZ0 + 3))           # the ribbons' way in
 # the neck's opening runs back to the split, so no sliver of wall is left
-torso_f = cad.cut(torso_f, box(31.0, 89.0, NECK_Y - 14, SPLIT_Y + 1.5, TZ1 - 6, TZ1 + 1))
+torso_f = cad.cut(torso_f, box(NX0 - 5.0, NX1 + 5.0, NECK_Y - 14, SPLIT_Y + 1.5, TZ1 - 6, TZ1 + 1))
 HSPLIT = 4.0
 head_f, head_b = cad.split(head, "Y", at=HSPLIT, lip=1.2)
 head_f = cad.fuse_one(head_f, neck)                              # the neck stays in front of the split
@@ -263,7 +276,7 @@ y_base = max(front_y(torso_f, bc[0] + dx, bc[1], nth=1) for dx in (-8, 0, 8)) + 
 cap = cad.button_cap(12, y_base - (y_btn - 1.6), dome=0.8, flange=1.5, at=(bc[0], y_base, bc[1]), axis="-Y")
 torso_f = cad.opening_for(torso_f, cap, clearance=0.25, chamfer=0.4, axis="-Y")
 cap = cad.fuse_one(cap, cyl(3.0, (bc[0], bb_.YMin - 0.16, bc[1]), (0, -1, 0), (bb_.YMin - 0.16) - y_base + 0.5))
-# USB-C on the left side: a pocket brings the wall to 0.25 mm off the
+# USB-C on the right side: a pocket brings the wall to 0.25 mm off the
 # socket mouth (a real plug reaches it), then the measured opening
 ub = ap.bbox(usb)
 uy, uz = -5.9, (ub.ZMin + ub.ZMax) / 2         # the receptacle: 5.9 mm above the PCB top
@@ -279,8 +292,8 @@ def pin_hole(x0, x1, y, z, a):
     return xprism(y - a, y + a, z - a, z + a, x0, x1, 0.8 * a)
 
 
-pocket = xprism(uy - 6.5, uy + 6.0, uz - 5.5, uz + 5.5, TX0 - 5, ub.XMin - 1.3, 3)
-liner = cad.cut(xprism(uy - 8.5, min(uy + 8.0, SPLIT_Y - 0.6), uz - 7.5, uz + 7.5, ub.XMin - 0.25, TX0 + 1, 4),
+pocket = xprism(uy - 6.5, uy + 6.0, uz - 5.5, uz + 5.5, ub.XMax + 1.3, TX1 + 5, 3)
+liner = cad.cut(xprism(uy - 8.5, min(uy + 8.0, SPLIT_Y - 0.6), uz - 7.5, uz + 7.5, ub.XMax + 0.25, TX1 - 1, 4),
                 pocket)
 torso_f = cad.fuse_one(cad.cut(torso_f, pocket), liner)
 torso_f = cad.socket_opening(torso_f, usb, margin=1.5)
@@ -309,14 +322,12 @@ head_f = cad.cut(head_f, frame)
 bezel = cad.cut(frame, head_core)
 # the neck pivot collar: a brushed turntable plate on the torso top, its
 # spigot down in the torso's neck opening, a groove round its rim
-plate = zprism(cad.rounded_rect_wire(68, 36, 12, (60, NECK_Y, 0), "Z"), TZ1, TZ1 + 4.0)
-spigot = box(31.2, 88.8, NECK_Y - 13.8, SPLIT_Y - 0.3, TZ1 - 3.0, TZ1 + 0.5)   # walls >= 3 mm round the neck
+plate = zprism(cad.rounded_rect_wire(NECK_W + 16, 36, 12, (60, NECK_Y, 0), "Z"), TZ1, TZ1 + 4.0)
+spigot = box(NX0 - 4.8, NX1 + 4.8, NECK_Y - 13.8, SPLIT_Y - 0.3, TZ1 - 3.0, TZ1 + 0.5)   # walls >= 3 mm round the neck
 collar = cad.cut(cad.fuse_one(plate, spigot), zprism(neck_o.makeOffset2D(0.4, join=0), TZ1 - 5, TZ1 + 6))
 collar = cad.groove_ring(collar, "Z", TZ1 + 2.0, w=0.6, depth=0.5)
 # a parting-line reveal round the head, lettering on chest and back
 head_f = cad.groove_ring(head_f, "Y", HSPLIT - 2.5, w=0.8, depth=0.6)
-torso_f = cad.text(torso_f, "ATECH", (60, y_txt, 86), (0, -1, 0), 7, depth=0.5, mode="deboss")
-torso_b = cad.text(torso_b, "ATECH", (60, TY1, 74), (0, 1, 0), 7, depth=0.5, mode="deboss")
 # raised rings round the button and the mic (0.6 mm proud)
 torso_f = cad.fuse_one(torso_f, *[cad.soften(cad.cut(cyl(r + 1.1, (cx, y + 0.8, cz), (0, -1, 0), 1.4),
                                                      cyl(r, (cx, y + 1.0, cz), (0, -1, 0), 2)), 0.3)
@@ -332,13 +343,15 @@ torso_f = cad.cut(torso_f, [pin_hole(TX0 - 1, TX0 + WALL + 1, ARM_Y, 84, 3.15),
                             pin_hole(TX1 + 1, TX1 - WALL - 1, ARM_Y, 84, 3.15)])
 for x in (30, 90):
     torso_f = cad.hole(torso_f, (x, -9, TZ0), "+Z", 6.3, through="wall")
-# arms, ears and feet: each pinned into its hole (0.15 mm clear)
+# arms, ears and feet: each pinned into its hole (0.15 mm clear); the
+# right arm waves, the left one hangs (a hanging right arm sat in front of
+# the USB-C mouth: 0 of 169 rays out, MEASURED)
 arms = {}
-for nm, x0, d, path in (("Arm_L", TX0, -1, [(-12.5, ARM_Y, 85), (-17, ARM_Y, 97), (-21, ARM_Y, 112)]),
-                        ("Arm_R", TX1, 1, [(132.5, ARM_Y, 83), (137, ARM_Y, 71), (139, ARM_Y, 55)])):
+for nm, x0, d, path, up in (("Arm_L", TX0, -1, [(-12.5, ARM_Y, 83), (-17, ARM_Y, 71), (-19, ARM_Y, 55)], -1),
+                            ("Arm_R", TX1, 1, [(132.5, ARM_Y, 85), (137, ARM_Y, 97), (141, ARM_Y, 112)], 1)):
     disc = cyl(11, (x0, ARM_Y, 84), (d, 0, 0), 4)
     peg = cyl(3.0, (x0 - 2.5 * d, ARM_Y, 84), (d, 0, 0), 7)
-    hand = Part.makeSphere(7.5, V(*path[-1]) + V(d * 1.0, 0, 5 if d < 0 else -5))
+    hand = Part.makeSphere(7.5, V(*path[-1]) + V(d * 1.0, 0, 5 * up))
     arms[nm] = cad.fuse_one(cad.soften(disc, 1.2), peg, cad.pipe(path, r=5.0), hand)
 ears = {}
 for nm, x0, d in (("Ear_L", HX0, -1), ("Ear_R", HX1, 1)):

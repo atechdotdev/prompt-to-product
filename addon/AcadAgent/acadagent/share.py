@@ -635,6 +635,7 @@ P2P_PAPERS = (
     ("brief.md", "the request read into parts"),
     ("print-plan.md", "which Bambu printer, plates, filament, rough time"),
     ("CHANGELOG.md", "versions and what changed"),
+    ("strength.md", "how strong it is, and how it drives"),
 )
 
 
@@ -786,7 +787,7 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
         return os.path.relpath(p, folder)
 
     # print files
-    say("Laying the parts flat...")
+    say("Laying the parts flat…")
     p3 = os.path.join(folder, stem + ".3mf")
     try:
         r = et.export_for_print(doc, p3, fmt="3MF", scope="product", lay_flat=True,
@@ -808,6 +809,20 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
         files.append(("parts/", "one STL per part, and the STEP file to edit in any CAD"))
     except ValueError as exc:
         notes.append("No part files: %s" % exc)
+    # R1520: one drawing sheet per part (views, sizes, holes)
+    say("Drawing the parts…")
+    try:
+        from . import drawing
+        dr = drawing.write_sheets(drawing.parts(doc), os.path.join(folder, "drawings"), title,
+                                  budget_s=drawing.DRAW_BUDGET_S, progress=say)
+        if dr["written"]:
+            files.append(("drawings/", "one drawing sheet per part: three views, sizes and holes"))
+        left = [lab for lab, _why in dr["skipped"]]
+        if left:
+            notes.append("No drawing sheet for %s%s." % (", ".join(left[:5]), (
+                " and %d more" % (len(left) - 5)) if len(left) > 5 else ""))
+    except Exception as exc:                              # noqa: BLE001
+        _log("drawings: %r" % (exc,))
 
     plates, print_ready = None, None
     if slice_plates:
@@ -818,7 +833,7 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
             _log("profile: %r" % (exc,))
             profile = None
         if app and profile:
-            say("Bambu Studio is slicing the plates for your %s..."
+            say("Bambu Studio is slicing the plates for your %s…"
                 % print_plates.printer_name(profile))
             try:
                 plates = _plates(doc, profile, app, lambda: say(None))
@@ -841,7 +856,7 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
                 notes.append("No print-ready file: %s" % (plates.get("error") or "slicing failed"))
 
     # the bill
-    say("Writing the parts and shopping lists...")
+    say("Writing the parts and shopping lists…")
     b_raw = bom_from_doc(doc, colours)
     objects = {o.Label: o for o in getattr(doc, "Objects", [])}
     b = bill(b_raw, objects=objects)
@@ -877,13 +892,16 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
             if os.path.isfile(src):
                 shutil.copyfile(src, os.path.join(folder, name))
                 files.append((name, what))
+        if os.path.isdir(os.path.join(tmp, "strength")):      # R1500
+            shutil.copytree(os.path.join(tmp, "strength"), os.path.join(folder, "strength"))
+            files.append(("strength/", "pictures of where each part is under the most stress"))
     except Exception as exc:                              # noqa: BLE001
         notes.append("No electrical files: %s" % exc)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
     if picture:
-        say("Taking the picture...")
+        say("Taking the picture…")
         try:
             from . import capture
             img = capture.share_image(doc, out_dir=folder, clipboard=False)
@@ -915,7 +933,7 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
     files.append(("MESSAGE.txt", "the message to send with it, ready to paste"))
     files.append(("README.md", "this list"))
 
-    say("Making the 3D page...")
+    say("Making the 3D page…")
     plates_line = ""
     if plates and plates.get("ok"):
         plates_line = "Print-ready for the %s: %s, about %s, %.0f g." % (
@@ -941,7 +959,7 @@ def make_share(doc, title=None, text="", licence=None, root=None, slice_plates=T
                    "plates": plates_line, "design": getattr(doc, "FileName", "") or ""},
                   fh, indent=1)
 
-    say("Packing the zip...")
+    say("Packing the zip…")
     zp = os.path.join(folder, zip_name)
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
         for base, _dirs, names in os.walk(folder):
@@ -997,6 +1015,16 @@ def _reveal(path, runner=None):
     return cmd
 
 
+def _file_manager():
+    """Finder, Explorer or Files (navbar.file_manager), "Files" if navbar
+    cannot load."""
+    try:
+        from .navbar import file_manager
+        return file_manager()
+    except Exception:                                     # noqa: BLE001
+        return "Files"
+
+
 def _copy(text):
     try:
         from PySide6 import QtWidgets
@@ -1012,7 +1040,7 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     from PySide6 import QtCore, QtWidgets
     from . import design_import as di
     from . import export_tools as et
-    from . import makerworld, print_plates
+    from . import makerworld, print_plates, style
     doc_fn = doc_fn or et._active_doc
     opener = opener or makerworld._open_url
     maker = maker or make_share
@@ -1037,6 +1065,7 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     d.title.setAccessibleName("Title")
     form.addRow("Title", d.title)
     d.text = QtWidgets.QPlainTextEdit(d)
+    d.text.setProperty("prose", "true")                    # R1575: the UI face
     d.text.setPlaceholderText("What it is and what it does (optional)")
     d.text.setAccessibleName("Description")
     d.text.setFixedHeight(80)
@@ -1067,8 +1096,8 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     lay.addWidget(d.status)
     row = QtWidgets.QHBoxLayout()
     row.addStretch(1)
-    d.btn_make = QtWidgets.QPushButton("Make the share pack", d)
-    d.btn_make.setObjectName("ToolPrimary")
+    d.btn_make = style.button("Make the share pack", "primary", parent=d,
+                              name="ToolPrimary")                # R1575
     d.btn_make.setDefault(True)
     row.addWidget(d.btn_make)
     lay.addLayout(row)
@@ -1076,11 +1105,11 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
     # where it goes (after the pack is made)
     d.targets = QtWidgets.QFrame(d)
     d.targets.setObjectName("ToolCard")
+    d.targets.setProperty("card", "true")                   # R1575
     tv = QtWidgets.QVBoxLayout(d.targets)
     tv.setContentsMargins(14, 12, 14, 12)
-    head = QtWidgets.QLabel("SEND IT", d.targets)
-    head.setObjectName("ToolMuted")
-    head.setStyleSheet("font-weight: 600;")
+    head = QtWidgets.QLabel("Send it", d.targets)
+    head.setProperty("textRole", "section")
     tv.addWidget(head)
     d.buttons = {}
     for key, label, tip in (
@@ -1092,9 +1121,8 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
                                           "and the text"),
             ("makerworld", "Upload to MakerWorld", "Shows the files, copies the description "
                                                    "and opens MakerWorld's upload page"),
-            ("folder", "Show folder", "Everything, in Finder")):
-        b = QtWidgets.QPushButton(label, d.targets)
-        b.setToolTip(tip)
+            ("folder", "Show folder", "Everything, in %s" % _file_manager())):
+        b = style.button(label, "secondary", parent=d.targets, tip=tip)
         b.setAccessibleName(label)
         b.setAutoDefault(False)
         d.buttons[key] = b
@@ -1167,8 +1195,11 @@ def ShareDialog(parent=None, doc_fn=None, opener=None, runner=None, maker=None):
         if d.result:
             _reveal(d.result["zip"], runner)
             _copy(d.result["message"])
-            d.target_text.setText("The zip is selected in Finder: drag it into a mail, "
-                                  "Messages or a chat. The message is copied: paste it.")
+            # R1590: only Finder selects the file; elsewhere its folder opens
+            where = ("The zip is selected in Finder" if sys.platform == "darwin"
+                     else "The zip's folder is open in %s" % _file_manager())
+            d.target_text.setText(where + ": drag it into a mail or a chat. "
+                                  "The message is copied: paste it.")
 
     def post_():
         if not d.result:

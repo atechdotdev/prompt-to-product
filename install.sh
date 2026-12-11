@@ -2,7 +2,7 @@
 #
 # Prompt2Product installer for macOS and Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt2product/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/atechdotdev/prompt-to-product/main/install.sh | bash
 #
 # Or download this file, read it, and run it:  bash install.sh [options]
 #
@@ -38,14 +38,14 @@
 #   -y, --yes         do not ask questions
 #   -h, --help
 #
-# Environment: ATECH_REPO (default atechdotdev/prompt2product).
+# Environment: ATECH_REPO (default atechdotdev/prompt-to-product).
 
 set -euo pipefail
 
 # Everything runs from main(), at the very end: a download cut short can
 # never run half a script.
 main() {
-  REPO="${ATECH_REPO:-atechdotdev/prompt2product}"
+  REPO="${ATECH_REPO:-atechdotdev/prompt-to-product}"
   # The product's display name, taken from what is installed: the app in
   # the disk image, or the AppImage's file name (Prompt2Product-* is
   # "Prompt2Product"; PromptToProduct-* the name of builds from 10-16 Nov 2026,
@@ -145,6 +145,10 @@ main() {
   check_claude
   echo
   say "Done."
+  case "$OS" in
+    Linux)  note "Check your setup at any time: prompt2product --doctor" ;;
+    Darwin) note "Check your setup at any time: \"$(mac_dest)/$PRODUCT.app/Contents/Resources/bin/prompt2product-doctor\"" ;;
+  esac
 }
 
 # ------------------------------------------------------------------ helpers
@@ -235,9 +239,9 @@ install_macos() {
     || die "could not open the disk image $NAME"
   local src="" a
   for a in "$MNT"/*.app; do
-    [ "$(bundle_id "$a")" = "$APP_ID" ] && { src="$a"; break; }
+    is_our_id "$(bundle_id "$a")" && { src="$a"; break; }
   done
-  [ -n "$src" ] || die "the disk image holds no app with the id $APP_ID; not installing"
+  [ -n "$src" ] || die "the disk image holds no $PRODUCT app (bundle id $APP_ID or an earlier one); not installing"
   PRODUCT="$(basename "$src" .app)"
   # Every file in the bundle must be the one that was signed.
   codesign --verify --deep --strict "$src" 2>/dev/null \
@@ -317,7 +321,7 @@ install_linux() {
   if ! command -v fusermount >/dev/null 2>&1 && ! command -v fusermount3 >/dev/null 2>&1; then
     run="env APPIMAGE_EXTRACT_AND_RUN=1 \"$img\""
     warn "FUSE is not installed, so $PRODUCT will extract itself on every start (slower)."
-    note "To fix: install FUSE (Debian/Ubuntu: sudo apt install fuse3)."
+    note "To fix: install FUSE 3 (Debian/Ubuntu: sudo apt install fuse3; Fedora: sudo dnf install fuse3; Arch: sudo pacman -S fuse3)."
   fi
   cat > "$apps/$APP_ID.desktop" <<DESKTOP
 [Desktop Entry]
@@ -340,7 +344,7 @@ DESKTOP
   case ":$PATH:" in *":$bin:"*) ;; *) note "($bin is not on your PATH; the menu entry works anyway.)" ;; esac
   if ! command -v bwrap >/dev/null 2>&1; then
     warn "bubblewrap is not installed: design scripts will run without a sandbox."
-    note "To isolate them (recommended): sudo apt install bubblewrap  (or your distribution's package)"
+    note "To isolate them (recommended), install bubblewrap: sudo apt install bubblewrap (Debian/Ubuntu), sudo dnf install bubblewrap (Fedora), sudo pacman -S bubblewrap (Arch)."
   fi
 }
 
@@ -359,8 +363,8 @@ uninstall() {
       ask "Remove $app?" || die "cancelled"
       rm -rf "$app"
       say "Removed $app"
-      note "Your designs and settings are kept in ~/Library/Application Support/$PRODUCT"
-      note "and ~/Library/Preferences/$PRODUCT; delete those folders to remove them too."
+      note "Your designs and settings are kept in ~/Library/Application Support/$PRODUCT,"
+      note "in ~/Library/Preferences/$PRODUCT and in ~/.config/acadagent; delete those folders to remove them too."
       ;;
     Linux)
       local data dest
@@ -370,7 +374,7 @@ uninstall() {
             "$data/icons/hicolor/scalable/apps/$APP_ID.svg" "$HOME/.local/bin/prompt2product"
       rmdir "$dest" 2>/dev/null || true
       say "Removed the app"
-      note "Your designs and settings are kept in $data/<app name> and ~/.config/<app name>;"
+      note "Your designs and settings are kept in $data/Prompt2Product, ~/.config/Prompt2Product and ~/.config/acadagent;"
       note "delete those folders to remove them too."
       ;;
   esac

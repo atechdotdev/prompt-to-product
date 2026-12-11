@@ -49,7 +49,7 @@ cage over it; 18 yellow GO key; 19 its raised ring; 20 "GO" legend;
 21 solar panel with 32 scored cells; 22 camera mast in a collar; 23 its
 head with a smoked visor; 24 roll bar on flanged feet; 25 antenna with a
 ball; 26 motor-bay vent slots; 27 rivets along the rear deck; 28
-"EXPLORER" on the step; 29 "ATECH" and two red reflectors on the rear
+"EXPLORER" on the step; 29 two red reflectors on the rear
 plate; 30 USB-C pocket with liner; plus the bull bar on a skid plate,
 the split rear bar with a tow hitch, block-tread tyres, five-window rims
 with chrome caps.
@@ -395,7 +395,6 @@ upper = cad.cut(upper, [cyl(1.65, (x, ROLL_Y, RZ + 1.0), (0, 0, -1), 4.0) for x 
 upper = cad.grille(upper, (13.0, -12.0, RZ), (0, 0, 1), (34.0, 14.0), kind="slot", hole=2.4, pitch=5.0)
 upper = cad.fuse_one(upper, *[Part.makeSphere(1.0, V(x, y, RZ - 0.4)) for x in (30 - HW + 3.4, 30 + HW - 3.4)
                               for y in (-30.0, -20.0, -10.0, 0.0)])
-upper = cad.text(upper, "ATECH", (30, YR, L + 16.5), (0, 1, 0), 5, depth=0.5, mode="deboss")
 sn = V(0, DZ - RZ, 4).normalize()
 upper = cad.text(upper, "EXPLORER", (30, STEP_Y + 2, (DZ + RZ) / 2), (0, sn.y, sn.z), 6, depth=0.5,
                  mode="deboss", up=(0, -sn.z, sn.y))

@@ -1,0 +1,30 @@
+# power_jack: what this app knows of Atech's Power Jack module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "Power jack (12-24 V)"
+label = "Power Jack"
+phrase = "a power jack"
+
+[atech]
+# docs: atech_docs has no page of such a module
+# sdk: no firmware entry (a power module needs none)
+shop = "power-jack"
+shop_name = "Power Jack"
+
+[use]
+needs = "Its socket in an outer wall, for the power plug. Its housing covers the next port."
+
+[electrical]
+chip = "DC power jack"
+signal = "power in (high-voltage rail)"
+power_in = true
+power_name = "Power jack"
+
+[plan]
+ports = 1
+
+[model]
+glb = "power-jack"
+cells = 2

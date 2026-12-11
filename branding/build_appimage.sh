@@ -39,8 +39,8 @@
 #                      built and verified, the repack is CANNOT DETERMINE
 #                      (exit 3).
 #   ATECH_UPDATE_INFO  AppImage update information for appimagetool -u.
-#                      Unset: the GitHub Releases channel of the PROPOSED
-#                      public repo (ADR-006), embedded only when this
+#                      Unset: the GitHub Releases channel of the
+#                      public repository, embedded only when this
 #                      appimagetool accepts -u. Set to "" to embed none.
 #   ATECH_APPIMAGE_RUNTIME  local type-2 runtime file for appimagetool
 #                      --runtime-file (sha256 recorded in ATECH_CHANGES).
@@ -80,8 +80,8 @@ DEV_UNLICENSED=0
 APP_ID="dev.atech.Prompt2Product"            # ADR-006
 PRODUCT="Prompt2Product"               # ADR-005
 DOC_NAME="prompt2product"              # usr/share/doc/<DOC_NAME>/
-GH_OWNER="atechdotdev"                # PROPOSED public repo (ADR-006)
-GH_REPO="prompt2product"   # the GitHub repo keeps its name
+GH_OWNER="atechdotdev"                # the public repository
+GH_REPO="prompt-to-product"
 DEFAULT_UPDATE_INFO="gh-releases-zsync|$GH_OWNER|$GH_REPO|latest|Prompt2Product-*x86_64.AppImage.zsync"
 
 while [[ $# -gt 0 ]]; do
@@ -293,9 +293,10 @@ say "theme" "$PRODUCT Light + Dark -> share/Gui/Stylesheets/parameters/"
 AA="$ROOT/usr/Mod/AcadAgent"
 rm -rf "$AA"
 tar -C "$REPO/addon" --exclude=tests --exclude=__pycache__ \
-    --exclude='.*_cache' --exclude='*.pyc' -cf - AcadAgent \
+    --exclude='.*_cache' --exclude='*.pyc' --exclude='*.orig' --exclude='*.rej' -cf - AcadAgent \
   | tar -C "$ROOT/usr/Mod" -xf -
 say "addon bundled" "usr/Mod/AcadAgent ($(find "$AA" -name '*.py' | wc -l) py files, no tests/caches)"
+install -m 0644 "$REPO/VERSION" "$AA/VERSION"   # acadagent.__version__ reads it (R1452)
 
 # ------------------------------------------------- 3a. the module library (R07)
 # The Modules tab, the New Project menu and the agent's seating rules need the
@@ -337,6 +338,9 @@ for g in "$ARTIFACTS"/models/glb/*.glb; do
 done
 [[ -f "$ARTIFACTS/models/glb/SOURCE.md" ]] \
   && install -m 0644 "$ARTIFACTS/models/glb/SOURCE.md" "$AA/data/models/glb/SOURCE.md"
+# which renders release the GLBs are (projects/vendor_renders.py)
+[[ -f "$ARTIFACTS/models/glb/RELEASE.json" ]] \
+  && install -m 0644 "$ARTIFACTS/models/glb/RELEASE.json" "$AA/data/models/glb/RELEASE.json"
 install -m 0644 "$ASSEMBLY_MD" "$AA/docs/ATECH_ASSEMBLY.md"
 # Every mesh presets.yaml names must be present — a module the library lists
 # but cannot load is the failure the Modules page shows as a broken card.
@@ -416,6 +420,19 @@ install -m 0644 "$MCP_V/LICENSE" "$ROOT/usr/Mod/FreeCADMCP/LICENSE"
 MCP_COMMIT="$(sed -n 's/^commit=//p' "$MCP_V/UPSTREAM")"
 say "mcp addon bundled" "usr/Mod/FreeCADMCP @ ${MCP_COMMIT:0:12} + ${#MCP_SERIES[@]} patch(es), RPC off by default"
 
+# ------------------------------------------- 3e. p2p-extras (manifold3d, R1530)
+# Mesh booleans for the agent kit's atech_mesh, run in a child process of the
+# image's own Python (never inside FreeCAD). The wheel is pinned in
+# extras.lock (sha256 and size; a mismatch fails the build) and only its
+# .so, its .pyi and its licence are unpacked, to usr/lib/p2p-extras/:
+# outside site-packages on purpose, so nothing imports it by accident.
+# Numbered 3e but placed before 3d. Wheels are cached in dist/extras/cache/
+# (or $ATECH_EXTRAS_CACHE); the first build downloads 1.3 MB.
+EXTRAS_OUT="$(python3 "$HERE/fetch_extras.py" --platform linux-x86_64 \
+                --into "$ROOT/usr/lib/p2p-extras")" \
+  || fail "p2p-extras: fetch_extras.py refused or failed (see above)"
+say "p2p-extras" "$(sed -n 's/^EXTRAS_VERSION=//p' <<<"$EXTRAS_OUT") -> usr/lib/p2p-extras/ ($(sed -n 's/^EXTRAS_OK=//p' <<<"$EXTRAS_OUT") files)"
+
 # --------------------------------------------------- 3d. AppRun agent lifecycle
 # Make the product behave like a desktop app: launching it brings the agent
 # backend up, and closing the window takes it back down with nothing orphaned.
@@ -429,8 +446,10 @@ say "mcp addon bundled" "usr/Mod/FreeCADMCP @ ${MCP_COMMIT:0:12} + ${#MCP_SERIES
 # working -- so assert the shape rather than assume it.
 FRAG="$HERE/apprun_agent_block.sh"
 MIGRATE_FRAG="$HERE/apprun_migrate_block.sh"
+DOCTOR_FRAG="$HERE/apprun_doctor_block.sh"
 [[ -f "$FRAG" ]] || fail "missing $FRAG"
 [[ -f "$MIGRATE_FRAG" ]] || fail "missing $MIGRATE_FRAG"
+[[ -f "$DOCTOR_FRAG" ]] || fail "missing $DOCTOR_FRAG"
 if ! grep -q '^"\${MAIN}" "\$@"$' "$ROOT/AppRun"; then
   echo "FAIL: AppRun does not end with the expected non-exec \"\${MAIN}\" \"\$@\" line;" >&2
   echo "      the EXIT trap cannot reap the backend if freecad is exec'd." >&2
@@ -445,10 +464,29 @@ bash -n "$ROOT/AppRun" || fail "AppRun with env snapshot is not valid bash"
 say "apprun env snapshot" "${SNAP#APPRUN_SNAPSHOT }"
 if grep -q 'atech_cleanup' "$ROOT/AppRun"; then
   say "apprun lifecycle" "already present, skipped"
+  # A tree patched before R1461 has no --doctor branch: add it in front of
+  # the migration block (the first line of $MIGRATE_FRAG), where a fresh
+  # build puts it.
+  if ! grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun"; then
+    python3 - "$ROOT/AppRun" "$DOCTOR_FRAG" "$MIGRATE_FRAG" <<'PY'
+import sys
+apprun, doctor, migrate = sys.argv[1:4]
+src = open(apprun, encoding="utf-8").read()
+anchor = open(migrate, encoding="utf-8").read().splitlines()[0] + "\n"
+assert src.count(anchor) == 1, "expected the migration block once in AppRun"
+block = open(doctor, encoding="utf-8").read().rstrip("\n") + "\n\n"
+open(apprun, "w", encoding="utf-8").write(src.replace(anchor, block + anchor))
+PY
+    bash -n "$ROOT/AppRun" || fail "AppRun with the --doctor branch is not valid bash"
+    grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun" || fail "AppRun lacks the --doctor branch"
+    say "apprun doctor" "--doctor branch added"
+  fi
 else
-  # The user-data migration (ADR-005) goes first: it must run before the
-  # backend block creates the new data folder for its log.
-  python3 - "$ROOT/AppRun" "$MIGRATE_FRAG" "$FRAG" <<'PY'
+  # The setup check (`--doctor`, R1461) goes first: it only reads and exits,
+  # so it runs before any migration or backend. Then the user-data migration
+  # (ADR-005): it must run before the backend block creates the new data
+  # folder for its log.
+  python3 - "$ROOT/AppRun" "$DOCTOR_FRAG" "$MIGRATE_FRAG" "$FRAG" <<'PY'
 import sys
 apprun, frags = sys.argv[1], sys.argv[2:]
 src = open(apprun, encoding="utf-8").read()
@@ -459,8 +497,31 @@ open(apprun, "w", encoding="utf-8").write(src.replace(tail, block + "\n\n" + tai
 PY
   bash -n "$ROOT/AppRun" || fail "patched AppRun is not valid bash"
   grep -q '^atech_migrate_tree()' "$ROOT/AppRun" || fail "AppRun lacks the user-data migration"
-  say "apprun lifecycle" "profile migration + adopt-or-start + trap cleanup installed"
+  grep -q -- '"${1:-}" = "--doctor"' "$ROOT/AppRun" || fail "AppRun lacks the --doctor branch"
+  say "apprun lifecycle" "--doctor + profile migration + adopt-or-start + trap cleanup installed"
 fi
+
+# ------------------------------------------------- 3f. host graphics libraries
+# The system's Mesa must get the system's libdrm, not the older bundled one
+# that the launcher's RPATH finds first (MEASURED 2026-12-02: no window, "Could
+# not initialize GLX"). host_graphics.py moves the bundled libdrm to
+# usr/lib/atech-fallback/ and inserts apprun_hostlibs_block.sh, which uses it
+# only when the host has none or an older one. Last of the AppRun edits, so
+# the block sits right before the launch line.
+HOSTLIBS_OUT="$(python3 "$HERE/host_graphics.py" apply "$ROOT")" \
+  || fail "host graphics: could not move the bundled libdrm or patch AppRun"
+bash -n "$ROOT/AppRun" || fail "AppRun with the host-libs block is not valid bash"
+say "host graphics" "${HOSTLIBS_OUT#HOST_GRAPHICS }"
+
+# ------------------------------------------------------ 3g. window system
+# Upstream's AppRun forces X11; a compositor that scales XWayland windows
+# itself then shows a blurry window (MEASURED 2026-12-09, Hyprland at 1.33).
+# window_system.py inserts apprun_window_block.sh: ATECH_WINDOW_SYSTEM=wayland
+# runs the app natively on Wayland, with the keyboard tables that needs.
+WINDOW_OUT="$(python3 "$HERE/window_system.py" apply "$ROOT")" \
+  || fail "window system: could not patch AppRun"
+bash -n "$ROOT/AppRun" || fail "AppRun with the window-system block is not valid bash"
+say "window system" "${WINDOW_OUT#WINDOW_SYSTEM }"
 
 # ------------------------------------------------------ 4. desktop integration
 # One reverse-DNS id for the desktop file, the metainfo and the icon (R38,
@@ -550,7 +611,7 @@ sed -e "s|@FREECADMCP_COMMIT@|$MCP_COMMIT|" -e "s|@DOC_NAME@|$DOC_NAME|g" \
   > "$DOC/third_party/NOTICE.third_party"
 install -m 0644 "$MCP_V/LICENSE" "$DOC/third_party/LICENSE.FreeCADMCP"
 install -m 0644 "$HERE/third_party/LICENSE.Lucide" "$HERE/third_party/LICENSE.Feather" \
-                "$DOC/third_party/"
+                "$HERE/third_party/LICENSE.Inter" "$HERE/third_party/LICENSE.GeistMono" "$DOC/third_party/"
 for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMCP-patches/"; done
 # Licence texts that bundled components' licences require to ship but that
 # the upstream image lacks (BSD binary-redistribution clauses, Apache-2.0
@@ -559,7 +620,8 @@ for p in "${MCP_SERIES[@]}"; do install -m 0644 "$p" "$DOC/third_party/FreeCADMC
 EXTRA_LICENSES=(LICENSE.Coin3D LICENSE.SoQt LICENSE.PCL LICENSE.Xerces-C
                 LICENSE.zstd LICENSE.LGPL-3.0 LICENSE.GPL-3.0
                 LICENSE.type2-runtime LICENSE.squashfuse LICENSE.libfuse-LGPL-2.1
-                LICENSE.musl LICENSE.FreeType-FTL)
+                LICENSE.musl LICENSE.FreeType-FTL
+                LICENSE.manifold3d LICENSE.nanobind)
 for f in "${EXTRA_LICENSES[@]}"; do
   [[ -s "$HERE/third_party/$f" ]] || fail "branding/third_party/$f missing"
   install -m 0644 "$HERE/third_party/$f" "$DOC/third_party/$f"
@@ -594,14 +656,14 @@ Source distributed with this release
   The complete corresponding source of every copyleft (GPL, LGPL, MPL, EPL)
   component in this image is published next to this AppImage, on the same
   release page it is downloaded from:
-    https://github.com/atechdotdev/prompt2product/releases/tag/v$VERSION
+    https://github.com/$GH_OWNER/$GH_REPO/releases/tag/v$VERSION
   Files there: freecad_source_1.1.3.tar.gz (FreeCAD's own source archive),
   copyleft-sources-part*.tar (each bundled copyleft package's upstream
   source plus its conda-forge recipe and patches), the AppImage runtime's
   sources (type2-runtime, libfuse, squashfuse), SOURCES.md (what is where,
   with sha256 of every file) and SHA256SUMS-source. Atech's own source is
   the release's "Source code" archive and the repository
-  https://github.com/atechdotdev/prompt2product at tag v$VERSION.
+  https://github.com/$GH_OWNER/$GH_REPO at tag v$VERSION.
 
 FreeCAD
   The FreeCAD part of this image is the official release, with FreeCAD's
@@ -713,7 +775,13 @@ ATECH_PRE_APPRUN_<NAME>; source apprun_env.py). Before the final launch line
 two blocks are inserted: a one-time profile copy from the product's previous
 name ("Atech Studio") to "Prompt2Product" (source apprun_migrate_block.sh), and
 an agent-backend lifecycle block (start/adopt on launch, reap on exit; source
-apprun_agent_block.sh). FreeCAD's launch line itself is unchanged.
+apprun_agent_block.sh). A third block chooses the graphics library libdrm at
+launch (source apprun_hostlibs_block.sh): the bundled libdrm files are MOVED,
+unmodified, from usr/lib/ to usr/lib/atech-fallback/ and are used only when
+the system has no libdrm or an older one. A fourth block (source
+apprun_window_block.sh) lets ATECH_WINDOW_SYSTEM=wayland start the app
+natively on Wayland; without it the app starts on X11, as upstream's
+launcher does. FreeCAD's launch line itself is unchanged.
 
 Corresponding source: usr/share/doc/$DOC_NAME/SOURCE_OFFER.txt
 

@@ -1,0 +1,16 @@
+{
+ "about": "R1409: the style end-to-end items (SPEC-style j.3). run_eval.py --style-file reads them; style_compare.py judges the results. 'style' is a preset id or an object over a preset; 'levels': false sends one complete quality turn instead of the design ladder.",
+ "prompts": [
+  {"id": "car_none", "prompt": "I want a car", "style": null,
+   "expect": {"min_objects": 1, "atech_check": true}},
+  {"id": "car_retro", "prompt": "I want a car", "style": "retro",
+   "expect": {"min_objects": 1, "atech_check": true}},
+  {"id": "car_bubbly_mia", "prompt": "I want a car",
+   "style": {"preset": "bubbly",
+             "personal": {"text": "MIA", "for": "my daughter Mia", "motif": "star"}},
+   "expect": {"min_objects": 1, "atech_check": true}},
+  {"id": "hook_workshop", "prompt": "a wall hook for headphones", "style": "workshop",
+   "levels": false,
+   "expect": {"min_objects": 1}}
+ ]
+}

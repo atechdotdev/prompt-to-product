@@ -6,98 +6,98 @@
       "cells": 2,
       "derived": false,
       "glb": "big-screen.glb",
-      "glb_sha256": "5b3257263e78596b92d2848034d46f9df50e5630f791cb02b6ee86efaae27824",
+      "glb_sha256": "8cc03dd50a22653ec947dd1010cd8b8ef064e4ae6d219ad9647d274d0cc81001",
       "size_mm": [
         39.5,
         9.5,
         59.72
       ],
       "stl_sha256": "3dbee8d8052a97c3be86cd0553c64a45557d29e09d27e0e583bc9b49304e181a",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/big-screen.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/big-screen.glb"
     },
     "button": {
       "asset": "atech_button",
       "cells": 1,
       "derived": false,
       "glb": "button.glb",
-      "glb_sha256": "60b44e4c8d37397479b7208137f11d03e298dd838719ffcba2cc596f827594eb",
+      "glb_sha256": "52b1535422fd5e759825d09436f86b589ce6b02556f7f9c276aabe830f0fde19",
       "size_mm": [
         19.5,
         10.04,
         19.5
       ],
       "stl_sha256": "a81a547e12ddd3574ef4ac796e942dc5f5569b1860fa7a1f98fae04a496304c7",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/button.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/button.glb"
     },
     "camera": {
       "asset": "atech_camera",
       "cells": 2,
       "derived": false,
       "glb": "camera.glb",
-      "glb_sha256": "fbdc2194099c6eab24df9deb26dcd1d9bd19373c69f13f23e2610fd963fee874",
+      "glb_sha256": "2134a061c8e9f67834c38b6b479015a6a1354f9c45930cceeed9da0c990bcc0a",
       "size_mm": [
         39.5,
         14.35,
         19.72
       ],
       "stl_sha256": "7fb00e131d473b4fb455c12e9774057f6d51b470d7938b3b18632f56b0335bdb",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/camera.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/camera.glb"
     },
     "dc_motor": {
       "asset": "atech_dc_motor",
       "cells": 1,
       "derived": false,
       "glb": "dc-motor.glb",
-      "glb_sha256": "3af9463fc094230e037bf555fa394920def050d70a4d73a06ef1f37b3759e8dd",
+      "glb_sha256": "3982b939c503c962dc0d7837540c08e3053a6bcee2d4bbce2e99530ec5cc0831",
       "size_mm": [
         19.499,
         19.14,
         48.3
       ],
       "stl_sha256": "5aab252bfa4e73fae8a404c779555bc79164391fa737b9c99bda58ab63ad770f",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/dc-motor.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/dc-motor.glb"
     },
     "distance_sensor": {
       "asset": "atech_distance_sensor",
       "cells": 1,
       "derived": false,
       "glb": "distance-sensor.glb",
-      "glb_sha256": "7737a764eab8687fb159cabdb67095f174b2d086ebde2466adf76319af3f4f5c",
+      "glb_sha256": "43cf410e3bd5a88392417cac5eea8bad84b1a54dadf2d79417da30e0165ca6dd",
       "size_mm": [
         19.5,
         9.54,
         19.5
       ],
       "stl_sha256": "fcef625048c57ef548e5204a4b88b2239ea66ee1b48a139aa8b9a3dee14aaca8",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/distance-sensor.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/distance-sensor.glb"
     },
     "knob": {
       "asset": "atech_rotary_encoder",
       "cells": 2,
       "derived": false,
       "glb": "knob.glb",
-      "glb_sha256": "a55efd7f6a4f372ab6f6bd3ef8d7635ef9540f1ec003f35c7f7368b3eee92465",
+      "glb_sha256": "fb7ebe29389b7ac67a5ddc5510efee7e072c794205cd6853041ae15cfbf9d13d",
       "size_mm": [
         39.5,
         38.14,
         39.5
       ],
       "stl_sha256": "1c38a7625eedd4ed180243df37bcae305dc3fb0180b78a6226422e33a6fffb49",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/knob.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/knob.glb"
     },
     "light": {
       "asset": "atech_neopixel",
       "cells": 1,
       "derived": false,
       "glb": "led-grid.glb",
-      "glb_sha256": "d81b07d5d6526bc37745100b9d3385a8dbcb98c0514589bce767475e8ccb51e2",
+      "glb_sha256": "00d7cc96fd3897ba959a799d83908a7c16b6d586e4d4986605fa737c280649a4",
       "size_mm": [
         19.5,
         9.54,
         19.5
       ],
       "stl_sha256": "bda48f1caf6c9f1db276b2d88f30744906605bf513dfe54dac6dca660ef11101",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/led-grid.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/led-grid.glb"
     },
     "load_cell": {
       "asset": "atech_load_cell",
@@ -118,7 +118,7 @@
       "cells": 2,
       "derived": false,
       "glb": "microphone.glb",
-      "glb_sha256": "c103f5d49ee560e9eb661cfb27aded1733ff64d9da69a3877497741d239a0d5e",
+      "glb_sha256": "c381a91e91cc1327f36cc6f741a2e3ee51322ab985840c88f6be6605a4b76efd",
       "size_mm": [
         39.5,
         10.84,
@@ -126,21 +126,21 @@
       ],
       "stl_note": "KEPT the library STL (sha below), not the dataset's (47e299df...). MEASURED 2026-10-27: the dataset STL's second connector sits 0.05 mm off the board's 4+5 socket pitch, so atech_ports.check() fails interference ('board: own socket', 0.05 mm) for a microphone on 4+5, and the desk_robot and smart_speaker examples fail ./check. The library STL passes on every pair. Re-import only once the dataset mesh passes on 4+5.",
       "stl_sha256": "30e4d99dc237d09c7f0a9b1b13e3ca21502022c5c078f4d989982ec0e7e24c76",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/microphone.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/microphone.glb"
     },
     "orientation": {
       "asset": "atech_icm40608",
       "cells": 1,
       "derived": false,
       "glb": "orientation-sensor.glb",
-      "glb_sha256": "07b48452eaf04d300934397aaac0e785eed26ea07d5e390b5b9318c1cf9a2f9a",
+      "glb_sha256": "5affa743db6b14650ab6926a111491579cfc6fee9e70758f15f674e2d72106cf",
       "size_mm": [
         19.5,
         9.54,
         19.5
       ],
       "stl_sha256": "e8e2f5bc7f2799063f673ea7962e4c695413de4b8992b82771bd15c2434f0623",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/orientation-sensor.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/orientation-sensor.glb"
     },
     "pir": {
       "asset": "atech_pir",
@@ -184,33 +184,19 @@
       "stl_sha256": "c8eced623f1a4235bc1d4a5d84032aa237856eb518e9f861edbf5131b7f3f924",
       "visual_source": "derived: shell of screen.glb (Atech CAD) + sim.yaml parts (capacitor_base, capacitor, servo_connector_base, servo_connector_back, servo_connector_side_a, servo_connector_side_b, servo_pin_1, servo_pin_2, servo_pin_3, passive_1, passive_2); not Atech CAD of this module"
     },
-    "scd40_air_quality": {
-      "asset": "atech_scd40_air_quality",
-      "cells": 1,
-      "derived": true,
-      "glb": "scd40-air-quality.glb",
-      "glb_sha256": "85f178918b4fba9c12aed8762cd84ec5d321c07aad585acc07c51ba53c280057",
-      "size_mm": [
-        19.5,
-        10.64,
-        19.5
-      ],
-      "stl_sha256": "9b4ea66f40304ac5f908e94eb601467789e7fb8b7b17e9001bbd29f72b8f8ab4",
-      "visual_source": "derived: shell of button.glb (Atech CAD) + sim.yaml parts (sensor_base, sensor_can, passive_1, passive_2, passive_3); not Atech CAD of this module"
-    },
     "screen": {
       "asset": "atech_st7735_tft",
       "cells": 2,
       "derived": false,
       "glb": "screen.glb",
-      "glb_sha256": "3367736208e89cfb758b657b02c47242efb4a487c07937e94b6ebdefa1446f02",
+      "glb_sha256": "89ebaf475e5cad54a1eadb6e4e790d9497010518b2970a7bf62fa72dd11a15ef",
       "size_mm": [
         39.5,
         9.639,
         19.5
       ],
       "stl_sha256": "7bea0dd66be3ce5e07251fef3039fd3f6c47d5589e4628adde6f32ec684da9fa",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/screen.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/screen.glb"
     },
     "soil_sensor": {
       "asset": "atech_soil_sensor",
@@ -231,14 +217,14 @@
       "cells": 2,
       "derived": false,
       "glb": "speaker.glb",
-      "glb_sha256": "ed97612474860e9671b7a2dfff6f6bc6b43f208d8c82344dde986d15310b3f16",
+      "glb_sha256": "4bdec7fa330ffdc1ef80aa2fe0e9892aa931a4af4ff994d8427d7ac279e0b458",
       "size_mm": [
         40.0,
         20.199,
         40.0
       ],
       "stl_sha256": "580ff16efc4dbc258431717235472d0a079e5fe256846fd13b036c7118d39d62",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/speaker.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/speaker.glb"
     },
     "stepper_motor": {
       "asset": "atech_stepper_motor",
@@ -259,16 +245,16 @@
       "cells": 1,
       "derived": false,
       "glb": "temp-sensor.glb",
-      "glb_sha256": "69b50e4a16b2ba28c8f4a21132b88381521ef26d9d2d02907a4f2da38b0cd56c",
+      "glb_sha256": "eb203fbb18c80703a74cfa4e7961914d74b6d60e517d28fffe345b2ef1f96679",
       "size_mm": [
         19.5,
         9.54,
         19.5
       ],
       "stl_sha256": "d87bfb643e78dd6e7dd233eb871f83e2714614c297ff38e0d38e2060cd047783",
-      "visual_source": "atechdotdev/atech-module-renders@v1.7 glb_plain/temp-sensor.glb"
+      "visual_source": "atechdotdev/atech-module-renders@v1.17 glb_plain/temp-sensor.glb"
     }
   },
-  "renders": "atechdotdev/atech-module-renders@v1.7",
+  "renders": "atechdotdev/atech-module-renders@v1.17",
   "revision": "0ba167be220e32f61f1fdcada519a65fc7e366e0"
 }

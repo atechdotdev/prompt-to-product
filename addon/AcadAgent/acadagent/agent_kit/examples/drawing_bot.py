@@ -31,7 +31,7 @@ How it is built (R1030):
     arches), the smile, the chrome tower ring, driver vents, the GO
     key ring, lettering, the pen collar's grooves and thumb screw, the
     marker cap's clip.
-DETAILS (visible, 28): 1 a domed toy-yellow shell, 160 across; 2 rolled
+DETAILS (visible, 27): 1 a domed toy-yellow shell, 160 across; 2 rolled
 shoulder; 3 the pen tower on the crown; 4 chrome tower ring; 5 the marker
 standing through it (a real 11.5 mm felt-tip); 6 its posted blue cap
 with a clip; 7 orange pen collar with two grooves; 8 its chrome thumb
@@ -39,10 +39,9 @@ screw that clamps the marker; 9 black visor on the shoulder; 10 smoked
 screen window (the eyes); 11 the coral GO key; 12 its raised ring; 13-14
 two wheel arches; 15-16 wheel wells closing them; 17-18 block-tread
 tyres (rib tread); 19-20 white five-window rims; 21-22 chrome caps; 23 rubber bumper
-band round the skirt; 24 a smile grooved under the face; 25 "ATECH" on the back;
-26 red tail light in the back; 27 USB-C pocket in the back; 28 slot vents
+band round the skirt; 24 a smile grooved under the face; 25 red tail light in the back; 26 USB-C pocket in the back; 27 slot vents
 over each driver; plus the graphite chassis plate with its chamfer, the
-belly plate with the caster ring and "ATECH DRAW-1", countersunk screws.
+belly plate with the caster ring and "DRAW-1", countersunk screws.
 Inside: NEMA brackets with gussets, the guide tube and its tab slot, the
 pen carrier and tab, the eccentric cam, the N20 cradle and cheeks, the
 board's fences, post and ledge, the screen's light tunnel and end ribs
@@ -498,12 +497,11 @@ for s_ in (-1, 1):
     a = math.radians(90 - s_ * 32)
     shell = cad.grille(shell, (R_O * math.cos(a), R_O * math.sin(a), 31.0), (math.cos(a), math.sin(a), 0),
                        (26.0, 9.0), kind="slot", hole=2.2, pitch=4.4)
-# lettering: ATECH under the face, USB-C over the socket, DRAW-1 under the belly
-shell = cad.text(shell, "ATECH", (0, R_O, 36.0), (0, 1, 0), 6.0, depth=0.5, mode="deboss")
+# lettering: USB-C over the socket, DRAW-1 under the belly
 # a smile under the face: a round groove 1 mm deep along the skirt
 SMILE = [(x, -math.sqrt(R_O ** 2 - x * x), 42.0 - 5.0 * (1 - (x / 15.0) ** 2)) for x in (-15, -9, -3, 3, 9, 15)]
 shell = cad.cut(shell, cad.pipe(SMILE, r=1.1))
-belly = cad.text(belly, "ATECH DRAW-1", (0, BALL_Y - 17.0, CH_Z0), (0, 0, -1), 4.5, depth=0.4,
+belly = cad.text(belly, "DRAW-1", (0, BALL_Y - 17.0, CH_Z0), (0, 0, -1), 4.5, depth=0.4,
                  mode="deboss", up=(0, -1, 0))
 # a raised ring round the GO key and its legend on the cap
 rk = math.hypot(BX, BY)

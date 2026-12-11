@@ -10,8 +10,8 @@ How it is built (R411):
     port 7 straight back, up the hollow stem, through the tilt collar and
     the neck into the motor pod, its shaft forward (-Y) on the fan axis;
     the power key (6) and a glow light (14) seated at the foot's front,
-    facing up under a key cap and a frosted lens; USB-C (1) behind a
-    pocket in the left side. The foot is two straight outlines
+    facing up under a key cap and a frosted lens; USB-C (8) between
+    them, behind a pocket in the foot's nose. The foot is two straight outlines
     (cad.profile_body, fillet) hollowed with its own core and split low
     into the fixed Base (standoffs, fences) and the Foot_Shell; three M2.5
     screws from below. The motor pod is ONE revolved (radius, y) section
@@ -22,7 +22,7 @@ How it is built (R411):
     the rear guard's rim) - the guard is >= 60 % of the front.
   * STAGE B - details: the guard badge, raised rings round the key and
     lens, lettering, vents, a groove on the collar, rubber feet.
-DETAILS (visible, 25 of 31): 1 front guard ring; 2 twelve radial bars;
+DETAILS (visible, 24 of 30): 1 front guard ring; 2 twelve radial bars;
 3 two concentric rings; 4 rim band hooked behind the rear guard, pinned;
 5 rear guard with twelve radial bars; 6 coral domed centre badge; 7 six
 wide pitched blades on a domed hub (a separate rotor); 8 revolved motor pod
@@ -32,12 +32,12 @@ round the collar; 14 hollow stem; 15 raised socket ring where the stem
 meets the foot; 16 long foot with chamfered top edges, soft fillets;
 17 power key cap with flange and plunger; 18 raised ring round it;
 19 frosted glow lens (a light pipe with a flange); 20 raised ring round
-it; 21 "ATECH" on the foot's nose; 22 USB-C pocket with liner in the left
-side; 23 slot vents on the foot's back; 24 four rubber feet; 25 three
-countersunk screws under the foot. Inside: 26 the motor ribbon run up the
-stem, collar and neck (a 17.2 mm bore); 27 two bulkheads round the motor
-(its holder, 0.3 mm clear); 28 the pad the cap screw bites; 29 rib onto
-the board's spine; 30 standoffs and fences under the board; 31 lip
+it; 21 USB-C pocket with liner in
+the nose; 22 slot vents on the foot's back; 23 four rubber feet; 24 three
+countersunk screws under the foot. Inside: 25 the motor ribbon run up the
+stem, collar and neck (a 17.2 mm bore); 26 two bulkheads round the motor
+(its holder, 0.3 mm clear); 27 the pad the cap screw bites; 28 rib onto
+the board's spine; 29 standoffs and fences under the board; 30 lip
 keying the shell to the base.
 Materials: mint foot shell and pod, graphite base and cap, chrome guards
 and key, sky blades, coral badge, brushed collar, frosted lens, rubber
@@ -99,7 +99,7 @@ board = ap.board_object(doc)
 board.Placement = Placement(Vector(0, 0, L), FLAT)     # x 0..60, y -120..0
 key = ap.seat(doc, "button", 6)                        # front left, facing up
 glow = ap.seat(doc, "light", 14)                       # front right, facing up
-usb = ap.seat(doc, "usbc", 1)                          # back left, mouth -X
+usb = ap.seat(doc, "usbc", 8)                          # front centre, mouth -Y
 # the motor: CABLED from port 7 (back centre) straight back, up the stem
 # and into the pod; pins back (+Y), so the shaft points forward (-Y)
 motor, motor_rib = ap.cable(doc, "dc_motor", 7, ap.module_placement(
@@ -206,18 +206,18 @@ g_top = ap.bbox(glow).ZMax
 lens = cad.lens(17.6, (FOOT_TOP + 1.2) - (g_top + 0.4), dome=1.0, at=(gx, gy, g_top + 0.4), axis="+Z")
 shell = cad.opening_for(shell, lens, clearance=0.2, chamfer=0.0, axis="+Z")
 lens = cad.fuse_one(lens, cyl(10.4, (gx, gy, FOOT_TOP - WALL - 0.9), 0.8))
-# USB-C on the left: a pocket brings the wall to 0.25 mm off the mouth
+# USB-C in the nose: a pocket brings the wall to 0.25 mm off the mouth
 ub = ap.bbox(usb)
-uy, uz = (ub.YMin + ub.YMax) / 2, L + 5.9
+ux, uz = (ub.XMin + ub.XMax) / 2, L + 5.9
 
 
-def xprism(y0, y1, z0, z1, x0, x1, r):
-    w = cad.rounded_rect_wire(y1 - y0, z1 - z0, r, (x0, (y0 + y1) / 2, (z0 + z1) / 2), "X")
-    return Part.Face(w).extrude(V(x1 - x0, 0, 0))
+def yprism(x0, x1, z0, z1, y0, y1, r):
+    w = cad.rounded_rect_wire(x1 - x0, z1 - z0, r, ((x0 + x1) / 2, y0, (z0 + z1) / 2), "Y")
+    return Part.Face(w).extrude(V(0, y1 - y0, 0))
 
 
-pocket = xprism(uy - 6.5, uy + 6.5, uz - 5.0, uz + 5.0, fx0 - 5, ub.XMin - 1.3, 3)
-liner = cad.cut(xprism(uy - 8.5, uy + 8.5, max(uz - 7.0, SPLIT + 1.6), uz + 7.0, ub.XMin - 0.25, fx0 + 1.0, 3.5),
+pocket = yprism(ux - 6.5, ux + 6.5, uz - 5.0, uz + 5.0, fy0 - 5, ub.YMin - 1.3, 3)
+liner = cad.cut(yprism(ux - 8.5, ux + 8.5, max(uz - 7.0, SPLIT + 1.6), uz + 7.0, ub.YMin - 0.25, fy0 + 1.0, 3.5),
                 pocket)
 shell = cad.fuse_one(cad.cut(shell, pocket), liner)
 shell = cad.socket_opening(shell, usb, margin=1.5)
@@ -341,8 +341,8 @@ shell = cad.fuse_one(shell, annulus(8.3, 9.8, FOOT_TOP - 0.5, FOOT_TOP + 0.6, (k
                      annulus(9.6, 11.1, FOOT_TOP - 0.5, FOOT_TOP + 0.6, (gx, gy)))
 for gxx in (AX - 14.5, AX + 14.5):
     collar = cad.groove_ring(collar, "X", gxx, w=0.8, depth=0.6)
-# lettering on the foot's nose, slot vents on its back
-shell = cad.text(shell, "ATECH", (30, fy0, 14.0), (0, -1, 0), 6, depth=0.5, mode="deboss")
+# lettering on the top of the foot's nose (the USB-C is in its face),
+# slot vents on its back
 shell = cad.grille(shell, (30, fy1, 14.0), (0, 1, 0), (36, 8), kind="slot", hole=2.0, pitch=4.5)
 # rubber feet in recesses under the base
 feet = []

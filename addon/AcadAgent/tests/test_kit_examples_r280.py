@@ -222,13 +222,13 @@ def sweep_points(src):
 # ------------------------------------------------------------ the seed features
 FEATURES = {
     "mole_bop.py": ('lights = [ap.seat(doc, "light", n) for n in (2, 10)]', 'def hull_wire(circles, grow, z):', 'mole0 = cad.cut(cad.revolve_profile(mole_sec, at=(0, 0, Z_HB)), face0)'),
-    "ball_launcher.py": ('SQUEEZE = 1.45', 'def hop_cone(z0, z1, grow):', 'tof = ap.seat(doc, "distance_sensor", 4)'),
+    "ball_launcher.py": ('SQUEEZE = 1.45', 'def hop_cone(z0, z1, grow):', 'tof = ap.seat(doc, "distance_sensor", 11)'),
     # R1030: each product's hero code
     "tea_steeper.py": ('motor, _rep = am.load_module(doc, "nema17_stepper"', 'usb, usb_rib = ap.cable(doc, "usbc", 11, ap.module_placement(', 'drv = ap.seat(doc, "stepper_motor", (1, 2))', 'CX = max(HOOK_X, XR + COASTER_R + 4.5)'),
     "mail_notifier.py": ('"motion": [{"part": "Flag"', 'ZE = MTOP + 1.0 - RISE + RO - math.sqrt(RI * RI - HW * HW)', 'am.load_module(doc, "nema17_stepper", label="Motor"', 'flag, stripe = insert(flag,'),
     "hydration_coaster.py": ('cell = ap.seat(doc, "load_cell", 2)', '"covers": {"Snooze_Key": "button_13"}', 'cone = Part.makeLoft([w0, w1], True, True)', 'halo = cad.fuse_one(halo, *pipes)'),
     "star_projector.py": ('"motion": [{"part": "Shade_Lower"', 'M, Z_PIN, Z_GEAR = 1.0, 12, 84', '"Big_Dipper": ['),
-    "filament_dryer.py": ('ap.cable(doc, "distance_sensor", 14', 'cad.snap_fit_pair(sleeve, lid, count=4, walls="x")', '# the gauge on the glass', 'B0 = SC_Y - SPOOL_W / 2 + 1.0'),
+    "filament_dryer.py": ('ap.cable(doc, "distance_sensor", 1, ap.module_placement(', 'cad.snap_fit_pair(sleeve, lid, count=4, walls="x")', '# the gauge on the glass', 'B0 = SC_Y - SPOOL_W / 2 + 1.0'),
     "vinyl_stand.py": ('"Light_Strip_Red"', 'cad.speaker_grille(platter,', '"Felt_Clip_Front"', 'STABILITY %.0f g with a'),
     "drawing_bot.py": ('am.load_module(doc, "nema17_stepper"', 'ap.seat(doc, "stepper_motor", (9, 10))', 'TAB_Z = SHZ - LIFT / 2 + 6.5 + 0.8', 'ap.cable(doc, "dc_motor", 6'),
     "key_hook.py": ('lights = [ap.seat(doc, "light", p) for p in (2, 4, 6)]', 'NAMES = ("ELSA", "OLLE", "IDA")'),

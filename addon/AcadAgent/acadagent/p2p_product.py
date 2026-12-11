@@ -55,11 +55,12 @@ def part_rows(doc, bom):
     """bom["printed"] rows with each part's laid-out size and surface, from
     the document: [{"label", "count", "size_mm", "volume_cm3", "area_mm2",
     "colour", "bed"}]."""
-    import time
     out = []
     # R1295: the bed measurement has ./check's time budget for all parts
-    # together; a part past it is "not measured (time budget)" in the paper
-    deadline = time.time() + BED_BUDGET_S
+    # together; a part past it is "not measured (time budget)" in the paper.
+    # R1320: own time (atech_clock), as atech_print's deadline is
+    own = kit("atech_clock").now
+    deadline = own() + BED_BUDGET_S
     for r in (bom or {}).get("printed") or []:
         o = None
         try:
@@ -76,7 +77,7 @@ def part_rows(doc, bom):
             area = float(o.Shape.Area)
             try:
                 # R1270: how it lies on the bed (./check's own measurement)
-                if time.time() > deadline:
+                if own() > deadline:
                     bed = {"label": r["part"], "skipped": "time budget", "flags": []}
                 else:
                     bed = kit("atech_print").shape_report(o.Shape, r["part"],
@@ -313,7 +314,89 @@ def papers(f, folder):
             "versions and what changed")
     except Exception as exc:                              # noqa: BLE001
         _log("revisions: %r" % (exc,))
+    # R1500: how strong it is (atech_fea) and how it drives (the vehicle
+    # check), from what the agent's last ./check wrote in the workspace
+    try:
+        text, pics = strength_paper(f.get("ws"))
+        if text:
+            put("strength.md", text, "how strong it is, and how it drives")
+            for name, src in pics:
+                rel = os.path.join("strength", name)
+                try:
+                    os.makedirs(os.path.join(folder, "strength"), exist_ok=True)
+                    import shutil
+                    shutil.copyfile(src, os.path.join(folder, rel))
+                    files.append((rel, "where the part is under the most stress"))
+                except OSError as exc:
+                    _log("%s: %r" % (rel, exc))
+    except Exception as exc:                              # noqa: BLE001
+        _log("strength: %r" % (exc,))
     return files
+
+
+#: R1500: the pack's strength paper reads these (written by ./check)
+STRENGTH_DIR = ".atech_strength"
+_PIC = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.png$")
+
+
+def _read_json(path):
+    import json
+    try:
+        if not os.path.isfile(path) or os.path.islink(path) or os.path.getsize(path) > 2 ** 20:
+            return None
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def strength_paper(ws):
+    """(strength.md text or None, [(picture name, source path)]) from
+    <ws>/.atech_strength/strength.json (atech_fea) and vehicle.json. Plain
+    words only: no units but N, nothing about how it is made. The files
+    come from the sandboxed check, so a picture is taken only by its own
+    plain name from that folder."""
+    if not ws:
+        return None, []
+    sdir = os.path.join(ws, STRENGTH_DIR)
+    st = _read_json(os.path.join(sdir, "strength.json")) or {}
+    rows = [r for r in st.get("cases") or [] if isinstance(r, dict)][:10]
+    veh = (_read_json(os.path.join(sdir, "vehicle.json")) or {}).get("vehicle")
+    lines, pics, mats = [], [], []
+    if rows:
+        fea = kit("atech_fea")
+        lines += ["# How strong it is", ""]
+        for r in rows:
+            try:
+                lines += [fea.sentence(r), ""]
+            except Exception as exc:                      # noqa: BLE001
+                _log("strength sentence: %r" % (exc,))
+                continue
+            m = str(r.get("material") or "")
+            if re.match(r"^[A-Za-z0-9 ]{1,12}$", m) and m not in mats:
+                mats.append(m)
+            name = os.path.basename(str(r.get("picture") or ""))
+            src = os.path.join(sdir, name)
+            if _PIC.match(name) and os.path.isfile(src) and not os.path.islink(src) \
+                    and name not in [n for n, _s in pics]:
+                pics.append((name, src))
+                lines += ["![%s](strength/%s)" % (str(r.get("case") or "")[:60]
+                                                  .replace("]", ")"), name), ""]
+        if mats:
+            lines += ["Plastic: %s." % ", ".join(mats), ""]
+    if isinstance(veh, dict) and veh:
+        mech = kit("atech_mech")
+        if hasattr(mech, "vehicle_sentence"):
+            try:
+                lines += ["# How it drives", "", mech.vehicle_sentence(veh), ""]
+            except Exception as exc:                      # noqa: BLE001
+                _log("vehicle sentence: %r" % (exc,))
+    if not lines:
+        return None, []
+    lines += ["These numbers are computer estimates for the plastic named. Test a real "
+              "part before you trust it with anything that matters.", ""]
+    return "\n".join(lines), pics
 
 
 def _power_ma(f):

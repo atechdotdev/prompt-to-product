@@ -11,9 +11,6 @@
 # Tests that need FreeCAD's own freecadcmd skip here. Run them locally against
 # an extracted FreeCAD 1.1.3 image (see CONTRIBUTING.md); set
 # ATECH_REQUIRE_FREECADCMD=1 so they fail instead of skipping.
-#
-# Copied from tools/release/public/ci.yml in the private source repository by
-# tools/release/export_public.sh. Edit it there, not here.
 name: ci
 
 on:
@@ -64,6 +61,21 @@ jobs:
       - name: Agent kit (FreeCAD parts skip without freecadcmd)
         working-directory: addon/AcadAgent/tests
         run: python -m unittest -v test_agent_kit
+      - name: Design-system lint ratchet, style, drawing and mesh tests (no Qt)
+        # The lint ratchet (a count may go down, never up: CONTRIBUTING.md)
+        # and the pure tests of R1401-R1592. None needs FreeCAD; the
+        # freecadcmd classes of test_drawing_r1520 and test_extras_r1530
+        # skip here. MEASURED 2026-12-02 on a `git archive HEAD` tree with
+        # Python 3.11 and nothing installed (no PySide6, no numpy), env -i,
+        # empty HOME, no freecadcmd on PATH: every module OK.
+        working-directory: addon/AcadAgent/tests
+        run: >
+          python -m unittest -v
+          test_style_lint_r1552 test_contrast_roles_r1554 test_style_prompt_r1404
+          test_style_robust_r1402 test_knowledge_r1535 test_mesh_refs_r1531
+          test_ui_shots_frame_r1544 test_drawing_r1520 test_extras_r1530
+      - name: Brand token sync (stdlib only)
+        run: python brand/tools/test_sync_frontend_r1557.py
       - name: Install PySide6 for the Qt tests
         run: |
           sudo apt-get update
@@ -86,6 +98,31 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           ATECH_SDK_CATALOG: snapshot
         run: python -m unittest -v test_wiring_view_r962
+      - name: Style and UI rounds R1401-R1592 (offscreen Qt)
+        # One process per module, like the other Qt steps. MEASURED
+        # 2026-12-02 on a `git archive HEAD` tree with Python 3.11,
+        # PySide6 6.8.3 and numpy only, env -i, empty HOME, no freecadcmd
+        # on PATH: every module OK (test_ui_numbers_r1590 skips its 6
+        # Pillow checks, test_style_ui_r1407 one check that needs a style
+        # font installed on the machine).
+        working-directory: addon/AcadAgent/tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          status=0
+          for m in test_style_core_r1401 test_style_persist_r1406 test_style_ui_r1407 \
+                   test_look_gate_r1408 test_entry_kinds_r1410 test_style_wiring_r1411 \
+                   test_dark_text_r1540 test_fit_screen_r1541 test_settings_layout_r1542 \
+                   test_ui_slots_r1543 test_components_r1551 test_fonts_r1553 \
+                   test_sidebar_head_r1560 test_home_slots_r1561 test_viewbar_groups_r1562 \
+                   test_engine_notice_r1570 test_wording_r1571 test_small_fixes_r1572 \
+                   test_module_pills_r1575 test_command_palette_r1580 test_ui_numbers_r1590 \
+                   test_slots_wired_r1591 test_ui6_fixes_r1592; do
+            echo "::group::$m"
+            python -m unittest -v "$m" || status=1
+            echo "::endgroup::"
+          done
+          exit $status
       - name: Chat robustness (real panel, fake claude, offscreen Qt)
         working-directory: addon/AcadAgent/tests
         env:
@@ -132,6 +169,91 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -v -s addon/AcadAgent/tests -p 'test_shell_*.py'
+
+  # Packaging and setup (R1450-R1489): the repository name and version, the
+  # release metadata, the AppRun doctor branch, the reference download page,
+  # and the setup window and its wiring against the real chat panel and
+  # shell, with PySide6-Essentials 6.8.3 on the offscreen platform. The fake
+  # claude, installer and sign-in come from tests/_setup_fixtures.py: no
+  # real install, sign-in or network request runs.
+  packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Branding tests (stdlib only)
+        run: |
+          python3 branding/tests/test_repo_urls.py
+          python3 branding/tests/test_latest_json.py
+          python3 branding/tests/test_apprun_doctor.py
+          python3 branding/tests/test_apprun_hostlibs.py
+          python3 branding/tests/test_apprun_window.py
+          python3 branding/tests/test_publish_release.py
+          python3 branding/tests/test_no_leftovers.py
+          python3 branding/tests/test_third_party_fonts_r1553.py
+          python3 branding/tests/test_ci_steps.py
+      - name: Version (no Qt)
+        working-directory: addon/AcadAgent/tests
+        run: python -m unittest -v test_version_r1450
+      - name: Download page, pure functions (node)
+        # Name the file: node 21+ reads a folder argument as a module path.
+        run: node --test site/download/tests/download.test.js
+      - name: Download page, rendered (node and chromium)
+        # A missing chromium is reported as CANNOT DETERMINE (a skip).
+        run: python3 site/download/tests/test_page.py
+      - name: Install PySide6 for the setup tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          python -m pip install "PySide6-Essentials==6.8.3" numpy
+      - name: Setup check, doctor, terminal, setup window and wiring (offscreen Qt)
+        working-directory: addon/AcadAgent/tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          ATECH_UI_PROVIDERS: "1"
+        run: >
+          python -m unittest -v
+          test_setup_check_r1460 test_doctor_r1461 test_ext_terminal_r1462
+          test_login_args_r1463 test_integrate_r1465 test_updates_r1466
+          test_windows_phase1_r1467 test_setup_ui_r1470
+          test_terminal_hidden_r1471 test_setup_chips_r1472
+          test_setup_wiring_r1480
+
+  # Windows: measurement only (docs/WINDOWS_PORT.md section 7). It never
+  # fails the run; the log is kept as an artifact.
+  windows-measure:
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install PySide6
+        run: python -m pip install "PySide6-Essentials==6.8.3"
+      - name: Pure tests on Windows
+        working-directory: addon/AcadAgent/tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        shell: bash
+        run: |
+          status=0
+          python -m unittest -v test_claude_cli test_engine test_windows_phase1_r1467 \
+            > windows-measure.log 2>&1 || status=$?
+          cat windows-measure.log
+          exit $status
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-measure-log
+          path: addon/AcadAgent/tests/windows-measure.log
 
   # macOS (Apple silicon): the same addon tests on the platform the macOS
   # build ships for, plus test_macos (the Seatbelt sandbox profile, the

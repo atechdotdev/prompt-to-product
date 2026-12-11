@@ -25,6 +25,17 @@ part that is ten times too weak from one that is plausible; they do not
 prove a part. A load across the layers (direction="z") gets the Z
 knock-down, the usual place a print breaks.
 
+R1510, a vehicle: how fast it drives, the slope it tips over on, and the
+hill it climbs (MEASURE while the motor's torque is not published).
+
+    v = mech.vehicle(wheel_d_mm=60, mass_g=400, cg=(0, 0, 30),
+                     support=[(-30, -50), (30, -50), (30, 50), (-30, 50)])
+    print(mech.vehicle_line(v))       # the agent's NOTE line
+    print(mech.vehicle_sentence(v))   # plain sentences for the pack
+
+vehicle_from() finds the same from a built product (check.py passes the
+shapes, the motors' shafts and the wheels on them).
+
 selftest() checks each formula against a textbook case, so a later change
 cannot quietly break one. Plain Python, no FreeCAD.
 """
@@ -189,9 +200,426 @@ def press_fit(name, d_shaft, d_bore, material="PLA"):
             "ok": 0 < eps <= 0.05, "verdict": verdict}
 
 
+# ------------------------------------------------------------ R1510 vehicle
+#: driving motors: rpm at the shaft, torque (None: not published), source
+MOTORS = {"atech_dc": {"rpm": 30.0, "torque_Nmm": None,
+                       "source": "Atech DC motor module data: up to about 30 rpm"}}
+TIP_WARN_DEG = 15.0          # below this the line adds "it may tip on a ramp"
+MODULE_DENSITY_G_CM3 = 1.0   # ASSUMED: a hardware module weighs its solid volume at this
+GRIP_MU = 0.5                # ASSUMED grip of a wheel on a table, when none is given
+SIDE_DOT = 0.7               # a hull edge whose outward normal is this much along the axle: a side
+GRAVITY = 9.81
+WHEEL_TOUCH_MM = 0.5         # a printed part this close to a wheel part joins its wheel
+WHEEL_AXIS_MM = 2.0          # ... when its middle lies this close to the shaft's axis
+WHEEL_GROUND_MM = 2.0        # a wheel this close to the product's lowest point stands on the ground
+CONTACT_MM = 1.0             # contact points: surface points this close to the lowest point
+
+
+def _hull(points):
+    """2D convex hull, counter-clockwise, no repeated or collinear points."""
+    pts = sorted(set((round(float(x), 6), round(float(y), 6)) for x, y in points))
+    if len(pts) <= 2:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 1e-9:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 1e-9:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def _rnd(x, n):
+    return None if x is None else round(float(x), n)
+
+
+def vehicle(wheel_d_mm, mass_g, cg, support, ground_z=0.0, motor="atech_dc",
+            rpm=None, torque_Nmm=None, n_driven=1, mu=None, axis=(1, 0, 0)):
+    """How a product on driven wheels drives and stands.
+
+    wheel_d_mm  the driven wheels' diameter; mass_g its mass; cg (x, y, z)
+    its centre of mass (mm); support the (x, y) points it stands on (any
+    order, at least 3); axis the wheels' axle direction (sides are the
+    hull edges facing along it). rpm / torque_Nmm default to MOTORS[motor].
+
+    Speed rpm / 60 x pi x d. Tip angle over each edge of the support's
+    convex hull: atan(distance from the centre of mass, seen from above,
+    to the edge / its height); the smallest over the sides and over the
+    rest (forward and back). A centre of mass outside the hull: tip 0,
+    FAIL ("it falls over standing still"). Climb only with a known torque:
+    min(asin(F / m g), atan(mu)), F = n_driven x torque / wheel radius;
+    else "climb": "MEASURE"."""
+    m = MOTORS.get(motor) or {}
+    if rpm is None:
+        rpm, rpm_source = float(m.get("rpm") or 0.0), m.get("source") or "no source"
+    else:
+        rpm, rpm_source = float(rpm), "the rpm given"
+    if torque_Nmm is None:
+        torque_Nmm = m.get("torque_Nmm")
+    d = float(wheel_d_mm)
+    speed = rpm / 60.0 * math.pi * d / 1000.0
+    gx, gy, gz = (float(c) for c in cg)
+    h = max(gz - float(ground_z), 1e-6)
+    ax, ay = float(axis[0]), float(axis[1])
+    an = math.hypot(ax, ay) or 1.0
+    ax, ay = ax / an, ay / an
+    hull = _hull(support)
+    side, fwd, inside = [], [], len(hull) >= 3
+    for i in range(len(hull) if inside else 0):
+        (x0, y0), (x1, y1) = hull[i], hull[(i + 1) % len(hull)]
+        ln = math.hypot(x1 - x0, y1 - y0)
+        if ln <= 0:
+            continue
+        dist = ((x1 - x0) * (gy - y0) - (y1 - y0) * (gx - x0)) / ln   # > 0 inside (CCW)
+        if dist < 0:
+            inside = False
+        nx, ny = (y1 - y0) / ln, -(x1 - x0) / ln                     # outward normal
+        ang = math.degrees(math.atan2(max(dist, 0.0), h))
+        (side if abs(nx * ax + ny * ay) > SIDE_DOT else fwd).append(ang)
+    tip_side = min(side) if side else None
+    tip_fwd = min(fwd) if fwd else None
+    if not inside:
+        tip_side = tip_fwd = 0.0
+    climb_deg, climb = None, "MEASURE"
+    if torque_Nmm is not None and mass_g and d > 0:
+        mu = GRIP_MU if mu is None else float(mu)
+        F = n_driven * float(torque_Nmm) / (d / 2.0)
+        W = float(mass_g) / 1000.0 * GRAVITY
+        climb_deg = min(math.degrees(math.asin(min(1.0, F / W))), math.degrees(math.atan(mu)))
+        climb = "computed"
+    if not inside:
+        verdict, ok = "FAIL", False
+        why = ("it falls over standing still: its centre of mass is not over what it "
+               "stands on" if len(hull) >= 3 else
+               "it falls over standing still: it stands on one line (two wheels and "
+               "nothing else), so it falls unless it balances itself")
+    else:
+        verdict, ok = "PASS", True
+        low = min(a for a in (tip_side, tip_fwd) if a is not None)
+        why = ("it stands on its wheels; it may tip on a ramp" if low < TIP_WARN_DEG
+               else "it stands on its wheels")
+    return {"case": "vehicle", "speed_m_s": _rnd(speed, 4), "speed_km_h": _rnd(speed * 3.6, 3),
+            "rpm": _rnd(rpm, 2), "rpm_source": rpm_source, "wheel_d_mm": _rnd(d, 2),
+            "tip_side_deg": _rnd(tip_side, 1), "tip_forward_deg": _rnd(tip_fwd, 1),
+            "cg_height_mm": _rnd(h, 1), "mass_g": _rnd(mass_g, 1),
+            "climb_deg": _rnd(climb_deg, 1), "climb": climb,
+            "torque_Nmm": torque_Nmm, "mu": mu if climb == "computed" else None,
+            "n_driven": int(n_driven), "verdict": verdict, "why": why, "ok": ok}
+
+
+def _num(x, small="%.2f"):
+    """A short number: 0.09 (small: under 1), 2.5, 41."""
+    x = float(x)
+    if abs(x) >= 10:
+        return "%.0f" % x
+    return (small % x) if abs(x) < 1 else ("%.1f" % x)
+
+
+def _tips(v, side_word, fwd_word):
+    parts = []
+    if v.get("tip_side_deg") is not None:
+        parts.append(side_word % ("%.0f" % v["tip_side_deg"]))
+    if v.get("tip_forward_deg") is not None:
+        parts.append(fwd_word % ("%.0f" % v["tip_forward_deg"]))
+    return " and ".join(parts)
+
+
+def vehicle_line(v):
+    """The agent's ./check text (after "NOTE "): speed, tip angles, climb."""
+    drive = ("drives at about %s m/s (%s km/h) on %.0f mm wheels at %s rpm (%s)"
+             % (_num(v["speed_m_s"]), _num(v["speed_km_h"], "%.1f"), v["wheel_d_mm"],
+                "%g" % v["rpm"], v.get("rpm_source") or "no source"))
+    mass = ("centre of mass %.0f mm up, about %.0f g; modules counted as solid blocks"
+            % (v["cg_height_mm"], v.get("mass_g") or 0.0))
+    if v.get("climb") == "computed":
+        climb = ("Climbs about %.0f degrees (%d driven wheel%s, torque %g N mm, grip %g)"
+                 % (v["climb_deg"], v.get("n_driven") or 1,
+                    "" if (v.get("n_driven") or 1) == 1 else "s", v["torque_Nmm"], v["mu"]))
+    else:
+        climb = ("Climb and push: MEASURE (the motor's torque is not published; hang a "
+                 "weight on a wheel and see where it stops)")
+    if not v.get("ok"):
+        return ("VEHICLE: FAIL: %s (%s). It %s. %s."
+                % (v.get("why"), mass, drive, climb))
+    tips = _tips(v, "%s degrees to the side", "%s degrees forward")
+    ramp = (" It may tip on a ramp (under %.0f degrees)." % TIP_WARN_DEG
+            if "ramp" in (v.get("why") or "") else "")
+    return ("VEHICLE: %s. Tips over at %s (%s).%s %s."
+            % (drive, tips, mass, ramp, climb))
+
+
+def vehicle_sentence(v):
+    """Plain sentences for the pack paper: no units of force, no jargon."""
+    out = []
+    if not v.get("ok"):
+        out.append("It falls over standing still: its weight is not over its wheels.")
+    out.append("It drives at about %s km/h on %.0f mm wheels."
+               % (_num(v["speed_km_h"], "%.1f"), v["wheel_d_mm"]))
+    if v.get("ok"):
+        tips = _tips(v, "on a side slope of about %s degrees",
+                     "on a slope ahead of about %s degrees")
+        if tips:
+            out.append("It tips over %s." % tips)
+        if "ramp" in (v.get("why") or ""):
+            out.append("It may tip over on a ramp.")
+    if v.get("climb") == "computed" and v.get("climb_deg") is not None:
+        out.append("It can climb a hill of about %.0f degrees." % v["climb_deg"])
+    else:
+        out.append("We do not know how steep a hill it can climb: the motor's pulling "
+                   "power is not published.")
+    return " ".join(out)
+
+
+def _xyz(p):
+    try:
+        return float(p.x), float(p.y), float(p.z)
+    except AttributeError:
+        return float(p[0]), float(p[1]), float(p[2])
+
+
+def _np():
+    try:
+        import numpy
+        return numpy
+    except ImportError:                                 # plain Python still works
+        return None
+
+
+def _points(s):
+    """Surface points of a Part.Shape (tessellated at 0.2 mm) or a mesh."""
+    if hasattr(s, "tessellate"):
+        return s.tessellate(0.2)[0]
+    return getattr(s, "Points", None) or ()
+
+
+def _as_points(raw):
+    """(n, 3) numpy array, or a list of (x, y, z) without numpy."""
+    np = _np()
+    if np is not None:
+        if isinstance(raw, np.ndarray):
+            return raw.reshape(-1, 3).astype(float)
+        return np.array([_xyz(p) for p in raw], dtype=float).reshape(-1, 3)
+    return [_xyz(p) for p in raw]
+
+
+def _perp(ax):
+    """Two unit vectors square to unit ax and to each other."""
+    ref = (0.0, 0.0, 1.0) if abs(ax[2]) < 0.9 else (1.0, 0.0, 0.0)
+    u = (ax[1] * ref[2] - ax[2] * ref[1], ax[2] * ref[0] - ax[0] * ref[2],
+         ax[0] * ref[1] - ax[1] * ref[0])
+    n = math.sqrt(sum(c * c for c in u))
+    u = tuple(c / n for c in u)
+    w = (ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0])
+    return u, w
+
+
+def _axis_stats(P, tip, ax):
+    """Points P seen from the shaft (the line through tip along unit ax):
+    {"rmin", "rmax"} distance from the axis, {"tmin", "tmax"} along it,
+    {"u", "w"} (min, max) across it in two square directions."""
+    u, w = _perp(ax)
+    np = _np()
+    if np is not None and not isinstance(P, list):
+        if not len(P):
+            return None
+        D = P - np.array(tip, dtype=float)
+        t, a, b = D @ np.array(ax), D @ np.array(u), D @ np.array(w)
+        r = np.sqrt(a * a + b * b)
+        return {"rmin": float(r.min()), "rmax": float(r.max()), "tmin": float(t.min()),
+                "tmax": float(t.max()), "u": (float(a.min()), float(a.max())),
+                "w": (float(b.min()), float(b.max()))}
+    if not P:
+        return None
+    T, A, B = [], [], []
+    for p in P:
+        d = [p[i] - tip[i] for i in range(3)]
+        T.append(sum(d[i] * ax[i] for i in range(3)))
+        A.append(sum(d[i] * u[i] for i in range(3)))
+        B.append(sum(d[i] * w[i] for i in range(3)))
+    R = [math.hypot(x, y) for x, y in zip(A, B)]
+    return {"rmin": min(R), "rmax": max(R), "tmin": min(T), "tmax": max(T),
+            "u": (min(A), max(A)), "w": (min(B), max(B))}
+
+
+def _low_xy(P, zmax):
+    """(x, y) of the points at or under zmax."""
+    np = _np()
+    if np is not None and not isinstance(P, list):
+        return [tuple(q) for q in P[P[:, 2] <= zmax][:, :2].tolist()]
+    return [(p[0], p[1]) for p in P if p[2] <= zmax]
+
+
+def _centre(s):
+    for attr in ("CenterOfMass", "CenterOfGravity"):
+        try:
+            c = getattr(s, attr)
+            if c is not None:
+                return _xyz(c)
+        except Exception:                               # noqa: BLE001
+            pass
+    try:
+        solids = list(s.Solids)
+        vol = sum(x.Volume for x in solids)
+        if solids and vol > 0:
+            cs = [(_xyz(x.CenterOfMass), x.Volume) for x in solids]
+            return tuple(sum(c[i] * w for c, w in cs) / vol for i in range(3))
+    except Exception:                                   # noqa: BLE001
+        pass
+    return _centre_box(s)
+
+
+def _off_axis(p, tip, ax):
+    """Distance of point p from the line through tip along unit ax."""
+    d = [p[i] - tip[i] for i in range(3)]
+    t = sum(d[i] * ax[i] for i in range(3))
+    return math.sqrt(max(0.0, sum(c * c for c in d) - t * t))
+
+
+def _round_on_axis(st):
+    """A part that is round about the shaft: centred on it (WHEEL_AXIS_MM),
+    as wide across it one way as the other, and no corner further out than
+    half that width (a square's corners are 41 % further; 10 % allowed)."""
+    eu, ew = st["u"][1] - st["u"][0], st["w"][1] - st["w"][0]
+    mid = math.hypot((st["u"][0] + st["u"][1]) / 2, (st["w"][0] + st["w"][1]) / 2)
+    wide = max(eu, ew, 1e-9)
+    return (mid <= WHEEL_AXIS_MM and abs(eu - ew) <= 0.1 * wide
+            and st["rmax"] <= 1.1 * wide / 2)
+
+
+def _wheel_gap(a, b):
+    """The gap between two parts round one axis: radially (one's inside to
+    the other's outside) and along the axis; 0 where they meet."""
+    radial = max(0.0, max(a["rmin"], b["rmin"]) - min(a["rmax"], b["rmax"]))
+    axial = max(0.0, max(a["tmin"], b["tmin"]) - min(a["tmax"], b["tmax"]))
+    return math.hypot(radial, axial)
+
+
+def vehicle_from(shapes, motors, grams, wheel_parts, points=None):
+    """The vehicle() of a built product, or None when it is not a vehicle.
+
+    shapes       {label: Part.Shape or mesh} every body and module
+    motors       [{"label", "tip", "axis"}] the driving motors' shafts
+    grams        {label: g} (missing: its solid volume at MODULE_DENSITY_G_CM3)
+    wheel_parts  {motor label: [part labels]} the parts on each shaft
+    points       optional shape -> surface points (check.py's cached ones)
+
+    A printed part round the shaft's axis (a tyre ring, a hub cap) that
+    meets a wheel part (WHEEL_TOUCH_MM, radially or along the axis) joins
+    that wheel. A motor drives a wheel when its shaft is level
+    (|axis z| < 0.1) and the wheel reaches within WHEEL_GROUND_MM of the
+    product's lowest point; its diameter is twice the furthest wheel point
+    from the shaft's axis. The product stands on the surface points within
+    CONTACT_MM of its lowest point. Plain data in, no FreeCAD import."""
+    pts_of = points or _points
+    cache = {}
+
+    def pts(label):
+        if label not in cache:
+            cache[label] = _as_points(pts_of(shapes[label]))
+        return cache[label]
+    if not shapes or not motors:
+        return None
+    lows = {lab: float(s.BoundBox.ZMin) for lab, s in shapes.items()}
+    ground = min(lows.values())
+    driven = []
+    for m in motors:
+        group = [lab for lab in (wheel_parts or {}).get(m["label"]) or () if lab in shapes]
+        ax = [float(c) for c in m["axis"]]
+        n = math.sqrt(sum(c * c for c in ax)) or 1.0
+        ax = [c / n for c in ax]
+        if not group or abs(ax[2]) >= 0.1:
+            continue
+        tip = [float(c) for c in m["tip"]]
+        stats = {lab: _axis_stats(pts(lab), tip, ax) for lab in group}
+        # a wheel is round about its shaft: a block the shaft runs through
+        # (a bearing block, the chassis) is no wheel
+        group = [lab for lab in group if stats[lab] is not None and _round_on_axis(stats[lab])]
+        stats = {lab: stats[lab] for lab in group}
+        if not group:
+            continue
+        grew = True
+        while grew:
+            grew = False
+            for lab, s in shapes.items():
+                if lab in group or not hasattr(s, "tessellate"):
+                    continue                            # a module is no wheel part
+                if _off_axis(_centre_box(s), tip, ax) > WHEEL_AXIS_MM:
+                    continue
+                if not any(_box_gap(s, shapes[g]) <= WHEEL_TOUCH_MM for g in group):
+                    continue
+                st = _axis_stats(pts(lab), tip, ax)
+                if st is None or not _round_on_axis(st):
+                    continue
+                if any(_wheel_gap(st, stats[g]) <= WHEEL_TOUCH_MM for g in group):
+                    group.append(lab)
+                    stats[lab] = st
+                    grew = True
+        if min(lows[lab] for lab in group) - ground > WHEEL_GROUND_MM:
+            continue
+        r = max(st["rmax"] for st in stats.values())
+        driven.append({"motor": m["label"], "parts": group, "wheel_d_mm": round(2 * r, 2),
+                       "axis": ax})
+    if not driven:
+        return None
+    support = []
+    for lab, z in lows.items():
+        if z <= ground + CONTACT_MM:
+            support += _low_xy(pts(lab), ground + CONTACT_MM)
+    mass, mom = 0.0, [0.0, 0.0, 0.0]
+    for lab, s in shapes.items():
+        g = (grams or {}).get(lab)
+        if g is None:
+            g = abs(float(getattr(s, "Volume", 0.0) or 0.0)) / 1000.0 * MODULE_DENSITY_G_CM3
+        c = _centre(s)
+        mass += g
+        for i in range(3):
+            mom[i] += g * c[i]
+    if mass <= 0:
+        return None
+    cg = [c / mass for c in mom]
+    d = max(x["wheel_d_mm"] for x in driven)
+    v = vehicle(d, mass, cg, support, ground_z=ground, n_driven=len(driven),
+                axis=driven[0]["axis"])
+    v["driven"] = [{"motor": x["motor"], "parts": x["parts"], "wheel_d_mm": x["wheel_d_mm"]}
+                   for x in driven]
+    v["cg"] = [round(c, 1) for c in cg]
+    return v
+
+
+def _centre_box(s):
+    b = s.BoundBox
+    return ((b.XMin + b.XMax) / 2, (b.YMin + b.YMax) / 2, (b.ZMin + b.ZMax) / 2)
+
+
+def _box_gap(a, b):
+    """The gap between two bounding boxes (0 when they meet)."""
+    A, B = a.BoundBox, b.BoundBox
+    gx = max(0.0, max(A.XMin, B.XMin) - min(A.XMax, B.XMax))
+    gy = max(0.0, max(A.YMin, B.YMin) - min(A.YMax, B.YMax))
+    gz = max(0.0, max(A.ZMin, B.ZMin) - min(A.ZMax, B.ZMax))
+    return math.sqrt(gx * gx + gy * gy + gz * gz)
+
+
 def selftest():
     """Textbook checks; a list of failures (empty = pass)."""
     fails = []
+    # R1510: 30 rpm on 60 mm wheels: 0.0942 m/s; a 100 long x 60 wide
+    # footprint, centre of mass 30 up: 45.0 degrees to the side, 59.0 forward
+    v = vehicle(60.0, 400.0, (0, 0, 30), [(-30, -50), (30, -50), (30, 50), (-30, 50)])
+    if abs(v["speed_m_s"] - 0.0942) > 0.0005:
+        fails.append("vehicle speed %s" % v["speed_m_s"])
+    if abs(v["tip_side_deg"] - 45.0) > 0.1 or abs(v["tip_forward_deg"] - 59.0) > 0.1:
+        fails.append("vehicle tip %s / %s" % (v["tip_side_deg"], v["tip_forward_deg"]))
+    if v["climb"] != "MEASURE" or not v["ok"]:
+        fails.append("vehicle climb or verdict")
+    if vehicle(60.0, 400.0, (40, 0, 30), [(-30, -50), (30, -50), (30, 50), (-30, 50)])["ok"]:
+        fails.append("vehicle centre of mass outside stands")
     # 10 N at 100 mm on 10 x 10: Z = 166.67 -> 6 MPa
     r = cantilever("t", 10.0, 100.0, 10.0, 10.0, "PLA")
     if abs(r["stress_MPa"] - 6.0) > 1e-6:

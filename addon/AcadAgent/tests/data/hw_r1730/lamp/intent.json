@@ -1,0 +1,10 @@
+{
+ "board": "flat",
+ "fitted_after": [
+  "Cover",
+  "Screw_1",
+  "Screw_2",
+  "Screw_3",
+  "Screw_4"
+ ]
+}

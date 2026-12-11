@@ -1,0 +1,44 @@
+# usbc: what this app knows of Atech's USB-C module.
+# What Atech says of it (is it sold, its page, its firmware) is not written
+# here: tools/vendor_atech.py brings that in and atech_catalog.record() joins
+# the two. README.md in this folder says what each key is and who reads it.
+
+name = "USB-C"
+label = "USB-C"
+phrase = "the USB-C module"
+
+[atech]
+docs = "usbc"
+# sdk: no firmware entry (a power module needs none)
+shop = "usb-c"
+shop_name = "USB-C"
+
+[use]
+needs = "Its socket must be reachable from outside, for the cable."
+
+[electrical]
+chip = "USB-C power input"
+signal = "power in (5 V)"
+power_in = true
+power_name = "USB-C"
+
+[check]
+open = "USB-C socket"
+placed_open = true
+sealed = "a USB-C socket no plug can reach"
+
+[plan]
+ports = 1
+
+[mount]
+size = "19.50x10.21x19.75"
+conn = "1"
+face = "out (its board edge)"
+exposed = "receptacle 10.0x3.5, **centre 5.9 mm above the PCB top**, mouth 0.25 proud"
+opening = "`cad.socket_opening(wall, usb, margin=1.5)` = 13 x 6.5. **The wall must be <= ~1.5 mm in front of the mouth**: cut a pocket and fuse a liner whose back wall starts 0.25 mm off the mouth (all three examples)"
+
+[model]
+glb = "usb-c"
+cells = 1
+offset = [10.15, -2.54, 9.875]
+sprite = "usb-c"

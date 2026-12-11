@@ -27,6 +27,9 @@ RUN
 import hashlib
 import json
 import os
+# R1730: these tests pin the nine-level ladder, which the three stages
+# replaced as the default; it stays behind ATECH_LADDER=nine.
+os.environ["ATECH_LADDER"] = "nine"
 import shutil
 import sys
 import tempfile
@@ -54,7 +57,10 @@ UNSEEDED_SHA = {
     5: "6e44334418a360ef4ad509c1d5132ebbf724289499f7fe6ee85e896bc9a3e8cb",
     6: "841640d6eff07fb5e205af243d9a03e4e41314fbd1416bbbf8e4233c635d67ff",
     7: "fd02658a080f39e4e7110bc046f71285fe8ae3f012233c9387d07efbb3e01e9d",
-    8: "73dfe809b4c31fde1dbc45200849307ff11361fadf51c90329654f84919f7f69",
+    # R1779: "lettering and the logo" -> "lettering (no brand name unless asked)"
+    # R1788: lettering is no longer a detail to add: "Text on the product
+    # only where the person indicated it or it obviously belongs."
+    8: "0f75de31c628a49b0c604ee12412c7ae957b39c29a78d6d428f6aa8f89873726",
     9: "6832716d7fa4179c5d73527306509246e66b3c7a60889d6d2aa30b2169cc1467",
 }
 #: sha256 of level_message(n, details=25, exterior=15, flaws=5,
@@ -67,7 +73,7 @@ UNSEEDED_MSG_SHA = {
     5: "3dc6ab5a78ab3ab922dff41fe9acd1ec52cea42441adb9dae2845241d8cb95a8",
     6: "ebe8860805518dd7cbc5c54bc0745241a9a88baaa3e85f2215038217af02bf80",
     7: "bd04eda19b415fbda1da70abe5671daa063a23b3540bb60cc35ba4ce9b82e7af",
-    8: "42e0118494bcdb84b0de9b61f2e75ad410ea29978c392239cdb49f5a57e83407",
+    8: "6a75d8321434b0feed9f549ff0fe3e6772c87389365106f2e3be5bd22d4a4bca",
     9: "3de5cfb992ab5f37d3fde54e713dc7965fa6e075e56aa37d7de1c3dc25d51798",
 }
 
@@ -87,6 +93,9 @@ VERIFY = "verify against the gate; change only what fails it"
 
 
 def _sha(text):
+    """sha256 of a level text as it was before R1404: LEVEL 1's INT-C5
+    REJECTED line (test_style_prompt_r1404 pins it) is taken out first."""
+    text = text.replace(lv.REJECTED_LINE + "\n", "", 1)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 

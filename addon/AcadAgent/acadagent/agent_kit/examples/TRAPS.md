@@ -136,7 +136,8 @@ D4. Wheels: `w = cad.wheel(d, width, tread="block", axis="+Y", at=...)`
     gives three bodies that do not overlap: w["tyre"], w["rim"], w["cap"].
     A block-tread wheel takes about 2 s: build ONE and place copies
     (`s = w["tyre"].copy(); s.translate(...)`), never four calls.
-D5. Lettering: `cad.text(body, "ATECH", at, normal, 6)` embosses (or
+D5. Lettering (only where the person indicated it or it obviously
+    belongs): `cad.text(body, "MIA", at, normal, 6)` embosses (or
     `mode="deboss"`) on a flat or curved face as one solid. `at` is ON the
     surface and `normal` points toward the reader. Keep size >= 3 mm.
 D6. Colours: write each one as a direct assignment in model.py, e.g.
@@ -433,3 +434,27 @@ R42. **A part that carries a load gets one hand number before it is
     takes `direction="z"`: that is where a print breaks. The material
     numbers are data-sheet values and design assumptions, not measured:
     they find a part that is ten times too weak, they do not prove one.
+
+## Strength, sizes and meshes (R1500)
+
+R43. **A part that carries a load gets a strength case.** A hook, a hinge,
+    a clip, an axle, a mount: declare it in model.py with
+    `fea.case(...)` (`import atech_fea as fea`, see reference/STRENGTH.md),
+    with the hand number of R42 as `hand=`. ./check prints NOTE STRENGTH
+    with a safety factor, after the pictures. A FAIL is a reason to thicken
+    the part where it bends or add a rib. It never blocks. Lettering that
+    is the weakest place is made shallower or moved, never removed: it is
+    the person's.
+R44. **Say where every size came from.** Each size that matters is a named
+    constant with a comment that gives its source:
+        WHEEL_D = 64   # from: 0.1 m/s at 30 rpm (mech.vehicle)
+        WALL = 2.4     # from: mech.cantilever, safety factor 2 (R42)
+        HEIGHT = 92    # user (turn 3): "a bit slimmer", was 100
+        BATT_L = 65    # MEASURE: the battery's length, assumed 65
+    A size the person changed keeps their words and the old value, so the
+    next round does not undo it. A size you have not measured is R41's
+    MEASURE mark, never a new word: ./check lists only MEASURE marks.
+R45. **Never Mesh.difference, Mesh.union or Mesh.intersection.** They crash
+    FreeCAD on real meshes (the crash is inside FreeCAD's own mesh code).
+    Cut and join meshes with atech_mesh (cut, union, intersect;
+    reference/MESH.md): the result is a normal solid.

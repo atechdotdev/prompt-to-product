@@ -69,14 +69,14 @@ gates. MEASURED times: ./check of the example with the review sheet off
 
 | Category | Start from this example | Board | Seated modules | Cabled modules | The example's silhouette | The example's hero element |
 |---|---|---|---|---|---|---|
-| vehicle (car, truck, rover) | `examples/toy_car.py` | FLAT under the floor, nose at port 8 | dc_motor 1 + 9 (rear axle), usbc 7 (tail) | dc_motor 5 + 13 (front axle, in chassis saddles), headlights 6 + 14, distance_sensor 8 in the nose | a low wedge: length 1.56 x the width, height 0.55 x the width, arches cut into haunches over the wheels, a lofted cabin narrower than the body | the face: 2 lenses in bezels + grille with the ToF lens, 60 mm wide or more |
+| vehicle (car, truck, rover) | `examples/toy_car.py` | FLAT under the floor, turned half round: port 8 (USB-C) at the tail, port 7 at the nose | dc_motor 14 + 6 (rear axle), usbc 8 (tail) | dc_motor 9 + 1 (front axle, in chassis saddles), headlights 11 + 3, distance_sensor 7 in the nose | a low wedge: length 1.56 x the width, height 0.55 x the width, arches cut into haunches over the wheels, a lofted cabin narrower than the body | the face: 2 lenses in bezels + grille with the ToF lens, 60 mm wide or more |
 | tank / tracked vehicle | `examples/rc_tank.py` (R413, CHECK PASS, ./check 26 s MEASURED) | FLAT under the deck, nose at port 8 | dc_motor 1 + 9 (rear sprockets), usbc 7 (rear plate) | distance_sensor 8 and headlights 6 + 14 in the glacis (the car's routes), each held by ribs | length >= 1.5 x the width over the tracks (MEASURED 1.64), two tracks the full length | turret on a pinned ring with a barrel; belts, tread pads, road wheels, sprockets, idlers |
-| robot / character / pet | `examples/desk_robot.py` | LANDSCAPE_UP in the torso, modules face -Y | speaker 1-2 (belly), button 3, microphone 4-5, usbc 7 (side) | screen 11-12 up the neck into the head | torso depth / width >= 0.6 with a crowned belly; head >= 40 % of the height, wider than deep | the head: a visor >= 35 mm wide with a raised bezel (the example: 100 x 60) and a neck collar |
+| robot / character / pet | `examples/desk_robot.py` | LANDSCAPE_UP in the torso, modules face -Y | speaker 1-2 (belly), button 3, microphone 4-5, usbc 8 (right side) | screen 10-11 up a wide neck into the head, its ribbons swinging 20 mm right to the middle | torso depth / width >= 0.6 with a crowned belly; head >= 40 % of the height, wider than deep | the head: a visor >= 35 mm wide with a raised bezel (the example: 100 x 60) and a neck collar |
 | speaker / radio / round gadget | `examples/smart_speaker.py` (TALL = True for a column) | FLAT on the puck's axis | speaker 11-12, microphone 4-5, buttons 2 + 3, usbc 7, lights 1/6/8/9/14 | - | puck: height >= 0.4 x the diameter (the example 0.44); column: height >= 1.2 x the diameter | the top: grille + frosted light ring over every light, 100 mm across |
 | handheld / game pad / remote | `examples/handheld_console.py` | FLAT, turned so its long side runs across | screen 11-12 (centre), usbc 4 (bottom edge), light 3 (power LED) | D-pad 9, B 14, A 8 (straight out of the end port), shoulders 10 + 13 | 200 x 94 face, <= 30 mm thick where held, grip bellies under the thumbs | the cover glass: >= 40 % of the face, a control under each thumb |
 | lamp / night light / tall product | `examples/bedside_lamp.py` | UPRIGHT_FRONT in the column, port 8 at the bottom | lights 2 + 10 behind a frosted window | usbc 8 down into the foot (right side), light 7 straight up the neck into the globe, button 6 down into the foot | height >= 2 x the foot diameter, foot >= 1.6 x the column | the diffuser globe, the largest part (100 mm across) |
 | clock / alarm clock / timer | `examples/alarm_clock.py` (R410, CHECK PASS, ./check 28 s MEASURED) | LANDSCAPE_FRONT, everything tilted back 12 deg as one Placement | speaker 13-14 (grille), screen 9-10 + light 3 behind the lens, keys 6 + 5, usbc 8 (left side) | snooze button from 2 up behind the board to the top, in a bracket | face tilted back 10-15 deg on its foot, a back that swells in one curve, width 1.7 x the height | the smoked lens in a recessed bezel, >= 50 % of the front (MEASURED 53 %) |
-| fan | `examples/desk_fan.py` (R411, ./check 17 s MEASURED; CHECK PASS waits on the R440 fan gate's shaft-direction fix) | FLAT in the long foot | button 6, light 14 (glow lens), usbc 1 (left side) | dc_motor from 7 up the hollow stem, collar and neck into the pod, held by ribs | guard >= 60 % of the front, on a stem over a long foot | the guard: ring, radial bars, two rings over six wide blades |
+| fan | `examples/desk_fan.py` (R411, CHECK PASS, ./check 17 s MEASURED) | FLAT in the long foot, port 8 at the front | button 6, light 14 (glow lens), usbc 8 (in the foot's nose) | dc_motor from 7 up the hollow stem, collar and neck into the pod, held by ribs | guard >= 60 % of the front, on a stem over a long foot | the guard: ring, radial bars, two rings over six wide blades |
 | weather station / thermometer / barometer | `examples/weather_station.py` (R412, CHECK PASS, ./check 25 s MEASURED) | LANDSCAPE_UP in a body leaning back 12 deg (one Placement, as the clock) on a sculpted foot | screen 10-11 behind a lens, keys 2 + 3, light 14 (alert), usbc 8 (right side) | temp_humidity 13 straight up a hollow post into the louvred hut | a wedged display body 144 x 31 x 86 (curved back, rolled top edge) + hut 28 x 20 x 30 on top, away from the board's heat | the display and the louvred hut (slats, pitched roof, drip edges) |
 | planter / smart pot / herb garden | `examples/smart_planter.py` (R700, CHECK PASS, ./check 19 s MEASURED) | LANDSCAPE_UP in a shallow bay behind the flat face (board x 0..120, z 30..90) | screen 10-11 behind a smoked lens, light 14 (frosted glow pipe), temp_humidity 6 (round-hole vent + slot vent under it), usbc 7 (left side) | - | 160 x 135 x 120: a crisp flat face, CORNER-rounded back, a partition closing the bay from the soil cavity open at the top | the instrument face and the terracotta inner pot (drainage holes, rolled rim) standing in a drip tray, soil in it |
 | pet feeder / dispenser | `examples/pet_feeder.py` (R700, CHECK PASS, ./check 27 s MEASURED) | LANDSCAPE_UP high in the base unit's face (board x 0..120, z 180..240), split front / back behind it | screen 10-11 behind a smoked lens, button 13 (FEED key cap), light 3 (status pipe), usbc 7 (left side) | dc_motor 4 straight down (pins up, shaft down: twist-free) into cradle cheeks on the dispenser drum | a 160 x 150 x 250 base unit on a base plate with a 110 mm tongue for the bowl, a 110 mm hopper bin pinned on top, its lid on a pin hinge | the hopper window and the curved spout over the bowl; inside, a six-pocket rotor in a closed drum fed by a duct |
@@ -84,38 +84,38 @@ gates. MEASURED times: ./check of the example with the review sheet off
 | arcade cabinet / bartop / jukebox | `examples/mini_arcade.py` (R500, CHECK PASS, ./check 42 s MEASURED) | FLAT under the deck, long side across (port 1 front-left), the base on rubber feet | knob 1-2 (a spinner: its cap turns flush in the deck), light 3 (START lens), buttons 4 + 5 under big caps on long plungers, usbc 7 (left side) | screen 10-11 and speaker 13-14 up the panel leaning back 12 deg, from the back-edge pairs: loop up and forward / rise behind the screen, each shifting sideways only in its own plane (no twist, no crossing), held by side ribs | one side profile (kick, deck, leaning panel, overhanging marquee, roof) extruded 142 x 110 x 196, split into Base + Shell | the leaning panel: smoked glass over a gloss-black mask window, a round speaker grille above, the lettered marquee over both |
 | music box / jukebox / record player | `examples/music_box.py` (R425, CHECK PASS, ./check 23 s MEASURED) | FLAT, turned so its long side runs across (ports 9-14 toward the front); the board rides at HEIGHT minus its stack | speaker 13-14 (front left), knob 9-10 (front right), light 11 (lit window), button 4 (back row), usbc 7 (right side) | - | a walnut box 170 x 108 x 40 on a dark plinth, the lid 1 mm proud over a lid line, brass hinges across it at the back | the lid top: a domed brass grille, a frosted lit window with a pixel grid, a knurled brass knob cap 14 mm proud on a frosted light ring |
 | parking sign / garage parking assistant / wall signal | `examples/parking_sensor.py` (R425, CHECK PASS, ./check 10 s MEASURED) | UPRIGHT_FRONT in a wall pod, modules face the car (-Y), the wall behind (+Y) | lights 2 / 4 / 6 (green / amber / red), distance_sensor 9 (open slot), button 10 (SET), screen 13-14 (portrait), usbc 7 (bottom) | - | a portrait pod 96 x 170 x 30 with 18 mm corners, screwed through a wall plate that stands 6 mm proud all round and carries the sign above it | the traffic light: three domed lenses 26 mm across with hoods in a black signal bezel, 40 mm apart; a blue P sign on the plate |
-| organizer / desk tidy / pen holder | `examples/desk_organizer.py` (R720, CHECK PASS, ./check 28 s MEASURED) | LANDSCAPE_UP in the front display block, 24 mm up (a bottom-row module slides 20 mm down out of its port) | screen 10-11 behind a smoked lens, temp_humidity 14 in a sealed chamber behind a slot vent, button 6 under a key, usbc 7 (left side) | - | a 232 x 90 tray: a display block 144 x 30 x 96 on its front left, three pen cups (0.72 / 1.0 / 0.86 of 140 mm) behind it, a hollow phone dock with a slot leaning back 14 deg on the right | the display block (lens in a recessed black bezel) and the stepped cups |
+| organizer / desk tidy / pen holder | `examples/desk_organizer.py` (R720, CHECK PASS, ./check 28 s MEASURED) | LANDSCAPE_UP turned end for end (180 deg about Y) in the front display block, 24 mm up (a bottom-row module slides 20 mm down out of its port) | the board turned end for end so port 8 is its left end: screen 4-5 behind a smoked lens, temp_humidity 1 in a sealed chamber behind a slot vent, button 9 under a key, usbc 8 (left side), port 12 empty | - | a 232 x 90 tray: a display block 144 x 30 x 96 on its front left, three pen cups (0.72 / 1.0 / 0.86 of 140 mm) behind it, a hollow phone dock with a slot leaning back 14 deg on the right | the display block (lens in a recessed black bezel) and the stepped cups |
 | photo frame / picture frame / digital frame | `examples/photo_frame.py` (R720, CHECK PASS, ./check 18 s MEASURED) | UPRIGHT_FRONT behind the picture, off the frame's centre line (no 2-port pair centres the screen: 3+4 fails its seat check), everything tilted back 12 deg as one Placement | screen 10-11 (portrait), orientation 5, usbc 2 (right side) | button from 7 straight down into the bottom rail (ribs + a pad), light from 14 straight out to the left, facing the back behind a frosted strip (ribs above and below) | a 136 x 190 portrait (5 x 7) flat wood moulding on a back box set in 3 mm, leaning on a hinged kickstand (lug + knuckle + pin) | the moulding's chamfered sight and the bevelled mat window round the screen |
 | metronome / tempo pyramid | `examples/metronome.py` (R620, CHECK PASS, ./check 35 s MEASURED) | INVERTED upright (`Rotation(Vector(1, 0, 0), 180)`: modules face -Y, port 7 at the TOP centre), the whole product tilted back ALPHA (half the back's slope) as one Placement | speaker 13-14 (click grille), knob 4-5 (in a dial pod, its cap flush with the rim), screen 9-10 (portrait) + light 2 behind one lens, usbc 1 (left flank) | tap button straight up from port 7 into the apex, in a cradle | a pyramid: a 154 wide foot to a ~47 wide top over 230, front and back leaning in alike, on a walnut plinth | the smoked lens that follows the taper, and the dial pod with its frosted LED ring |
-| macro pad / stream deck / keypad | `examples/macro_pad.py` (R620, CHECK PASS, ./check 31 s MEASURED) | FLAT ACROSS (long side left to right, modules up), the deck tilted back ALPHA as one Placement | screen 9-10 (labels, back-left), buttons 1 + 2 (big keys in front of it), light 5 (status strip), knob 13-14 (back-right, in a dial crown, its cap flush with the rim), usbc 7 (left end) | - | a low wedge 141 x 108, 19 mm thick at the front rising 13 mm to the back, rolled edges, a black base under a graphite top | the dial crown with its frosted LED ring, and the two big keys under the label window |
+| macro pad / stream deck / keypad | `examples/macro_pad.py` (R620, CHECK PASS, ./check 31 s MEASURED) | FLAT ACROSS (long side left to right, modules up), the deck tilted back ALPHA as one Placement | screen 9-10 (labels, back-left), buttons 1 + 2 (big keys in front of it), light 5 (status strip), knob 13-14 (back-right, in a dial crown, its cap flush with the rim), usbc 8 (right end) | - | a low wedge 141 x 108, 19 mm thick at the front rising 13 mm to the back, rolled edges, a black base under a graphite top | the dial crown with its frosted LED ring, and the two big keys under the label window |
 | motion / night light / sensor light | `examples/motion_light.py` (R803, CHECK PASS, ./check 11 s MEASURED) | UPRIGHT_FRONT in the pebble, modules face the room (-Y), the wall behind | lights 5 / 6 / 13 / 14 (one frosted moon), pir 1 (open window, bottom right), button 9 (mode key, bottom left), usbc 7 (bottom, mouth down) | - | an arched wall pebble 108 x 190 x 30 (corners r 40, rolled front edge 5), split front / back, on a graphite wall plate 5 mm proud with keyholes and rubber bumpers | a 76 mm frosted moon diffuser, domed 2 mm, with a raised rim; a black PIR eye with an open flared window and a visor below it |
-| air monitor / CO2 meter / room sensor | `examples/air_monitor.py` (R803, CHECK PASS, ./check 30 s MEASURED) | LANDSCAPE_UP in the body (board x 0..120, z 16..76), the whole monitor leaning back 12 deg as one Placement, sunk in a wedge plinth | screen 10-11 behind a smoked lens, light 2 (frosted status pipe in a chrome halo), button 3 (MODE key cap), scd40_air_quality 6 + temp_humidity 14 in a partitioned sensor chamber at the right end (ports 5 / 13 empty for the partition), usbc 7 (left side) | - | a soft slab 160 x 38 x 108 with 22 mm face corners, rolled face and back edges, leaning back 12 deg in a stadium-plan wedge plinth | the graphite vent panel over the sensor chamber (low inlet slots over the CO2 sensor, high slots over temp / humidity, exhaust slots in the top wall: a chimney) beside the smoked readout and the traffic-light status ring |
-| robot arm dock / SO-101 base / machine controller | `examples/arm_dock.py` (R803, CHECK PASS, ./check 37 s MEASURED) | FLAT, turned so ports 1-6 run along the back and 7 is at the right end, under a deck tilted back 6 deg as one Placement; the podium is built upright in the world | robot_arm 3 (UART; servo-bus connector up through a rubber grommet), screen 10-11 (smoked window, black bezel), knob 13-14 (jog dial in a dial crown, cap flush), buttons 9 REC + 1 PLAY (key caps), light 5 (frosted lens), usbc 7 (right end) | - | a low heavy dock 145 x 224: a sloped control deck 20 mm thick at the front, a 47 mm podium behind it (REACH 120) for the arm, graphite top over a black wedge base, six rubber feet | the brushed arm plate in a recess on the podium: 4 bolt holes over M4 heat-set insert pockets (placeholder pattern - measure the real SO-101 base), corner locating lugs, embossed "SO-101" and an arrow to the arm's front; the arm cable's grommet leading into a gate in the podium's edge |
+| air monitor / CO2 meter / room sensor | `examples/air_monitor.py` (R803, CHECK PASS, ./check 30 s MEASURED) | landscape in the body, LANDSCAPE_UP turned half round so port 8 is at the left end (board x 0..120, z 16..76), the whole monitor leaning back 12 deg as one Placement, sunk in a wedge plinth | screen 4-5 behind a smoked lens, light 13 (frosted status pipe in a chrome halo), button 11 (MODE key cap), scd40_air_quality 9 + temp_humidity 1 in a partitioned sensor chamber at the right end (ports 2 / 10 empty for the partition, 7 and 12 empty), usbc 8 (left side) | - | a soft slab 160 x 38 x 108 with 22 mm face corners, rolled face and back edges, leaning back 12 deg in a stadium-plan wedge plinth | the graphite vent panel over the sensor chamber (low inlet slots over the CO2 sensor, high slots over temp / humidity, exhaust slots in the top wall: a chimney) beside the smoked readout and the traffic-light status ring |
+| robot arm dock / SO-101 base / machine controller | `examples/arm_dock.py` (R803, CHECK PASS, ./check 37 s MEASURED) | FLAT, turned so ports 1-6 run along the back, 7 is at the right end and 8 at the left, under a deck tilted back 6 deg as one Placement; the podium is built upright in the world | robot_arm 3 (UART; servo-bus connector up through a rubber grommet), screen 10-11 (smoked window, black bezel), knob 13-14 (jog dial in a dial crown, cap flush), buttons 9 REC + 1 PLAY (key caps), light 5 (frosted lens), usbc 8 (left end, behind the dial crown) | - | a low heavy dock 145 x 224: a sloped control deck 20 mm thick at the front, a 47 mm podium behind it (REACH 120) for the arm, graphite top over a black wedge base, six rubber feet | the brushed arm plate in a recess on the podium: 4 bolt holes over M4 heat-set insert pockets (placeholder pattern - measure the real SO-101 base), corner locating lugs, embossed "SO-101" and an arrow to the arm's front; the arm cable's grommet leading into a gate in the podium's edge |
 | balancing robot / two-wheeled self-balancing bot / inverted pendulum | `examples/balance_bot.py` (R803, CHECK PASS, ./check 51 s MEASURED) | UPRIGHT_FRONT, height set by the wheels (shaft centre = WHEEL_R, board bottom = WHEEL_R - 9.99), modules face -Y | dc_motor 1 + 9 (shafts out sideways, an n20 hub on each D-shaft, hidden inside the rims' hex sockets; the rims drive through them), orientation 7 (centre line, axle height), button 3 (START), usbc 4 (right flank), light 6 (status eye), screen 13-14 (face) | - | one front silhouette x one plan, 143 x 98 x 218 overall: 105 mm hips between 80 mm wheels, a 76 mm waist, a 92 mm head with round top corners, 44 deep; fenders winged into the waist, a carry handle, a parking foot behind | the face plate (smoked screen window + domed blue status eye, a brow over it, ears on the head) over big block-tread wheels with orange five-spoke rims |
 | 4WD rover / explorer / RC crawler | `examples/rover.py` (R803, CHECK PASS, ./check 63 s MEASURED) | FLAT under the decks, nose at the port-8 end (8 and 12 empty), the height set by the measured tyre (shaft = PCB top + 10.14) | dc_motor 1 + 9 (rear) and 5 + 13 (front), each with an n20_wheel hub (hidden) in the rim's hex socket; orientation 3, light 4 (beacon), button 10 (GO key), usbc 7 (rear plate) | distance_sensor 14 and headlight 6 to the nose (vias (63,-118) / (-3,-118) at L+10.14), each held by two ribs | 152 x 184 x 105: a hull of three straight outlines (orange instrument deck 44 over the PCB with leaning sides, a rear deck stepped 20 mm down, a sloped nose over the lamp face, a raked chin), four 60 mm block-tread wheels under flared fenders, a bull bar on a skid plate | the instrument deck: a scored navy solar panel, a caged amber beacon, the camera mast with a smoked visor, the roll bar with an antenna |
 | rolling pet / robot dog / follow-me toy | `examples/puppy_bot.py` (CHECK PASS, ./check 39 s MEASURED) | FLAT under the torso, nose at the port-8 end (8 and 12 empty), shaft = PCB top + 10.14 for 60 mm hind wheels; the front paws are skids | dc_motor 1 + 9 (hind wheels) and 7 (tail, shaft out of the rump, a hex-only socket in the tail), speaker 4-5 (side grille), button 10 (pat key on the back), orientation 11 (picked up / shaken), usbc 3 (left side) | screen 13-14 face -Y behind a 36 x 20 visor and distance_sensor 6 behind the nose, each between two holder ribs; per-port vias run plug to module, the last two on the socket line | 106 x 175 x 123 body (148 x 193 x 139 overall): a rounded torso and a taller head, each a fully rounded box over a straight-sided lower box, split at the chassis lip | the face: screen eyes, a cream muzzle on pegs with a smile, a black nose dome, floppy ears pinned and tilted 10 deg, a red collar with a PUP tag |
 | walking robot / quadruped / remix of an open design | `examples/sesame_atech.py` (R830, CHECK PASS, ./check 31 s MEASURED) | FLAT on a deck over the legs, port 8 at the back, 8 mm forward of the hips | usbc 8 (back wall), orientation 13 (heading) | screen 10-11 upright in the head, connector edge down: both ribbons loop down into the right bay, run flat under the board (waypoints from an offline search) and come up into it from below | the upstream legs, frame and servos unchanged (intent "imported"); a deck no wider than the legs allow (MEASURED by replaying every firmware pose) and a lid, 131 x 152 x 95 overall | the face: the screen behind a 36 x 17 window in a head hung in front of the deck, where no leg rises above z 57 |
-| coffee scale / kitchen scale / pour-over scale | `examples/coffee_scale.py` (R940, CHECK PASS, ./check 27 s MEASURED) | FLAT, turned so ports 9-14 run along the front | screen 13-14 (smoked window, front left), buttons 11 TARE + 9 TIMER (copper key caps), light 10 (frosted dot), load_cell 1 (amplifier, back right), usbc 7 (right side) | - | a slim 150 x 150 slab, matte black top over a graphite base, the platform floating 1.5 mm over the deck on a modelled 80 mm single-point load-cell bar (fixed end on a floor pedestal, two M4 screws each end) | the brushed platform with its silicone heat pad and dripper ring over a drip groove; port 12 empty under a copper drop badge |
+| coffee scale / kitchen scale / pour-over scale | `examples/coffee_scale.py` (R940, CHECK PASS, ./check 27 s MEASURED) | FLAT, turned so ports 9-14 run along the front | screen 13-14 (smoked window, front left), buttons 11 TARE + 9 TIMER (copper key caps), light 10 (frosted dot), load_cell 1 (amplifier, back right), usbc 8 (left side) | - | a slim 150 x 150 slab, matte black top over a graphite base, the platform floating 1.5 mm over the deck on a modelled 80 mm single-point load-cell bar (fixed end on a floor pedestal, two M4 screws each end) | the brushed platform with its silicone heat pad and dripper ring over a drip groove; port 12 empty under a copper drop badge |
 | character planter / pot with a face / plant buddy | `examples/plant_pal.py` (R940, CHECK PASS, ./check 54 s MEASURED) | LANDSCAPE_UP in a bay behind the face, the face centred on the screen (no SDK pair centres it on the board) | screen 10-11 (the eyes, smoked stadium visor), lights 1 + 4 (frosted blush cheeks) | usbc 7 straight to the left wall; soil_sensor 13 up into the right ear and down behind the partition into the soil; button 9 up into the left ear (pat key) | a 180 x 140 x 120 mint pot on a forest base, rolled rim bead, a terracotta inner pot with soil standing in a drip tray, leaf ears and a sprout | the face: visor eyes, pink cheeks, an inlaid smile |
-| flip timer / pomodoro cube / focus timer | `examples/focus_cube.py` (R940, CHECK PASS, ./check 39 s MEASURED) | UPRIGHT_FRONT, modules face the front (-Y); orientation seated square | screen 4-5 behind a smoked lens inside a frosted halo, lights 3 + 6 (light pipes into the halo), speaker 10-11 (32 mm grille), orientation 1, usbc 7 (left face) | - | a 140 x 140 x 80 rounded square block (22 mm rolling corners), cream front over a tomato back, two rubber rails sunk into each of the four labelled faces | debossed 5 / 15 / 25 / 50 numerals, the halo with its 12 ticks; the face that is up sets the minutes |
+| flip timer / pomodoro cube / focus timer | `examples/focus_cube.py` (R940, CHECK PASS, ./check 39 s MEASURED) | UPRIGHT_FRONT, modules face the front (-Y); orientation seated square | screen 4-5 behind a smoked lens inside a frosted halo, lights 3 + 6 (light pipes into the halo), speaker 10-11 (32 mm grille), orientation 1, usbc 8 (right face) | - | a 140 x 140 x 80 rounded square block (22 mm rolling corners), cream front over a tomato back, two rubber rails sunk into each of the four labelled faces | debossed 5 / 15 / 25 / 50 numerals, the halo with its 12 ticks; the face that is up sets the minutes |
 | retro TV / mini television / GIF player | `examples/tiny_tv.py` (R940, CHECK PASS, ./check 28 s MEASURED) | UPRIGHT_FRONT behind the cabinet front, modules face the viewer | big_screen 13-14 (landscape, top left, 40 mm past the board edge), speaker 9-10 (under the screen), knob 4-5 (channel dial, right), light 3 (red jewel), button 1 (power), usbc 7 (underneath, between the legs) | - | a 144 x 82 x 146 walnut cabinet with a dark CRT hump behind, splayed peg legs with brass ferrules, rabbit-ear antennas in a chrome hub | a domed glass block in a chrome bezel over a black rounded mask; the knurled dial in a frosted ring with 12 channel ticks. big_screen is not in SEE_THROUGH_MODULES: its glass must reach within 3 mm and be declared a cover |
 | camera / pixel camera / toy camera | `examples/retro_camera.py` (R940, CHECK PASS, ./check 26 s MEASURED) | LANDSCAPE upright, modules face the subject (-Y) | camera 11-12 (lens on the centre line, an open stepped bore), light 14 (flash behind a frosted Fresnel lens), usbc 7 (left side) | button 9 up over the top edge into the top wall (shutter, no twist); screen 4-5 round the bottom edge to face the back (smooth waypoints: without them ap.cable made an inside-out ribbon) | a 146 x 37 x 92 body, cream front tub over a teal back tray, strap lugs, a viewfinder hump pinned on top, a ribbed grip pad | the knurled black lens barrel with its alu trim, the red shutter in a collar, a rainbow stripe |
 | photo turntable / product spinner / lazy susan | `examples/photo_turntable.py` (R940, CHECK PASS, ./check 51 s MEASURED) | FLAT in the base, the deck over it | usbc 7 (back, pocket + liner) | dc_motor 13 upright, shaft up, held by four ribs; button 6 (speed key) and light 14 (status) to the front facet | a 196 mm low round base (black plinth, graphite shell) under a 188 mm white platter on a chrome axle; a rim stops 0.6 mm under the platter and hides the gears | a 12-tooth pinion on the N20 driving a 76-tooth gear pegged under the platter (module 1, centre 44.05, ./check GEAR and MOTION 0..360 pass); a rubber ring and 5 deg ticks with a coral index |
 | desk character speaker / rubber duck | `examples/debug_duck.py` (R940, CHECK PASS, ./check 59 s MEASURED) | FLAT in the body's belly, ports 8 and 12 empty | usbc 3 (left flank, pocket + liner) | light 6 up the neck into the head behind the beak; microphone 13-14 to a chest pin-hole grille (4.1 % open); speaker 10-11 into the right wing facing +X (pins up, both ribbons hairpin into its top - pins down they cross); button 7 up out of the rear and forward under the back key; mic and speaker ~120 mm apart | a 143 x 273 x 204 toy-yellow duck: one body with head, neck, upturned tail and wing reliefs, on a graphite base with a rubber foot ring, five M2.5 screws into inserts | the frosted orange beak that glows (the light's lens), black eyes with white glints, the orange wing grille and back key |
-| follower counter / desk trophy / live display | `examples/follower_counter.py` (R940, CHECK PASS, ./check 32 s MEASURED) | UPRIGHT_FRONT in the plaque, the plaque leaning back 10 deg as one Placement | big_screen 13-14 (landscape, overhanging 40 mm left) behind a smoked lens declared as its cover | light 6 (heart) and button 4 (cycle key) straight out to the right; usbc 7 down the stem into a bay in the base, mouth out the back (opening cut from the module's own mesh: socket_opening assumes the board plane) | a 200 x 86 brushed plaque (r 14) on a 72 mm graphite stem in a tapered black plinth 160 x 79 x 44 over a 150 x 69 x 5 steel weight | big digits behind smoked glass and a frosted pink heart that pulses per follower; "FOLLOWERS" engraved |
+| follower counter / desk trophy / live display | `examples/follower_counter.py` (R940, CHECK PASS, ./check 32 s MEASURED) | UPRIGHT_FRONT turned so port 8 is at the bottom (`Rotation(Vector(1, 0, 0), 180)`) in the plaque, the plaque leaning back 10 deg as one Placement | big_screen 1-2 (landscape, overhanging 40 mm left) behind a smoked lens declared as its cover | light 9 (heart) and button 11 (cycle key) straight out to the right; usbc 8 down the stem into a bay in the base, mouth out the back (opening cut from the module's own mesh: socket_opening assumes the board plane) | a 200 x 86 brushed plaque (r 14) on a 72 mm graphite stem in a tapered black plinth 160 x 79 x 44 over a 150 x 69 x 5 steel weight | big digits behind smoked glass and a frosted pink heart that pulses per follower; "FOLLOWERS" engraved |
 | bird feeder camera / smart bird feeder / bird cam | `examples/bird_cam.py` (R940, CHECK PASS, ./check 28 s MEASURED) | FLAT in the attic, modules facing DOWN (at the perch) | camera 1-2 (open flared aperture straight down), pir 9 (open flared window), usbc 8 (back gable, under the roof overhang) | - | a 138 x 143 x 169 cottage: cream walls, terracotta shingled roof with overhangs and drip edges, glass seed hopper, graphite tray with rim and drain holes, a porch on two posts, a wooden perch dowel, a hanging loop | the black eye pod under the porch roof looking into the 22 mm gap between the perch and the tray rim, a bird inlaid in the gable |
 | giant sound button / big red button / buzzer | `examples/hype_button.py` (R940, CHECK PASS, ./check 42 s MEASURED; the floor grille is built on a plain disc, then cut once: speaker_grille on the whole revolved base took 56 s) | FLAT on the axis of a revolved pedestal | buttons 3 + 11 (two switches under one cap: a slap anywhere registers), lights 1 / 6 / 9 / 14 (frosted ring), usbc 7 (back wall, pocket + liner) | speaker from 4-5 round the left edge, hanging under the board, firing down through a 36 mm floor grille in cradle ribs | a 151 mm squat pedestal (graphite base, black drum) 75 tall, a yellow hazard band with 30 slanted through-slots, rubber base ring | an 86 mm signal-red dome with PRESS in a 97 mm chrome collar, 1 mm travel to a stop ring |
 | tea steeper / tea timer / tea bag lifter | `examples/tea_steeper.py` (R1030, CHECK PASS, ./check 47 s MEASURED) | UPRIGHT_FRONT, modules face -Y; an off-board NEMA 17 behind the board's top, its shaft forward over the board's top edge | speaker 9-10 (chime grille), knob 13-14 (cork dial in a crown with 12 ticks), stepper_motor 1-2, light 3 (frosted amber leaf), screen 4-5 (portrait, smoked lens), usbc 11 to the back wall | NEMA 17 stepper (off-board), steel weight plate, 8 x M3 csk + 6 M3 inserts | a 99 x 75 x 169 tower, white Shell over a sage Back, in a socket in a sage hull foot (tower + coaster) | the sage arm on the shaft with a brass J-hook, swinging 0..60 deg over the cork coaster; props: glass cup, tea, tea bag |
 | mailbox notifier / letterbox alert / post-arrived flag | `examples/mail_notifier.py` (R1030, CHECK PASS, ./check 17-28 s MEASURED) | FLAT and FACE DOWN (as bird_cam), x 0..60, y 0..120, PCB face z 19.5, on a base plate | distance_sensor 3 (looks straight down through an OPEN flared window in the base into the mailbox), stepper_motor 13-14 (driver), usbc 8 (back wall recess under a hood); light 7 to a frosted lens in a chrome bezel; button 9 (reset key cap) | NEMA 17 stepper (off-board), 8 x M3 countersunk | a 96 x 159 x 90 postal-green tunnel box (arched roof with drip edges, seams, drip skirt) on a 108 x 159 charcoal flange with 4 keyholes | the red classic flag (raised "MAIL", white stripe) swung up by the motor, MOTION 0..90 |
-| drink coaster / smart coaster / water reminder | `examples/hydration_coaster.py` (R1030, CHECK PASS, ./check 39 s MEASURED) | FLAT ACROSS (ports 9-14 at the front), board centre 11 mm behind the puck's centre, PCB top z 7.5 | lights 1/6/9/14 (under the frosted halo, light pipes), load_cell 2, usbc 4 (back, pocket + liner); screen 10+11 and button 13 cabled flat in front of the board | an 80 mm bar load cell over the board's spine, 8 x M4 csk + 4 M4 inserts | a 155 x 37 white puck: side cylinder under a ruled cone to a rolled edge, wide front chin, aqua-grey base, rubber feet | the 80 mm floating seat (drip lip, aqua silicone mat) in a frosted aqua halo; smoked window, drop badge and SIP key on the sloped chin |
+| drink coaster / smart coaster / water reminder | `examples/hydration_coaster.py` (R1030, CHECK PASS, ./check 39 s MEASURED) | FLAT ACROSS (ports 9-14 at the front), board centre 11 mm behind the puck's centre, PCB top z 7.5 | lights 1/6/9/14 (under the frosted halo, light pipes), load_cell 2, usbc 8 (the board's left end, mouth -X: pocket + liner in the left side); screen 10+11 and button 13 cabled flat in front of the board | an 80 mm bar load cell over the board's spine, 8 x M4 csk + 4 M4 inserts | a 155 x 37 white puck: side cylinder under a ruled cone to a rolled edge, wide front chin, aqua-grey base, rubber feet | the 80 mm floating seat (drip lip, aqua silicone mat) in a frosted aqua halo; smoked window, drop badge and SIP key on the sloped chin |
 | star projector / night-sky lamp / planetarium night light | `examples/star_projector.py` (R1030, CHECK PASS, ./check 121 s MEASURED under load; run_seconds 22 s) | FLAT on the ball's axis, PCB top FOOT_H + 7.5 | lights 2 + 3 under the ball (frosted lenses), usbc 7 (back pocket + liner), dc_motor 13 cabled upright with a 12:84 pinion to the hub gear, speaker 4-5 cabled to the left side, knob 10-11 cabled to the right side, button 14 cabled to the front | 4 x M2.5 x 10 csk + 4 inserts; chrome axle d 8 | a 152 x 160 cream rounded-box base on 4 gold bun feet, a 116 mm navy ball in a gold collar, 172 mm tall | the pierced navy star ball (stars in 6 sizes, gold Big Dipper / Cassiopeia / Orion inlays, frosted crescent moon) |
-| filament dry box / spool dryer / dry cabinet | `examples/filament_dryer.py` (R1030, CHECK PASS, ./check 45 s MEASURED) | LANDSCAPE_UP in the plinth under the chamber | screen 10-11 behind a smoked lens, light 13 (frosted pipe), usbc 7 (left side, pocket + liner); temp_humidity 9 and distance_sensor 14 cabled face up under the chamber floor: the ToF looks up through a window at the wound filament, the humidity sensor under a slot vent | 4 x 608 bearings, 2 x 8 mm pins + e-clips, PC4-M10 coupler, PTFE tube, silicone cord, silica beads; 10 x M3 x 10 csk into inserts | a 231 x 91 x 314 graphite chamber on an orange plinth; lid with gasket and 4 snap hooks; desiccant drawer under a slotted floor | the 170 mm round window with an orange bezel and a white filament gauge on the glass over a 1 kg spool; orange carry handle; curved PTFE tube |
+| filament dry box / spool dryer / dry cabinet | `examples/filament_dryer.py` (R1030, CHECK PASS, ./check 45 s MEASURED) | landscape in the plinth under the chamber, turned so port 8 is the left end | screen 4-5 behind a smoked lens, light 2 (frosted pipe), usbc 8 (left side, pocket + liner); temp_humidity 6 and distance_sensor 1 cabled face up under the chamber floor: the ToF looks up through a window at the wound filament, the humidity sensor under a slot vent | 4 x 608 bearings, 2 x 8 mm pins + e-clips, PC4-M10 coupler, PTFE tube, silicone cord, silica beads; 10 x M3 x 10 csk into inserts | a 231 x 91 x 314 graphite chamber on an orange plinth; lid with gasket and 4 snap hooks; desiccant drawer under a slotted floor | the 170 mm round window with an orange bezel and a white filament gauge on the glass over a 1 kg spool; orange carry handle; curved PTFE tube |
 | record stand / now playing stand / album display | `examples/vinyl_stand.py` (R1030, CHECK PASS, ./check 31 s MEASURED) | FLAT, turned so its long side runs across (ports 9-14 at the front), under the deck at HEIGHT minus its stack | lights 14/13/11/10/9 (one frosted green/amber/red level-meter strip), screen 5-4 (smoked window), microphone 2-1 (under a turntable platter whose pin-hole rings are its grille), button 6 (SKIP key), usbc 3 (back pocket + liner) | a steel weight bar 291 x 30 x 6 pinned in the plinth floor, felt strips in the slot, the 315 mm sleeve modelled | a walnut ledge 320 x 92: deck 28 high, coved ramp up to a back rail with a slot leaning the sleeve back 4 deg, black plinth, brass trim, six M2.5 screws into inserts | the brass panel: level-meter strip, smoked screen, black platter with a parked chrome tonearm; the orange album with an inlaid vinyl disc |
 | drawing robot / turtle robot / pen plotter on wheels | `examples/drawing_bot.py` (R1030, CHECK PASS, ./check 48 s MEASURED) | UPRIGHT behind the axle, long side across, modules face +Y | stepper_motor 9-10 + 13-14, light 3 (tail light pipe); screen 1-2 tilted 40 deg behind the visor, button 4 under the crown key, usbc 5 low in the back, dc_motor 6 carrying the pen-lift cam (all cabled) | 2 x NEMA 17 (off-board), 5/8" steel caster ball, M3 screws throughout | a 160 x 160 x 98 yellow dome with a rubber bumper band, 147 overall with the marker | the marker standing through the tower in an orange collar, exactly on the axle, so it turns on the spot about its pen tip |
-| key hook / key rack / who's-home board | `examples/key_hook.py` (R1030, CHECK PASS, ./check 34 s MEASURED) | LANDSCAPE_UP in a white slab, modules face the hall (-Y) | lights 2 / 4 / 6 (behind each name tag), screen 10-11 behind a smoked lens and pir 13 behind an OPEN round window in one black display band; distance_sensor 1 / 3 / 5 cabled down to just under each hook, behind open slots; usbc 7 cabled to the left flank | 10 x M3 countersunk (4 x 18 housing, 6 x 8 hooks); wall screws are the user's | a 190 x 118 x 30 warm-white slab on a 234 x 161 light-oak wall plate with 2 keyholes and a tray with a lip on top | three terracotta J-hooks 40 mm apart, each under a raised frosted name tag that glows; key bunches on the lit ones |
-| ball launcher / fetch machine / ball thrower | `examples/ball_launcher.py` (R1030, CHECK PASS, ./check 55-86 s MEASURED) | FLAT on floor standoffs, shifted so port 4 sits under the throat | distance_sensor 4 (looks straight up the throat), usbc 7 (back wall, pocket + liner); dc_motor 6 + 14 upright either side of the launch tube under closed guard cans, button 9 behind the hopper, screen 1-2 in the back wall, speaker 10-11 to the right wall, lights 5 + 13 into a frosted ring (all cabled) | Chute (throat + elbow + 6 deg launch tube + guard cans), 2 flywheels with rubber tyres, a cone Hopper pinned to the deck, a 40 mm ball; 5 x M2.5 x 16 csk into inserts | a 207 x 226 x 255 revolved orange drum with a recessed graphite plinth, rolled deck and charcoal bumper band, pinned rubber feet | the charcoal hopper crown with the ball in it, and the cyan frosted ring round the black nozzle |
+| key hook / key rack / who's-home board | `examples/key_hook.py` (R1030, CHECK PASS, ./check 34 s MEASURED) | LANDSCAPE_UP in a white slab, modules face the hall (-Y) | lights 2 / 4 / 6 (behind each name tag), screen 10-11 behind a smoked lens and pir 13 behind an OPEN round window in one black display band; distance_sensor 1 / 3 / 5 cabled down to just under each hook, behind open slots; usbc 8 cabled to the right flank | 10 x M3 countersunk (4 x 18 housing, 6 x 8 hooks); wall screws are the user's | a 190 x 118 x 30 warm-white slab on a 234 x 161 light-oak wall plate with 2 keyholes and a tray with a lip on top | three terracotta J-hooks 40 mm apart, each under a raised frosted name tag that glows; key bunches on the lit ones |
+| ball launcher / fetch machine / ball thrower | `examples/ball_launcher.py` (R1030, CHECK PASS, ./check 55-86 s MEASURED) | FLAT on floor standoffs, turned half round so port 8 faces the back wall, shifted so port 11 sits under the throat | distance_sensor 11 (looks straight up the throat), usbc 8 (back wall, pocket + liner); dc_motor 9 + 1 upright either side of the launch tube under closed guard cans, button 6 behind the hopper, screen 13-14 in the back wall, speaker 4-5 to the right wall, lights 10 + 2 into a frosted ring (all cabled) | Chute (throat + elbow + 6 deg launch tube + guard cans), 2 flywheels with rubber tyres, a cone Hopper pinned to the deck, a 40 mm ball; 5 x M2.5 x 16 csk into inserts | a 207 x 226 x 255 revolved orange drum with a recessed graphite plinth, rolled deck and charcoal bumper band, pinned rubber feet | the charcoal hopper crown with the ball in it, and the cyan frosted ring round the black nozzle |
 | reaction game / bop-the-mole / light-up button game | `examples/mole_bop.py` (R1030, CHECK PASS, ./check 54 s MEASURED) | FLAT ACROSS under the deck (ports 1-6 front row, 9-14 back row) | buttons 1 + 3 + 9 + 11 (four moles, 2 x 2 at 40 mm), lights 2 + 10 (one LED column per mole), button 6 (GO key), usbc 7 (left flank, pocket + liner); speaker 4-5 cabled to a round grille in the front edge, screen 13-14 cabled up a hollow neck into the sign | a soft red mallet in a holster; 5 x M2 x 8 csk into inserts; rubber feet | a 193 x 209 grassy mound (16 deg draft, rolled top edge) on a forest-green base; a 104 x 56 yellow sign on a 54 mm neck | four frosted cocoa moles (pink noses, bead eyes) in raised soil burrow rings; the yellow MOLE BOP scoreboard; the red mallet |
-| cloud lamp / thunder cloud / music-reactive mood light | `examples/cloud_lamp.py` (R990, CHECK PASS, ./check 26 s MEASURED) | FLAT in a puck base on the desk (board x 0..60, y -120..0, PCB top z 14) | microphone 13-14 (pin-hole grille at the FRONT of the deck, in front of the cloud: a mic under the cloud is sealed), button 6 (MODE key cap), light 5 (frosted mini-bolt window), usbc 7 (back wall, pocket + liner) | light 3: its ribbon loops up through the deck and climbs INSIDE the hollow bolt to a two-cheek cradle on the bolt's top flange, the LEDs facing +X along the cloud | a 240 x 202 x 248 product: 13 overlapping spheres cut flat underneath and hollowed by the same spheres shrunk by WALL (a frosted diffuser), on a 180 mm graphite puck base (rolled deck edge, recessed black plinth, rubber ring) | the yellow lightning-bolt stand (two leaning strokes and a knee jog, rounded and pillowed) with an eight-point impact star screwed into the deck, under the glowing cloud |
+| cloud lamp / thunder cloud / music-reactive mood light | `examples/cloud_lamp.py` (R990, CHECK PASS, ./check 26 s MEASURED) | FLAT in a puck base on the desk (board x 0..60, y -120..0, PCB top z 14) | microphone 13-14 (pin-hole grille at the FRONT of the deck, in front of the cloud: a mic under the cloud is sealed), button 6 (MODE key cap), light 5 (frosted mini-bolt window), usbc 8 (front wall between the key and the mic, pocket + liner) | light 3: its ribbon loops up through the deck and climbs INSIDE the hollow bolt to a two-cheek cradle on the bolt's top flange, the LEDs facing +X along the cloud | a 240 x 202 x 248 product: 13 overlapping spheres cut flat underneath and hollowed by the same spheres shrunk by WALL (a frosted diffuser), on a 180 mm graphite puck base (rolled deck edge, recessed black plinth, rubber ring) | the yellow lightning-bolt stand (two leaning strokes and a knee jog, rounded and pillowed) with an eight-point impact star screwed into the deck, under the glowing cloud |
 | on air sign / recording light / busy light | `examples/on_air_sign.py` (R990, CHECK PASS, ./check 42 s MEASURED) | LANDSCAPE_FRONT (top row 6..1 left to right), x-centred, modules face -Y | lights 6/5/4/3/2/1 behind the red panel (12.7 mm diffusion gap), microphone 13-14 (chin, chrome pin-hole grille 4.1 % open with its own seal tube), button 10 (FORCE key), ports 8 / 12 empty | usbc 7 round the board's right edge to the back (module just past the edge at (BX0+126, 15, Z0+20), face -X cable -Y), two holder ribs, mouth 1.25 mm behind the back wall | a 200 x 50 x 81 graphite rounded box (r 22, rolled front edge) split front / back behind the board, 4 M2.5 screws from the back into inserts, a chrome bezel round the red frosted panel, a chin below; a brushed tapered desk foot (2 M2.5, rubber feet), 2 keyholes in the back | the red frosted panel with five raised warm-white frosted letters O N A I R, each its own part inlaid 1.2 mm |
 | theremin / air instrument / gesture synth | `examples/theremin.py` (R990, CHECK PASS, ./check 51 s MEASURED) | FLAT, turned so its long side runs across (ports 9-14 toward the player), on pads in the plinth | speaker 13-14 (front left, under the big grille), knob 9-10 (front right, chrome cap over a frosted ring), distance_sensor 1 (back right, looking straight up through an open brass ring beside the mast), lights 6/5/3/2 (one frosted note strip), usbc 4 (back wall, pocket + liner) | - | a 220 x 108 walnut wedge (raked top rising 32 mm to the back, rolled top perimeter) on a black plinth, on four splayed peg legs with brass ferrules; a black panel inset between walnut cheeks, pegged onto ledges | the 130 mm chrome pitch mast in a brass collar beside the sensor eye, the chrome volume loop out of the left end, the 50 mm brass grille and the 7-cell note strip |
 | piggy bank / coin bank / money box | `examples/piggy_bank.py` (R990, CHECK PASS, ./check 36 s MEASURED) | UPRIGHT along the left half (plane x -27, long side along the body, modules face +X; port 7 at the tail, ports 8 and 12 empty) | distance_sensor 3 (looks across the coin chamber through an open aperture in the partition, 18 mm under the slot; its rays leave through the clear coin window), usbc 7 (rump, pocket + liner) | screen 10-11 under the board and up into the left flank behind a curved smoked visor (held by ribs on the bezel); speaker 4-5 over the top edge into the head, facing down the hollow snout | 117 x 186 x 131 pink capsule pig cut flat under the belly, snout fused on, rose base with four legs and a partition that walls off the coin chamber, hooves pinned on, five M2.5 screws into inserts | the face (dark snout disc whose nostrils and pore ring are the speaker grille, eyes with glints, cheeks, ears) and the brass coin slot over the sensor beam |
@@ -124,7 +124,7 @@ gates. MEASURED times: ./check of the example with the review sheet off
 | cat toy / feather teaser / interactive pet toy | `examples/cat_wand.py` (R990, CHECK PASS, ./check 66 s MEASURED) | FLAT on the base floor, centred on y and 6 mm left of the head's axis (x -35.9..24.1, y -60..60), ports 8 and 12 empty | usbc 7 (back, pocket + liner) | dc_motor 13 upright beside the board, shaft up, 44.05 mm off the axis, hung in a rib frame from the deck; pir 14 (OPEN window in a black bezel) and button 6 (pause key) to a flat arched front facet, each between ribs and a back stop | a 176 mm sage pebble (recessed black plinth, drum with a reveal groove, a 36 mm quarter-round shoulder onto a flat deck), 180 x 239 x 146 overall with the wand | a cream domed cat head (ears with pink inlays, inlaid eyes and nose, whisker grooves, red collar, brass bell) on a pinned spigot, driven by a sealed 76:12 gear train (GEAR and MOTION -90..90 pass), swinging a navy wand that arches over to a fan of pink feathers |
 | drum pad / finger drum / beat pad | `examples/drum_pad.py` (R990, CHECK PASS, ./check 54 s MEASURED) | FLAT under a pad deck, port 7 at the back, everything tilted back 4.4 deg as one Placement | buttons 3 + 11 (back) and 6 + 14 (front) under four 46 mm pads, lights 13 (under the lattice's cross) + 10 (under its back bar) with light pipes, light 9 (KIT status lens), usbc 7 (back wall, pocket + liner) | speaker 4-5 and knob 1-2 straight out of the left edge into a raised control column (no twist): the speaker at board height under a 34 mm grille, the knob lowered so only its cap rises through a dial crown; each held by cradle ribs and a pad | a 172 x 158 x 52 charcoal wedge (front 20.7, back +12), a control column 8.5 mm above the deck on the left, black base on 4 rubber feet, 5 M2 screws into inserts | 2 x 2 rubber pads (red, amber, blue, green; 3 mm overhang = stop after 0.8 mm travel, snap barbs under the deck) in a frosted lattice that glows between them; a knurled chrome dial cap in a chrome-rimmed crown with 12 ticks |
 | pill box / pill organiser / medication reminder | `examples/pill_box.py` (R990, CHECK PASS, ./check 30 s MEASURED) | FLAT, turned ACROSS (ports 9-14 along the front), in a console behind the tray, PCB top derived from PZ | screen 13-14, button 11 (TAKEN, pill-shaped cap) and lights 9 + 10 (one frosted capsule with a light pipe), all in one black strip recessed 1 mm; speaker 1-2 (back row, overhanging the back edge, round grille in the hump); usbc 4 (back wall, pocket + liner) | - | 222 x 138 x 38: a flat tray top, a raked step up to a back hump, 16 mm plan corners; the tray block is solid with seven cups cut in it, sealed from the console by a wall; warm-white shell on a pale grey base | seven pastel lids flush with the tray, sliding out the front in T-slots, raised day letters, grip ridges, a finger notch under each |
-| fortune ball / crystal ball / decision ball | `examples/fortune_ball.py` (R990, CHECK PASS, ./check 72 s MEASURED) | UPRIGHT_FRONT on the ball's centre, port 7 at the bottom (USB-C mouth straight down) | speaker 10-11 (left, low, chamber tube to a whisper grille), orientation 3, usbc 7 (bottom pole, pocket + liner) | screen from 4-5: both ribbons run left behind it and U-turn into its left edge (pins -X; from +X they cross), turned up 20 deg so it looks out along a radius; held by the lens plug and two barrel tabs | a 150 mm sphere split front / back behind the board (lip, reveal, 4 M2.5 pan screws from spot-faced wells into insert columns), resting in a gold seat ring keyed into a black waisted stand with a cable arch | the crystal window: an indigo glass plug in a 1.4 mm proud gold bezel; gold moon, constellation, grille ring and "?" inlays |
+| fortune ball / crystal ball / decision ball | `examples/fortune_ball.py` (R990, CHECK PASS, ./check 72 s MEASURED) | UPRIGHT_FRONT on the ball's centre, turned so port 8 is at the bottom (USB-C mouth straight down), port 12 empty | speaker 4-5 (left, low, chamber tube to a whisper grille), orientation 13, usbc 8 (bottom pole, pocket + liner) | screen from 10-11: both ribbons run left behind it and U-turn into its left edge (pins -X; from +X they cross), turned up 20 deg so it looks out along a radius; held by the lens plug and two barrel tabs | a 150 mm sphere split front / back behind the board (lip, reveal, 4 M2.5 pan screws from spot-faced wells into insert columns), resting in a gold seat ring keyed into a black waisted stand with a cable arch | the crystal window: an indigo glass plug in a 1.4 mm proud gold bezel; gold moon, constellation, grille ring and "?" inlays |
 | generic case (no product named) | `examples/atech_case.py` - read for its CALLS, never fork its box | UPRIGHT | button 3, speaker 9-10 | - | a box shrink-wrapped round the board is NOT a product | - |
 
 ---
@@ -229,9 +229,11 @@ Route rules (MEASURED):
   1-6/9-14: world Y; 7/8: world X; LANDSCAPE rows: X). Otherwise the ribbon
   twists 90 degrees through a ~30 mm cube.
 - **Straight rises are the cleanest.** A LANDSCAPE_UP top-row pair
-  ((10,11) or (13,14); desk_robot.py's (11,12) predates the port rules)
+  ((10,11) or (13,14))
   into a screen straight above (`face="-Y", cable="-Z"`, centre y -4.84):
-  two straight ribbons up a neck (desk_robot.py, 34 mm above the board).
+  two straight ribbons up a neck. desk_robot.py cables 10-11 to a screen
+  centred 20 mm to their right: the two ribbons swing over in one gentle
+  curve (smooth=True), up an 84 mm neck.
 - **A nose sensor ahead of FLAT port 8** (from before the port rules: port 8
   is now the USB-C port, so cable the sensor from another port along the
   same route) (`face="-Y", cable="-Z"`) needs
@@ -239,7 +241,8 @@ Route rules (MEASURED):
   y -131.4 (rc_tank.py, MEASURED R500). toy_car.py (R700) has front
   motors under that route: its ToF sits at PCB top + 14 with
   `cable="+Z"`, the ribbon over the motors.
-- **Headlights from FLAT ports 6/14 facing -Y** (`cable="-Z"`): one
+- **Headlights from the FLAT ports nearest the nose facing -Y** (`cable="-Z"`;
+  ports 6/14 on a board that is not turned, 11/3 in toy_car.py): one
   waypoint keeps the ribbon off the floor. Centre (30 -+ 34, -132, PCB
   top + 24) with `via=[(-3, -118, 24)]` / `[(63, -118, 24)]` ran z
   13.9..38.9; without the via it sagged to z 8.5 (MEASURED).
@@ -254,6 +257,7 @@ Route rules (MEASURED):
 
 Sizes are row x up x slide (mm). Features measured from height maps.
 
+<!-- modules:start (written from agent_kit/modules/*.toml [mount] by: python3 atech_catalog.py --reference) -->
 | Module | Size | Conn | Working face | What must be exposed | Opening spec |
 |---|---|---|---|---|---|
 | **button** | 19.50x10.04x19.50 | 1 | up | round cap ~11, centred, only 0.5 mm proud of an 18.5 sq cover (top 10.04 above the PCB) | `cad.button_cap(11.5, h, flange=1.5, at=..., axis=...)` through the wall, its flange 0.1 mm behind the wall, then `cad.opening_for(wall, cap, axis=...)`; fuse a plunger (r 3) down to 0.16 mm above the module's cap. Travel unknown: leave 0.5-1 mm |
@@ -267,6 +271,9 @@ Sizes are row x up x slide (mm). Features measured from height maps.
 | **usbc** | 19.50x10.21x19.75 | 1 | out (its board edge) | receptacle 10.0x3.5, **centre 5.9 mm above the PCB top**, mouth 0.25 proud | `cad.socket_opening(wall, usb, margin=1.5)` = 13 x 6.5. **The wall must be <= ~1.5 mm in front of the mouth**: cut a pocket and fuse a liner whose back wall starts 0.25 mm off the mouth (all three examples) |
 | **dc_motor** (N20 + DRV8833) | 19.50x19.14x48.30 | 1 | out (shaft) | shaft 3.0 D, **10.14 mm above the PCB top**, 8.8 mm beyond the body; body overhangs the board edge 20.4, the shaft tip 29.2 | a hole >= 5 round the shaft (a soft square avoids a "hole through 2 walls" warning); a printed wheel or hub straight on the shaft takes the D-bore that printed and fitted, 3.4 / 2.9, with the shaft's own flat: `s = cad.motor_shaft(motor)`, then `cad.wheel(..., flat=s["flat"], axis=s["axis"])` or `cad.d_bore(..., flat=s["flat"])` |
 | **knob** (rotary + LED ring) | 39.50x38.10x39.50 | 2 | up (shaft) | a rotary shaft centred on +Y with an LED ring round it (r ~11-13); hangs ~20 mm past the board edge | seat it on (13, 14): a round well (r ~19) for finger room round a ~12 mm cap, a frosted ring over the LEDs (macro_pad.py, arm_dock.py) |
+| **scd40_air_quality** (CO2) | 19.50x10.44x19.72 | 1 | up | the sensor's can, 7.8 sq, centred, 0.94 mm proud of the lid (top 10.44 above the module's underside) | a vent grille over a 12 zone (`cad.grille`, >= 5 holes 1.5-2) with >= 1.5 mm of air above the can, plus a second vent so air moves through; keep it away from motors, speaker, USB |
+| **micro_sd_card** (microSD) | 39.50x9.52x19.72 | 2 (20 apart) | out (its board edge) | the card slot, **14 x 2.5** in the outer face, centred along the row, its lower edge 4.0 mm above the module's underside (MEASURED from Atech's model; how far a card stands out is not measured) | seat it on a pair at the board's edge; a slot >= 16 x 4 through the wall in front of the card slot, the wall <= 2 mm thick there (or relieved round the slot) so a fingertip reaches the card; nothing over its top is needed |
+<!-- modules:end -->
 
 ---
 
@@ -378,19 +385,20 @@ All hardware blocks pass `./check`. "Product" sizes are the stack + 2 x
 ### 7.1 "a toy car" - FLAT, nose -Y (examples/toy_car.py, CHECK PASS)
 ```python
 R = 24.0; L = R - 10.14                                # wheel radius; PCB top (shaft = PCB top + 10.14)
-board.Placement = Placement(Vector(0, 0, L), FLAT)
-mot_l = ap.seat(doc, "dc_motor", 1); mot_r = ap.seat(doc, "dc_motor", 9)   # rear axle, shafts out
-usb = ap.seat(doc, "usbc", 7)                                              # tail, mouth +Y
+# the board turned half round about Z, so port 8 (the USB-C port) is at the tail
+board.Placement = Placement(Vector(60, -120, L), Rotation(Vector(0, 0, 1), 180).multiply(FLAT))
+mot_l = ap.seat(doc, "dc_motor", 14); mot_r = ap.seat(doc, "dc_motor", 6)  # rear axle, shafts out
+usb = ap.seat(doc, "usbc", 8)                                              # tail, mouth +Y
 # R700: a motor per wheel - the front pair is the rear pair moved up the
-# wheelbase, CABLED from ports 5 and 13 (moved() = the placement + (0, dy, 0))
-mot_fl, _ = ap.cable(doc, "dc_motor", 5, moved(mot_l, -WHEELBASE), via=lane(...))
-mot_fr, _ = ap.cable(doc, "dc_motor", 13, moved(mot_r, -WHEELBASE), via=lane(...))
-eye, eye_rib = ap.cable(doc, "distance_sensor", 8, ap.module_placement(
+# wheelbase, CABLED from ports 9 and 1 (moved() = the placement + (0, dy, 0))
+mot_fl, _ = ap.cable(doc, "dc_motor", 9, moved(mot_l, -WHEELBASE), via=lane(...))
+mot_fr, _ = ap.cable(doc, "dc_motor", 1, moved(mot_r, -WHEELBASE), via=lane(...))
+eye, eye_rib = ap.cable(doc, "distance_sensor", 7, ap.module_placement(
     "distance_sensor", (30, -131.4 - NOSE, L + 14), face="-Y", cable="+Z"),
     via=lane(...))                                            # behind the grille's ToF lens
-head_l, hl_rib = ap.cable(doc, "light", 6, ap.module_placement(
+head_l, hl_rib = ap.cable(doc, "light", 11, ap.module_placement(
     "light", (-1, -132 - NOSE, L + 14), face="-Y", cable="-Z"), via=lane(...))
-head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
+head_r, hr_rib = ap.cable(doc, "light", 3, ap.module_placement(
     "light", (61, -132 - NOSE, L + 14), face="-Y", cable="-Z"), via=lane(...))
 # NOSE = 34: the hood and wheelbase stretched so the car is 1.56 x as long
 # as it is wide (R610: the haunches reach the tyres' outer faces)
@@ -403,7 +411,10 @@ head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
   the top. `lane(*corners)` in toy_car.py turns a corner polyline into
   vias 1.5 mm apart: a few far-apart vias let the ribbon loop 15-30 mm
   past them. A lane that drifts sideways while it descends tilts the
-  ribbon (12 deg here) - keep each leg in one plane.
+  ribbon (12 deg here) - keep each leg in one plane. A lane never twists:
+  the ribbon bends over its flat side, and where it must turn across its
+  width the turn is at least 14.6 mm round (toy_car.py uses 16.5, with
+  true arcs at the corners).
 - **Product:** 137 W x 215 L x 76 H (bumpers included). A LOW coupe
   (R610 - the 4x4 tub read as "a box on wheels"): ONE spline body
   (`cad.profile_body`, spline side and plan) - a wedge side (the nose
@@ -457,13 +468,12 @@ head_r, hr_rib = ap.cable(doc, "light", 14, ap.module_placement(
   21. door seam grooves on both sides;
   22. door handle recesses;
   23. a hood panel line;
-  24. "ATECH" debossed on the tail;
-  25. side mirrors on stalks;
-  26. wrap-around bumpers front and rear on brackets;
-  27. a board cradle (ledge 0.1 mm under the board, a rim 0.3 mm round it, notched for the ribbon);
-  28. four countersunk screws from below into heat-set insert bosses;
-  29. a parting-line reveal groove round the tub over the seam;
-  30. block-tread tyres, five-window rims, the centre cap fused into the rim.
+  24. side mirrors on stalks;
+  25. wrap-around bumpers front and rear on brackets;
+  26. a board cradle (ledge 0.1 mm under the board, a rim 0.3 mm round it, notched for the ribbon);
+  27. four countersunk screws from below into heat-set insert bosses;
+  28. a parting-line reveal groove round the tub over the seam;
+  29. block-tread tyres, five-window rims, the centre cap fused into the rim.
 - **Colours:** Body_Shell `toy_yellow`, Hardtop `matte_white`, Chassis
   `graphite`, Grille `matte_black`, panes `smoked` (+transparency), light
   pipes and ToF lens `glass`, bezels and screws `chrome`, tail lights
@@ -511,14 +521,14 @@ place_board(LANDSCAPE_UP, 0, None, 36)                 # x 0..120, z 36..96, fac
 spk = ap.seat(doc, "speaker", (1, 2))                  # belly, hangs to z 15.4
 btn = ap.seat(doc, "button", 3)
 mic = ap.seat(doc, "microphone", (4, 5))
-usb = ap.seat(doc, "usbc", 7)                          # left side, mouth -X
-scr, scr_ribs = ap.cable(doc, "screen", (11, 12), ap.module_placement(
+usb = ap.seat(doc, "usbc", 8)                          # right side, mouth +X (the USB-C port)
+scr, scr_ribs = ap.cable(doc, "screen", (10, 11), ap.module_placement(
     "screen", (60, -24.5, 158.0), face="-Y", cable="-Z"),
-    via=[(60, -4, 97), (60, -12, 119)])                 # up the neck, jogging forward to the visor
+    via=[(40, -3.5, 101), (50, -11, 121)], smooth=True)  # forward, and 20 mm right, up the neck
 ```
 - **Product:** ~177 W (arms) x 92 D x 225 H. Torso 134 x 82 x 93 (depth /
   width 0.61, a crowned belly 5 mm proud, front silhouette corner r 14);
-  head 132 x 70 x 90 (>= 40 % of the height, the hero) on a neck 48 x 20
+  head 132 x 70 x 90 (>= 40 % of the height, the hero) on a neck 84 x 20
   that carries both ribbons; a 100 x 60 smoked visor right in front of
   the screen.
 - **Parts:** Torso_Back (fixed: back wall, board ledges top and bottom,
@@ -544,22 +554,20 @@ scr, scr_ribs = ap.cable(doc, "screen", (11, 12), ap.module_placement(
   12. a raised ring round the mic;
   13. a key cap with a flange and a plunger;
   14. a raised ring round the button;
-  15. a USB-C pocket in the left side with a liner;
-  16. "ATECH" debossed on the chest;
-  17. a rib from the front onto the board's spine;
-  18. ledges over and under the board, standoffs behind it;
-  19. two countersunk screws on the back into heat-set insert bosses;
-  20. a hex vent field on the back;
-  21. "ATECH" on the back;
-  22. front/back halves keyed by a lip;
-  23. a parting-line reveal round the head;
-  24. one arm waving (clear of the USB-C), one down;
-  25. shoulder discs pinned into soft-square holes;
-  26. round hands;
-  27. ear discs pinned into the head;
-  28. an antenna with a ball;
-  29. long feet pinned into the torso;
-  30. two-tone shells (fronts white, backs sky).
+  15. a USB-C pocket in the right side with a liner;
+  16. a rib from the front onto the board's spine;
+  17. ledges over and under the board, standoffs behind it;
+  18. two countersunk screws on the back into heat-set insert bosses;
+  19. a hex vent field on the back;
+  20. front/back halves keyed by a lip;
+  21. a parting-line reveal round the head;
+  22. one arm waving (clear of the USB-C), one down;
+  23. shoulder discs pinned into soft-square holes;
+  24. round hands;
+  25. ear discs pinned into the head;
+  26. an antenna with a ball;
+  27. long feet pinned into the torso;
+  28. two-tone shells (fronts white, backs sky).
 - **Colours:** fronts `matte_white`, backs and arms `sky`, visor `smoked`
   (+transparency), bezel `matte_black`, collar `brushed_alu`, ears and key
   cap `coral`, feet `graphite`, screws `chrome`.
@@ -604,15 +612,13 @@ lights = [ap.seat(doc, "light", n) for n in (1, 6, 8, 9, 14)]   # r 50.6-54.1 fr
   17. plungers down to the buttons;
   18. raised - and + on the caps;
   19. raised rings round the keys;
-  20. "ATECH" debossed on the top;
-  21. a rib onto the board's spine;
-  22. three bosses without gussets, each with a heat-set insert pocket;
-  23. three countersunk screws from below;
-  24. a lip keying the shell to the base;
-  25. standoffs under the board and fences off its long edges;
-  26. a USB-C pocket at the back with a liner;
-  27. rubber feet in 1.2 mm recesses;
-  28. "ATECH" debossed under the base.
+  20. a rib onto the board's spine;
+  21. three bosses without gussets, each with a heat-set insert pocket;
+  22. three countersunk screws from below;
+  23. a lip keying the shell to the base;
+  24. standoffs under the board and fences off its long edges;
+  25. a USB-C pocket at the back with a liner;
+  26. rubber feet in 1.2 mm recesses.
 - **Colours:** Shell `cream`, Top `brushed_alu`, Base and key caps
   `graphite`, Light_Ring `frosted` (+transparency), feet and gasket
   `rubber`, screws `chrome`.
@@ -661,13 +667,12 @@ sh_l, _ = ap.cable(doc, "button", 10, ap.module_placement("button", (-70, 50, 12
   17. a slot vent field on the back;
   18. four rubber feet on the bellies (the only thing touching the desk);
   19. a lanyard loop at a top corner;
-  20. "ATECH" debossed under the window;
-  21. four countersunk screws from the back into insert bosses;
-  22. a rib under the bezel onto the board's spine;
-  23. board pads and end fences in the back;
-  24. a lip keying front to back;
-  25. plungers under every key;
-  26. a two-colour key set (red A / B, graphite D-pad and shoulders).
+  20. four countersunk screws from the back into insert bosses;
+  21. a rib under the bezel onto the board's spine;
+  22. board pads and end fences in the back;
+  23. a lip keying front to back;
+  24. plungers under every key;
+  25. a two-colour key set (red A / B, graphite D-pad and shoulders).
 - **Colours:** body `toy_blue`, bezel `matte_black`, cover glass `smoked`
   (+transparency), A / B `signal_red`, D-pad and shoulders `graphite`, LED
   `led_green`, feet `rubber`, screws `chrome`.
@@ -703,7 +708,7 @@ th, rib = ap.cable(doc, "temp_humidity", 13, ap.module_placement(
   sloped wedge foot; 9. rubber feet; 10. a vent row along the bottom;
   11. a cable exit with strain relief on the left; 12. a USB-C pocket;
   13. a front/back split with a lip; 14. screws on the back; 15. a
-  wall-hang keyhole; 16. a rib onto the spine; 17. "ATECH" on the foot;
+  wall-hang keyhole; 16. a rib onto the spine; 17. "MODE" / "NEXT" legends over the keys;
   18. soft outer fillets; 19. a sun shade over the screen; 20. the
   ribbon routed inside the hut post; 21. a hut drip edge; 22. a label
   recess; 23. chamfered openings; 24. grip grooves on the foot's back edge;
@@ -781,7 +786,7 @@ btn, _ = ap.cable(doc, "button", 6, ap.module_placement(
   9. a brass gallery ring keyed into the neck;
   10. a brass finial pinned through the globe's pole;
   11. a solid frosted light bar over the two front lights (a sector cut: no slivers);
-  12. a brass badge inset in the column, lettered;
+  12. a blank brass badge inset in the column (the place for the owner's own text);
   13. a parting-line reveal on the foot;
   14-15. two bands round the column;
   16. a touch key cap in the foot's top;
@@ -789,13 +794,12 @@ btn, _ = ap.cable(doc, "button", 6, ap.module_placement(
   18. a plunger to the button;
   19. a USB-C pocket in the side with a liner;
   20. slot vents on the back;
-  21. "ATECH" on the foot;
-  22. a rib onto the board's spine;
-  23. a plate with standoffs behind the board, posts under it;
-  24. three countersunk screws from below into heat-set insert bosses;
-  25. a lip keying the shell to the base;
-  26. a rubber ring foot in a recess;
-  27. the light's ribbon hidden inside the neck.
+  21. a rib onto the board's spine;
+  22. a plate with standoffs behind the board, posts under it;
+  23. three countersunk screws from below into heat-set insert bosses;
+  24. a lip keying the shell to the base;
+  25. a rubber ring foot in a recess;
+  26. the light's ribbon hidden inside the neck.
 - **Colours:** shell `cream`, globe and light bar `frosted`
   (+transparency), gallery, badge, finial and key `brass`, base
   `graphite`, ring foot `rubber`, screws `chrome`.
@@ -852,7 +856,7 @@ mood = ap.seat(doc, "light", 4); btn = ap.seat(doc, "button", 11); usb = ap.seat
 ### 7.11 "a small desk fan" - FLAT foot, motor cabled up a stem (examples/desk_fan.py, R411)
 ```python
 board.Placement = Placement(Vector(0, 0, 8.5), FLAT)
-key = ap.seat(doc, "button", 6); glow = ap.seat(doc, "light", 14); usb = ap.seat(doc, "usbc", 1)
+key = ap.seat(doc, "button", 6); glow = ap.seat(doc, "light", 14); usb = ap.seat(doc, "usbc", 8)
 motor, rib = ap.cable(doc, "dc_motor", 7, ap.module_placement(
     "dc_motor", (30, -37.85, 125), face="+Z", cable="+Y"),        # pins back: the shaft points -Y
     via=[(30, 8, 20), (30, 9, 60), (30, 9, 104)])                 # up a 17.2 mm stem bore at y 9
@@ -883,16 +887,15 @@ motor, rib = ap.cable(doc, "dc_motor", 7, ap.module_placement(
   18. a raised ring round it;
   19. a frosted glow lens (a light pipe with a flange);
   20. a raised ring round it;
-  21. "ATECH" on the foot's nose;
-  22. a USB-C pocket with a liner in the left side;
-  23. slot vents on the foot's back;
-  24. four rubber feet in recesses;
-  25. four countersunk screws under the foot into heat-set insert bosses;
-  26. the motor ribbon run inside the stem, collar and neck;
-  27. ribs holding the motor 0.3 mm off its body;
-  28. a rib onto the board's spine;
-  29. standoffs and fences under the board;
-  30. a lip keying the foot shell to the base.
+  21. a USB-C pocket with a liner in the foot's nose;
+  22. slot vents on the foot's back;
+  23. four rubber feet in recesses;
+  24. four countersunk screws under the foot into heat-set insert bosses;
+  25. the motor ribbon run inside the stem, collar and neck;
+  26. ribs holding the motor 0.3 mm off its body;
+  27. a rib onto the board's spine;
+  28. standoffs and fences under the board;
+  29. a lip keying the foot shell to the base.
 - **Colours:** foot shell and pod `mint`, base and cap `graphite`, guards, stem
   and key `chrome`, blades `sky`, badge `coral`, collar `brushed_alu`, lens
   `frosted` (+transparency), feet `rubber`, screws `chrome`.

@@ -30,7 +30,7 @@ RESTYLE (R425): HEAD_R, NECK_H, BEAK_W, BEAK_L and WALL drive the head,
 the neck, the bill, the eyes, the light's place and every cutter on them.
 The body's LENGTH / WIDTH are below the block, not knobs: the board and
 the cabled modules set them (the board's corners need the 140 mm barrel).
-DETAILS (visible, 28): 1 capsule body; 2 flat desk underside; 3 upturned
+DETAILS (visible, 27): 1 capsule body; 2 flat desk underside; 3 upturned
 tail flick; 4 head sphere sunk on a thick neck; 5 rounded neck
 junctions; 6 flat duck bill; 7 frosted orange beak that glows (the
 light's lens); 8 the beak line (mouth groove); 9-10 black eyes, domed,
@@ -39,8 +39,7 @@ flanks; 15-18 two feather grooves on each wing; 19 the orange speaker
 grille insert in the right wing; 20 the mic pin-hole grille on the
 chest; 21 the orange key cap on the back; 22 a raised ring round it;
 23 "</>" engraved behind the key; 24 USB-C pocket with liner in the left
-flank; 25 the graphite base under a parting line; 26 "ATECH" under the
-base; 27 the rubber foot ring in its recess; 28 five countersunk screws.
+flank; 25 the graphite base under a parting line; 26 the rubber foot ring in its recess; 27 five countersunk screws.
 Inside: the board cradle, a rib onto the board's spine, a sound tube on
 the speaker, a seal ring on the mic, holder ribs round every cabled
 module, insert lugs and sleeves, the base's lip ring.
@@ -466,7 +465,6 @@ def stadium(inset, z0, h):
                         box(30 - rr, 30 + rr, YF_C, Y3, z0, z0 + h))
 
 
-base = cad.text(base, "ATECH", (30, -60, FOOT), (0, 0, -1), 8, depth=0.4, mode="deboss", up=(0, -1, 0))
 base = cad.cut(base, cad.cut(stadium(1.6, FOOT - 1, 2.0), stadium(4.6, FOOT - 2, 4.0)))
 foot_ring = cad.cut(stadium(1.75, 0.0, FOOT + 1.0), stadium(4.45, -1.0, FOOT + 3.0))
 tick("stage B")

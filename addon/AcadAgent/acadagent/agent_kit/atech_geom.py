@@ -106,6 +106,28 @@ and works under plain Python (for the code rewrite).
 """
 import ast
 import hashlib
+import os
+
+try:                                    # the module records (R1787)
+    import atech_records
+except ImportError:                     # loaded by its path: the kit is not on sys.path yet
+    import sys as _sys
+    _sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+    import atech_records
+
+
+def _own_now():
+    """R1320: time budgets count own time - the time this process had the
+    processor (atech_clock) - so a busy computer judges the same parts as
+    an idle one (docs/BUSY_COMPUTER.md). The wall clock where the kit is
+    not on the path."""
+    try:
+        import atech_clock
+    except ImportError:                                 # pragma: no cover
+        import time
+        return time.time()
+    return atech_clock.now()
+
 
 MIN_OVERLAP_MM3 = 0.01      # below this, "overlap" is contact noise (PRD S18)
 FRAGMENT_RATIO = 0.10       # smallest disjoint solid < 10 % of the largest
@@ -551,12 +573,19 @@ def points_inside(shape, pts, tol=0.01):
     if not vecs:
         return []
     bb = _bound(shape)
+    target = [shape]
 
     def exact(v):
         try:
-            return bool(bb.isInside(v) and shape.isInside(v, tol, False))
+            return bool(bb.isInside(v) and target[0].isInside(v, tol, False))
         except Exception:                               # noqa: BLE001
             return False
+
+    def narrow(asked):
+        # R1703: many exact queries against a shape of many faces go to the
+        # piece of it round the asked points (_piece_round)
+        if len(asked) * n_faces(shape) >= PIECE_WORK:
+            target[0] = _piece_round(shape, asked, tol)
     is_heavy = heavy(shape)
     # R250: few points on a shape of few faces - OCCT exact per point; many
     # points or many faces (90 points x a 403-face tyre: 1.1 s, 12 ms a
@@ -564,6 +593,7 @@ def points_inside(shape, pts, tol=0.01):
     if not is_heavy and ((len(vecs) < EXACT_POINTS
                           and len(vecs) * n_faces(shape) < EXACT_WORK)
                          or tess_slow(shape)):
+        narrow([v for v in vecs if bb.isInside(v)])
         return [exact(v) for v in vecs]
     import numpy as np
     Q = np.array([(v.x, v.y, v.z) for v in vecs], dtype=float)
@@ -588,9 +618,59 @@ def points_inside(shape, pts, tol=0.01):
     d = _pt_tri_dist(Q[cand], T, limit=near)
     sure = d > near
     res[cand[sure & ins]] = True
+    narrow([vecs[k] for k in cand[~sure]])
     for k in cand[~sure]:
         res[k] = exact(vecs[k])
     return res.tolist()
+
+
+#: R1703: exact point queries x faces above which the queries go to a piece
+#: of the shape (the cut costs about 0.3 s on a 900-face spline shell, a
+#: query against all of it 10-40 ms).
+PIECE_WORK = 20000
+PIECE_MARGIN_MM = 1.0
+_PIECES = {}                # (hashCode, box in 0.1 mm) -> (shape, piece)
+
+
+def _piece_round(shape, vecs, tol=0.01):
+    """R1703: `shape` cut down to the box round the points `vecs`, grown by
+    PIECE_MARGIN_MM: a point of `vecs` is inside the piece exactly when it
+    is inside `shape` (the box's own faces are a margin away from every
+    point, far more than `tol`). `shape` itself when the box holds most of
+    it, or when the cut fails or leaves no solid."""
+    import FreeCAD as App
+    import Part
+    if not vecs:
+        return shape
+    try:
+        m = PIECE_MARGIN_MM + tol
+        lo = [min(v.x for v in vecs) - m, min(v.y for v in vecs) - m,
+              min(v.z for v in vecs) - m]
+        hi = [max(v.x for v in vecs) + m, max(v.y for v in vecs) + m,
+              max(v.z for v in vecs) + m]
+        sb = _bound(shape)
+        lo = [max(a, b) for a, b in zip(lo, (sb.XMin - m, sb.YMin - m, sb.ZMin - m))]
+        hi = [min(a, b) for a, b in zip(hi, (sb.XMax + m, sb.YMax + m, sb.ZMax + m))]
+        size = [h - l for h, l in zip(hi, lo)]
+        if min(size) <= 0:
+            return shape
+        if size[0] * size[1] * size[2] >= LOCAL_SHARE * max(
+                1e-9, sb.XLength * sb.YLength * sb.ZLength):
+            return shape
+        key = (shape.hashCode(),) + tuple(int(round(x * 10)) for x in lo + hi)
+        hit = _PIECES.get(key)
+        if hit is not None and hit[0].isSame(shape):
+            return hit[1]
+        piece = shape.common(Part.makeBox(size[0], size[1], size[2],
+                                          App.Vector(*lo)))
+        if piece.isNull() or not piece.Solids:
+            piece = shape
+        if len(_PIECES) >= 128:
+            _PIECES.clear()
+        _PIECES[key] = (shape, piece)
+        return piece
+    except Exception:                                   # noqa: BLE001
+        return shape
 
 
 def _loop_heavy(shape):
@@ -998,13 +1078,232 @@ def confirm_mesh_overlap(solid, mesh, tol=0.01):
     return max(v1, v2)
 
 
+# R1703: the volume two parts share is asked for by the overlap check and
+# again by the joint probe. MEASURED on a saved car (32 parts, 2026-12-09):
+# of 303 s spent on 148 pairs, 242 s were ONE boolean - the body shell
+# against each tail light, about 60 s - done twice per light. The pair's
+# volume is now measured once a run.
+_COMMON = {}                # (hashCode, hashCode) -> (a, b, mm3), both kept alive
+COMMON_MEMO_MAX = 4096
+
+
+class SlowBoolean(Exception):
+    """R1703: the exact intersection of this pair was stopped at its time
+    limit (atech_pairs). The caller judges the pair on sampled points."""
+
+
+#: Pairs whose exact boolean ran out of time this run: same keys as _COMMON.
+_SLOW = {}
+#: R1703: (a, b, points inside, points tested) for every pair that was
+#: judged on sampled points because its exact boolean was too slow.
+SAMPLED_PAIRS = []
+#: R1703: what the helpers did this run (atech_pairs.common_volumes' stats,
+#: summed over the calls).
+PAIR_HELPERS = {}
+
+
+def _common_volume(a, b):
+    return float(a.common(b).Volume)
+
+
+def _memo_key(a, b):
+    ka, kb = a.hashCode(), b.hashCode()
+    return (ka, kb) if ka <= kb else (kb, ka)
+
+
+def _memo_hit(store, key, a, b):
+    hit = store.get(key)
+    if hit is None:
+        return None
+    try:
+        if (hit[0].isSame(a) and hit[1].isSame(b)) or \
+                (hit[0].isSame(b) and hit[1].isSame(a)):
+            return hit
+    except Exception:                                   # noqa: BLE001
+        pass
+    return None
+
+
+def common_volume(a, b):
+    """The volume `a` and `b` share (mm3): a.common(b).Volume, measured once
+    per pair of shapes in a run (either order). Raises SlowBoolean for a
+    pair whose boolean was stopped at its time limit (precompute_commons),
+    else what the boolean raises; a failure is not remembered."""
+    try:
+        key = _memo_key(a, b)
+    except Exception:                                   # noqa: BLE001
+        return _common_volume(a, b)
+    hit = _memo_hit(_COMMON, key, a, b)
+    if hit is not None:
+        return hit[2]
+    if _memo_hit(_SLOW, key, a, b) is not None:
+        raise SlowBoolean()
+    v = _common_volume(a, b)
+    if len(_COMMON) >= COMMON_MEMO_MAX:
+        _COMMON.clear()
+    _COMMON[key] = (a, b, v)
+    return v
+
+
+#: R1703: how far beyond the box two parts share a slow pair is cut out.
+LOCAL_MARGIN_MM = 1.0
+LOCAL_MIN_FACES = 24        # a shape with fewer faces is not worth cutting
+LOCAL_SHARE = 0.5           # ...nor one the box covers more than half of
+_LOCAL = {}                 # _memo_key -> (a, b, a's piece, b's piece)
+_SAMPLED = {}               # _memo_key -> (a, b, (inside, tested))
+
+
+def local_pair(a, b):
+    """R1703: `a` and `b` cut down to the box where both are, grown by
+    LOCAL_MARGIN_MM - the only place they can share volume or touch. For a
+    pair whose exact boolean was too slow: a point query on a 900-face
+    spline shell costs tens of milliseconds, on the 15 faces round a tail
+    light's pocket almost nothing (MEASURED: the cut 0.3 s; 670 points
+    against the whole shell 41-56 s). Cutting with a box is a boolean with
+    planes, which stayed at 0.3 s in every run that was measured. A shape
+    is returned as it is when it is small already or the cut fails."""
+    import FreeCAD as App
+    import Part
+    try:
+        key = _memo_key(a, b)
+    except Exception:                                   # noqa: BLE001
+        key = None
+    hit = _memo_hit(_LOCAL, key, a, b) if key is not None else None
+    if hit is not None:
+        return (hit[2], hit[3]) if hit[0].isSame(a) else (hit[3], hit[2])
+    out = [a, b]
+    try:
+        ba, bb = tight(a), tight(b)
+        m = LOCAL_MARGIN_MM
+        lo = [max(ba.XMin, bb.XMin) - m, max(ba.YMin, bb.YMin) - m,
+              max(ba.ZMin, bb.ZMin) - m]
+        hi = [min(ba.XMax, bb.XMax) + m, min(ba.YMax, bb.YMax) + m,
+              min(ba.ZMax, bb.ZMax) + m]
+        size = [h - l for h, l in zip(hi, lo)]
+        if min(size) > 0:
+            box = Part.makeBox(size[0], size[1], size[2], App.Vector(*lo))
+            bv = size[0] * size[1] * size[2]
+            for k, (s, sb) in enumerate(((a, ba), (b, bb))):
+                if n_faces(s) < LOCAL_MIN_FACES or \
+                        bv >= LOCAL_SHARE * sb.XLength * sb.YLength * sb.ZLength:
+                    continue
+                piece = s.common(box)
+                if not piece.isNull() and piece.Solids:
+                    out[k] = piece
+    except Exception:                                   # noqa: BLE001
+        out = [a, b]
+    if key is not None:
+        if len(_LOCAL) >= 256:
+            _LOCAL.clear()
+        _LOCAL[key] = (a, b, out[0], out[1])
+    return out[0], out[1]
+
+
+def sampled_overlap(a, b):
+    """R1703: (inside, tested) for a pair whose exact boolean was too slow:
+    _shape_points_inside on the pair's local pieces (local_pair), measured
+    once a run."""
+    try:
+        key = _memo_key(a, b)
+    except Exception:                                   # noqa: BLE001
+        key = None
+    hit = _memo_hit(_SAMPLED, key, a, b) if key is not None else None
+    if hit is not None:
+        return hit[2]
+    la, lb = local_pair(a, b)
+    got = _shape_points_inside(la, lb)
+    if key is not None:
+        if len(_SAMPLED) >= 256:
+            _SAMPLED.clear()
+        _SAMPLED[key] = (a, b, got)
+    return got
+
+
+def precompute_commons(pairs):
+    """R1703: measure the shared volume of every (a, b) in `pairs` (shapes)
+    beside this process, several at a time, each with a time limit
+    (atech_pairs), and remember the answers for common_volume(). A pair
+    that ran out of time is remembered as slow; one the helpers did not
+    get to is left for common_volume() to measure here. Never raises."""
+    try:
+        import atech_pairs
+        shapes, index, todo, keys = [], {}, [], []
+        for a, b in pairs:
+            try:
+                key = _memo_key(a, b)
+            except Exception:                           # noqa: BLE001
+                continue
+            if _memo_hit(_COMMON, key, a, b) is not None or \
+                    _memo_hit(_SLOW, key, a, b) is not None or key in keys:
+                continue
+            ij = []
+            for s in (a, b):
+                h = s.hashCode()
+                k = None
+                for cand in index.get(h, ()):
+                    if shapes[cand].isSame(s):
+                        k = cand
+                        break
+                if k is None:
+                    k = len(shapes)
+                    shapes.append(s)
+                    index.setdefault(h, []).append(k)
+                ij.append(k)
+            todo.append(tuple(ij))
+            keys.append(key)
+        if not todo:
+            return
+        stats = {}
+        got = atech_pairs.common_volumes(shapes, todo, stats=stats)
+        for n, (st, val) in got.items():
+            a, b = shapes[todo[n][0]], shapes[todo[n][1]]
+            if st == atech_pairs.OK:
+                if len(_COMMON) >= COMMON_MEMO_MAX:
+                    _COMMON.clear()
+                _COMMON[keys[n]] = (a, b, float(val))
+            elif st == atech_pairs.SLOW:
+                _SLOW[keys[n]] = (a, b)
+        for k in ("pairs", "ok", "slow", "err", "left"):
+            PAIR_HELPERS[k] = PAIR_HELPERS.get(k, 0) + int(stats.get(k) or 0)
+        PAIR_HELPERS["wall_s"] = round(PAIR_HELPERS.get("wall_s", 0.0)
+                                       + float(stats.get("wall_s") or 0.0), 2)
+        PAIR_HELPERS["helpers"] = max(PAIR_HELPERS.get("helpers", 0),
+                                      int(stats.get("helpers") or 0))
+        if stats.get("why"):
+            PAIR_HELPERS["why"] = stats["why"]
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
 def confirm_shape_overlap(a, b):
     """R443: the exact common volume of two shapes (mm3), or None when the
     boolean fails."""
     try:
-        return float(a.common(b).Volume)
+        return common_volume(a, b)
     except Exception:                                   # noqa: BLE001
         return None
+
+
+#: R1703: what each MEASURED pair cost this run: (kind, a, b, seconds, how).
+#: kind is "overlap" or "joint"; how names the route taken ("boolean",
+#: "points", "mesh", "inside-out"). A pair answered from the repeat-check
+#: cache is not listed. check.py reports the slowest (pair_times()).
+PAIR_TIMES = []
+
+
+def _pair_time(kind, a, b, t0, how):
+    import time
+    PAIR_TIMES.append((kind, a, b, time.time() - t0, how))
+
+
+def pair_times(top=8):
+    """R1703: {"pairs", "seconds", "slowest": [{"kind", "a", "b", "s",
+    "how"}]} for the pairs measured since the module was loaded."""
+    rows = sorted(PAIR_TIMES, key=lambda r: -r[3])
+    return {"pairs": len(rows),
+            "seconds": round(sum(r[3] for r in rows), 2),
+            "slowest": [{"kind": k, "a": a, "b": b, "s": round(s, 2), "how": h}
+                        for k, a, b, s, h in rows[:top]]}
 
 
 def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
@@ -1054,6 +1353,37 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
         if k not in fps:
             fps[k] = item_fingerprint(it)
         return fps[k]
+    # R1703: the pairs the loop below would send to an exact boolean are
+    # measured first, beside this process and several at a time
+    # (precompute_commons); the loop then reads the answers.
+    ahead = []
+    for i in range(len(items)):
+        a = items[i]
+        if a.get("shape") is None:
+            continue
+        for j in range(i + 1, len(items)):
+            b = items[j]
+            if b.get("shape") is None or (a.get("role") and b.get("role")) \
+                    or _allowed(a, b, singles, pairs):
+                continue
+            try:
+                if not box(a).intersect(box(b)):
+                    continue
+                if not a["shape"].Solids or not b["shape"].Solids:
+                    continue
+                if _io(a) or _io(b) or heavy(a["shape"]) or heavy(b["shape"]):
+                    continue
+                if store is not None:
+                    fa, fb = fp(a), fp(b)
+                    if fa is not None and fb is not None and _pair_key(
+                            "overlap", a["label"], fa, b["label"], fb, min_volume,
+                            "exact" if confirm else "sampled") in store["data"]:
+                        continue
+            except Exception:                           # noqa: BLE001
+                continue
+            ahead.append((a["shape"], b["shape"]))
+    if ahead:
+        precompute_commons(ahead)
     for i in range(len(items)):
         a = items[i]
         for j in range(i + 1, len(items)):
@@ -1064,9 +1394,13 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                 continue
             try:
                 ba, bb = box(a), box(b)
+                # R1755: an empty body has no box, and asking raises
+                # ("Invalid bounding box argument"). MEASURED: it ended
+                # the whole check as a checker crash in the second stage
+                # of a car; the empty body is reported as "no solid".
+                if not ba.intersect(bb):
+                    continue
             except Exception:                           # noqa: BLE001
-                continue
-            if not ba.intersect(bb):
                 continue
             # R270: an unchanged pair (both fingerprints, both labels) is
             # not measured again - the boolean is most of a repeat ./check
@@ -1084,6 +1418,8 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                             hits.append(dict(store["data"][key]))
                         continue
             n0 = len(hits)
+            import time as _time
+            t_pair, how = _time.time(), ["boolean"]
             try:
                 if a.get("shape") is not None and b.get("shape") is not None:
                     if not a["shape"].Solids or not b["shape"].Solids:
@@ -1108,12 +1444,14 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                                     hit["at"] = at
                         if hit:
                             hits.append(hit)
+                        how[0] = "inside-out"
                         if key is not None:
                             store["data"][key] = hits[-1] if len(hits) > n0 else None
                             store["dirty"] = True
                             store["miss"] = store.get("miss", 0) + 1
                         continue
                     if heavy(a["shape"]) or heavy(b["shape"]):
+                        how[0] = "points"
                         n_in, n_t = _shape_points_inside(a["shape"], b["shape"])
                         if n_in:
                             hit = {"a": a["label"], "b": b["label"],
@@ -1133,14 +1471,29 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                         store["dirty"] = True
                         store["miss"] = store.get("miss", 0) + 1
                         continue
-                    v = a["shape"].common(b["shape"]).Volume
-                    if v > min_volume:
+                    try:
+                        v = common_volume(a["shape"], b["shape"])
+                    except SlowBoolean:
+                        # R1703: the exact boolean was stopped at its time
+                        # limit - sampled surface points of each inside the
+                        # other decide, as for a heavy shape, and it is said
+                        v = None
+                        how[0] = "points (exact too slow)"
+                        n_in, n_t = sampled_overlap(a["shape"], b["shape"])
+                        SAMPLED_PAIRS.append((a["label"], b["label"], n_in, n_t))
+                        if n_in:
+                            hits.append({"a": a["label"], "b": b["label"],
+                                         "mesh_points_inside": n_in,
+                                         "mesh_points_tested": n_t,
+                                         "slow_boolean": True})
+                    if v is not None and v > min_volume:
                         hits.append({"a": a["label"], "b": b["label"],
                                      "volume_mm3": round(v, 3)})
                 elif a.get("shape") is not None or b.get("shape") is not None:
                     solid, mesh_item = (a, b) if a.get("shape") is not None else (b, a)
                     if not solid["shape"].Solids:
                         continue
+                    how[0] = "mesh"
                     n_in, n_t = _mesh_points_inside(
                         mesh_item["mesh"], None, solid["shape"],
                         _sample_cap(solid["shape"]))
@@ -1175,6 +1528,8 @@ def overlaps(items, intended=(), min_volume=MIN_OVERLAP_MM3,
                         hits.append(hit)
             except Exception:                           # noqa: BLE001
                 continue
+            finally:
+                _pair_time("overlap", a["label"], b["label"], t_pair, how[0])
             if key is not None:
                 store["data"][key] = hits[-1] if len(hits) > n0 else None
                 store["dirty"] = True
@@ -1490,8 +1845,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
     overlap stage's hits): never measured again. `skip` - labels never
     reported (they still count as neighbours). `budget` - seconds; a body
     not settled by then is not reported (see FLOAT_BUDGET_S)."""
-    import time
-    t0 = time.time()
+    t0 = _own_now()
     items = [it for it in items[:cap] if it.get("shape") is not None]
     if len(items) < 2:
         return []
@@ -1515,7 +1869,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
         key = (min(i, j), max(i, j))
         if key in known:
             return known[key]
-        if time.time() - t0 > budget:
+        if _own_now() - t0 > budget:
             return "late"
         try:
             r = _float_distance(items[key[0]]["shape"], items[key[1]]["shape"], gap)
@@ -1559,7 +1913,7 @@ def floating(items, gap=FLOAT_GAP_MM, cap=MAX_PAIRS_OBJECTS, contacts=(),
         best, exact = None, True
         for j, d, trimmed in far:
             if trimmed:
-                if time.time() - t0 > budget:
+                if _own_now() - t0 > budget:
                     d, exact = gap, False       # certainly farther than gap
                 else:
                     try:
@@ -3368,10 +3722,8 @@ FACE_LIFT_MM = 0.2          # rays start this far off the module's face
 # Module kinds whose working face needs a way out of the product (D60, D64),
 # by the library's module name. Anything else (orientation, dc_motor, knob,
 # n20_wheel) is reported as a line, never judged.
-OPEN_KINDS = {"light": "light", "screen": "screen", "button": "button",
-              "speaker": "speaker", "distance_sensor": "sensor",
-              "temp_humidity": "sensor", "microphone": "sensor",
-              "usbc": "USB-C socket"}
+# Each module's kind is in its record (modules/<name>.toml, `check.open`).
+OPEN_KINDS = atech_records.column("check.open")
 # How each kind's working face is found in its mesh (R164, D64). "top": the
 # module's side away from the board (a light, a screen, a button face the
 # way the components do). "socket": the connector mouth - the mesh part
@@ -3576,7 +3928,8 @@ def _proud_split(P, faces):
 #     within COVER_MM of the face (otherwise a problem - the declaration
 #     cannot excuse a wall elsewhere).
 SEE_THROUGH_PCT = 30
-SEE_THROUGH_MODULES = ("light", "screen", "distance_sensor")
+# `check.see_through` in the module's record (modules/<name>.toml)
+SEE_THROUGH_MODULES = atech_records.where("check.see_through")
 COVER_MM = 3.0
 COVERS = "covers"           # the intent.json key
 FACE_GRID_FINE = 41         # R250: the grid of a face sealed on FACE_GRID
@@ -4082,8 +4435,8 @@ def face_text(row):
 # keeps the old rule); fast mode keeps the request-named rule. Each kind
 # also has a floor of what must be open (MEASURED module data:
 # reference/ATECH_PRODUCTS.md):
-PLACED_OPEN = ("light", "distance_sensor", "screen", "button", "speaker",
-               "microphone", "usbc")
+# `check.placed_open` in the module's record (modules/<name>.toml)
+PLACED_OPEN = atech_records.where("check.placed_open")
 SCREEN_ACTIVE_MM = (25.6, 13.5)     # the screen module's active area, centred
 SCREEN_MIN_PCT = 90.0               # ...this share of it seen through the window
 TOF_APERTURE_MM = (10.0, 6.0)       # the ToF needs an open aperture this big
@@ -4091,7 +4444,8 @@ TOF_MIN_PCT = 85.0                  # ...this share of it open (centred), on
                                     # 0.5 mm cells: examples/toy_car.py's
                                     # 6.6 mm grille slot reads 90 % on 1 mm
                                     # cells (a row lost to a 0.8 mm offset)
-SOUND_MIN_PCT = {"microphone": 3.0, "speaker": 3.0}   # % of the face's rays
+# % of the face's rays: `check.min_open_pct` in the module's record
+SOUND_MIN_PCT = atech_records.column("check.min_open_pct")
 # The microphone's working area is its MEMS port mid-plate ("no explicit
 # port in the mesh", ATECH_PRODUCTS.md), not its 39.5 x 19.5 board: its
 # share is taken over this zone centred on the face (0.4 mm cells). The
@@ -4201,12 +4555,9 @@ def face_open_problems(rows, request, mode=None):
         elif placed:
             # R270: placed, so it is part of the product - a blind sensor,
             # an unlit light or an unreachable socket is a defect
-            what = {"usbc": "a USB-C socket no plug can reach",
-                    "button": "a button no finger can press",
-                    "light": "a light nobody can see", "screen": "a screen nobody can see",
-                    "speaker": "a speaker nobody can hear",
-                    "microphone": "a microphone that cannot hear",
-                    "distance_sensor": "a distance sensor that cannot see out"}[mod]
+            # `check.sealed` in the module's record: every PLACED_OPEN
+            # module has one (tests/test_modules_r1787.py)
+            what = atech_records.get(mod, "check.sealed")
             problems.append(line + " (you placed it: %s is a defect, asked for or not "
                             "- open it, or take the module out)" % what)
         elif named is None:
@@ -4532,11 +4883,12 @@ def thin_walls(parts, budget_s=WALL_BUDGET_S, samples=WALL_SAMPLES,
     import time
     import numpy as np
     t0 = time.time()
+    own0 = _own_now()
     rng = np.random.default_rng(seed)
     per = max(50, int(samples / max(1, len(parts))))
     rows, total, complete = [], 0, True
     for p in parts:
-        if time.time() - t0 > budget_s:
+        if _own_now() - own0 > budget_s:
             complete = False
             break
         if per_part_seed:
@@ -4580,7 +4932,7 @@ def thin_walls(parts, budget_s=WALL_BUDGET_S, samples=WALL_SAMPLES,
         done = 0
         side = []
         for gi in order:
-            if time.time() - t0 > budget_s:
+            if _own_now() - own0 > budget_s:
                 complete = False
                 cut_short = True
                 break
@@ -5028,7 +5380,7 @@ def _hold_part(shape, size, enters, t_end):
         seen.add(dims)
         order = ([enters] if enters else []) + [d for d in HOLD_DIRS if d != enters]
         for dname in order:
-            if time.time() > t_end:
+            if _own_now() > t_end:
                 return {"ways": ways, "blocked": blocked, "h": h, "timed_out": True,
                         "lo": lo, "T": T, "occ": occ.shape}
             k, sign = "XYZ".index(dname[1]), (1 if dname[0] == "+" else -1)
@@ -5086,13 +5438,13 @@ def hold_probe(parts, intent, budget_s=HOLD_BUDGET_S):
         return None, [], [], []
     size, enters = got
     t0 = time.time()
-    t_end = t0 + budget_s
+    t_end = _own_now() + budget_s                       # R1320: own time
     order = sorted(parts, key=lambda p: -_box_volume(p["shape"]))[:HOLD_PARTS]
     obj = " x ".join("%g" % x for x in size)
     row = {"size_mm": size, "enters": enters, "parts": []}
     results = []
     for p in order:
-        if time.time() > t_end:
+        if _own_now() > t_end:
             row["parts"].append({"label": p["label"], "skipped": "time cap"})
             continue
         try:
@@ -5388,7 +5740,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
     if not motions:
         return None, [], [], []
     t0 = time.time()
-    t_end = t0 + budget_s
+    t_end = _own_now() + budget_s                       # R1320: own time
     singles, pairs = _norm_intended(intended)
     by = {}
     for p in parts:
@@ -5424,7 +5776,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
         angles = _angles(a, b)
         hit, done = None, 0
         for deg in angles:
-            if time.time() > t_end:
+            if _own_now() > t_end:
                 break
             got = _hit(p["shape"], others, deg, m["point"], m["dir"], boxes)
             done += 1
@@ -5447,7 +5799,7 @@ def motion_probe(parts, intent, intended=(), budget_s=MOTION_BUDGET_S):
         # the other way round: a reversed axis direction, or a hinge that
         # only fails one way
         rev = None
-        if deg != a and time.time() < t_end:
+        if deg != a and _own_now() < t_end:
             back = _hit(p["shape"], others, a - (deg - a), m["point"], m["dir"], boxes)
             rev = back is None
             row["reverse_clear_at"] = [round(a - (deg - a), 3) + 0.0, rev]
@@ -5823,20 +6175,40 @@ def joint_probe(parts, request=None, cap=MAX_PAIRS_OBJECTS):
                     return pair[key]
         if key not in pair:
             a, b = parts[key[0]]["shape"], parts[key[1]]["shape"]
+            import time as _time
+            t_pair = _time.time()
             # the booleans first (15-20 ms each on the doorbell's case and
             # cap); distToShape (70 ms there) only for a pair that does not
             # engage - an engaged pair needs no touch test, one that is not
             # in contact at all is floating()'s
             try:
-                if a.common(b).Volume > MIN_OVERLAP_MM3:
+                slow = False
+                try:
+                    shared = common_volume(a, b) > MIN_OVERLAP_MM3
+                except SlowBoolean:
+                    # R1703: judged on sampled points, as the overlap check
+                    shared = sampled_overlap(a, b)[0] > 0
+                    slow = True
+                if shared:
                     t, d = True, None
                 else:
                     d = max(_engage_depth(a, b), _engage_depth(b, a))
-                    t = True if d >= ENGAGE_MM else touching(a, b)
+                    if d >= ENGAGE_MM:
+                        t = True
+                    elif slow:
+                        # two bodies can only touch inside both their boxes:
+                        # the pieces of the two there give the same answer,
+                        # without a distance query against a whole spline
+                        # shell (MEASURED 3-12 s on the car's tail lights)
+                        t = touching(*local_pair(a, b))
+                    else:
+                        t = touching(a, b)
                     if t and d < ENGAGE_MM and _screwed(a, b):
                         d = "screwed"
             except Exception:                           # noqa: BLE001
                 t, d = None, 0.0
+            _pair_time("joint", parts[key[0]]["label"], parts[key[1]]["label"],
+                       t_pair, "boolean")
             pair[key] = (t, d)
             if store is not None and fp(key[0]) is not None and fp(key[1]) is not None:
                 store["data"][_pair_key("joint", parts[key[0]]["label"], fp(key[0]),
@@ -5845,6 +6217,23 @@ def joint_probe(parts, request=None, cap=MAX_PAIRS_OBJECTS):
                 store["miss"] = store.get("miss", 0) + 1
         return pair[key]
     rows, problems, notes = [], [], []
+    # R1703: the pairs contact() would send to an exact boolean and that the
+    # overlap check did not already measure go to the helpers first
+    ahead = []
+    for i in range(len(parts)):
+        if heavy(parts[i]["shape"]):
+            continue
+        for j in range(i + 1, len(parts)):
+            if heavy(parts[j]["shape"]) or \
+                    _bb_gap(boxes[i], boxes[j]) > ENGAGE_TOUCH_MM:
+                continue
+            if store is not None and fp(i) is not None and fp(j) is not None \
+                    and _pair_key("joint", parts[i]["label"], fp(i),
+                                  parts[j]["label"], fp(j)) in store["data"]:
+                continue
+            ahead.append((parts[i]["shape"], parts[j]["shape"]))
+    if ahead:
+        precompute_commons(ahead)
     for i, p in enumerate(parts):
         if heavy(p["shape"]):
             continue
@@ -6102,7 +6491,13 @@ def through_problem_text(label, b):
 # size to bite: ~0.85 d in printed plastic (M2.5 -> 2.1 mm), or a heat-set
 # insert pocket (~1.4 d). A pilot of d or more (a tapped-hole size, or the
 # clearance hole) holds nothing.
-SCREW_RE = r"^screw"            # part labels that are screws (case-insensitive)
+#: Part labels that are screws (case-insensitive; use re.search). R1761:
+#: "screw" or "screws" as a word anywhere in the label, not only at its
+#: start. MEASURED in two runs of a car: the plan's bought part was "M3
+#: screw set", so the bodies were M3_Screw_Set_1 .. 4, no rule knew them as
+#: screws, and the thread biting into its pilot stayed an OVERLAP the
+#: builder could not clear (the last four problems of the run).
+SCREW_RE = r"(?:^|[^a-z])screws?(?![a-z])"
 SCREW_SIZES = (1.6, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
 PILOT_RATIO = 0.85              # what to drill for a thread-forming screw
 INSERT_RATIO = 1.3              # a pocket this much over d is an insert's
