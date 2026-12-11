@@ -172,17 +172,31 @@ class Order(unittest.TestCase):
         self.assertEqual(rows[0]["dir"], "+Z")
         self.assertIn("ASSEMBLY the board goes in from above", A.sentence(rows[0]))
 
-    def test_the_wrong_order_is_caught(self):
-        # the shell first: the board then has to pass through it
+    def test_the_wrong_order_is_put_right(self):
+        """R1789: the shell first, so the board would have to pass through
+        it. Until then that failed the check and the agent was told to
+        change the order in plan.json; now the board goes on at the last
+        moment it still has a way in, and the check says so."""
+        rows = A.check_order(self.bodies, ["chassis", "body", "board"],
+                             [("board", "chassis", "slot")])
+        self.assertEqual([r["id"] for r in rows], ["board", "body"])
+        board = rows[0]
+        self.assertTrue(board["ok"])
+        self.assertEqual(board["dir"], "+Z")
+        self.assertIn("once Body_Shell is on it has no way in", A.sentence(board))
+
+    def test_a_part_with_no_way_in_at_any_moment_is_caught(self):
+        # a board in a tray that is closed all round: no order helps
+        self.bodies["chassis"]["T"] = tray(0, 0, 0, 60, 40, 12, top=True)
         rows = A.check_order(self.bodies, ["chassis", "body", "board"],
                              [("board", "chassis", "slot")])
         board = [r for r in rows if r["id"] == "board"][0]
         self.assertFalse(board["ok"])
-        self.assertGreater(board["all"]["+Z"], 1000, "the shell over it did not block")
-        self.assertIn(board["by"], ("Chassis", "Body_Shell"))
+        self.assertGreater(min(board["all"].values()), 100)
+        self.assertEqual(board["by"], "Chassis")
         text = A.sentence(board)
         self.assertIn("the board cannot be put in its place by a straight move", text)
-        self.assertIn("change the order in plan.json", text)
+        self.assertIn("No other moment in the assembly lets it in either", text)
 
     def test_a_module_is_an_obstacle_but_is_not_moved(self):
         rows = A.check_order(self.bodies, ["chassis", "board", "motor"], [])

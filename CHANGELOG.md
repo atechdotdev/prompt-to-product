@@ -7,6 +7,61 @@ release may change behaviour.
 
 ## [Unreleased]
 
+### An order of assembly that can be followed, and steps that can be seen (R1789)
+
+From Julius, 11 December 2026, on the assembly video of a robot: a key cap
+"placed floating in the air", the button under it put in before the cap,
+a ring that "should slide in from the bottom and not from the side", and
+cable steps where "the shell is blocking the view" of the plugs. And: "take
+care in making changes that generalize".
+
+- **The order is the plan's where it can be followed.** The plan is written
+  before there is any geometry; its order was taken as it stood, and each
+  step was asked one thing: is there a way in. `./check` now settles the
+  order from what was built (`atech_assembly.settle`) and leaves the plan's
+  only where a measurement says a step cannot work:
+  - a part goes on only when something it lies against, or is joined to, is
+    in place; one that nothing holds yet waits for the first part that does;
+  - a part that has no way in once the part that holds it is on is fitted
+    into that part first, as a module on a cable already was. The order
+    inside is found by taking the finished group apart: what can come out
+    goes in last;
+  - a part that has no way in at its turn goes on at the last moment it
+    still has one. A wrong order used to fail the check with "change the
+    order in plan.json"; now it is put right and said;
+  - a body the plan does not place goes on last when it still can, and
+    otherwise as soon as what holds it is there. Fasteners stay last.
+- **`plan.json` follows.** A part the check moved is moved in the plan's
+  order of assembly too, to just before what follows it in the settled
+  order; every other part keeps its place. So the printed instructions,
+  the step pictures and the video say the same. The plan's own rule accepts a part listed just before
+  the part it is fitted into, and the instructions say it that way ("Before
+  the Shell goes on, put the Key cap into it").
+- **A free way in comes first.** A snap, clip or press joint may pass
+  through a little material. That allowance now only decides whether a part
+  can go on; of the ways in, one with nothing in it is taken before one
+  that needs the allowance.
+- **Bought parts keep their place.** A body is matched to its part of the
+  plan by the part's id too ("Caster_Ball" for "Caster ball (16 mm steel
+  ball)"); it was "a body the plan does not list" and went on last.
+- **What a step is about can be seen.** A cable step is about the two
+  plugs, and its side is chosen for them. When a printed part still covers
+  what a step is about, from the best side there is, the video draws that
+  part see-through for the step (`atech_steps.views`: "hides"). A part
+  fitted into a waiting part is watched from where it goes in.
+- Surfaces are sampled densely enough to cover what is behind them: a box
+  of twelve triangles used to leave holes a plug "showed" through.
+- The measuring was made cheaper so that settling the order fits the time
+  the check gives it: rays are tested against the triangles of their own
+  4 mm strip only (the same hits), and very fine sample points are merged
+  (the same verdicts and directions on the designs compared). A design
+  with wheels of 290,000 triangles took 3.1 s before this change, ran out
+  of the 25 s with the first version of it, and takes 7.6 s now.
+- Not changed: the agent's own step pictures do not draw anything
+  see-through; a part is "held" when it touches or is joined to something,
+  whether it would stay there if the product were turned over is not asked;
+  only straight moves along the axes are measured.
+
 ### Text on the product only where it is wanted (R1788)
 
 From Julius, 11 December 2026: "the agent should only add text on the

@@ -296,13 +296,16 @@ class Shadow(object):
 
 
 # ---------------------------------------------------------------- frame
-def render(scene, xf, cam, env, W, H, ss=2, t=0.0, glow=None, shadow=None):
+def render(scene, xf, cam, env, W, H, ss=2, t=0.0, glow=None, shadow=None, ghost=None):
     """One frame: display RGB (H, W, 3) in 0..1.
 
     xf: part poses (Scene.pose). glow: {k: (r, g, b)} light a part gives
     off (linear). shadow: a Shadow (None: built here from this pose). t:
     seconds (kept for callers; the stage does not move). The lamps stand
-    where stage.lights puts them for this camera."""
+    where stage.lights puts them for this camera. ghost: {k: 0..1} parts
+    drawn see-through by that much (1: as they are), whatever they are
+    made of - a part that stands in front of what a step is about
+    (R1789, atech_steps.views)."""
     Ws, Hs = W * ss, H * ss
     T, N, O, M = scene.pose(xf, materials=True)
     key, fill = stage.lights(cam)
@@ -320,13 +323,21 @@ def render(scene, xf, cam, env, W, H, ss=2, t=0.0, glow=None, shadow=None):
         keep = (d0 < cam["dist"] * 0.8).all(1)
         T, N, O, M = T[keep], N[keep], O[keep], M[keep]
     if len(T):
+        thin = None
+        if ghost:
+            thin = np.ones(len(scene.parts))
+            for k, a in ghost.items():
+                if 0 <= int(k) < len(thin):
+                    thin[int(k)] = float(a)
         clear = scene.m_alpha[M] < 0.999
+        if thin is not None:
+            clear = clear | (thin[O] < 0.999)
         behind = None
         for layer in (~clear, clear):
             if layer.any():
                 zb = _draw(scene, env, cam, img, T[layer], N[layer], O[layer], M[layer],
                            (key, fill), shadow, glow, Ws, Hs, s, ox, oy,
-                           behind=behind, see_through=layer is clear)
+                           behind=behind, see_through=layer is clear, thin=thin)
                 behind = zb if layer is not clear else behind
     v = env.get("vignette", 0.0)
     if v:
@@ -339,11 +350,12 @@ def render(scene, xf, cam, env, W, H, ss=2, t=0.0, glow=None, shadow=None):
 
 
 def _draw(scene, env, cam, img, T, N, O, M, lamps, shadow, glow, Ws, Hs, s, ox, oy,
-          behind=None, see_through=False):
+          behind=None, see_through=False, thin=None):
     """Rasterize and shade one layer into img (display values). Returns
     the layer's depth image (-inf where empty). The see-through layer is
     drawn only where it is in front of `behind` (the solid layer's depth)
-    and blended over what is there."""
+    and blended over what is there. thin: per part how much of it shows
+    (render()'s ghost), or None."""
     x, y, _ = review.project(cam, T)
     xy = np.stack([ox + s * x, oy - s * y], -1)
     # one id carries the object and the material through the split
@@ -380,7 +392,10 @@ def _draw(scene, env, cam, img, T, N, O, M, lamps, shadow, glow, Ws, Hs, s, ox, 
             if sel.any():
                 body[sel] += np.asarray(c, float)
     if see_through:
-        a = scene.m_alpha[m][:, None]
+        a = scene.m_alpha[m]
+        if thin is not None:
+            a = np.minimum(a, thin[obj])
+        a = a[:, None]
         img[fg] = img[fg] * (1 - a) + to_display(tone(body)) * a + to_display(tone(shine)) * (1 - a)
     else:
         img[fg] = to_display(tone(body + shine))

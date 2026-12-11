@@ -1641,13 +1641,48 @@ def _step_inputs(res, ws, doc, ends, scene):
         return bodies, atech_steps.guess_order(bodies), dirs
     import p2p_plan
     plan = layout["plan"]
-    names = {p["id"]: p.get("name") or p["id"] for p in plan["parts"]}
+    # a step is called by the part's name, without what the plan says of
+    # it in brackets ("Caster ball (16 mm steel ball)")
+    names = {p["id"]: re.sub(r"\s*\(.*?\)", "", p.get("name") or "").strip() or p["id"]
+             for p in plan["parts"]}
     recs = {m["id"]: m for m in plan["modules"]}
     for mid, o in layout["modules"].items():
         rec = recs.get(mid) or {}
         held = layout["parts"].get(rec.get("part")) or []
         if rec.get("link") == "cable" and held and o.Label in bodies:
             bodies[o.Label]["holder"] = held[0].Label
+    seq = res.get("assembly_order") or []
+    if seq:
+        # R1789: the order the assembly check settled (atech_assembly:
+        # the plan's, where it can be followed), and what is fitted into
+        # another part before that part goes on
+        def lab_of(text):
+            return board if text == "the board" else text
+        last = None
+        for e in seq:
+            lab = lab_of(e["label"])
+            if lab not in bodies:
+                continue
+            if e.get("kind") == "board":
+                title, key = "Atech board", ("board",)
+            elif e.get("kind") == "module":
+                title, key = atech_steps.pretty(e["id"]), ("module", e["id"])
+            elif e.get("part"):
+                title = atech_steps.pretty(names.get(e["part"], e["part"]))
+                key = ("part", e["part"], e.get("into"))
+            else:
+                title = atech_steps.pretty(atech_steps.stem(lab))
+                key = ("late", atech_steps.stem(lab), e.get("into"))
+            if e.get("into") and lab_of(e["into"]) in bodies:
+                bodies[lab]["holder"] = lab_of(e["into"])
+                if e.get("kind") != "module":
+                    bodies[lab]["name"] = title
+            if order and key == last and key[0] in ("part", "late"):
+                order[-1][1].append(lab)
+            else:
+                order.append((title, [lab]))
+            last = key
+        return bodies, order, dirs
     for x in layout["order"]:
         if x == p2p_plan.BOARD_ID:
             if layout["board"] is not None:
@@ -3549,17 +3584,16 @@ def _plan_layout(ws, doc, ends):
     plan = p2p_plan.with_power(plan)
     designed = [o for o in ends if _designed(o)]
     parts, used = {}, set()
-    for p in plan["parts"]:
-        if p["kind"] == "assembly":
-            continue
-        want = p2p_plan.norm_label(p["name"])
-        hit = []
-        for o in designed:
-            lab = p2p_plan.norm_label(o.Label)
-            if lab == want or (lab.startswith(want) and lab[len(want):].isdigit()):
-                hit.append(o)
-                used.add(o.Name)
-        parts[p["id"]] = hit
+    by_label = {}
+    for o in designed:
+        by_label.setdefault(o.Label, []).append(o)
+    # R1789: which body is which part is p2p_plan's to say (a bought part
+    # is often labelled by its id: "Caster_Ball" for "Caster ball (16 mm
+    # steel ball)")
+    for pid, labels in p2p_plan.bodies_of_parts(plan, list(by_label)).items():
+        hit = [o for lab in labels for o in by_label[lab]]
+        used.update(o.Name for o in hit)
+        parts[pid] = hit
     board, mods, taken = None, {}, set()
     doc_mods = []
     for o in doc.Objects:
@@ -3656,6 +3690,9 @@ def _assembly(res, ws, doc, ends):
                              # holds it and comes in with that part
                              "with": rec.get("part") if rec.get("link") == "cable"
                              else None}
+                ax = getattr(o, "AtechSlideAxis", None)
+                if ax is not None and float(getattr(o, "AtechSlideOut", 0.0) or 0.0) > 0:
+                    bodies[x]["slide"] = (float(ax.x), float(ax.y), float(ax.z))
                 order.append(x)
             else:
                 for k, o in enumerate(layout["parts"].get(x, [])):
@@ -3663,22 +3700,99 @@ def _assembly(res, ws, doc, ends):
                     bodies[bid] = {"label": o.Label, "T": tris(o), "kind": "part",
                                    "move": True, "plan_id": x}
                     order.append(bid)
+        # R1789: what the plan does not place is put where it can go on
+        # (a lens, a ball in its socket); the fasteners go in last, along
+        # their own length (atech_steps)
+        for o in layout["extra"]:
+            if not atech_assembly.FASTENER.search(o.Label):
+                bodies["+" + o.Label] = {"label": o.Label, "T": tris(o), "kind": "part",
+                                         "move": True, "late": True}
         joints = []
         for a, b, kind in p2p_plan.edges(plan):
             for ia in [i for i in order if bodies[i].get("plan_id", i) == a]:
                 for ib in [i for i in order if bodies[i].get("plan_id", i) == b]:
                     joints.append((ia, ib, kind))
-        rows = atech_assembly.check_order(bodies, order, joints)
+        got = atech_assembly.resolve(bodies, order, joints)
+        rows = got["rows"]
     except Exception as exc:                            # noqa: BLE001
         res["warnings"].append("the assembly check could not run: %s" % exc)
         return
     res["assembly"] = [{k: v for k, v in r.items() if k != "all"} for r in rows]
+    res["assembly_order"] = [
+        dict(e, kind=bodies[e["id"]]["kind"], part=bodies[e["id"]].get("plan_id"),
+             late=bool(bodies[e["id"]].get("late"))) for e in got["seq"]]
     res["assembly_seconds"] = round(time.time() - t, 2)
     for r in rows:
+        if r.get("late"):
+            continue                    # a detail the plan does not place never fails it
         if r.get("ok") is False:
             res["problems"].append(atech_assembly.sentence(r))
         elif r.get("ok") is None:
             res["notes"].append(atech_assembly.sentence(r))
+    try:
+        _plan_order_sync(res, ws, plan, layout["order"], rows)
+    except Exception as exc:                            # noqa: BLE001
+        res["warnings"].append("plan.json could not follow the order of assembly: %s" % exc)
+
+
+def _plan_order_sync(res, ws, plan, was, rows):
+    """R1789: plan.json's order of assembly follows the one the build can
+    be put together in (atech_assembly.settle), as its ports follow the
+    cables (_plan_sync). The papers, the step pictures and the video read
+    the order from the plan or from this check; a plan that still said
+    the cap goes on before the shell it is held in would have the papers
+    say one thing and the video another. Only when a part was moved, every
+    part has its way in, and the plan stays sound; and only the parts
+    that were moved change their place in it.
+    res["plan_order"]: the ids as they are now, when the plan was written."""
+    import p2p_plan
+    listed = [r for r in rows if not r.get("late")]     # a detail fails nothing
+    moved = [r for r in listed if r.get("moved")]
+    if not moved or any(r.get("ok") is False or (
+            r.get("ok") is None and "not checked" in (r.get("why") or "")) for r in listed):
+        return                          # (an order that ran out of time is not one to keep)
+    # the plan's order with only what was moved in another place: each
+    # moved part just before what follows it in the settled order. (The
+    # settled order also lists a module on a cable with the part it sits
+    # in, wherever the plan has it; that is how the steps show it, and
+    # no reason to rewrite the plan. model.py cuts a part for the modules
+    # the plan fits after it - hw.clear - so the less the order changes,
+    # the less the next build does.)
+    settled, pid_of = [], {}
+    for e in res.get("assembly_order") or []:
+        pid = e.get("part") or (None if e.get("late") else e["id"])
+        pid_of[e["id"]] = pid
+        if pid and pid not in settled:
+            settled.append(pid)
+    went = []
+    for r in moved:
+        pid = pid_of.get(r["id"])
+        if pid and pid in was and pid not in went:
+            went.append(pid)
+    new = [x for x in was if x not in went]
+    for pid in sorted(went, key=settled.index, reverse=True):
+        after = settled[settled.index(pid) + 1:]
+        nxt = next((y for y in after if y in new), None)
+        new.insert(new.index(nxt) if nxt is not None else len(new), pid)
+    if new == list(was):
+        return
+    stored = p2p_plan.load(ws)
+    if stored is None:
+        return
+    # the list keeps its members: what the plan left to be implied (the
+    # USB-C module, also when the plan names it as a module) stays unlisted
+    had = list(stored["assembly"])
+    changed = dict(stored, assembly=[x for x in new if x in had])
+    if sorted(changed["assembly"]) != sorted(had) or changed["assembly"] == had \
+            or p2p_plan.errors(p2p_plan.with_power(changed)):
+        return
+    p2p_plan.save(changed, ws)
+    res["plan_order"] = list(changed["assembly"])
+    res["notes"].append(
+        "PLAN: plan.json's order of assembly now has %s where the build lets "
+        "%s go on (the ASSEMBLY lines say why)." % (
+            ", ".join(sorted({r["label"] for r in moved})),
+            "it" if len(moved) == 1 else "them"))
 
 
 #: R1741: what stays a problem in the FORM stage. The bodies are still solid
@@ -4365,7 +4479,7 @@ def _say_summary(res):
         if r.get("parts") and all(x.get("verdict") == "PASS" for x in r["parts"]):
             _say("MATES " + atech_geom_mates_text(r))
     for r in res.get("assembly") or []:                 # R1740
-        if r.get("ok"):
+        if r.get("ok") and (not r.get("late") or r.get("moved")):
             try:
                 import atech_assembly
                 _say(atech_assembly.sentence(r))

@@ -721,3 +721,78 @@ stay on the safe side of the half Julius set.
   reader was split so that old and new code can be loaded side by side,
   and the suite is now started through a guard that stops it when a run
   begins.
+- 2026-12-11, R1789 (Julius, on the assembly video of his robot: the key
+  cap "cannot be placed floating in the air", the button "is put in place
+  before the green button on top of it", the ball keeper "should also
+  slide in from the bottom and not from the side", the cable steps are
+  not clear because "the shell is blocking the view"; "look over how the
+  agent/harness handles direction in combination with ordering of steps
+  in general"; "take care in making changes that generalize").
+  What was wrong in general: the plan's order is written before there is
+  geometry and was taken as it stood; each step was asked only whether
+  there is a way in; a direction that needed the snap allowance ranked
+  the same as a free one; a bought part whose body is named by the
+  part's id was "not in the plan" and went on last; a step's picture was
+  judged by the part's box, not by whether the part can be seen.
+  What is there now: `atech_assembly.settle` makes the order followable
+  from the built geometry and moves only what a measurement says cannot
+  work (a part waits until something it touches or is joined to is in
+  place; a part with no way in once its holder is on is fitted into the
+  holder first, the order inside found by taking the group apart; a part
+  blocked at its turn goes on at the last moment it still has a way in);
+  a free way in is taken before one that needs the allowance; the moved
+  parts are moved in `plan.json` too; `atech_steps.views` says which
+  printed parts cover what a step is about and the video draws them
+  see-through. No rule names a part, a product or a kind of product.
+  MEASURED on a copy of the robot: the keeper is free from below and
+  passes through 37.3 mm2 of the base sideways; the ball is blocked only
+  by the keeper; the cap is blocked by the shell from above (65 mm2) and
+  by the button from below. `./check` passes; the assembly part of it
+  takes 2.6 s where it took 6.3 s. 22 steps: ball and keeper from below,
+  light, cap and button fitted into the waiting shell from below in that
+  order, the two cable steps with the shell see-through, the shell on
+  "with Light, Button cap, Button". The video was rendered (989 frames,
+  41 s; 1,478 s to render with 14 workers on a busy machine) and its
+  frames were looked at: the three things reported are gone. On a fresh
+  copy the check changes one thing in `plan.json`: the cap now stands
+  before the button.
+  Five other saved designs, old code against new: four pass with both
+  and keep their order (three get see-through cable steps); the desk
+  robot fails with both on a sealed button it had before, and its old
+  "Head_Front cannot be put in its place" is gone (it is fitted into the
+  head's back first). A design with wheels of 290,000 triangles ran out
+  of the 25 s the check gives the assembly with the first version; rays
+  by 4 mm strips and merged fine samples bring it to 7.6 s (3.1 s
+  before this change), with the same verdicts and directions on the two
+  designs compared with and without the merging.
+  An independent review (one agent, read-only) found thirteen things;
+  twelve were acted on, each with a test that fails when its fix is
+  taken out. Three were real faults of the first version: a crash on one
+  shape of plan, a cabled module lost when its holder is itself fitted
+  into a part, and a part passed without being measured when its
+  holder's direction was unknown. 750 random designs through the
+  reviewer's script: no exception, no body lost. The whole suite on
+  commit `5f02f35`: 4,255 tests in 216 modules, 5,979 s; 24 modules fail, 60 tests, every one of them a test
+  that failed on the state before (the planner length guard of R1787
+  no longer does). One fix came after that run, with its test: moving a
+  part in the plan also listed the USB-C module where the plan had left
+  it to be implied. `test_order_r1789` (53 tests now),
+  `test_assembly_r1740` and `test_steps_r1780` pass on the final state,
+  and so does the robot's check.
+  Not done: the agent's own step pictures draw nothing see-through; a
+  part is "held" when it touches or is joined to something, whether it
+  stays there when the product is turned over is not asked; only
+  straight moves along the six axes are measured; the video shows the
+  cap going up into an upright shell that hangs in the air, where a
+  person would turn the shell over; three thresholds were set on few
+  cases (`CABLE_END`, `FIT_WAY`, `SNAP_STEP_MM2`); moving a part in the
+  plan can change what the next build cuts for it (`hw.clear` follows
+  the order); no whole product run on this state.
+  FOUND, not fixed: the same `model.py` does not build the same shapes
+  every time. Six builds of the robot gave a shell of 607, 621 or 625
+  faces and a chassis of 494 or 498 (three of them with
+  `PYTHONHASHSEED=0`), and the wall probe, which samples 166 points a
+  part, then flips: one check of the unchanged robot failed on "a wall
+  only 0.08 mm thick" that the runs before and after did not have. The
+  cause is not known; a step of the kit that works against a time
+  budget is a guess. It predates this change.

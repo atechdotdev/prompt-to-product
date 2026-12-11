@@ -20,6 +20,21 @@ Both the step pictures ./check draws for the agent (review.draw_steps)
 and the assembly video (promo/timeline.py) are made from these, so what
 the person is shown is what was checked.
 
+WHAT A STEP IS ABOUT HAS TO BE SEEN (R1789)
+    A step that plugs a cable in is about the cable's two ends: each has
+    to be seen. Any other is about the part that goes on: it has to be
+    seen somewhere between where it starts and its place (a ball that
+    ends up in its socket is covered there, and was seen going in). When
+    less than SHOWN_MIN of that can be seen from the side that was chosen
+    the printed parts that cover it are named in the view ("hides") and
+    the video draws them see-through for that step. MEASURED 2026-12-11
+    (Julius, the assembly video of a robot): the lamp and the button sit
+    under the crown of the shell; while their cables were plugged in the
+    shell waited above the product, and from every side it stood in
+    front of the plugs. A cable's side is therefore chosen as if the part
+    that waits were not there: it is opened, and the side that then
+    shows both plugs is the one to stand on.
+
 HOW A SIDE IS CHOSEN
     Every body's surface is sampled to points (atech_assembly.samples).
     For each of the candidate directions the points of what is in place
@@ -40,7 +55,7 @@ import time
 import atech_assembly as asm
 
 GROUP = re.compile(r"[_\s-]*\d+$")
-FASTENER = re.compile(r"(screw|bolt|nut|insert|rivet|washer)", re.I)
+FASTENER = asm.FASTENER
 AXIS = {name: d for name, d in asm.AXES}
 #: Candidate sides: every 30 degrees round the product at each height
 #: (degrees above the floor; one row looks up from below it).
@@ -62,6 +77,25 @@ FRONT = 0.04           # a small pull toward the product's front-left
 #: unless moving it shows more).
 TIE = 0.10
 HERO_AZ = 32.0
+#: Less than this share of what a step is about seen from its side: the
+#: parts in front of it are drawn see-through (views()'s "hides"). A part
+#: counts as in front when it covers this share of it; no more than
+#: HIDES_MAX parts are opened that way (a picture of glass shows nothing).
+SHOWN_MIN = 0.5
+HIDES_SHARE = 0.2
+HIDES_MAX = 2
+#: A cable's end: the points of it that take this much or more (its
+#: module's end), or as little as one minus this (the board's), of what
+#: stretch() gives - the plug and a finger's width of ribbon. MEASURED:
+#: with the last quarter of the ribbon counted as its end, a plug inside
+#: a shell passed for seen because the ribbon showed in a wheel arch.
+CABLE_END = 0.9
+#: What a side's score is made of: how much of the part it shows at its
+#: place, and how much on its way there. A part fitted into a part that
+#: waits (FIT_WAY) ends up inside it, covered from most sides; what there
+#: is to see is the part going in.
+HOME_WAY = (0.6, 0.4)
+FIT_WAY = (0.3, 0.7)
 #: The way in of the parts the plan does not list is measured here, for at
 #: most this long; after it they come straight down.
 BUDGET_S = 14.0
@@ -231,9 +265,12 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time, blocked=No
 
     bodies: {label: {"T": triangles (m,3,3), "kind": "body" | "board" |
         "module" | "cable", "slide": the way a module moves INTO its port
-        or None, "holder": the label of the part a cabled module sits in
+        or None, "holder": the label of the part it is fitted into before
+        that part goes on (a module on a cable; R1789: any part that has
+        no way in once that part is on - a key cap kept in by its flange)
         or None, "cable_of": the module a cable ends at or None, "name":
-        a title or None, "ports": a module's ports}}.
+        a title or None, "ports": a module's ports}}. What is fitted into
+        a part goes in in the order `order` lists it.
     order: [(title, [labels])] in the plan's order. What it leaves out
         comes after it: the parts of one name together, fasteners last.
     dirs: {label: "+Z" | ... | (x, y, z)} where ./check found the part
@@ -254,9 +291,10 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time, blocked=No
       "place"  a part brought to its place
       "slide"  a module pushed into its port on the board
       "screw"  fasteners
-      "fit"    a module on a cable put into the part that holds it
-               ("into": that part's label), BEFORE that part goes on: the
-               step's "stage" says where the two are while it happens
+      "fit"    a module on a cable, or a part, put into the part that
+               holds it ("into": that part's label), BEFORE that part goes
+               on: the step's "stage" says where the two are while it
+               happens
       "cable"  a cable plugged in ("joins": {"module": label, "ports"})
 
     R1786 (Julius, 2026-12-10: "the button at the back is never shown how
@@ -290,7 +328,7 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time, blocked=No
     for lab in have:
         b = bodies[lab]
         h = b.get("holder")
-        if b.get("kind") == "module" and h in have and h != lab:
+        if b.get("kind") in ("module", "body") and h in have and h != lab:
             riders.setdefault(h, []).append(lab)
             riding.add(lab)
     for h in riders:                    # in the plan's order, else by name
@@ -349,8 +387,8 @@ def build(bodies, order, dirs=None, budget_s=BUDGET_S, now=time.time, blocked=No
                           **{k: v for k, v in more.items() if v is not None}))
 
     def fit(holder, frm_h):
-        """The steps that put `holder`'s cabled modules into it, and plug
-        in the cables that can be; returns what then moves with it.
+        """The steps that put into `holder` what is fitted into it, and
+        plug in the cables that can be; returns what then moves with it.
         frm_h: the holder's own way in (it waits that way off), or None:
         it stands in its place."""
         there = [holder]
@@ -524,11 +562,51 @@ def caption(step, total=None, plain=False, names=None, view=None):
 
 # ------------------------------------------------------------------ views
 def _points(T, cell, cap=POINTS):
+    """Points all over the surface T, no two neighbours much more than
+    `cell` apart, about `cap` of them at most: the middles of its
+    triangles, a triangle with an edge longer than that halved across its
+    longest edge until none is.
+
+    R1789: until then a triangle was split by its AREA, all triangles at
+    once or not at all once `cap` was in reach. A long thin one (the edge
+    of a plate) was never split, and a body of few large triangles (a
+    box: twelve) stopped two rounds short. Its points were then several
+    cells apart, and what stood behind such a wall counted as seen
+    through it. MEASURED on a box-shaped shell of 180 triangles: a plug
+    inside it 75% "seen" from the front."""
     np = _np()
-    pts, _a, _n = asm.samples(T, max_area=max(cell * cell, 1e-6), cap=cap, inset=0.0)
-    if not len(pts):
-        pts = np.asarray(T, dtype=float).reshape(-1, 3)
-    return pts
+    T = np.asarray(T, dtype=float).reshape(-1, 3, 3)
+    if not len(T):
+        return np.zeros((0, 3))
+
+    def edges(t):
+        return np.linalg.norm(t[:, (1, 2, 0)] - t, axis=2)  # |b-a|, |c-b|, |a-c|
+    # only the triangles that are too large are worked on, and only they
+    # count toward `cap`: a body of 70 000 small triangles still has its
+    # few large flat ones split (MEASURED: a wall of such a body got 12
+    # points where the same wall alone got 1948)
+    big = edges(T).max(axis=1) > 1.4 * float(cell)
+    done, work = [T[~big]], T[big]
+    if len(work):
+        area = 0.5 * np.linalg.norm(np.cross(work[:, 1] - work[:, 0],
+                                             work[:, 2] - work[:, 0]), axis=1)
+        # a triangle halved down to edges of `limit` has about a quarter
+        # of limit squared: no finer than `cap` of them cover that area
+        limit = max(1.4 * float(cell), 2.2 * math.sqrt(float(area.sum()) / max(cap, 1)))
+        for _round in range(48):
+            E = edges(work)
+            big = E.max(axis=1) > limit
+            if not big.any() or len(work) + int(big.sum()) > 2 * max(cap, 1):
+                break
+            t = work[big]
+            k = E[big].argmax(axis=1)
+            rows = np.arange(len(t))
+            p0, p1, p2 = t[rows, k], t[rows, (k + 1) % 3], t[rows, (k + 2) % 3]
+            mid = (p0 + p1) / 2
+            done.append(work[~big])
+            work = np.concatenate([np.stack([p0, mid, p2], 1), np.stack([mid, p1, p2], 1)])
+        done.append(work)
+    return np.concatenate(done).mean(axis=1)
 
 
 def _frame(v):
@@ -638,10 +716,13 @@ def stretch(P, module_T, board_T):
 def views(steps, bodies, hero_az=HERO_AZ, prev=None):
     """For each step where to watch it from:
     [{"v": unit vector toward the viewer, "az", "el", "seen": 0..1 how
-    much of the moving parts that side shows, "travel": mm, "target": the
-    middle of what the step is about, "radius": mm round it worth
-    showing}]. `prev`: the direction before the first step (the video's
-    opening shot)."""
+    much of the moving parts that side shows against the best side,
+    "shown": 0..1 how much of what the step is about is seen at all,
+    "hides": [labels of the printed parts that cover it, to be drawn
+    see-through] (R1789; empty when enough is seen), "travel": mm,
+    "target": the middle of what the step is about, "radius": mm round
+    it worth showing}]. `prev`: the direction before the first step (the
+    video's opening shot)."""
     np = _np()
     labs = [x for x in bodies if bodies[x].get("T") is not None and len(bodies[x]["T"])]
     if not labs or not steps:
@@ -691,13 +772,34 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
             out = np.maximum(out, np.roll(g, (dy, dx), (0, 1)))
         return out.ravel()
 
+    def closed(z):
+        """`z` with its pin holes closed and nothing else changed: the
+        nearest surface within two cells, then the farthest of those
+        within two cells. What is in place is drawn from points about a
+        cell apart, which leaves empty cells in a wall for what is behind
+        it to show through. R1789: until then they were closed by
+        spread() alone, the nearest surface among a cell and its
+        neighbours. That also brings a surface over the cell next to it:
+        seen at a low angle, a floor then covers what lies flush in it
+        (MEASURED: a screw head flush with a base's underside, hidden
+        from below by the underside itself as soon as that had a point
+        in every cell)."""
+        g = spread(spread(z)).reshape(RES, RES)
+        for _round in range(2):
+            out = g.copy()
+            for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+                out = np.minimum(out, np.roll(g, (dy, dx), (0, 1)))
+            g = out
+        return g.ravel()
+
     def seen(P, k, zs):
         """How many cells of the picture the points P fill that nothing
-        in place covers."""
+        in place covers (zs None: with nothing in place)."""
         x, y, d = cells(P, k)
         inside = (x >= 0) & (x < RES) & (y >= 0) & (y < RES)
         idx = np.where(inside, y * RES + x, 0)
-        front = ~inside | (d >= zs[idx] - 0.75 * cell)
+        front = ~inside | (d >= zs[idx] - 0.75 * cell) if zs is not None else \
+            np.ones(len(d), dtype=bool)
         key = np.where(inside, idx, RES * RES + (x % 4096) * 4096 + (y % 4096))
         return len(np.unique(key[front]))
 
@@ -707,15 +809,86 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
     front = np.asarray(direction(hero_az, ELEVATIONS[1]))
     board = next((x for x in labs if bodies[x].get("kind") == "board"), None)
 
+    def share(lab):
+        """How much of a holder's lift each point of the cable `lab` takes."""
+        m = bodies[lab].get("cable_of")
+        return stretch(pts[lab], bodies[m]["T"] if m in bodies else None,
+                       bodies[board]["T"] if board else None)
+
     def waiting(lab, lift):
         """The points of `lab` while its holder waits lifted by `lift`."""
         if bodies[lab].get("kind") == "cable":
-            m = bodies[lab].get("cable_of")
-            w = stretch(pts[lab], bodies[m]["T"] if m in bodies else None,
-                        bodies[board]["T"] if board else None)
-            return pts[lab] + w[:, None] * lift
+            return pts[lab] + share(lab)[:, None] * lift
         return pts[lab] + lift
 
+    def ends_of(st, lift):
+        """The two ends of the cable a "cable" step plugs in, as points
+        (each has to be seen)."""
+        out = []
+        for m in st["moves"]:
+            lab = m["label"]
+            if lab not in pts:
+                continue
+            P = waiting(lab, lift) if lift is not None else pts[lab]
+            w = share(lab)
+            for end in (w >= CABLE_END, w <= 1.0 - CABLE_END):
+                if end.any():
+                    out.append(P[end])
+        return out
+
+    def covered(P, k, z):
+        """The cells of the picture P fills, and those of them in which
+        `z` (a depth image) covers all of it: its nearest point there is
+        behind what `z` holds. (A thin part seen flat on has its far side
+        in the same cells as its near one.)"""
+        x, y, d = cells(P, k)
+        inside = (x >= 0) & (x < RES) & (y >= 0) & (y < RES)
+        idx = (y * RES + x)[inside]
+        front = np.full(RES * RES, -np.inf)
+        np.maximum.at(front, idx, d[inside])
+        every = np.unique(idx)
+        hid = every[front[every] < z[every] - 0.75 * cell]
+        return set(every.tolist()), set(hid.tolist())
+
+    def hidden(st, groups, k, zs, there):
+        """(how much of what the step is about side k shows, the labels
+        of the printed parts to open so that it is seen). groups: [[the
+        same points at each place they are in during the step]]: the
+        best of those places counts, and every group has to be seen."""
+        worst, lost, at_home = 1.0, set(), []
+        for places in groups:
+            best = None
+            for P in places:
+                every, hid = covered(P, k, zs)
+                if every:
+                    frac = 1.0 - len(hid) / float(len(every))
+                    if best is None or frac > best[0]:
+                        best = (frac, hid)
+            if best is None:
+                continue
+            worst = min(worst, best[0])
+            if best[0] < SHOWN_MIN:
+                lost |= covered(places[0], k, zs)[1]
+                at_home.append(places[0])
+        if not lost:
+            return worst, []
+        moving = set(labels_of(st))
+        found = []
+        for lab, P in there:
+            if lab in moving or bodies[lab].get("kind") != "body" or not len(P):
+                continue
+            z = np.full(RES * RES, -np.inf)
+            x, y, d = cells(P, k)
+            ok = (x >= 0) & (x < RES) & (y >= 0) & (y < RES)
+            np.maximum.at(z, (y[ok] * RES + x[ok]), d[ok])
+            z = closed(z)
+            n = sum(len(covered(Q, k, z)[1] & lost) for Q in at_home)
+            if n >= HIDES_SHARE * len(lost):
+                found.append((n, lab))
+        found.sort(key=lambda r: (-r[0], r[1]))
+        return worst, [lab for _n, lab in found[:HIDES_MAX]]
+
+    in_place = []                       # (label, its points) of what is on so far
     for st, (tr, lift) in zip(steps, plan):
         staged = lift is not None
         move_pts = []
@@ -729,20 +902,40 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
         P_all = np.concatenate([p for p, _o, _f in move_pts]) if move_pts else np.zeros((0, 3))
         best, scores = None, []
         kept = zb
+        there = list(in_place)
+        ends = ends_of(st, lift if staged else None) if st["kind"] == "cable" else []
+        zs_side = None
         if staged:
             # the holder and what is in it are in the way too, where they wait
+            waits = [x for x in (st.get("stage") or {}).get("shown") or ()
+                     if x in pts and x not in [m["label"] for m in st["moves"]]]
+            there += [(x, waiting(x, lift)) for x in waits]
+            if ends:
+                # ... but a cable's side is chosen as if the printed parts
+                # that wait were not there (they are opened when they
+                # cover a plug)
+                zb = [z.copy() for z in kept]
+                for x in waits:
+                    if bodies[x].get("kind") != "body":
+                        add(waiting(x, lift))
+                zs_side = [closed(z) for z in zb]
             zb = [z.copy() for z in kept]
-            for x in (st.get("stage") or {}).get("shown") or ():
-                if x in pts and x not in [m["label"] for m in st["moves"]]:
-                    add(waiting(x, lift))
-        zs_all = [spread(z) for z in zb]
+            for x in waits:
+                add(waiting(x, lift))
+        zs_all = [closed(z) for z in zb]
         zb = kept
+        if zs_side is None:
+            zs_side = zs_all
         for k, (az, el, v) in enumerate(cands):
             s_home = s_way = 0.0
             for P, off, frm in move_pts:
                 if not len(P):
                     continue
-                s_home += seen(P, k, zs_all[k])
+                # a cable is plugged in at its ends: the side that shows
+                # the one of them it shows least of best, not the one
+                # that shows most of the cable's run
+                s_home += min(seen(Q, k, zs_side[k]) / float(max(seen(Q, k, None), 1))
+                              for Q in ends) * len(P) if ends else seen(P, k, zs_all[k])
                 if frm is not None:
                     across = math.sqrt(max(0.0, 1.0 - float(np.dot(v, frm)) ** 2))
                     s_way += (0.5 * seen(P + off * 0.5, k, zs_all[k])
@@ -753,9 +946,10 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
             scores.append((s_home, s_way))
         top_home = max([s[0] for s in scores] + [1e-9])
         top_way = max([s[1] for s in scores] + [1e-9])
+        w_home, w_way = FIT_WAY if staged and st["kind"] == "fit" else HOME_WAY
         base = []
         for k, (az, el, v) in enumerate(cands):
-            s = 0.6 * scores[k][0] / top_home + 0.4 * scores[k][1] / top_way
+            s = w_home * scores[k][0] / top_home + w_way * scores[k][1] / top_way
             s += FRONT * 0.5 * (1.0 + float(np.dot(v, front)))
             if el < 0:
                 # a holder that waits lifted has no floor under it: its
@@ -784,8 +978,22 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
         pc, pr = (plo + phi) / 2, float(np.linalg.norm(phi - plo)) / 2
         rad = min(max(2.6 * pr + 0.5 * tr, 0.5 * R), R)
         t = (rad - 0.5 * R) / (0.5 * R)
+        if ends:
+            groups = [[Q] for Q in ends]
+        else:
+            # every part of the step together, at its place, half way and
+            # where it starts
+            where = [[], [], []]
+            for P, off, frm in move_pts:
+                if len(P):
+                    for j, f in enumerate((0.0, 0.5, 1.0)):
+                        if j == 0 or frm is not None:
+                            where[j].append(P + off * f)
+            groups = [[np.concatenate(w) for w in where if w]] if where[0] else []
+        shown, hides = hidden(st, groups, k, zs_all[k], there)
         out.append({"v": tuple(float(x) for x in v), "az": float(az), "el": float(el),
                     "seen": round(scores[k][0] / top_home, 3), "travel": float(tr),
+                    "shown": round(shown, 3), "hides": hides,
                     "lift": tuple(float(x) for x in lift) if staged else None,
                     "target": tuple(float(x) for x in pc + (ctr - pc) * t),
                     "radius": float(rad)})
@@ -794,4 +1002,8 @@ def views(steps, bodies, hero_az=HERO_AZ, prev=None):
             for P, _off, _f in move_pts:
                 if len(P):
                     add(P)
+            for m in st["moves"]:
+                for x in [m["label"]] + list(m.get("with") or ()):
+                    if x in pts:
+                        in_place.append((x, pts[x]))
     return out

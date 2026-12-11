@@ -54,6 +54,11 @@ STEP_SECONDS = 1.5
 #: A plugged cable is lit for its step (linear light, times the accent),
 #: and its picture rests this much longer: nothing moves in it.
 CABLE_GLOW = 0.55
+#: R1789: a part that stands in front of what a step is about
+#: (atech_steps.views: "hides") shows this much of itself while the step
+#: runs, and goes there and back over GHOST_FADE seconds.
+GHOST_ALPHA = 0.38
+GHOST_FADE = 0.3
 CABLE_HOLD = 0.45
 FASTEST = 0.6
 HERO_EL = 20.0
@@ -122,6 +127,7 @@ class Step(object):
         self.lift = None                # where its holder waits (a vector), or None
         self.waits = []                 # the parts that wait there with it
         self.fresh = []                 # the parts that are first seen in it
+        self.ghost = []                 # the parts drawn see-through while it runs
 
     @property
     def parts(self):
@@ -184,15 +190,20 @@ def assembly(scene, context=None):
             if isinstance(m.get("blocked_mm2"), (int, float)):
                 hit[lab] = float(m["blocked_mm2"])
             if kind == "fit":
-                # a module put into the part that holds it: build() makes
-                # the step again, from where ./check measured it goes in
-                if str(s.get("into")) in bodies and bodies[lab]["kind"] == "module":
+                # a module, or a part, put into the part that holds it:
+                # build() makes the step again, from where ./check
+                # measured it goes in, and in the order they are listed
+                if str(s.get("into")) in bodies and bodies[lab]["kind"] in ("module", "body"):
                     bodies[lab]["holder"] = str(s.get("into"))
+                    if bodies[lab]["kind"] == "body":
+                        bodies[lab]["name"] = str(s.get("title") or pretty(lab))
+                    labs.append(lab)
                 continue
             labs.append(lab)
             for r in m.get("with") or ():
                 r = str(r)
-                if r in bodies and bodies[r]["kind"] == "module":
+                if r in bodies and bodies[r]["kind"] in ("module", "body") \
+                        and not bodies[r].get("holder"):
                     bodies[r]["holder"] = lab
         if labs:
             order.append((str(s.get("title") or pretty(labs[0])), labs))
@@ -239,6 +250,9 @@ class Plan(object):
         # name, its ribbon not at all
         names = {str(p.get("label")): (p.get("name") or pretty(p.get("label")))
                  for p in sc.parts if p.get("kind") == "module"}
+        # ... and a part that is fitted into another before that goes on
+        names.update({lab: b["name"] for lab, b in bodies.items()
+                      if b.get("kind") == "body" and b.get("holder") and b.get("name")})
         self.steps, shown = [], set()
         self.weights = {}               # a cable part -> how much of a lift each corner takes
         board = next((lab for lab, b in bodies.items() if b["kind"] == "board"), None)
@@ -259,6 +273,7 @@ class Plan(object):
             s = Step(st["n"], st["title"] + ("  x%d" % len(moves) if len(moves) > 1 else ""),
                      sub[:1].upper() + sub[1:], st["kind"], moves)
             s.travel = float(vw["travel"])
+            s.ghost = [k for lab in vw.get("hides") or () for k in by_label.get(lab, ())]
             if lift is not None:
                 s.lift = lift
                 s.waits = [k for lab in (st.get("stage") or {}).get("shown") or ()
@@ -447,6 +462,22 @@ class Plan(object):
             pose["pivot"] = (lo + hi) / 2
         return pose
 
+    def _ghost(self, i, t):
+        """{part: how much of it shows} at time t of step i: the parts
+        that stand in front of what the step is about. A part the step
+        before (after) opens too stays open between them."""
+        s = self.steps[i]
+        out = {}
+        for k in s.ghost:
+            x = 1.0
+            if not (i > 0 and k in self.steps[i - 1].ghost):
+                x = min(x, smooth((t - s.t0) / GHOST_FADE))
+            if not (i + 1 < len(self.steps) and k in self.steps[i + 1].ghost):
+                x = min(x, smooth((s.t_end - t) / GHOST_FADE))
+            if x > 0:
+                out[k] = lerp(1.0, GHOST_ALPHA, x)
+        return out
+
     def state(self, f):
         """Everything frame f shows: {"t", "cam", "xf", "fade": None or
         (0..1, the poses to fade FROM), "step": (index, Step, 0..1 how
@@ -497,6 +528,9 @@ class Plan(object):
                     if s.kind == "cable":
                         info["glow"] = {k: tuple(CABLE_GLOW * c for c in self.accent)
                                         for k in s.parts}
+                ghost = self._ghost(cur, t)
+                if ghost:
+                    info["ghost"] = ghost
                 info["step"] = (cur, s, clamp((t - s.t0) / 0.2))
             for k, w in self.weights.items():       # a cable gives along its length
                 x = xf.get(k)
@@ -531,6 +565,9 @@ class Plan(object):
         cam = st["cam"]
         fade = st["fade"]
         glow = st.get("glow")
+        ghost = st.get("ghost")
         return (poses(st["xf"]), rnd(cam["v"]), rnd(cam["ctr"]), round(cam["zoom"], 5),
                 (round(fade[0], 4), poses(fade[1])) if fade else None,
-                tuple(sorted((k, rnd(c)) for k, c in glow.items())) if glow else None)
+                tuple(sorted((k, rnd(c)) for k, c in glow.items())) if glow else None,
+                tuple(sorted((k, round(float(a), 3)) for k, a in ghost.items()))
+                if ghost else None)

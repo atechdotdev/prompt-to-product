@@ -273,6 +273,49 @@ def norm_label(text):
     return re.sub(r"[^a-z0-9]+", "", str(text or "").lower())
 
 
+def _fastener(label):
+    try:
+        import atech_assembly
+        return bool(atech_assembly.FASTENER.search(label))
+    except ImportError:
+        return False
+
+
+def bodies_of_parts(plan, labels):
+    """{part id: [labels]}: which of the bodies model.py drew (their
+    labels) is which part of the plan. A body is a part's when its label
+    is the part's name ("Ball keeper": Ball_Keeper, and Wheel_1, Wheel_2
+    for a part there are several of). R1789: a part that is still without
+    a body then takes the ones named by its id, or by its name without
+    what stands in brackets - "Caster_Ball" for the part caster_ball,
+    "Caster ball (16 mm steel ball)". MEASURED: that ball was "a body
+    the plan does not list", so the plan's place for it (before the ring
+    that keeps it in) was lost and it went on last, through the ring.
+    Groups ("assembly") have no body."""
+    norm = [(lab, norm_label(lab)) for lab in labels]
+    taken, out = set(), {}
+
+    def fits(text, want):
+        return bool(want) and (text == want or (
+            text.startswith(want) and text[len(want):].isdigit()))
+    parts = [p for p in clean(plan)["parts"] if p["kind"] != "assembly"]
+    for p in parts:
+        want = norm_label(p["name"])
+        out[p["id"]] = [lab for lab, text in norm if fits(text, want)]
+        taken.update(out[p["id"]])
+    for p in parts:
+        if out[p["id"]]:
+            continue
+        wants = {norm_label(p["id"]), norm_label(re.sub(r"\(.*?\)", " ", p["name"]))}
+        # ... but not the fasteners: Screw_1 stays what it is, a screw
+        # that goes in last along its own length, whatever the plan calls
+        # its bag of them
+        out[p["id"]] = [lab for lab, text in norm if lab not in taken
+                        and not _fastener(lab) and any(fits(text, w) for w in wants)]
+        taken.update(out[p["id"]])
+    return out
+
+
 def label_for(name):
     """The label model.py gives the part named `name`: Body_Shell."""
     words = re.findall(r"[A-Za-z0-9]+", str(name or ""))
@@ -862,6 +905,40 @@ def full_order(plan):
     return order
 
 
+def fitted_first(order, i, near, ns):
+    """R1789: the part that order[i] is fitted INTO before that part goes
+    on, or None. A thing listed before everything it is joined to is not
+    out of place when a PART that comes after it is one it is joined to,
+    and all that stands between the two goes into that part as well: a
+    key cap, then the button behind it, then the shell both sit in. That
+    is how a person does it - the cap goes into the shell from inside,
+    the button over it, then the shell goes on - and it is the order
+    ./check settles when a part has no way in once the part that holds
+    it is on (atech_assembly). What stands between is joined to that
+    part, or to something between that is - other parts that go into it
+    and modules on a cable; the board and a module that plugs into the
+    board are not fitted into anything."""
+    for j in range(i + 1, len(order)):
+        kind, rec = ns.get(order[j], ("", {}))
+        if kind == "board" or (kind == "module" and rec.get("link") != "cable"):
+            return None
+        if kind == "part" and _all_into(order[i:j], order[j], near):
+            return order[j]
+    return None
+
+
+def _all_into(group, into, near):
+    """Is every thing of `group` joined to `into`, or to one of the group
+    that is (through however many of them)?"""
+    linked = {y for y in group if into in near.get(y, set())}
+    grew = bool(linked)
+    while grew:
+        more = {y for y in group if y not in linked and near.get(y, set()) & linked}
+        linked |= more
+        grew = bool(more)
+    return linked == set(group)
+
+
 def _order_problems(plan, ns):
     out = []
     for x in plan["assembly"]:
@@ -886,7 +963,7 @@ def _order_problems(plan, ns):
         near.setdefault(a, set()).add(b)
         near.setdefault(b, set()).add(a)
     for i, x in enumerate(given[1:], 1):
-        if not near.get(x, set()) & set(given[:i]):
+        if not near.get(x, set()) & set(given[:i]) and fitted_first(given, i, near, ns) is None:
             out.append(_p(ERROR, "assembly", "%s comes in step %d, before "
                           "anything it is joined to." % (_name(ns, x), i + 1),
                           "Move it after the part that holds it."))
@@ -1082,6 +1159,10 @@ def assembly_steps(plan):
     plan = clean(plan)
     ns = nodes(plan)
     order = full_order(plan)
+    near = {}
+    for a, b, _t in edges(plan):
+        near.setdefault(a, set()).add(b)
+        near.setdefault(b, set()).add(a)
     steps, done = [], []
     for x in order:
         kind, rec = ns[x]
@@ -1089,8 +1170,16 @@ def assembly_steps(plan):
             js = [j for j in plan["joints"] if x in (j["a"], j["b"])
                   and (j["b"] if j["a"] == x else j["a"]) in done]
             name = rec["name"] + (" (%d of them)" % rec["count"] if rec["count"] > 1 else "")
+            first = None if js or not done else fitted_first(order, order.index(x), near, ns)
             if not done:
                 steps.append("Start with the %s." % name)
+            elif first is not None:
+                # R1789: fitted into a part before that part goes on
+                j = next((j for j in plan["joints"] if {j["a"], j["b"]} == {x, first}), None)
+                steps.append("Before %s goes on, put the %s into it%s." % (
+                    _the(ns, first), name,
+                    ": %s%s" % (JOINTS.get(j["type"], (j["type"], 0))[0],
+                                ", " + j["note"] if j["note"] else "") if j else ""))
             elif js:
                 j = js[0]
                 other = j["b"] if j["a"] == x else j["a"]
@@ -1284,6 +1373,8 @@ def compare(plan, built, parts_to_come=False):
                     % (g["module"], cb.get("port"), length,
                        "/".join(str(x) for x in CABLE_STOCK_MM), reach))
     labels = [norm_label(x) for x in built.get("parts") or []]
+    placed = {lab for labs in bodies_of_parts(plan, built.get("parts") or []).values()
+              for lab in labs}
     planned = set()
     for p in plan["parts"]:
         if p["kind"] == "assembly":
@@ -1299,10 +1390,7 @@ def compare(plan, built, parts_to_come=False):
                    "none" if n == 0 else "%d" % n,
                    "y" if p["count"] == 1 else "ies", label_for(p["name"]),
                    "" if p["count"] == 1 else "_1 .. _%d" % p["count"]))
-    extra = sorted({x for x in built.get("parts") or []
-                    if not any(norm_label(x) == w or (
-                        norm_label(x).startswith(w) and norm_label(x)[len(w):].isdigit())
-                        for w in planned)})
+    extra = sorted({x for x in built.get("parts") or [] if x not in placed})
     if extra and planned:
         notes.append("PLAN: bodies the plan does not list (fine for details): %s"
                      % ", ".join(extra[:12]) + (" ..." if len(extra) > 12 else ""))
